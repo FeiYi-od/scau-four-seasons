@@ -2,7 +2,7 @@
 import type {Group,Mesh,BufferGeometry} from 'three'
 import {nineToe} from '../content/huashanEastGround'
 import type {WestGrade} from '../content/xiyuanWest'
-import {cyclePose,eastX,wingX,endSeven} from '../content/huashanEastSetback'
+import {cyclePose,eastX,wingX,endSeven,sevenLevel} from '../content/huashanEastSetback'
 
 const groups=new WeakSet<Group>()
 const geometry=new WeakSet<BufferGeometry>()
@@ -125,7 +125,7 @@ function shift(o:Mesh,grade:WestGrade){
 
     if(seven){
       const weight=endSeven(x,z)
-      if(weight){p.setXYZ(i,x-1.53*weight,y,z+2.14*weight);changed=true}
+      if(weight){p.setXYZ(i,x-1.53*weight,sevenLevel(x,z,y),z+2.14*weight);changed=true}
       continue
     }
     // The lower planter and gallery share a model with a long flat path

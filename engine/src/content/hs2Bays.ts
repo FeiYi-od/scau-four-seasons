@@ -17,15 +17,22 @@ type Lots=(pivot:P,label:string)=>Lot|undefined
 type Mark=(m:Lot,text:string,at:(u:number,v:number)=>P,ink:number,vertical?:boolean)=>void
 type Bike=(u:number,v:number,h:number)=>P
 
-// 11:34 and 11:38. The tree by the blue scooters grows in the grass
-// behind their rear wheels. Keep its surveyed size, species and ID.
+// F1395–99. The whitewashed trunk stands at the rounded end of the
+// planting strip beside the blue scooters. Its exposed root flare
+// clears the paving at Z -282.055 even with the full near mesh.
+const nineTree=[-1045.94,-281.58] as const
+const returnTree=[-1045.27,-268.87] as const
 export function tree(x:number,z:number):[number,number,number,number,number,number]|undefined{
-  if(Math.abs(x+1046.5)<.012&&Math.abs(z+284)<.012)return [-1041.95,-280.7,7.04,16.06,1,-.064]
+  if(Math.abs(x+1046.5)<.012&&Math.abs(z+284)<.012)return [...nineTree,3.84,12.36,0,-.064]
+  if(Math.abs(x+1048)<.012&&Math.abs(z+270.6)<.012)return [...returnTree,4.32,13.75,0,-.071]
 }
 export function paint(s:SurfaceData,heights:Map<number,number>){
   const i=12141*6
-  if(Math.abs(s.trees[i]+1041.95)<.012&&Math.abs(s.trees[i+2]+280.7)<.012)
+  if(Math.abs(s.trees[i]-nineTree[0])<.012&&Math.abs(s.trees[i+2]-nineTree[1])<.012)
     heights.set(12141,1.176)
+  const j=4550*6
+  if(Math.abs(s.trees[j]-returnTree[0])<.012&&Math.abs(s.trees[j+2]-returnTree[1])<.012)
+    heights.set(4550,1.09)
 }
 
 // hsyard-ten-0 and hsyard-delivery-0 contain the original seven scooters.
@@ -376,7 +383,8 @@ export function meshes(root:Group,grade:WestGrade){
     const lane=obj.name==='hslane-road_mesh-0'
     const rank=obj.name.startsWith('hsyard-ten-0-nine-cycles-')
     const oldLawn=obj.name==='hscourtyard-lakeside-0'
-    if(!street&&!lane&&!rank&&!oldLawn)return
+    const oldBank=obj.name==='hscourts-verge-0'
+    if(!street&&!lane&&!rank&&!oldLawn&&!oldBank)return
     const g=(obj as Mesh).geometry
     if(!g||finished.has(g))return
     finished.add(g)
@@ -384,6 +392,13 @@ export function meshes(root:Group,grade:WestGrade){
     if(!p||!c)return
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i)
+      if(oldBank){
+        // The two vertices on the obsolete apron crossed the new lawn
+        // at the return. The drive above them keeps its own mesh.
+        if(x> -1038&&x< -1034&&z> -268.3&&z< -267)
+          p.setY(i,Math.min(p.getY(i),grade.surface.height(x,z)-.057))
+        continue
+      }
       if(oldLawn){
         // 11:38. Only the superseded green fan (faces 14, 15, 59,
         // 92 and their neighbours) breaks through dressedGround.
@@ -511,11 +526,92 @@ function postalBox(s:SurfaceData,m:Lot,write?:Mark){
   write?.(m,'中国邮政',(a,b)=>rear(-.097+a*.104,.914-b*.106,.023),white)
 }
 
+// F1392–96. A short mosaic-faced planter closes the low lawn. The
+// walk to the upper court remains open on its west side.
+function ninePlanter(s:SurfaceData,m?:Lot,place?:Place){
+  const path=(u:number,y:number,d=0):P=>[-1043.74+8.08*u,y,-269.32-.356*u+d]
+  const top=(u:number)=>.803+.122*u
+  const walls:number[]=[]
+  for(let i=0;i<16;i++){
+    const u=i/16,v=(i+1)/16
+    const foot=(u:number):P=>{
+      const [x,,z]=path(u,0)
+      return [x,s.height(x,z)-.17,z]
+    }
+    const a=foot(u),b=foot(v),c=path(v,top(v)),d=path(u,top(u))
+    walls.push(...a,...b,...c,...a,...c,...d)
+    if(!m)continue
+    m.quad(a,b,c,d,0x989582,106)
+    m.beam(path(u,top(u),.105),path(v,top(v),.105),.265,.046,0xcbc5ab)
+    for(let j=1;j<9;j++){
+      const l=path(u,top(u)-j*.092,-.003),r=path(v,top(v)-j*.092,-.003)
+      m.quad(l,r,[r[0],r[1]+.006,r[2]],[l[0],l[1]+.006,l[2]],0x696957)
+    }
+    for(let j=0;j<5;j++){
+      const t=u+j/80
+      m.quad(path(t,top(t),-.004),path(t+.0008,top(t),-.004),
+        path(t+.0008,a[1],-.004),path(t,a[1],-.004),0x696957)
+    }
+  }
+  place?.('hs2-bays-nine-planter',walls)
+  if(!m)return
+  for(const u of [0,1]){
+    const a=path(u,top(u)),b=path(u,top(u),.27)
+    m.quad(a,b,path(u,-.16,.27),path(u,-.16),0x868371,106)
+  }
+  for(const [u,r]of [[.12,.83],[.35,1.04],[.57,.96],[.78,1.05],[.96,.68]]){
+    const root=path(u,0,.51)
+    root[1]=s.height(root[0],root[2])-.086
+    m.pipe(root,path(u,top(u)+.52,.51),.052,0x493b29,6)
+    for(let j=0;j<22;j++){
+      const a=2.39996*j,k=r*Math.sqrt(j/22)
+      m.plant(path(u+k*Math.cos(a)/8.08,top(u)+.36+.56*r-.52*k*k,.51+.64*k*Math.sin(a)),.466+.173*m.rand(),3)
+    }
+  }
+}
+
+// Seen over No. 9's planter in F1392–95. The horizontal bands wrap
+// around the southern corner of Eight above the existing wall line.
+function courtGallery(m:Lot){
+  const x=-1032.72,z=-253.61
+  const path:P[]=[]
+  for(let i=0;i<=8;i++){
+    const a=i*Math.PI/16
+    path.push([x-2.88*Math.cos(a),0,z-2.04*Math.sin(a)])
+  }
+  for(let j=1;j<=4;j++)path.push([x+j*3.81,0,z-2.04])
+  const at=(p:P,y:number):P=>[p[0],y,p[2]]
+  const back=(p:P,y:number):P=>[Math.max(x,p[0]),y,z+.05]
+  m.box([x-.33,6.56,z-.61],.46,6.19,.49,0xd5d2bf)
+  for(const h of [3.518,6.614,9.729]){
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i]
+      for(const [y,d,c]of [[-.214,.18,0xe1ddd0],[-.055,.135,0x82998e],[.073,.121,0xeae8de]])
+        m.beam(at(a,h+y),at(b,h+y),.172,d,c)
+      if(i<=8)m.tri(at(a,h-.292),at(b,h-.292),back(a,h-.292),0x8c8577,106)
+      else m.quad(at(a,h-.292),at(b,h-.292),back(b,h-.292),back(a,h-.292),0x8c8577,106)
+      const n=i<=8?1:6
+      const p=(j:number,y:number):P=>[mix(a[0],b[0],j/n),h+y,mix(a[2],b[2],j/n)]
+      for(const y of [.304,.515,.717,.944])m.beam(p(0,y),p(n,y),.027,.027,0x939088)
+      for(let j=0;j<n;j++){
+        m.pipe(p(j,.116),p(j,.971),.021,0xa1a09b,5)
+        if(i>8&&j%3!==2){
+          m.beam(p(j,.482),p(j+1,.482),.135,.705,0x9e6359)
+          m.beam(p(j,.853),p(j+1,.853),.159,.072,0xf1ebdf)
+        }
+      }
+    }
+    m.beam(at(path[0],h-.085),[x+.02,h-.085,z],.172,.41,0xd4cebe)
+  }
+}
+
 export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Mark){
   if(place){turnDeck(s,place);bank(s,undefined,place)}
   const west=lot([-1036,1,-284],'华山 9 栋 · 西口蓝车排')
+  ninePlanter(s,west,place)
   if(west){
     west.finishKind=105
+    courtGallery(west)
     returnFaces(s,west)
     apron(west)
     bank(s,west)

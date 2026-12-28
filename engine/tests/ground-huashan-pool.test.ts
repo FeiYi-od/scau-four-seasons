@@ -27,7 +27,7 @@ test('Huashan / the pool bend and entrance retain their own pavement and root cl
   const ray=new T.Raycaster()
   for(const [asset,part,points] of [
     ['hspool','hspool-road_mesh-0',[[-1433,-132,99,99],[-1434,-134,73,106],[-1429,-134],[-1433.61,-130]]],
-    ['hslane','hslane-entries-mesh',[[-1153,-309,86,23],[-1106.82,-291.53,78,11],[-1153,-307],[-1108.82,-291.53]]]
+    ['hslane','hslane-entries-mesh',[[-1153,-309,86,59],[-1106.82,-291.53,78,26],[-1153,-307],[-1108.82,-291.53]]]
   ] as const){
     const model=def.models[asset],raw=gunzipSync(readFileSync('public/'+model.path))
     const {scene}=await loader.parseAsync(Uint8Array.from(raw).buffer,'')

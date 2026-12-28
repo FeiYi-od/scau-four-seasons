@@ -123,6 +123,17 @@ test('Huashan Road / both carriageways stay on the joined paving across the bank
   }
 })
 
+test('Ziwei West / the fork has one low rubber strip across both wheel paths',()=>{
+  for(const t of [-3.18,-1.62,.14,1.48,3.25]){
+    for(const offset of [-.46,0,.46]){
+      const [x,y,z]=surface(hill.at(21.55+offset,t))
+      const base=roadLevel(x,z)!
+      assert(Math.abs(y-base-(offset===0?.024:0))<.002)
+      if(offset===0)assert(s.levels(x,z).some(p=>p.id.startsWith('surface.hs2-origin-hump')&&Math.abs(y-p.y)<.001))
+    }
+  }
+})
+
 test('Xiyuan and Ziwei West / remove the old flared entrances from the wheel paths',()=>{
   // The left kerb ends at a stone bollard and descends to the service
   // opening over 1.11 m. Retain the first survey's sample positions,

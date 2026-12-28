@@ -9,7 +9,9 @@ import type {Lot} from '../view/xiyuanWest'
 import type {Point as P,WestGrade} from './xiyuanWest'
 import type {Place} from './huashanGate'
 import type {ParkedCar} from './huashanParking'
+import {garden} from './hs2InnerGarden'
 import {courtSidewalk} from './huashanCourtStreet'
+import {sevenLine} from './huashanEastSetback'
 
 // Small square terrazzo pavers, set diagonally in alternating fields.
 // Per-axis filtering keeps joints parallel to the view visible longer
@@ -53,27 +55,43 @@ const profile=[
   [-1321,-234.13,-227.91,-2.09,.05,-2.14],
   [-1316,-234.78,-228.55,-1.57,.04,-1.61],
   [-1311,-240.19,-229.98,-1.18,.09,-1.27],
-  [-1305,-245.18,-231.86,-.99,.14,-1.13],
-  [-1297,-250.91,-235.84,-.947,.18,-1.127],
-  [-1286,-257.34,-244.54,-.932,.21,-1.142],
-  [-1271,-266.15,-254.83,-.927,.22,-1.147],
-  [-1255,-274.48,-263.95,-.925,.23,-1.155],
-  [-1244,-279.82,-269.06,-.926,.24,-1.166],
-  [-1236,-285.37,-272.58,-.932,.25,-1.23],
-  [-1220,-292.78,-279.43,-.953,.26,-1.39],
-  [-1207,-295.41,-283.78,-.974,.27,-1.62],
-  [-1194,-298.67,-286.34,-.986,.27,-1.57],
-  [-1177,-300.22,-287.21,-.993,.27,-1.58],
-  [-1168,-299.86,-287.29,-.997,.26,-1.59],
-  [-1157,-298.60,-286.54,-.997,.25,-1.7],
-  [-1145,-296.74,-284.78,-.979,.24,-1.65],
-  [-1131,-294.48,-282.72,-.948,.23,-1.41],
-  [-1121,-292.02,-280.73,-.913,.2,-1.36],
-  [-1111,-289.65,-280.89,-.878,.16,-1.32],
-  [-1102,-288.02,-280.13,-.856,.11,-1.14],
-  [-1094,-287.26,-280.95,-.844,.06,-.915],
-  [-1089,-286.86,-281.10,-.833,.02,-.845],
-  [-1085,-285.38,-279.85,-.828,0,-.828]
+  [-1305,-245.18,-231.86,-.99,.103,-1.13],
+  [-1297,-250.91,-235.84,-.947,.098,-1.127],
+  [-1286,-257.34,-244.54,-.932,.097,-1.142],
+  [-1271,-266.15,-254.83,-.927,.095,-1.147],
+  [-1255,-274.48,-263.95,-.925,.092,-1.155],
+  [-1244,-279.82,-269.06,-.926,.094,-1.166],
+  [-1236,-285.37,-272.58,-.932,.099,-1.23],
+  [-1220,-292.78,-279.43,-.953,.095,-1.39],
+  [-1207,-295.41,-283.78,-.966,.092,-1.62],
+  // The four overlapping W11 solutions stay on one bench from
+  // 10:44 to 11:24. The lower doorways have their own stair cuts.
+  // Drop the left crossfall before the pavement narrows at the lawn.
+  [-1198,-299.35,-287.97,-.969,.085,-1.481],
+  [-1191,-302.16,-291.57,-.968,.082,-1.218],
+  [-1184,-303.53,-294.89,-.966,.049,-1.024],
+  [-1174,-303.76,-297.35,-.963,.036,-.981],
+  [-1165,-303.57,-297.14,-.962,.035,-.971],
+  [-1157,-303.54,-296.58,-.961,.032,-.976],
+  [-1151,-303.43,-296.62,-.962,.029,-.992],
+  [-1145,-303.02,-296.55,-.962,.031,-.988],
+  [-1141.1945,-302.45,-296.86,-.960,.032,-.982],
+  [-1137.48,-301.99,-297.48,-.958,.032,-.981],
+  [-1135.65,-301.78,-298.28,-.956,.034,-.987],
+  [-1130.3253,-300.41,-296.88,-.949,.034,-.981],
+  [-1123.49,-298.34,-294.53,-.938,.034,-.968],
+  [-1119.4192,-296.92,-292.79,-.929,.036,-.961],
+  [-1115.17,-295.16,-290.89,-.919,.038,-.954],
+  [-1112.9274,-293.98,-289.74,-.914,.038,-.948],
+  [-1108.24,-291.68,-286.67,-.902,.036,-.941],
+  // Under the second shelter the lane widens beside the red wall,
+  // then the left kerb returns round to the speed strip (f1360–74).
+  [-1104.15,-289.52,-284.546,-.891,.029,-.928],
+  [-1100,-288.14,-283.094,-.881,.028,-.916],
+  [-1095,-287.34,-281.343,-.869,.026,-.902],
+  [-1091,-286.32,-279.944,-.861,.023,-.891],
+  [-1088.1,-285.87,-278.926,-.852,.019,-.876],
+  [-1085,-285.38,-277.94,-.842,0,-.842]
 ]
 function section(x:number){
   let i=0
@@ -83,9 +101,8 @@ function section(x:number){
   const at=(j:number)=>{
     // Leave the exit tangent of the last door walk unchanged. The
     // parking rim above it now eases out at the junction datum.
-    const tangent=(k:number)=>j===5&&profile[k][0]===-1102?.63/17:undefined
-    const m=w*(tangent(i)??(c[j]-a[j])/(c[0]-a[0]))
-    const n=w*(tangent(i+1)??(d[j]-b[j])/(d[0]-b[0]))
+    const m=w*(c[j]-a[j])/(c[0]-a[0])
+    const n=w*(d[j]-b[j])/(d[0]-b[0])
     return mix(b[j],c[j],ease(t))+t*(1-t)*(m*(1-t)-n*t)
   }
   const l=at(1),r=at(2),y=at(3),roll=at(4)
@@ -105,6 +122,7 @@ function level(f:Section,t:number){
   const bank=(offset-through)*arc/(1-knee-w*.5)
   return f.y+through*u+Math.sign(u)*bank+.031*(1-d)
 }
+export function innerRidePoint(x:number):P{return point(x,.5)}
 function point(x:number,t:number,h=0):P{
   const f=section(x)
   return [x,level(f,t)+h,mix(f.l,f.r,t)]
@@ -141,9 +159,25 @@ function galleryZ(x:number){
 }
 function forecourt(x:number,t:number):P{
   const f=section(x)
-  return [x,mix(level(f,0),-2.024,t*.54+.46*ease(t)),mix(f.l,galleryZ(x),t)]
+  return [x,mix(level(f,0),-1.044,t*.54+.46*ease(t)),mix(f.l,galleryZ(x),t)]
 }
 
+const lowerBank=(x:number)=>ease((x+1189)/9.5)*ease((-1098-x)/8.5)
+const canopy=[-1135.65,-1108.24]
+const shedDepth=2.38
+const shelterEdge=(x:number)=>{
+  const a=point(x,1)
+  return {r:a[2],y:a[1]}
+}
+// Fine offsets from the previous trench cross the new lane near
+// the last door. Retain the recess outside the paired wheel paths.
+export function doorLane(x:number,z:number){
+  return x> -1115&&x< -1097&&Math.abs(z-innerRidePoint(x)[2])<2.11
+}
+export function doorFine(x:number,z:number,old:number){
+  const core=ease((2.11-Math.abs(z-innerRidePoint(x)[2]))/.92)
+  return Math.round(old*(1-core*ease((x+1115)/2.7)*ease((-1097-x)/2.7)))
+}
 export function grade(x:number,z:number,old:number){
   if(!span(x,z))return old
   if(x< -1334){
@@ -151,6 +185,10 @@ export function grade(x:number,z:number,old:number){
     const edge=-1338.19+Math.max(0,-230-z)*.41
     const w=ease((x-edge+.26)/2.83)*ease((z+238.7)/3.8)*ease((-224.9-z)/2.5)
     return old+w*Math.min(0,-3.69+.068*(x+1339)-old)
+  }
+  if(x> -1087&&x< -1075.31&&z> -279.86&&z< -272.97){
+    const w=ease((x+1087)/1.31)*ease((-1075.31-x)/1.43)*ease((z+279.86)/.97)*ease((-272.97-z)/1.33)
+    old+=w*Math.min(0,exitHeight()-.193-old)
   }
   if(x> -1085){
     const d=exitOffset(x,z)
@@ -163,11 +201,25 @@ export function grade(x:number,z:number,old:number){
   const h=level(f,t)-.172
   const reach=z>f.r?ease((5.18-gap)/3.34):ease((9.6-gap)/6.9)
   let y=mix(old,h,reach)
+  if(z>f.r&&gap<4.72){
+    // Keep the terrain under the tree pits and behind their exposed
+    // stone face. Blend to the upper terrace beyond the rail.
+    const cut=lowerBank(x)*ease((4.72-gap)/1.34)
+    y+=cut*Math.min(0,h+.075*gap-y)
+  }
+  // The shed pads extend beyond the strip used for the open verge.
+  // Cut the full pad plus the interpolation footprint of a ground cell.
+  if(z>f.r&&x>canopy[0]-2.4&&x< -1085){
+    const white=ease((x-canopy[0]+2.4)/1.31)*ease((canopy[1]+2.4-x)/1.31)
+    const brick=ease((x+1106.6)/1.32)*ease((-1085.48-x)/1.31)
+    const cut=Math.max(white*ease((5.57-gap)/1.47),brick*ease((6.14-gap)/1.58))
+    y+=cut*Math.min(0,h-.04-y)
+  }
   // Below the old embankment were the two hall podiums. A shallow
   // verge between their lower shop aprons and the tiled lane keeps the
   // removed embankment from leaving a hump in front of the windows.
   if(z<f.l&&x> -1248&&x< -1093){
-    const end=mix(-1.874,-2.21,ease((x+1179)/17))
+    const end=mix(-1.874,-1.275,ease((x+1179)/17))
     const cap=mix(h,end,ease((gap-.57)/9.4))
     const w=ease((x+1248)/5.6)*ease((-1093-x)/5.6)*ease((10.4-gap)/1.75)
     y+=w*Math.min(0,cap-y)
@@ -176,44 +228,73 @@ export function grade(x:number,z:number,old:number){
     const w=ease((x+1253)/2.6)*ease((-1242-x)/3.6)*ease((z+291)/2)*ease((-280.3-z)/3.8)
     y+=w*Math.min(0,-1.828-y)
   }
-  if(x> -1169&&x< -1162&&z> -310.4&&z< -304.2){
-    const w=ease((x+1169)/1.01)*ease((-1162-x)/4.08)*ease((z+310.4)/1.59)*ease((-304.2-z)/1.96)
-    y+=w*Math.min(0,-3.009-y)
+  if(x> -1170&&x< -1148&&z> -314.8&&z< -304.06){
+    // The old alley led diagonally up through the cycle apron. Continue
+    // the cut behind it and taper out before the raised ride surface.
+    const behind=mix(-314.8,-311.02,ease((x+1164.2)/2))+1.52*ease((x+1157.19)/3.9)
+    const w=ease((x+1170)/1.46)*ease((-1148-x)/2.07)*ease((z-behind)/1.46)*ease((-304.06-z)/1.57)
+    y+=w*Math.min(0,-2.978-y)
   }
   if(x>galleryStart-1.8&&x<galleryEnd+1.8&&z<f.l){
     const u=galleryZ(x),t=sat((f.l-z)/(f.l-u))
     const w=ease((x-galleryStart+1.8)/1.42)*ease((galleryEnd+1.8-x)/1.42)*ease((z-u+1.57)/1.16)
     y+=w*Math.min(0,forecourt(x,t)[1]-.18-y)
   }
-  return stepBed(x,z,footing(x,z,y))
+  const graded=stepBed(x,z,footing(x,z,y))
+  // The recesses of the three lower entrances cut towards the kerb
+  // only. Keep a continuous bed under the two wheel paths.
+  const eastCut=ease((x+1114)/2.5)*ease((-1097-x)/2)
+  const apron=ease((gap+mix(1.61,.077,eastCut))/1.23)
+  const crown=ease((x+1210)/2)*ease((-1197-x)/2)*ease((-gap-1.8)/1.9)
+  return mix(Math.max(h-.008+.035*crown+.026*eastCut,graded),graded,apron)
 }
 
+// Optional root offset into the raised soil above the base height field.
 const transplants=[
   // Existing trunks in the old right wheel track and in the two cuts.
-  [-1331.93,-227.43,-1330.36,-226.33,3.67,9.9,5],
-  [-1316.25,-237.36,-1319.84,-235.46,2.91,9.8,5],
+  // F1269–71. The painted fan palm stands ahead of the tiled return.
+  // The unpainted pair by One are on the opposite side of the lane.
+  [-1331.93,-227.43,-1334.42,-225.11,3.81,9.24,5,.092],
+  [-1316.25,-237.36,-1320.61,-236.25,1.73,7.48,5,.041],
   [-1307.30,-241.70,-1311.7,-228.95,4.91,12.8,0],
   [-1304.03,-232.69,-1303.95,-230.76,5.9,13.1,1],
   [-1288,-251.20,-1292.22,-238.17,5.43,12.5,0],
   [-1267.90,-267.60,-1263.49,-257.56,5.06,12.2,0],
   [-1240,-279.20,-1240.85,-268.77,5.64,13.1,0],
-  [-1208.68,-291.50,-1218.23,-278.34,5.47,12.4,1],
-  [-1197.50,-291.70,-1198.94,-284.02,5.76,13.61,1],
+  [-1208.68,-291.50,-1218.23,-278.34,5.47,12.4,1,.121],
+  [-1197.50,-291.70,-1198.94,-285.36,5.76,13.61,1],
   [-1196.9,-300.20,-1186.38,-285.13,6.46,13.2,1],
-  [-1176.1,-300.20,-1176.11,-285.51,3.95,9.31,3],
-  [-1147,-305.30,-1153.4,-284.46,5.12,12.77,1],
-  [-1139.70,-290.30,-1145.68,-283.58,7.04,14.8,1],
-  [-1132.2,-293,-1136.87,-281.88,6.45,13.4,1],
-  [-1113.30,-291.20,-1127.26,-280.05,4.1,11.33,0],
+  [-1176.1,-300.20,-1179.62,-295.11,2.87,6.31,5,.31],
+  // f1331–44. The fan palms are beside the two notice roofs. The
+  // third gable has an open lawn where the old tall palm had stood.
+  [-1156.9,-301.3,-1153.84,-295.09,3.62,8.16,5,.396],
+  [-1147,-305.30,-1151.06,-294.34,6.16,13.11,1,.72],
+  [-1139.70,-290.30,-1144.75,-295.62,7.97,15.42,1,.329],
+  [-1132.2,-293,-1138.85,-296.13,6.45,13.4,1,.326],
+  [-1113.30,-291.20,-1134.1,-293.4,2.57,10.96,5],
   [-1122.20,-295.60,-1100.63,-278.92,5.12,11.05,1],
   [-1116.10,-280.60,-1115.94,-278.74,5.38,13.46,0],
-  [-1104.60,-280.30,-1103.12,-277.98,3.79,8.93,5],
+  [-1104.60,-280.30,-1103.12,-278.62,3.79,8.93,5],
+  [-1092.2,-278.8,-1092.2,-276.35,3.72,12.54,1],
   [-1079.12,-289.33,-1081.77,-287.14,5.86,13.82,1]
 ]
-export function tree(x:number,z:number):[number,number,number,number,number]|undefined{
+export function tree(x:number,z:number):[number,number,number,number,number,number]|undefined{
   if(!span(x,z))return
-  for(const [a,b,u,v,r,h,k] of transplants)
-    if(Math.abs(x-a)<.035&&Math.abs(z-b)<.035)return [u,v,r,h,k]
+  for(const [a,b,u,v,r,h,k,root=0] of transplants)
+    if(Math.abs(x-a)<.035&&Math.abs(z-b)<.035)return [u,v,r,h,k,root]
+}
+
+// The short white collars stop well below the crowns. Use the lawn
+// contact height so the buried part of the trunk stays unpainted.
+export function paint(s:SurfaceData,heights:Map<number,number>){
+  const palm=8314*6
+  if(Math.hypot(s.trees[palm]+1334.42,s.trees[palm+2]+225.11)<.02)heights.set(8314,1.03)
+  for(const id of [4392,8531,15973]){
+    const k=id*6,x=s.trees[k],z=s.trees[k+2]
+    if(x< -1182||x> -1133||z< -298||z> -283||s.trees[k+5]!==5)continue
+    const soil=s.levels(x,z).find(p=>p.id.startsWith('surface.hs2-inner-walk'))
+    heights.set(id,(id===8531?1.04:.815)+Math.max(0,(soil?.y??s.trees[k+1])-s.trees[k+1]))
+  }
 }
 
 // Keep coarse background terrain, the original entry slabs and the
@@ -317,7 +398,10 @@ export function meshes(root:T.Group,west:WestGrade){
       // path. Clip their outside vertices too, not just their centres.
       const wing=verge&&x>=-1167.36&&x<=-1161.79&&z>=-308.87&&z<=-303.91
       const top=wing?Math.min(-3.31,h-.247):links?stepBed(x,z,h-(verge?.36:.186)):h-(verge?.36:.115)
-      const newY=Math.min(top,y)
+      // The old entrance cap is at most 19 mm above the local bed.
+      // Preserve the full 205 mm removal where the grade cut it lower.
+      const retired=entry&&links&&y>h&&y<=h+.01901
+      const newY=Math.min(top,retired?y-.205:y)
       if(y>newY){p.setY(i,newY);changed=true}
     }
     if(changed){
@@ -345,7 +429,7 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
     // distant vertices beneath its upper garden to avoid a diagonal
     // through the lower tree strip and first landing at No. 5.
     const garden=x>=-1331.8&&x<=-1087&&d>-.8&&d<(x< -1234?6.594:5.69)&&(turf||oldPaving)
-    if(oldPaving&&!garden)continue
+    if(oldPaving&&!garden&&!(x>=-1198&&x<=-1097&&z>=f.l-3.55&&z<=f.r+6))continue
     const reach=turf?(x> -1334&&x< -1318?4.23:x>=-1137&&x<=-1094?2.16:.86):7.12
     const apron=apronArea(x,z)
     if(!garden&&!apron&&(x> -1085?exitOffset(x,z)>4.31||x> -1067:Math.max(f.l-z,d)>reach))continue
@@ -387,12 +471,18 @@ function batch(lot:Maker,place:Place|undefined,pivot:P,id:string,label:string){
     else face(a,b,c,d,color,k,'deck')
   }
   const barrier=(a:P,b:P,c:P,d:P,color:number,k=104)=>face(a,b,c,d,color,k,'wall')
-  return {m,face,floor,barrier,finish(){
+  return {m,face,floor,barrier,
+    // Preserve the saved contact key when the flight and the walk
+    // now fit on a single page.
+    finishPassage(){
+      if(deck.length)place?.('hs2-inner-'+id+'-deck-0',deck.splice(0),true)
+    },
+    finish(){
     if(deck.length)place?.('hs2-inner-'+id+'-deck',deck,true)
     if(wall.length)place?.('hs2-inner-'+id+'-wall',wall)
   }}
 }
-type Batch=ReturnType<typeof batch>
+export type Batch=ReturnType<typeof batch>
 export function pavement(s:SurfaceData,x:number,z:number){
   const junction=x> -1072.18&&x< -1061.43&&z> -299.91&&z< -287.69
   if(!junction&&!span(x,z))return
@@ -400,7 +490,14 @@ export function pavement(s:SurfaceData,x:number,z:number){
     if(!junction&&(x> -1065||exitOffset(x,z)>5.26))return
   }else{
     const f=section(x)
-    if(z<f.l-19||z>f.r+18)return
+    if(z<f.l-19)return
+    // The covered stair at No. 6 reaches more than 18 m beyond
+    // the new kerb. Include its landing and final paving triangles.
+    if(z>f.r+18&&!flights.some(f=>{
+      if(!f.over)return false
+      const dx=x-f.x,dz=z-f.z
+      return Math.abs(dx*f.v-dz*f.u)<=f.outer+.35&&dx*f.u+dz*f.v<=f.length+.61
+    }))return
   }
   let h:number|undefined
   for(const p of s.levels(x,z))
@@ -415,7 +512,7 @@ export function pavement(s:SurfaceData,x:number,z:number){
 // At No. 5 the landings end 6–46 cm short of the oblique first risers.
 // Use the stone edges from 9d423765a82afe1c/0/115 and
 // 77693629f25a82ee/17/39, /45/101 (entries 5, 4, 3 of 693341426).
-type Link={start:Pair;end:Pair;half:number;top:number;side:1|-1;landing?:number;tread?:[Pair,Pair]}
+type Link={start:Pair;end:Pair;half:number;top:number;side:1|-1;behind?:boolean;landing?:number;tread?:[Pair,Pair]}
 const links:Link[]=[
   {start:[-1285.82,-246.87],end:[-1281,-238],half:1.32,top:.882,side:1},
   {start:[-1273.6,-255.26],end:[-1269.82,-249.82],half:1.06,top:1.565,side:1,
@@ -428,46 +525,61 @@ const links:Link[]=[
   {start:[-1231.7,-276.62],end:[-1228.65,-269.8],half:1.06,top:1.765,side:1,
     tread:[[-1229.747,-269.241],[-1227.424,-269.845]]},
   {start:[-1211.22,-284.72],end:[-1208.84,-276.65],half:1.34,top:1.078,side:1},
-  {start:[-1131.31,-285.79],end:[-1130.90,-278.39],half:1.27,top:1.649,side:1},
-  {start:[-1109.6,-283.96],end:[-1109.69,-277.14],half:1.03,top:1.714,side:1,
+  {start:[-1130.24,-296],end:[-1130.90,-278.39],half:.91,top:1.649,side:1,behind:true},
+  {start:[-1110.38,-288.48],end:[-1109.69,-277.14],half:.94,top:1.714,behind:true,side:1,
     tread:[[-1110.91,-277.03],[-1108.54,-276.69]]},
-  {start:[-1242.8332,-271.6284],end:[-1256.8,-289.5],half:1.64,top:-1.954,side:-1},
+  // F1306–10. The head of this descent is west of the gable.
+  // Hold the lower landing at its existing courtyard connection.
+  {start:[-1257.7,-271.6284],end:[-1256.8,-289.5],half:1.64,top:-1.954,side:-1},
   {start:[-1170,-290.17],end:[-1169.5,-316.91],half:1.75,top:-2.811,side:-1}
 ]
 function flight(link:Link){
   const {start:[x,z],end:[a,b],half,top,side}=link
   const length=Math.hypot(a-x,b-z),u=(a-x)/length,v=(b-z)/length
+  const over=link.behind?shedDepth:0
   const edge=(d:number)=>{
     let i=0,j=length
     for(let k=0;k<18;k++){
       const l=(i+j)/2,f=section(x+u*l+v*d)
-      if((z+v*l-u*d-(side>0?f.r:f.l))*side<0)i=l
+      if((z+v*l-u*d-(side>0?f.r+over:f.l))*side<0)i=l
       else j=l
     }
     return j
   }
   const outer=half+.23,left=edge(-outer),right=edge(outer),start=edge(0)
-  const low=level(section(x+u*start),side>0?1:0)
+  const low=level(section(x+u*start),side>0?1:0)+(over?.026:0)
   const from=Math.max(left,right,start)+.08,to=length-.12
   const n=Math.max(1,Math.round(Math.abs(top-low)/.151))
   const run=Math.min(.347,Math.max(.18,(to-from)/n))
-  const foot=side<0?from+1.19:Math.max(from,to-run*n-1.01)
-  const step=Math.min(run,(length-(link.landing??.12)-foot)/n)
+  // f1336–40. Three shared bikes stand on a level recess against
+  // the gable. The descending flight begins behind their front wheels.
+  const third=side<0&&x> -1200
+  const foot=side<0?from+(third?2.97:1.19):Math.max(from,to-run*n-1.01)
+  const endRun=third?20.43:length-(link.landing??.12)
+  const step=Math.min(run,(endRun-foot)/n)
   const crest=foot+n*step
   const at=(l:number,d:number,y:number):P=>[x+u*l+v*d,y,z+v*l-u*d]
   const h=(l:number)=>mix(low,top,sat((l-foot)/(crest-foot)))
   const ends=[at(left,-outer,low)[0],at(right,outer,low)[0]]
-  return {x,z,u,v,low,top,half,side,outer,edge,start,at,length,n,step,foot,crest,h,tread:link.tread,
+  return {x,z,u,v,low,top,half,side,outer,over,edge,start,at,length,n,step,foot,crest,h,tread:link.tread,
     min:Math.min(...ends),max:Math.max(...ends)}
 }
 const flights=links.map(flight)
 function stepBed(x:number,z:number,y:number){
+  // Continue the cut below the splayed paving by Two. The old turf
+  // crossed the side of the lower landing before reaching the steps.
+  if(x> -1258&&x< -1247&&z< -278&&z> -291){
+    const w=ease((x+1258)/2.55)*ease((-1247-x)/3.12)*ease((-278-z)/4.25)*ease((z+291)/2.3)
+    y+=w*Math.min(0,-2.191-y)
+  }
   for(const f of flights){
     const dx=x-f.x,dz=z-f.z,d=dx*f.v-dz*f.u,l=dx*f.u+dz*f.v
     if(Math.abs(d)>f.outer+2.4||l<0||l>f.length+1.5)continue
-    const base=f.side<0?f.start:f.foot
-    const w=ease((f.outer+2.4-Math.abs(d))/1.68)*ease((f.length+1.5-l)/1.85)*ease((l-base+3.2)/2.4)
-    y+=w*Math.min(0,f.h(l)-.237-y)
+    // Beyond the cycle roof the flat approach begins well before
+    // the first riser. Cut the soil for the whole landing as well.
+    const base=f.side<0||f.over?f.start:f.foot
+    const w=ease((f.outer+2.4-Math.abs(d))/(f.over?1.06:1.68))*ease((f.length+1.5-l)/1.85)*ease((l-base+3.2)/2.4)
+    y+=w*Math.min(0,f.h(l)-(f.over?.364:.237)-y)
   }
   return y
 }
@@ -478,9 +590,10 @@ function treadPoint(g:Batch,[x,z]:Pair,top:number):P{
 }
 function stairs(g:Batch,f:ReturnType<typeof flight>){
   const {at,low,top,n,foot,crest,step,half,length,side,outer}=f
-  const lip=(d:number)=>{
+  const lip=(d:number):P=>{
     const [x]=at(f.edge(d),d,0)
-    return point(x,side>0?1:0)
+    const p=point(x,side>0?1:0)
+    return f.over?[x,p[1]+.026,p[2]+f.over]:p
   }
   const y=(i:number)=>mix(low,top,i/n)
   const panel=(i:number,j:number,first:number,last:number,omit=0)=>{
@@ -504,7 +617,7 @@ function stairs(g:Batch,f:ReturnType<typeof flight>){
   for(const sign of [-1,1]){
     const a=lip(sign*outer),b=at(foot,sign*outer,low)
     g.face(a,b,up(b,-1.61),up(a,-1.61),0xb79c87,106)
-    if(side<0){
+    if(side<0&&f.x< -1200){
       const back=f.at(foot,sign*half,low)
       const c=up(lip(sign*half),.347),d=up(back,.372)
       const l=up(a,.347),r=up(b,.372)
@@ -513,6 +626,16 @@ function stairs(g:Batch,f:ReturnType<typeof flight>){
       g.face(a,b,r,l,0xb38e77,106)
       g.face(up(c,-.617),up(l,-.617),l,c,0xd4b296,106)
       g.face(up(c,-.203),up(d,-.203),up(d,-.222),up(c,-.222),0xa78c7a,104)
+      if(g.m)for(const [x,y] of [[l,r],[c,d],[c,l]]){
+        // F1307–09. The narrow tan tiles turn across the end cap.
+        const n=Math.max(1,Math.round(Math.hypot(x[0]-y[0],x[2]-y[2])/.083))
+        for(let i=0;i<n;i++){
+          const q=lerp(x,y,i/n)
+          g.m.beam(q,up(q,-.36),.009,.01,0x806f62)
+        }
+        g.m.beam(up(x,-.158),up(y,-.158),.018,.036,0x746760)
+        g.m.beam(x,y,.035,.012,0xe2d0b9)
+      }
     }
   }
   const cap=at(length,-half,top),end=at(length,half,top)
@@ -537,9 +660,11 @@ function stairs(g:Batch,f:ReturnType<typeof flight>){
     // The signed walk to the west doorway of No. 3 crosses the east
     // parapet on the lower landing. Leave that side open, including
     // capsule clearance to both ends of the opening.
-    panel(crest,16.27,top+.372,top+.372)
-    panel(16.27,19.54,top+.372,top+.372,-1)
-    panel(19.54,length,top+.372,top+.372)
+    const gap=Math.max(16.27,crest)
+    if(crest<gap)panel(crest,gap,top+.372,top+.372)
+    const end=Math.max(19.54,gap+1.95)
+    panel(gap,end,top+.372,top+.372,-1)
+    panel(end,length,top+.372,top+.372)
   }else panel(crest,length,top+.372,top+.372)
   for(const sign of [-1,1]){
     const a=at(foot,sign*half,low+.372),b=at(foot,sign*outer,low+.372)
@@ -549,12 +674,13 @@ function stairs(g:Batch,f:ReturnType<typeof flight>){
   }
 }
 
-// Single east-facing silver wagon beside the gable at 11:06–11:11.
+// The tail lamps in f1338–42 put the rear at (-1163.7,-305.06).
+// The front wheel turns in towards the wall, clear of the road.
 // Seat the four tyres and the original parking shadow on the same plane.
-const gx=-1161.66,gz=-301.38
-const silverBed=(x:number,z:number)=>-1.707+.005*(x-gx)+.044*(z-gz)
+const gx=-1161.48,gz=-305.64
+const silverBed=(x:number,z:number)=>-.968+.002*(x-gx)+.006*(z-gz)
 export function parking(_s:SurfaceData):ParkedCar[]{
-  const yaw=-96*Math.PI/180,dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+  const yaw=-76*Math.PI/180,dx=-Math.sin(yaw),dz=-Math.cos(yaw)
   const x=gx,z=gz,y=silverBed(x,z),width=1.938,length=4.841,axle=1.3605,w=.8025
   const q=(u:number,v:number):P=>{
     const a=x+u*dx-dz*v,b=z+u*dz+dx*v
@@ -567,14 +693,14 @@ export function parking(_s:SurfaceData):ParkedCar[]{
     const l=ring[j],r=ring[(j+1)%ring.length]
     hull.push(...l,...r,...up(r,1.708),...l,...up(r,1.708),...up(l,1.708))
   }
-  return [{asset:'wagon',x,y,z,color:0xd2d4d4,yaw,tilt:Math.atan(.005*dx+.044*dz),
-    roll:Math.atan(.044*dx-.005*dz),hull,width,length,axle,w}]
+  return [{asset:'wagon',x,y,z,color:0xd2d4d4,yaw,tilt:Math.atan(.002*dx+.006*dz),
+    roll:Math.atan(.006*dx-.002*dz),hull,width,length,axle,w}]
 }
 
 // At 10:54 and 11:09 the lower stair disappears almost immediately
 // behind its cheek. A separate tiled apron continues towards the gable.
 const fans=flights.filter(f=>f.side<0).map(f=>{
-  const second=f.x< -1200,width=second?4.56:9.85
+  const second=f.x< -1200,width=second?9.31:12.72
   const edge=-f.outer-width
   // In F1338–44 the grass between the lower stair and the colonnade
   // rounds into the tiled lane, just beyond the end of the parking bay.
@@ -583,13 +709,30 @@ const fans=flights.filter(f=>f.side<0).map(f=>{
   const xmax=f.at(f.edge(edge),edge,0)[0]+radius
   return {f,width,second,xmax,radius}
 })
-function fan(s:SurfaceData,g:Batch,item:typeof fans[number]){
-  const {f,width,second,radius}=item,run=second?16.26:14.18
+// Turn towards the lane behind the silver wagon. The lower walk
+// continues between this drop and the piers along the gable.
+function parkingBack(x:number){
+  return -306.565-.961*ease((x+1163.43)/2.91)+1.25*ease((x+1159.14)/3.18)
+}
+// Recess the base of the cheek behind the lower walk. The last bay
+// partly overhangs the old return. Keep its lower floor continuous.
+// Stop 8 cm short of the unpaired soil edge at the western turn.
+// The lower pavement and parking cheek must meet on the same line.
+const returnDepth=.78
+function lowerReturn(x:number){
+  return returnDepth*ease((x+1166.77)/2.03)*ease((-1160.48-x)/2.24)
+}
+function fanPoint(s:SurfaceData,item:typeof fans[number]){
+  const {f,width,second,radius}=item,run=second?16.26:17.13
   const p=(i:number,j:number):P=>{
     const d=-f.outer-width*i
     const l=f.edge(d),q=f.at(l,d,0)
     const a=point(q[0],0)
-    const end=f.at(run,d,0),turn=3/14
+    // The pale flags spread across the whole gable front but taper
+    // towards the lower path. The first course meets the cheek exactly.
+    const end=f.at(run,second?-f.outer-4.56*i:d,0),turn=3/14
+    // The outer edge turns around the front wheel at the gable.
+    if(!second)end[2]=parkingBack(end[0])
     const angle=Math.PI*.5*sat(j/turn)
     const arc=radius>0&&i===1&&j<turn
     const t=arc?turn*(1-Math.cos(angle)):j
@@ -601,13 +744,31 @@ function fan(s:SurfaceData,g:Batch,item:typeof fans[number]){
       a[1]=mix(a[1],lip[1],1-t/turn)
     }
     const h=s.height(b[0],b[2])+.078
-    b[1]=Math.max(h,mix(a[1],second?-1.685:-1.946,ease(t)))
+    b[1]=Math.max(h,mix(a[1],second?-1.685:-.966,ease(t)))
     if(!second){
       const [x,,z]=b
-      const w=ease((x+1166.23)/1.54)*ease((-1157.96-x)/.94)*ease((-299.27-z)/.812)*ease((z+305.24)/1.731)
+      const w=ease((x+1166.23)/1.54)*ease((-1156.76-x)/1.816)*ease((-303.54-z)/.215)*ease((z+307.19)/.738)
       b[1]=mix(b[1],silverBed(x,z),w)
     }
     return b
+  }
+  return p
+}
+function fan(s:SurfaceData,g:Batch,item:typeof fans[number]){
+  const {second}=item,p=fanPoint(s,item)
+  if(second&&g.m){
+    // A pair of low, splayed cycads beside the path, in front of the
+    // taller palms. Both trunks stay outside the open stair width.
+    const m=g.m
+    for(const [x,z,lean,h,size] of [[-1260.48,-279.83,-.097,1.37,1.076],[-1259.71,-278.75,.43,1.54,1.34]]){
+      const base=s.height(x,z)-.117
+      const trunk=(u:number):P=>[x+lean*u,base+h*u,z-.257*u*u]
+      for(let k=0;k<12;k++){
+        m.pipe(trunk(k/12),trunk((k+1)/12),k>8?.112:.136,k%2?0x43382c:0x544637,8)
+        m.pipe(trunk(k/12),trunk((k+.317)/12),.15,0x685242,7)
+      }
+      featherLeaves(m,trunk(1),size,lean)
+    }
   }
   const n=second?9:15
   const steps=second?14:23
@@ -620,56 +781,112 @@ function fan(s:SurfaceData,g:Batch,item:typeof fans[number]){
       g.face(b,c,up(c,-1.57),up(b,-1.57),0xb49b87,106)
     }
     if(i===0)g.face(a,d,up(d,-1.61),up(a,-1.61),0xc5a38a,106)
-    if(j===steps-1)g.face(c,d,up(d,-1.46),up(c,-1.46),0xaca698,106)
+    if(j===steps-1){
+      const back=(v:P):P=>[v[0],v[1]-.124,v[2]+(second?0:lowerReturn(v[0]))]
+      const h=back(c),k=back(d)
+      if(h[2]>c[2]||k[2]>d[2]){
+        g.face(c,d,up(d,-.124),up(c,-.124),0xaca698,106)
+        if(h[2]>c[2])g.m?.tri(up(c,-.124),h,up(d,-.124),0x8f877c,104)
+        if(k[2]>d[2])g.m?.tri(h,k,up(d,-.124),0x8f877c,104)
+        g.barrier(h,k,up(k,-2.12),up(h,-2.12),0xaca698,106)
+      }else g.face(c,d,up(d,-2.22),up(c,-2.22),0xaca698,106)
+    }
   }
 }
 
 const crossovers=[[-1210.55,-1204.65],[-1150.62,-1147.38],[-1110.06,-1103.15]]
-function rearWalk(s:SurfaceData,g:Batch,i:number){
+function doorWalk(s:SurfaceData,i:number){
   const [u,v,dx,dz]=doors[i],[a,b]=crossovers[i]
   const at=(d:number,t:number):P=>{
     const q=point(mix(a,b,d),0)
     const w=(d-.5)*3.15
     const x=mix(q[0],u+.38*dx+w*dz,t),z=mix(q[2],v+.38*dz-w*dx,t)
+    if(i!==0){
+      const [start,end]=recess(i)
+      return [x,mix(q[1],-2.69,sat((t-start)/(end-start))),z]
+    }
     const l=s.height(u+.38*dx+w*dz,v+.38*dz-w*dx)+.048
     return [x,Math.max(s.height(x,z)+.049,mix(q[1],l,t)),z]
   }
-  if(i===1){
-    // hs.walk.d03.1 turns off the level landing before the descent to
-    // the lake. Join that exact side to the western edge of this walk.
-    const f=flights[8]
-    const wing=(t:number,d:number):P=>{
-      const edge=f.at(19.05-2.3*d,-f.outer+.071,f.top-.002),end=at(0,1-.23*d)
-      const p=lerp(edge,end,t)
-      const z=mix(edge[2],end[2],Math.min(t*3.7,1))
-      p[2]=mix(z,p[2],ease(t))
-      const h=s.height(p[0],p[2])+.077
-      p[1]=Math.max(h-.012,mix(edge[1],mix(h,Math.max(end[1],h-.022),ease((t-.89)/.11)),ease(t/.194)))
+  return at
+}
+// The path to the original door leaves the bottom landing. Both
+// edges turn behind the three shared bikes and the silver car, not
+// through the middle of the descent. Keep the rear path below the
+// parking apron and leave a full-height opening in its cheek.
+const lowerWalk=[
+  [-1165.012,-312.263,-1166.93,-310.115],
+  [-1164.91,-309.17,-1167.41,-306.565],
+  [-1164.38,-308.66,-1164.76,-306.565],
+  [-1163.05,-308.69,-1163.05,parkingBack(-1163.05)],
+  [-1160.47,-309.10,-1160.47,parkingBack(-1160.47)],
+  [-1159.14,-309.13,-1159.14,parkingBack(-1159.14)],
+  [-1157.67,-308.70,-1157.67,parkingBack(-1157.67)],
+  [-1156.49,-307.83,-1156.49,parkingBack(-1156.49)],
+  [-1155.12,-307.74,-1155.12,parkingBack(-1155.12)],
+  [-1153.08,-307.57,-1153.08,-306.108],
+  [-1151.68,-307.47,-1151.68,-305.966]
+]
+function lowerPassage(g:Batch,at:ReturnType<typeof doorWalk>){
+  const f=flights[8],end=lowerWalk.length+1
+  function row(i:number,d:number):P{
+    if(i===0)return f.at(f.crest+1.899-1.847*d,-f.half,f.top)
+    if(i===end)return at(0,1-d*.229)
+    const [x,z,X,Z]=lowerWalk[i-1]
+    const a=mix(x,X,d),h=mix(mix(f.top,-2.69,i/end),-2.91,lowerReturn(a)/returnDepth)
+    return [a,h,mix(z,Z+lowerReturn(X),d)]
+  }
+  for(let i=0;i<end;i++){
+    const a=row(i,0),b=row(i,1),c=row(i+1,1),d=row(i+1,0)
+    g.floor(a,b,c,d,0xd2cec0,110)
+    g.face(a,d,up(d,-1.37),up(a,-1.37),0xbba893,104)
+    g.face(b,c,up(c,-1.37),up(b,-1.37),0xbba893,104)
+  }
+}
+
+// The two No. 3 side entries descend to the original embedded
+// thresholds. Infer the tread count from the rise and keep a landing
+// level with the main lane and another level with the door.
+const recess=(i:number)=>i===1?[.039,.768]:[.232,.895]
+const entrySteps=11
+function entryRun(g:Batch,i:number,at:ReturnType<typeof doorWalk>){
+  const [start,end]=recess(i)
+  for(let j=0;j<=entrySteps;j++){
+    const a=j===0?0:mix(start,end,j/entrySteps)
+    const b=j===entrySteps?1:mix(start,end,(j+1)/entrySteps)
+    const edge=(d:number,t:number,step=j):P=>{
+      const p=at(d,t)
+      p[1]=mix(at(d,0)[1],-2.69,step/entrySteps)
       return p
     }
-    for(let j=0;j<27;j++){
-      const u=j/27,v=(j+1)/27
-      for(let k=0;k<4;k++)g.floor(wing(u,k/4),wing(u,(k+1)/4),wing(v,(k+1)/4),wing(v,k/4),0xd2cec0,110)
-      // The old 577 return projects past the wing by two metres. Its
-      // exposed triangles belong under the soil, with the narrow bank
-      // meeting the original side landing along its full north edge.
-      if(j<11){
-        const bank=(t:number,d:number):P=>{
-          const p=wing(t,0)
-          const z=p[2]-d*(.164+2.807*ease((.429-t)/.12))
-          return [p[0],d===0?p[1]:s.height(p[0],z)+.077,z]
-        }
-        for(let n=0;n<6;n++){
-          const a=n/6,b=(n+1)/6
-          g.floor(bank(u,a),bank(v,a),bank(v,b),bank(u,b),n?0x869353:0xbca485,n?4:106)
-        }
-      }
-      for(const side of [0,1]){
-        const a=wing(u,side),b=wing(v,side)
-        g.face(a,b,up(b,-1.81),up(a,-1.81),0xbba893,104)
+    for(let n=0;n<5;n++){
+      const l=n/5,r=(n+1)/5,p=edge(l,a),q=edge(r,a),u=edge(l,b),v=edge(r,b)
+      g.floor(p,q,v,u,0xd7d3c8,110)
+      if(j<entrySteps){
+        g.face(u,v,edge(r,b,j+1),edge(l,b,j+1),0xb8ac9a,106)
+        if(g.m)g.m.beam(up(u,.003),up(v,.003),.03,.006,0x8e877b)
       }
     }
+    for(const d of [0,1]){
+      const p=edge(d,a),q=edge(d,b)
+      g.face(p,q,up(q,-1.84),up(p,-1.84),0xa69481,106)
+    }
   }
+  // Close the last 22 cm from the new landing to the lower step
+  // of the retained entrance. Its two corners are stored in cm.
+  const a=at(0,1),b=at(1,1)
+  const l:P=i===1?[-1150.34,-2.6877,-306.80]:[-1104.22,-2.6877,-294.5833]
+  const r:P=i===1?[-1147.58,-2.6877,-306.66]:[-1101.82,-2.6877,-293.4627]
+  g.floor(a,b,r,l,0xd7d3c8,110)
+  for(const [p,q] of [[a,l],[b,r]])g.face(p,q,up(q,-.82),up(p,-.82),0xa69481,106)
+}
+function rearWalk(s:SurfaceData,g:Batch,i:number){
+  const at=doorWalk(s,i)
+  if(i===1){
+    lowerPassage(g,at)
+    g.finishPassage()
+  }
+  if(i!==0)return entryRun(g,i,at)
   for(let j=0;j<12;j++){
     const a=j/12,b=(j+1)/12
     for(let k=0;k<5;k++){
@@ -683,6 +900,45 @@ function rearWalk(s:SurfaceData,g:Batch,i:number){
   }
 }
 
+// f1340–48. A low grass bed wraps the parking return, breaks at the
+// tiled walk to the stair and stops at the gallery. Reuse the exact
+// rounded cheek, the two door edges and the gallery edge as boundaries.
+function thirdLawn(s:SurfaceData,g:Batch,x:number,u:number){
+  const west=fans[1],[a,b]=crossovers[1]
+  const mid=.5*(x+u),left=mid<a
+  if(mid<west.xmax||mid>galleryStart||(!left&&mid<b))return
+  const apron=fanPoint(s,west),walk=doorWalk(s,1)
+  const row=(x:number,t:number):P=>{
+    // Stop the turf at the edge of the bottom landing.
+    const lip=point(x,0),door=left?walk(0,t*recess(1)[1]):walk(1,t)
+    const edge=left?apron(1,t):forecourt(galleryStart,t)
+    const k=left?(a-x)/(a-west.xmax):(x-b)/(galleryStart-b)
+    const p=lerp(door,edge,k)
+    // Keep the road-side strip flush against its small square kerb.
+    p[2]+=(lip[2]-mix(point(left?a:b,0)[2],point(left?west.xmax:galleryStart,0)[2],k))*(1-t)
+    const back=left?mix(-1.21,edge[1],ease(k)):-1.075
+    const shoulder=mix(lip[1]+.081,back,ease(t))
+    const h=mix(door[1]+.053,shoulder,ease(k*4.6))
+    p[1]=Math.max(s.height(p[0],p[2])+.04,mix(h,edge[1]+.074,ease((k-.83)/.17)))
+    return p
+  }
+  const n=left?23:18
+  for(let i=0;i<n;i++){
+    // The curved parking corner uses 12 short chords in the first 3/14.
+    const d=(j:number)=>left?(j<12?j/56:(j-9)/14):j/18
+    const j=d(i),k=d(i+1)
+    const p=row(x,j),q=row(x,k),r=row(u,k),v=row(u,j)
+    g.floor(p,q,r,v,0x89a05d,4)
+    if((left&&u===a)||(!left&&x===b)){
+      const l=left?v:p,h=left?r:q
+      g.face(l,h,up(h,-.34),up(l,-.34),0x9b9679,106)
+    }
+    if(i===n-1){
+      if(left)g.barrier(q,r,[r[0],-2.89,r[2]],[q[0],-2.89,q[2]],0x756c50,104)
+      else g.face(q,r,up(r,-.84),up(q,-.84),0x756c50,104)
+    }
+  }
+}
 function galleryPaving(g:Batch,x:number,u:number){
   for(let j=0;j<9;j++){
     const l=forecourt(x,j/9),r=forecourt(u,j/9),a=forecourt(x,(j+1)/9),b=forecourt(u,(j+1)/9)
@@ -702,7 +958,7 @@ function galleryPaving(g:Batch,x:number,u:number){
 function open(x:number,side:number){
   return flights.some(f=>side===f.side&&x>f.min-.073&&x<f.max+.073)||
     side<0&&(x>galleryStart&&x<galleryEnd||crossovers.some(([a,b])=>x>a&&x<b)||fans.some(({f,xmax})=>x>=f.max&&x<xmax))||
-    side>0&&x>canopy[0]&&x<canopy[1]
+    side>0&&(x>canopy[0]&&x<canopy[1]||x> -1104.15&&x< -1088.1)
 }
 function kerb(g:Batch,a:P,b:P,sign:number,width=.138){
   const dx=b[0]-a[0],dz=b[2]-a[2],d=Math.hypot(dx,dz)
@@ -764,8 +1020,10 @@ function mouth(s:SurfaceData,g:Batch){
     const p=point(-1334,d)
     const a=mix(x,p[0],t)
     const b=mix(z,p[2],1-(1-t)**2)+.16*Math.sin(Math.PI*t)*(1-2*d)
-    const h=s.height(a,b)+.068+.004*ease(t/.42)
-    return [a,Math.max(mix(s.height(x,z)+.068,p[1],t),h),b]
+    // The track has a 12 mm overlay here. Start on that overlay and
+    // let the flags clear its transverse joints before climbing to One.
+    const h=s.height(a,b)+.08+.013*ease(t/.14)*(1-ease((t-.58)/.42))
+    return [a,Math.max(mix(s.height(x,z)+.08,p[1],t),h),b]
   }
   for(let j=0;j<16;j++){
     const l=row(j/16),r=row((j+1)/16)
@@ -773,11 +1031,36 @@ function mouth(s:SurfaceData,g:Batch){
     // entire width. A single long chord here slices into the traffic.
     const cuts=[0,.013,.026,.12,.21,.3,.4,.5,.58,(236.52-229.61039)/11.18,.71,.8,.88,(236.52-226.19677)/11.18,.987,1]
     for(let k=1;k<cuts.length;k++){
-      const a=cuts[k-1],b=cuts[k],frame=j===0||k<3||k===cuts.length-1
-      g.floor(l(a),l(b),r(b),r(a),frame?0xd9d7cf:b>.68?0xdbd9cf:0xe5e3de,frame?110:109)
+      // F1270–72. The grey concrete extends past the western mitre.
+      // The first light course is recessed on the bookshop side.
+      const a=cuts[k-1],b=cuts[k],start=b<=.4?6:b<=.58?5:b<=.8?4:3
+      const apron=j<start,frame=j===start||k<3||k===cuts.length-1
+      g.floor(l(a),l(b),r(b),r(a),apron?0x92908b:frame?0xd4d2cb:b>.68?0xd9d7cf:0xe2e1dc,
+        apron?5:frame?110:109)
     }
     kerb(g,l(0),r(0),-1)
     kerb(g,l(1),r(1),1)
+  }
+  // F1269–72. The narrow flags beside the painted palm are above
+  // the turn. Each transverse course meets the top of the actual kerb.
+  const flags=(t:number,d:number):P=>{
+    const a=row(t)(1),p=row(Math.max(0,t-.002))(1),q=row(Math.min(1,t+.002))(1)
+    const length=Math.hypot(q[0]-p[0],q[2]-p[2])
+    const x=a[0]-.135*(q[2]-p[2])/length,z=a[2]+.135*(q[0]-p[0])/length
+    const width=1.51-.84*ease((t-.44)/.5)
+    const u=x-d*width*(q[2]-p[2])/length,v=z+d*width*(q[0]-p[0])/length
+    return [u,mix(a[1]+.104,Math.max(a[1]+.116,s.height(u,v)+.185),d),v]
+  }
+  for(let j=0;j<16;j++)for(let i=0;i<4;i++){
+    const a=flags(j/16,i/4),b=flags((j+1)/16,i/4)
+    const c=flags((j+1)/16,(i+1)/4),d=flags(j/16,(i+1)/4)
+    g.floor(a,b,c,d,(i+j)%3?0x9e9b90:0x959388,80)
+    if(i===3)g.face(c,d,up(d,-.37),up(c,-.37),0x77746c,104)
+    if(j===0)g.face(a,d,up(d,-.34),up(a,-.34),0x77746c,104)
+    if(j===15)g.face(c,b,up(b,-.34),up(c,-.34),0x77746c,104)
+    if(!g.m)continue
+    g.face(up(a,.004),up(d,.004),up(lerp(d,c,.027),.004),up(lerp(a,b,.027),.004),0x605e56,104)
+    g.face(up(a,.004),up(b,.004),up(lerp(b,c,.032),.004),up(lerp(a,d,.032),.004),0x68655c,104)
   }
   // In reverse view the eastern footway of 344 meets the underside
   // of the low kerb. Bring its narrow tiled return to the outside face.
@@ -832,10 +1115,10 @@ function mouth(s:SurfaceData,g:Batch){
 // Measured left and right runs are paired across it. The last cross
 // section lies along the unchanged edge of 613986272.0.
 const bend=[
-  [-1085,-285.38,-1085,-279.85],
-  [-1083.86,-284.73,-1084.04,-279.24],
-  [-1082.02,-283.97,-1081.71,-278.19],
-  [-1081.31,-284.03,-1079.25,-277.45],
+  [-1085,-285.38,-1085,-277.94],
+  [-1083.86,-284.73,-1084.04,-277.69],
+  [-1082.02,-283.97,-1081.71,-277.26],
+  [-1081.31,-284.03,-1079.25,-277.15],
   [-1080.78,-284.36,-1077.26,-277.48],
   [-1080.32,-285.04,-1075.94,-278.38],
   [-1079.11,-287.25,-1075.28,-280.13],
@@ -990,17 +1273,59 @@ function turn(s:SurfaceData,g:Batch){
 // Right hand side, 10:38–11:24. The stonework holds a separate
 // terrace. Its pink tile cap stops at each existing access flight.
 const railRuns=[[-1326.8,-1316.8],[-1303.8,-1293.6],[-1267.8,-1260.6],
-  [-1239.7,-1234],[-1225.3,-1215.3],[-1204,-1196],[-1184,-1171.1],[-1158.2,-1135.8]]
+  [-1239.7,-1234],[-1225.3,-1215.3],[-1204,-1196],[-1188.65,-1183.2]]
+// F1290–93. A short, low brick parapet beside Four ends just before
+// the first flight. The stainless panel turns back towards the lawn.
+const fourRail=[-1290.46,-1285.61]
+const fourBed=(x:number)=>ease((x-fourRail[0]+2.04)/2.04)*ease((fourRail[1]+1.92-x)/1.92)
+// f1342–58. Start soil at the ends of the paving, not under
+// it. Keep the No. 6 and 7 stair mouths free behind the white roof.
+function lowGarden(s:SurfaceData,g:Batch,x:number,b:number){
+  const mid=(x+b)*.5
+  const sheltered=mid>=canopy[0]&&mid<canopy[1],notice=mid>=-1161.7&&mid< -1155.45
+  const from=sheltered?shedDepth:notice?1.43:.127
+  if(sheltered&&flights.some(f=>f.over&&mid>f.min-.08&&mid<f.max+.08))return
+  const sample=(u:number,t:number):P=>{
+    const {y,r}=shelterEdge(u)
+    const offset=mix(from,6.14,t),z=r+offset
+    const h=notice?-.68:sheltered?y+.026:y+.077
+    const rise=.34*ease((u+1154.78)/3.32)*ease((-1140-u)/3.1)
+    const bed=h+(.192+rise)*ease(t*3.3)+.3*ease(t*1.8)
+    const turf=s.height(u,z)
+    return [u,mix(Math.max(turf+.035,bed),turf-.09,ease((t-.72)/.28)),z]
+  }
+  for(let i=0;i<9;i++){
+    const a=sample(x,i/9),l=sample(x,(i+1)/9),d=sample(b,(i+1)/9),c=sample(b,i/9)
+    const earth=i<3&&mid> -1155.45&&mid< -1136
+    g.floor(a,l,d,c,earth?(i===1?0x83715e:0x776350):0x76894a,earth?104:4)
+    if(i===0)g.face(a,c,up(c,-.76),up(a,-.76),0x6e634c,104)
+    if(x===-1183.2||x===canopy[0]||x===canopy[1]||x===-1161.7||x===-1155.45)
+      g.face(a,l,up(l,-1.78),up(a,-1.78),0x7c725a,104)
+    if(b===-1104.15||b===canopy[0]||b===canopy[1]||b===-1161.7||b===-1155.45)
+      g.face(c,d,up(d,-1.78),up(c,-1.78),0x776752,104)
+  }
+}
 function bank(s:SurfaceData,g:Batch,x:number,b:number){
+  if(x>=-1104.15&&b<=-1088.1)return
+  if(x>=-1183.2&&b<=-1104.15)return lowGarden(s,g,x,b)
   const at=(u:number)=>{
     const f=section(u),y=level(f,1),z=f.r
     const depth=2.41+.47*ease((u+1315)/8)+.28*ease((u+1224)/12)
     const wall=z+depth,back=z+5.7
     const h=s.height(u,back)
-    const crest=1.391+.3*ease((u+1269)/12)-.146*ease((u+1174)/30)-2.59*ease((-1309-u)/28)
+    // f1341–47. The bar panel sits on a low exposed stone edge
+    // here. Rise back to the stair landing before the white shelter.
+    const low=lowerBank(u)
+    const high=1.391+.3*ease((u+1269)/12)-.146*ease((u+1174)/30)-2.59*ease((-1309-u)/28)-1.194*low
+    // F1314–30. Short courses on the exposed soil below the rails.
+    // Rise back into the upper garden to either side of each flight.
+    const end=(x:number,a:number,b:number)=>ease((x-a+1.61)/1.61)*ease((b+1.35-x)/1.35)
+    const lowRail=Math.max(end(u,-1240.1,-1234.04),end(u,-1227.4,-1214.88),end(u,-1206.31,-1195.34))
+    const crest=mix(mix(high,-.046,fourBed(u)),.232,lowRail)
     const soil=(d:number):P=>{
       const a=mix(z+.126,wall,d)
-      return [u,mix(y+.078,Math.max(y+.046,s.height(u,a)+.066),ease(d*3)),a]
+      const soil=Math.max(y+.046,s.height(u,a)+.066)
+      return [u,mix(y+.078,Math.max(soil,y+.046+(.028+.158*d)*low),ease(d*3)),a]
     }
     const stone=(d:number,t=0):P=>[u,mix(soil(1)[1]-.085,crest,d),wall+t+.084*d]
     const bed=(d:number):P=>{
@@ -1034,7 +1359,7 @@ function bank(s:SurfaceData,g:Batch,x:number,b:number){
   }else if(!cut(.4)&&!cut(.85)&&!open(mid,1)){
     // F1291–95. Compacted soil, exposed along the short stretch
     // between the stainless returns and below the garden wall.
-    const soil=mid> -1283.6&&mid< -1273.8
+    const soil=mid> -1291.84&&mid< -1273.8||mid> -1241.6&&mid< -1194||mid> -1148.76&&mid< -1136.26
     for(let j=0;j<3;j++){
       const k=j/3,l=(j+1)/3
       g.floor(a.soil(k),a.soil(l),d.soil(l),d.soil(k),soil?[0x93836d,0x87745d,0x84745b][j]:0x939061,soil?104:4)
@@ -1046,7 +1371,7 @@ function bank(s:SurfaceData,g:Batch,x:number,b:number){
   g.face(p,q,up(q,.229),up(p,.229),0xcca48b,106)
   g.face(up(p,.229),up(q,.229),up(d.stone(1,.205),.229),up(a.stone(1,.205),.229),0xe2c4a9,106)
   if(!cut(1.24)){
-    const bed=(p:P)=>[p[0],Math.max(p[1],s.height(p[0],p[2])+.153),p[2]] as P
+    const bed=(p:P)=>[p[0],Math.max(p[1],s.height(p[0],p[2])+.153+.024*lowerBank(p[0])),p[2]] as P
     // The upper lawn turns over at the far side of the third strip.
     // Give that crest its own sample instead of cutting a long chord
     // through the retained ground near the No. 3 door.
@@ -1057,13 +1382,58 @@ function bank(s:SurfaceData,g:Batch,x:number,b:number){
     }
   }
   // Surveyed short stainless runs, with closely spaced uprights.
-  if(railRuns.some(([lo,hi])=>mid>lo&&mid<hi)){
+  if(mid>fourRail[0]&&mid<fourRail[1]){
+    const run=(l:P,r:P,side=false)=>{
+      const span=Math.hypot(l[0]-r[0],l[2]-r[2])
+      const mark=(u:number,h:number):P=>up(lerp(l,r,u),h)
+      if(!g.m){
+        g.barrier(l,r,up(r,1.522),up(l,1.522),0xb6b5aa)
+        return
+      }
+      const m=g.m
+      m.beam(up(l,.146),up(r,.146),.222,.292,0xbc9376)
+      for(const h of [.09,.189,.286])m.beam(up(l,h),up(r,h),.229,.01,0x765743)
+      const tiles=Math.max(1,Math.round(span/.107))
+      const seam=(u:number,h:number):P=>{
+        const p=mark(u,h)
+        return [p[0]+.116*(r[2]-l[2])/span,p[1],p[2]-.116*(r[0]-l[0])/span]
+      }
+      for(let j=0;j<tiles;j++){
+        const t=j/tiles,v=t+.009/span
+        m.quad(seam(t,.004),seam(v,.004),seam(v,.29),seam(t,.29),0x87664f)
+      }
+      for(const h of [.317,1.302,1.51])m.pipe(up(l,h),up(r,h),h===1.51?.032:.017,0xdadbd3,7)
+      const bars=Math.max(1,Math.round(span/.14))
+      for(let j=0;j<bars;j++){
+        const t=j/bars
+        m.pipe(mark(t,.286),mark(t,j?1.303:1.512),j?.014:.026,0xbabdb5,6)
+      }
+      if(side||b===fourRail[1])m.pipe(up(r,.286),up(r,1.516),.029,0xc6c9c5,7)
+    }
+    const l=a.stone(1,.084),r=d.stone(1,.084)
+    run(l,r)
+    if(x===fourRail[0])run(l,[l[0]+.76,l[1],l[2]+.94],true)
+    if(g.m){
+      const pipe=(point:typeof a)=>up(point.stone(1,-.063),-.061)
+      g.m.pipe(pipe(a),pipe(d),.019,0xeee9dc,5)
+      if(x===-1289.21)g.m.pipe(pipe(a),up(a.stone(0,-.244),-.08),.021,0xe0d6c7,6)
+    }
+  }else if(railRuns.some(([lo,hi])=>mid>lo&&mid<hi)){
     const post=(t:number,h:number)=>up(lerp(a.stone(1,.084),d.stone(1,.084),t),h)
     if(!g.m)g.barrier(post(0,.205),post(1,.205),post(1,1.18),post(0,1.18),0xc3c6c3)
     if(g.m){
       for(const h of [.289,1.03,1.168])g.m.beam(post(0,h),post(1,h),.037,.043,0xd4d8d5)
-      for(let i=0;i<5;i++){
-        const t=i/5,h=i?1.03:1.168,w=i?.014:.034
+      if(mid> -1170||mid> -1241.6&&mid< -1194){
+        g.m.beam(post(0,.114),post(1,.114),.211,.016,0x856654)
+        const n=Math.max(1,Math.round((b-x)/.117))
+        for(let i=0;i<n;i++){
+          const p=up(lerp(a.stone(1,-.004),d.stone(1,-.004),i/n),.011)
+          g.m.box(up(p,.1055),.011,.211,.013,0x886951)
+        }
+      }
+      const count=Math.max(1,Math.round((b-x)/.122))
+      for(let i=0;i<count;i++){
+        const t=i/count,h=i?1.03:1.168,w=(i?.018:.034)/(b-x)
         g.m.quad(post(t,.22),post(t+w,.22),post(t+w,h),post(t,h),0xc3c3bc)
       }
     }
@@ -1081,68 +1451,6 @@ function bank(s:SurfaceData,g:Batch,x:number,b:number){
     const D=at(.972,mix(h,k,.691)),E=at(1-t,k),F=at(.033,mix(h,k,.913))
     m.quad(A,B,C,D,col,104)
     m.quad(D,E,F,A,col,104)
-  }
-}
-
-// From 11:08 the parking is recessed into the right-hand terrace. A
-// second group of bays has the slightly lower red lip seen at 11:18.
-const canopy=[-1128.81,-1112.18]
-function shelter(g:Batch){
-  const {m}=g
-  const floor=(x:number,d:number,h=0):P=>{
-    const f=section(x),z=f.r+d
-    return [x,level(f,sat((z-f.l)/(f.r-f.l)))+.033*Math.max(0,d)+h,z]
-  }
-  const white=0xeceae3,trim=0xbcb9b2
-  const front=-1.54,back=.794
-  for(let i=0;i<6;i++){
-    const a=mix(canopy[0],canopy[1],i/6),b=mix(canopy[0],canopy[1],(i+1)/6)
-    const roof=(x:number,d:number,h=0):P=>[x,2.14+(x+1129)*.012-.092*d+h-(i>=4?.111:0),section(x).r+d]
-    for(let j=0;j<5;j++){
-      const x=mix(a,b,j/5),u=mix(a,b,(j+1)/5)
-      g.floor(floor(x,0),floor(x,1.16),floor(u,1.16),floor(u,0),0xc6c3b8,110)
-      kerb(g,floor(x,1.16),floor(u,1.16),1)
-    }
-    for(const x of i===5?[a,b]:[a]){
-      const p=(d:number,h:number)=>floor(x,d,h)
-      if(i===0||i===2||i===4||x===b){
-        g.barrier(p(front,.008),p(back,.008),p(back,1.71),p(front,1.71),white,105)
-        if(m){
-          m.beam(p(front,1.71),p(back,1.71),.071,.043,trim)
-          m.beam(p(front,.059),p(back,.059),.063,.062,trim)
-          for(let j=1;j<22;j++){
-            const d=mix(front,back,j/22)
-            const a=up(p(d,0),.093),b=up(p(d,0),1.68)
-            m.quad([x-.005,a[1],a[2]], [x-.005,b[1],b[2]], [x-.005,b[1],b[2]+.006], [x-.005,a[1],a[2]+.006],0xc3c2ba)
-          }
-        }
-      }
-      for(const d of [front,back]){
-        const base=p(d,0),top=roof(x,d,-.113),away=d===front?1:-1
-        if(m){
-          m.box(lerp(base,top,.5),.065,top[1]-base[1],.064,white)
-          m.box(up(base,.06),.108,.121,.112,trim)
-          m.beam(up(top,-.451),roof(x,d+away*.641,-.117),.045,.057,white)
-          m.box(up(top,-.016),.092,.054,.098,0xc4c1b7)
-        }else{
-          g.barrier(p(d-.048,0),p(d+.048,0),roof(x,d+.048),roof(x,d-.048),trim)
-        }
-      }
-      m?.beam(roof(x,front-.27,-.099),roof(x,back+.2,-.099),.071,.077,white)
-    }
-    if(!m)continue
-    for(const d of [front-.21,-.55,.38,back+.16])
-      m.beam(roof(a,d,-.038),roof(b,d,-.038),.065,.06,white)
-    for(let j=0;j<17;j++){
-      const x=mix(a,b,j/17),u=mix(a,b,(j+1)/17)
-      const sheet=(t:number,d:number,h:number)=>roof(mix(x,u,t),d,h)
-      for(const [s,t,h,k] of [[0,.15,.035,0],[.15,.72,0,0],[.72,.87,0,.035],[.87,1,.035,.035]]){
-        const A=sheet(s,front-.474,h),B=sheet(t,front-.474,k),C=sheet(t,back+.256,k),D=sheet(s,back+.256,h)
-        m.quad(A,B,C,D,h===k?0xeae7de:0xc5c0b6,105)
-        m.quad(A,B,up(B,.016),up(A,.016),0xae514e,105)
-      }
-    }
-    if(i>=4)m.beam(roof(a,front-.469,-.026),roof(b,front-.469,-.026),.037,.065,0xac5855)
   }
 }
 
@@ -1194,40 +1502,112 @@ const rows=[
   [-1315.8,1,1,1],[-1307.9,1,1,1],
   [-1307.35,-1,1,1],[-1302.82,-1,6,1.1],[-1293.2,-1,8,.88],
   [-1299.1,1,1,1],[-1294.2,1,3,1.03],
-  [-1276.8,-1,7,.99],[-1265.33,-1,5,.96],[-1250.79,-1,1,1],
-  [-1234.32,-1,1,1],[-1227.95,-1,7,1.07],[-1217.02,-1,5,.92],
-  [-1227.61,1,6,1.16],[-1219.31,1,4,1.13],
-  [-1203.2,-1,7,.97],[-1193.84,-1,5,.87],[-1186.93,-1,7,.91],
+  // F1291–98. Stop the first rank short of the diagonal stair walk.
+  [-1290.61,1,5,.706],[-1280.04,1,4,.774],
+  [-1285.46,-1,6,.778],[-1279.47,-1,3,.822],
+  [-1276.8,-1,7,.99],[-1265.33,-1,5,.96],
+  // F1318–30. The mint bike stands alone. Both ranks break at the
+  // walk to the entrance and at the steps to the uphill terrace.
+  [-1216.55,-1,7,.735],[-1203.58,-1,12,.737],
+  [-1221.36,1,9,.782],[-1203.67,1,12,.753],[-1193.84,-1,3,.87],
   [-1184.3,1,5,.92],[-1177.23,1,6,.93],
-  [-1164.82,1,7,1.07],[-1154.1,1,3,.92],[-1143.48,1,6,1.05],
-  [-1166.77,-1,3,.957],
-  [-1146.12,-1,4,.99],[-1140.62,-1,7,.93],[-1132.18,-1,9,.862],
-  [-1118.45,-1,5,.98],[-1101.8,-1,4,1.01],
-  [-1097.34,1,4,1.14]
+  [-1164.28,1,1,1.07],[-1145.21,1,5,1.07],[-1139.49,1,3,1.03],
+  [-1103.34,-1,3,.911],
+  [-1099.54,-1,6,.865],[-1093.94,-1,7,.82]
 ]
-function scooter(g:Batch,x:number,sign:number,variant:number,covered=false,inside=false){
+type CyclePose=(w:number,d:number,h:number)=>P
+// F1363–67. The final row has spoked wheels and exposed steel frames.
+function pedalCycle(m:Lot,p:CyclePose,variant:number,paint:number){
+  const rubber=0x222326,steel=0x939697,black=0x303235
+  for(const d of [-.502,.502]){
+    const arc=(i:number,r:number,w:number)=>p(w,d+r*Math.sin(i*Math.PI/10),.321-r*Math.cos(i*Math.PI/10))
+    for(let i=0;i<20;i++){
+      m.quad(arc(i,.322,-.026),arc(i,.322,.026),arc(i+1,.322,.026),arc(i+1,.322,-.026),rubber)
+      for(const side of [-1,1]){
+        const w=.026*side
+        m.quad(arc(i,.322,w),arc(i+1,.322,w),arc(i+1,.281,w*.69),arc(i,.281,w*.69),rubber)
+      }
+      m.quad(arc(i,.281,-.018),arc(i+1,.281,-.018),arc(i+1,.281,.018),arc(i,.281,.018),steel)
+      m.tri(p(0,d,.321),arc(i+.046,.281,0),arc(i,.281,0),0x979899)
+    }
+    m.pipe(p(-.072,d,.321),p(.072,d,.321),.037,black,8,true)
+    for(const side of [-1,1]){
+      const axle=p(.055*side,d,.321)
+      m.pipe(axle,p(.022*side,d<0?-.151:.326,d<0?.756:.847),.018,paint,5)
+      if(d<0)m.pipe(axle,p(.031*side,-.069,.318),.014,paint,5)
+    }
+  }
+  m.pipe(p(0,-.069,.318),p(0,-.181,.898),.027,paint,6)
+  m.pipe(p(0,-.069,.318),p(0,.336,.756),.036,paint,6)
+  m.pipe(p(0,-.16,.693),p(0,.336,.78),.022,paint,5)
+  m.pipe(p(0,.369,.691),p(0,.301,.987),.021,black,6)
+  m.pipe(p(-.307,.306,.99),p(.307,.306,.99),.015,black,6)
+  m.beam(p(0,-.276,.891),p(0,-.073,.869),.156,.063,0x222227)
+  m.pipe(p(-.089,-.069,.318),p(.089,-.069,.318),.068,black,8,true)
+  for(const side of [-1,1]){
+    m.pipe(p(.079*side,-.069,.318),p(.081*side,-.069,.318+.143*side),.011,steel,4)
+    m.beam(p(.071*side,-.086,.318+.143*side),p(.176*side,-.086,.318+.143*side),.061,.027,black)
+    if(variant%3){
+      for(const d of [-.678,-.347])m.pipe(p(.068*side,-.502,.321),p(.073*side,d,.711),.009,black,4)
+      m.pipe(p(.073*side,-.678,.711),p(.073*side,-.347,.711),.009,black,4)
+      m.pipe(p(.073*side,-.678,.711),p(-.073*side,-.678,.711),.008,black,4)
+    }
+  }
+  m.pipe(p(.073,-.137,.294),p(.184,-.276,.014),.011,black,4)
+}
+function stepThrough(m:Lot,p:CyclePose,paint:number,variant:number){
+  const seat=variant%2?0x3a302d:0x28292b
+  m.beam(p(0,-.59,.311),p(0,-.156,.479),.174,.192,paint)
+  m.beam(p(0,-.506,.178),p(0,.379,.19),.218,.062,paint)
+  m.pipe(p(0,-.18,.181),p(0,-.161,.71),.044,paint,6)
+  m.pipe(p(0,.203,.179),p(0,.39,.791),.049,paint,7)
+  m.pipe(p(0,.409,.758),p(0,.329,1.058),.024,0x43464a,6)
+  for(const side of [-1,1]){
+    m.pipe(p(side*.073,.502,.203),p(side*.04,.397,.77),.027,paint,6)
+    m.pipe(p(side*.083,-.502,.203),p(side*.109,-.419,.541),.019,0x8a8b85,5)
+    m.pipe(p(side*.094,-.531,.477),p(side*.09,-.2,.496),.021,paint,5)
+    m.pipe(p(side*.102,-.63,.531),p(side*.097,-.28,.534),.019,paint,5)
+    m.pipe(p(side*.098,.34,1.053),p(side*.292,.281,1.076),.019,0x26272a,5)
+  }
+  for(const [d,h,w] of [[-.485,.581,.235],[-.139,.729,.251]]){
+    m.beam(p(0,d-.129,h-.022),p(0,d+.124,h-.022),w,.059,paint)
+    m.beam(p(0,d-.136,h+.034),p(0,d+.127,h+.034),w+.017,.061,seat)
+  }
+  m.pipe(p(0,.371,.948),p(0,.445,.951),.066,paint,9,true)
+  m.pipe(p(0,.446,.951),p(0,.458,.951),.052,0xece7d5,9,true)
+  m.beam(p(0,.478,.756),p(0,.64,.762),.281,.167,variant%2?paint:0x363639)
+  m.beam(p(0,.478,.846),p(0,.64,.852),.292,.019,0x242426)
+  m.pipe(p(.093,-.264,.17),p(.175,-.341,.011),.012,0x323336,5)
+}
+function scooter(g:Batch,x:number,sign:number,variant:number,covered=false,inside=false,
+  bay?:{z:number;yaw:number;paint?:number;h?:(x:number,z:number)=>number;cycle?:boolean;light?:boolean}){
   const f=section(x),right=sign>0,kerb=right?f.r:f.l
   const swing=(variant%7-3)*.071
-  const yaw=covered?.024+swing*.42:-Math.atan((right?section(x+.5).r-section(x-.5).r:section(x+.5).l-section(x-.5).l))+swing
+  const tangent=right?section(x+.5).r-section(x-.5).r:section(x+.5).l-section(x-.5).l
+  const yaw=bay?.yaw??(covered?.024+swing*.42:-Math.atan(tangent)+swing)
   const u=Math.sin(yaw)*sign,v=Math.cos(yaw)*sign
-  const offset=covered?.364:(right?.88:1.08)+(variant%4)*.045
-  const z=inside?galleryZ(x)+1.35+variant%3*.17:kerb-sign*offset
+  const endBay=!right&&x> -1105
+  const offset=covered?-.98:(right?.88:endBay?.78:1.08)+(variant%4)*(endBay?.018:.045)
+  const z=bay?.z??(inside?galleryZ(x)+1.35+variant%3*.17:kerb-sign*offset)
   const ground=(d:number)=>{
     const l=section(x+u*d),a=z+v*d
+    if(bay?.h)return bay.h(x+u*d,a)
     if(inside)return forecourt(x+u*d,sat((l.l-a)/(l.l-galleryZ(x+u*d))))[1]
-    return level(l,sat((a-l.l)/(l.r-l.l)))+Math.max(0,a-l.r)*.033
+    return level(l,sat((a-l.l)/(l.r-l.l)))+Math.max(0,a-l.r)*.026/shedDepth
   }
   const rear=ground(-.502),front=ground(.502)
   const p=(w:number,d:number,h:number):P=>[x+u*d+v*w,mix(rear,front,d/1.004+.5)+h,z+v*d-u*w]
   const {m}=g
   if(!m){
-    const a=p(-.184,-.559,.087),b=p(.184,-.559,.087),c=p(.184,.559,.087),d=p(-.184,.559,.087)
+    const end=bay?.cycle ? .811 : .559
+    const a=p(-.184,-end,.087),b=p(.184,-end,.087),c=p(.184,end,.087),d=p(-.184,end,.087)
     for(const [l,r] of [[a,b],[b,c],[c,d],[d,a]])g.barrier(l,r,up(r,.709),up(l,.709),0x222628)
     return
   }
   const tyre=0x1c1d20,vinyl=variant%5?0x272629:0x4e3e34,steel=0xa3a9ac
   const tints=[0x30353c,0x37424d,0xe7e7df,0x385365,0xeeeae8,0x768582,0x242529,0xceccba,0x1f252c,0xc58c78,0x72a8ab,0x888a8b]
-  const paint=Math.abs(x+1250.79)<.02?0xe6c463:x> -1167&&x< -1164&&sign<0?(x< -1165.4?0xe9c44b:0x69c2ce):tints[variant%tints.length]
+  const paint=bay?.paint??tints[variant%tints.length]
+  if(bay?.cycle)return pedalCycle(m,p,variant,paint)
   const bar=(a:number,h:number,b:number,k:number,w:number,t:number,c:number)=>m.beam(p(0,a,h),p(0,b,k),w,t,c)
   for(const d of [-.502,.502]){
     m.pipe(p(-.054,d,.203),p(.054,d,.203),.204,tyre,12,true)
@@ -1243,6 +1623,7 @@ function scooter(g:Batch,x:number,sign:number,variant:number,covered=false,insid
     bar(d-.162,.381,d,.446,.153,.034,paint)
     bar(d,.446,d+.154,.385,.153,.034,paint)
   }
+  if(bay?.light)return stepThrough(m,p,paint,variant)
   bar(-.57,.219,.322,.197,.286,.098,paint)
   bar(-.284,.267,.313,.247,.271,.034,tyre)
   bar(-.38,.21,-.404,.627,.136,.104,steel)
@@ -1279,57 +1660,406 @@ function scooter(g:Batch,x:number,sign:number,variant:number,covered=false,insid
     m.beam(p(-.143,.568,.758),p(.143,.568,.758),.203,.015,steel)
   }
 }
-function parked(g:Batch,a:number,b:number){
-  for(const [x,side,n,w] of rows){
-    for(let i=0;i<n;i++){
-      const u=x+i*w+.091*Math.sin(i*4.37)
-      if(u<a||u>=b)continue
-      scooter(g,u,side,Math.trunc(-100*x)+7*i)
-    }
+// F1363–68. The rear wheels turn out toward the speed strip. Leave
+// the middle of the brick fan clear between this row and the lockers.
+function exitCycles(g:Batch,write?:Write){
+  for(const [i,x,z,yaw,paint] of [
+    [0,-1088.39,-284.108,-.178,0x242729],[1,-1087.704,-284.013,-.262,0xe7e7de],
+    [2,-1087.058,-283.865,-.253,0x29312d],[3,-1086.415,-283.662,-.307,0x191f23],
+    [4,-1085.746,-283.521,-.219,0x3b3e40]])
+    scooter(g,x,-1,i,false,false,{z,yaw,paint,cycle:true})
+  // Across the bay the first pair face along the kerb, on the bend
+  // rather than on the raised locker pad.
+  const height=(x:number,z:number)=>{
+    const rim=verge(x).front-.138
+    return exitHeight()+.062*(rim-z)/7.31
   }
-  if(a<canopy[0]&&b>canopy[1]){
-    for(let j=0;j<6;j++)for(let i=0;i<3;i++){
-      if(j===2&&i===1||j===4&&i===0)continue
-      scooter(g,mix(canopy[0],canopy[1],(j+(i+.51)/3)/6),1,19*j+5*i,true)
+  for(const [variant,x,z,yaw,paint] of [
+    [1,-1082.018,-277.948,1.363,0xecece4],[5,-1082.883,-278.536,1.325,0xd5e5d7],
+    [7,-1084.658,-278.771,-.584,0xe9e8e1],[6,-1085.61,-279.174,-.513,0x212321],
+    [9,-1086.438,-279.312,-.32,0xe2e1d8],[4,-1087.23,-279.648,-.446,0x2e3434]]){
+    scooter(g,x,1,variant,false,false,{z,yaw,paint,h:x> -1085?height:undefined,
+      cycle:variant===6||variant===4,light:variant===7})
+  }
+  // Same wording as at the street mouth, seen above the bikes well
+  // before the corner sign comes into view.
+  const x=-1085.14,z=-284.42,f=section(x),y=level(f,(z-f.l)/(f.r-f.l))
+  const p=(u:number,h:number,d=0):P=>[x-.11*u-d*.994,y+h,z+.994*u-.11*d]
+  postSign(g,p,write)
+}
+function postSign(g:Batch,p:(u:number,h:number,d?:number)=>P,write?:Write){
+  const {m}=g
+  if(!m){
+    for(let i=0;i<6;i++){
+      const at=(j:number)=>p(.033*Math.cos(j*Math.PI/3),-.008,.033*Math.sin(j*Math.PI/3))
+      const a=at(i),b=at(i+1)
+      g.barrier(a,b,up(b,1.375),up(a,1.375),0x858779)
+    }
+    return
+  }
+  m.pipe(p(0,-.031),p(0,1.334),.024,0xb1afa1,7)
+  m.beam(p(-.242,1.011),p(.242,1.011),.032,.756,0xb0b1ab)
+  m.quad(p(-.23,.65,.021),p(.23,.65,.021),p(.23,1.372,.021),p(-.23,1.372,.021),0x203e76)
+  write?.(m,'坡陡路滑',(u,v)=>p(.099+.124*u,1.331-.164*v,.025),0xf8f2df,true)
+  write?.(m,'请下车推行',(u,v)=>p(-.098+.119*u,1.337-.132*v,.025),0xf8f2df,true)
+}
+// F1293–95. The two dark bins and the longer rank are on opposite
+// sides of the walk. Take the wheel height from the tiled crossfall.
+function wheelBins(g:Batch,xs:number[]){
+  for(const x of xs){
+    const f=section(x),z=f.r-.53
+    const ground=level(f,(z-f.l)/(f.r-f.l))
+    const p=(u:number,h:number,d=0):P=>[x+.817*u+.577*d,ground+h,z-.577*u+.817*d]
+    const m=g.m
+    const toe=[p(-.219,.045,-.23),p(.219,.045,-.23),p(.219,.045,.23),p(-.219,.045,.23)]
+    const rim=[p(-.265,.9,-.292),p(.265,.9,-.292),p(.265,.9,.292),p(-.265,.9,.292)]
+    for(let j=0;j<4;j++){
+      const k=(j+1)%4
+      g.barrier(toe[j],toe[k],rim[k],rim[j],j===0?0x38383b:0x29292b)
+    }
+    if(!m)continue
+    m.beam(p(-.274,.928),p(.274,.928),.607,.058,0x212327)
+    m.beam(p(-.186,.905,-.304),p(.186,.905,-.304),.037,.046,0x47484a)
+    for(const side of [-1,1]){
+      m.pipe(p(side*.191,.093,.191),p(side*.242,.093,.191),.093,0x222326,8,true)
+      m.pipe(p(side*.184,.87,.274),p(side*.184,.995,.312),.019,0x252629,5)
+    }
+    m.pipe(p(-.184,.995,.312),p(.184,.995,.312),.019,0x252629,5)
+    m.beam(p(-.079,.532,-.278),p(.079,.532,-.278),.019,.017,0xb6b6ad)
+  }
+}
+// F1314–22. Radial limewashed roots stand clear of the pavers.
+// Use the existing four trees and the exposed height of the soil.
+function twoRoots(s:SurfaceData,m:Lot){
+  for(const id of [8401,11910,8403,8447]){
+    const i=id*6,x=s.trees[i],z=s.trees[i+2]
+    if(!(x> -1243&&x< -1214&&z> -282&&z< -264))continue
+    const soil=(x:number,z:number)=>s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-inner-walk3'))?.y??s.height(x,z)
+    const y=soil(x,z)
+    for(let j=0;j<7;j++){
+      const a=j*2.399+.79*id,c=Math.cos(a),b=Math.sin(a)
+      const len=.682+.131*Math.sin(id+3.63*j)
+      const p=(u:number,h:number,d=0):P=>[x+c*u-b*d,y+h,z+b*u+c*d]
+      const end=p(len,0)
+      end[1]=soil(end[0],end[2])-.054
+      const top=p(.135,.883+.13*Math.cos(j)),knee=p(.396,.26)
+      for(const side of [-1,1]){
+        const foot=p(.36,-.167,side*.163),rim=p(.14,.036,side*.117)
+        m.quad(top,knee,foot,rim,j%2?0xc9c6bc:0xdcd8cb)
+        m.tri(foot,knee,end,0xc1bdb1)
+      }
     }
   }
 }
 
-// At 11:22–11:24 a short bank of mint lockers stands on the
-// far side of the kerb, clear of the opening to the upper stair.
-function lockers(g:Batch){
-  const {m}=g
-  const p=(u:number,h:number,d=0):P=>[-1104.72+u,-.173+h,-279.527+.017*u+d]
-  const width=1.583,depth=.752
+// F1317–22. Turquoise cylinder on a square tiled plinth above the
+// grass edge. The narrow side faces the rank of parked scooters.
+function twoCylinder(g:Batch){
+  const x=-1214.47,z=section(x).l-1.31
+  const p=(a:number,b:number,h:number):P=>[x+.975*a+.222*b,h,z-.222*a+.975*b]
+  const corners=[p(-.58,-.59,-.982),p(.58,-.59,-.982),p(.58,.59,-.982),p(-.58,.59,-.982)]
+  for(let i=0;i<4;i++){
+    const a=corners[i],b=corners[(i+1)%4]
+    g.barrier(up(a,-1.35),up(b,-1.35),b,a,0xbdb7a4,106)
+    for(let j=1;j<=4;j++)g.m?.beam(up(a,-.09*j),up(b,-.09*j),.012,.012,0x77756a)
+    const l=p(.404*Math.cos(i*Math.PI/2),.404*Math.sin(i*Math.PI/2),-.981)
+    const r=p(.404*Math.cos((i+1)*Math.PI/2),.404*Math.sin((i+1)*Math.PI/2),-.981)
+    if(!g.m)g.barrier(l,r,up(r,1.54),up(l,1.54),0x417e80)
+  }
+  // Occupied by the tank. Keep the plinth out of the walkable deck.
+  g.face(corners[0],corners[3],corners[2],corners[1],0xd8d5c4,110)
+  const m=g.m
+  if(!m)return
+  m.pipe(p(0,0,-.982),p(0,0,.56),.404,0x478985,18,true)
+  for(const y of [-.955,.529])m.pipe(p(0,0,y),p(0,0,y+.047),.426,0x789b91,18,true)
+  m.pipe(p(0,.407,-.909),p(0,.407,.517),.013,0x376366,5)
+  m.beam(p(.058,.405,-.236),p(.058,.405,-.078),.044,.033,0x366463)
+}
+// F1322–25. The small dark fabric roof moves with its parked bike.
+function bikeShade(g:Batch,x:number,z:number,yaw:number){
+  const m=g.m
+  if(!m)return
+  const f=section(x),h=level(f,(z-f.l)/(f.r-f.l)),c=Math.cos(yaw),s=Math.sin(yaw)
+  const p=(w:number,d:number,y:number):P=>[x+w*c+d*s,h+y,z-w*s+d*c]
+  for(const sign of [-1,1]){
+    m.pipe(p(sign*.157,.258,.68),p(sign*.339,.534,1.873),.019,0x7b7774,6)
+    m.pipe(p(sign*.339,.534,1.873),p(sign*.339,-.84,1.873),.017,0x24232b,6)
+    const a=p(sign*.437,-.961,1.86),b=p(sign*.437,.741,1.86)
+    m.quad(a,b,p(0,.741,1.954),p(0,-.961,1.954),0x302e33)
+    m.quad(a,b,up(b,-.079),up(a,-.079),0x28242b)
+    m.quad(a,p(0,-.961,1.954),p(0,-.961,1.876),up(a,-.079),0x302c36)
+  }
+}
+function parked(g:Batch,a:number,b:number){
+  if(a===-1290){
+    wheelBins(g,[-1287.27,-1286.73,-1283.16,-1282.61,-1282.06,-1281.51,-1280.96])
+    // F1306–10. The yellow step-through stands sideways, with the
+    // rear wheel just beyond the end cap on the descending path.
+    scooter(g,-1254.426,-1,12,false,false,{z:-273.68,yaw:-1.22,paint:0xd9c88c,light:true})
+  }
+  if(a===-1243){
+    twoCylinder(g)
+    wheelBins(g,[-1207.47,-1206.83,-1206.19,-1205.55,-1204.91])
+    scooter(g,-1218.76,-1,6,false,false,{z:section(-1218.76).l+1.59,yaw:.31,paint:0xa3c7ac,light:true})
+  }
+  for(const [x,side,n,w] of rows){
+    for(let i=0;i<n;i++){
+      const u=x+i*w+.091*Math.sin(i*4.37)
+      if(u<a||u>=b)continue
+      const variant=Math.trunc(-100*x)+7*i
+      if(x===-1290.61||x===-1280.04||x===-1285.46||x===-1279.47){
+        const f=section(u),edge=side>0?f.r:f.l
+        const yaw=(side>0?.65:.49)+.103*Math.sin(i*2.53)
+        const tints=side>0?[0x252830,0x344449,0x56776c,0xefeee5,0x343238,0x49474b]:
+          [0xc2c6af,0xe1ded5,0x918681,0xb99285,0x554d48,0xe2d4c8]
+        scooter(g,u,side,variant,false,false,{z:edge-side*(1.213+.092*Math.cos(i*2.31)),
+          yaw,paint:tints[i],cycle:x===-1290.61&&i===4})
+      }else if(x>=-1221.36&&x<=-1203.58){
+        const lane=section(u),edge=side>0?lane.r:lane.l
+        const paint=[0x2c2e30,0x1f2528,0x676e73,0xe0dfd8,0x292a2f,0x456375,0x231f20,0x853c32]
+        const roof=x===-1221.36&&i===8,cycle=x===-1221.36&&(i===5||i===6)||x===-1216.55&&i===1
+        const yaw=(side>0?.41:.24)+.143*Math.sin(i*2.27)
+        const z=edge-side*((side>0?1.38:1.24)+.102*Math.cos(i*1.68))
+        scooter(g,u,side,variant,false,false,{z,yaw,paint:paint[variant%paint.length],cycle,light:i%5===3&&!roof})
+        if(roof)bikeShade(g,u,z,yaw)
+      }else if(x===-1093.94||x===-1099.54){
+        const lane=section(u),cycle=x===-1093.94&&i===1
+        const z=Math.min(lane.l+.984+.86*ease((u+1100)/9)+.119*Math.sin(2.14*i),
+          .5*(lane.l+lane.r)-(cycle?1.76:1.51))
+        const light=x===-1093.94&&i>=3||x===-1099.54&&(i===1||i===4)
+        scooter(g,u,side,variant,false,false,{z,yaw:-.283+.245*Math.cos(i*2.31),
+          light,paint:light?(i%2?0xefece3:0xdfe4dd):undefined,cycle})
+      }else scooter(g,u,side,variant)
+    }
+  }
+  if(a< -1170&&b> -1170){
+    const h=()=>flights[8].low
+    for(const [x,z,yaw,paint] of [[-1171.35,-305.38,-.159,0xe9c44b],[-1170.36,-305.54,.069,0xe1ba40],
+      [-1169.36,-305.16,-.235,0x69c2ce]])scooter(g,x,-1,14,false,false,{z,yaw,paint,h})
+  }
+  if(a<canopy[0]&&b>canopy[1]){
+    // Clear the two walks behind the bay and the fire cabinets.
+    for(const [x,n,step] of [[-1134.67,4,.818],[-1128.96,2,.817],[-1126.65,4,.81],
+      [-1122.84,4,.819],[-1118.77,4,.866],[-1114.39,3,.864]]){
+      for(let i=0;i<n;i++)scooter(g,x+i*step,1,Math.floor(-x)+5*i,true)
+    }
+    // The red roof runs at 19.29 degrees to the white roof. Leave
+    // both partition noses and the line of rear posts unobstructed.
+    const h=(x:number,z:number)=>{
+      const {y}=shelterEdge(x)
+      return y+.014*(z+284.421-.35005*(x+1104.154))/1.261
+    }
+    for(const [start,n] of [[.76,6],[6.46,6],[12.13,6]]){
+      for(let j=0;j<n;j++){
+        const t=start+.834*j,d=.89+.028*Math.sin(j*4)
+        const x=-1104.154+.94385*t-.3304*d,z=-284.421+.3304*t+.94385*d
+        scooter(g,x,1,Math.round(t*9),true,false,{z,yaw:-.337+.044*Math.sin(j*2.1),h})
+      }
+    }
+  }
+}
+
+// The paving and the lawn terminate at the same stone face used by
+// eastSeven and its collision mesh. Avoid a second wall through the bay.
+const chargeEnd=-1081.18
+function verge(x:number){
+  const interp=(a:number[],b:number[],i:number)=>
+    mix(a[i+1],b[i+1],(x-a[i])/(b[i]-a[i]))
+  let k=sevenLine.length-1
+  while(x>sevenLine[k-1][0])k--
+  const back=interp(sevenLine[k],sevenLine[k-1],0)
+  let i=1
+  while(i<5&&x>bend[i][2])i++
+  // The last wedge shares the planted edge of sevenCorner.
+  if(x>=-1074.848)return {front:mix(-280.172,-280.522,(x+1074.848)/3.624),back}
+  const rim=x< -1085?section(x).r:x<=bend[5][2]?interp(bend[i-1],bend[i],2)
+    :mix(bend[5][3],-280.31,(x-bend[5][2])/1.092)
+  return {front:rim+.138,back}
+}
+function vergeHeight(s:SurfaceData,x:number,z:number){
+  const lip=mix(-.242,-.413,sat((x+1074.848)/3.624))
+  const rise=ease((x+1075.54)/.692)*ease((-277.64-z)/2.18)
+  return Math.max(mix(exitHeight()+.086,lip,rise),s.height(x,z)+.057)
+}
+function lockerApron(s:SurfaceData,g:Batch,grass:boolean){
+  const stations=grass?[chargeEnd,-1079.25,-1077.427,-1077.26,-1075.94,-1075.28,-1074.848,-1071.36]
+    :[-1087.125,-1085,-1084.04,-1081.91,-1081.71,chargeEnd]
+  const at=(x:number,d:number):P=>{
+    const {front,back}=verge(x),z=mix(front,back,d)
+    return [x,vergeHeight(s,x,z),z]
+  }
+  const depth=grass?7:2
+  for(let i=1;i<stations.length;i++){
+    const l=stations[i-1],r=stations[i],n=Math.ceil((r-l)/.35)
+    for(let j=0;j<n;j++){
+      const a=mix(l,r,j/n),b=mix(l,r,(j+1)/n)
+      for(let k=0;k<depth;k++){
+        const d=k/depth,e=(k+1)/depth
+        const p=at(a,d),q=at(b,d),u=at(b,e),v=at(a,e)
+        g.floor(p,q,u,v,grass?0x7e924f:0xc2bdb1,grass?4:110)
+        if(k===0)g.face(p,q,up(q,-.51),up(p,-.51),0x92917d)
+        if(b===-1071.36)g.face(q,u,up(u,-.37),up(q,-.37),0x776845)
+      }
+    }
+  }
+}
+
+// The front corners are common to F1363–68. Ten black displays sit
+// over three groups of pale mint charging doors, facing down the lane.
+function lockers(s:SurfaceData,g:Batch){
+  lockerApron(s,g,false)
+  const {m}=g,run=Math.hypot(5.12,1.56),ux=5.12/run,uz=1.56/run
+  const p=(u:number,h:number,d=0):P=>[-1086.52+ux*u-uz*d,exitHeight()+.086+h,-277.26+uz*u+ux*d]
+  const depth=.722,top=1.762
   if(!m){
-    const a=p(-width,-.104),b=p(width,-.104),c=p(width,-.104,depth),d=p(-width,-.104,depth)
-    for(const [l,r] of [[a,b],[b,c],[c,d],[d,a]])g.barrier(l,r,up(r,1.815),up(l,1.815),0xb8d7cb)
+    const a=p(0,0),b=p(run,0),c=p(run,0,depth),d=p(0,0,depth)
+    for(const [l,r] of [[a,b],[b,c],[c,d],[d,a]])g.barrier(l,r,up(r,top),up(l,top),0xd8d7c9)
     return
   }
-  m.beam(p(-width,.763,.376),p(width,.763,.376),depth,1.857,0xdedcd3)
-  m.beam(p(-width-.024,1.695,.376),p(width+.024,1.695,.376),.782,.042,0xe8e5de)
-  const plate=(x:number,y:number,w:number,h:number,ink:number,d:number)=>{
-    m.quad(p(x,y,d),p(x+w,y,d),p(x+w,y+h,d),p(x,y+h,d),ink,105)
+  m.beam(p(0,top/2,depth/2),p(run,top/2,depth/2),depth,top,0xe4e0d3)
+  m.beam(p(-.014,top-.012,depth/2),p(run+.014,top-.012,depth/2),depth+.033,.032,0xf1efe7)
+  const plate=(x:number,y:number,w:number,h:number,ink:number,d:number)=>
+    m.quad(p(x,y,d),p(x+w,y,d),p(x+w,y+h,d),p(x,y+h,d),ink)
+  const pitch=run/10
+  plate(0,.048,run,1.452,0x357462,-.009)
+  for(let j=0;j<10;j++){
+    const x=j*pitch
+    plate(x+.066,1.532,pitch-.132,.173,0x243231,-.015)
+    plate(x+.093,1.559,.154,.121,0x43534b,-.018)
+    plate(x+.283,1.552,.084,.131,0x47a364,-.019)
+    for(let k=0;k<4;k++)plate(x+.302,1.566+.029*k,.049,.011,0xd5ead3,-.022)
+    if(j===3||j===6)plate(x-.029,.026,.058,1.715,0xe2dfd2,-.024)
+    for(let i=0;i<3;i++){
+      const h=.066+.478*i
+      plate(x+.017,h,pitch-.034,.464,i===2?0xcceadf:0xb7ddce,-.017)
+      plate(x+.044,h+.394,.166,.036,0xe4f2e8,-.021)
+      plate(x+.437,h+.249,.017,.049,0x86a59a,-.022)
+    }
   }
-  plate(-width,.058,2*width,1.409,0x326456,-.009)
+  // Only the green charging symbol is legible on the end panel.
+  const end=(h:number,d:number)=>p(-.006,h,d)
+  m.quad(end(1.37,.069),end(1.37,.258),end(1.568,.258),end(1.568,.069),0x387648)
+  m.quad(p(-.009,1.403,.117),p(-.009,1.403,.204),p(-.009,1.492,.204),p(-.009,1.492,.117),0xd6e4ce)
+  for(const d of [.135,.183])m.pipe(end(1.474,d),end(1.521,d),.009,0xd6e4ce,5)
+  for(const sign of [-1,1])m.pipe(end(.041,.36),end(.361,.36+sign*.181),.054,0x297857,8,true)
+}
+// F1365–68. The first clump has several thin stems, followed by two
+// limewashed trunks. The outer trunk roots on the original island.
+const exitTrees=[
+  [-1077.16,-276.76,2.49,6.73,5,0,.123],
+  [-1075.28,-278.42,3.62,9.47,0,1.19,.167],
+  [-1072.39,-280.86,4.72,11.36,1,1.24,.217],
+  // F1364–67. The slender palm is between the lockers and the wall.
+  [-1082.91,-275.078,2.39,8.91,5,0,.109]
+]
+function exitRoot(s:SurfaceData,x:number,z:number):P{
+  let y=vergeHeight(s,x,z)
+  if(x> -1074.848){
+    y=s.height(x,z)
+    for(const e of s.levels?.(x,z)??[]){
+      if(e.id.startsWith('surface.huashan-east-walk.'))y=Math.max(y,e.y)
+    }
+  }
+  return [x,y-.061,z]
+}
+// F1344–47. The white collar of the slender stem between 370 and
+// 4438 ends at +0.08 m. Its root is in the raised garden strip.
+const courtyardStem:P=[-1141.605,-.414,-294.96]
+export function crowns(s:SurfaceData,trees:{p:P;radius:number;h:number;code:number;white:number}[]){
+  trees.push({p:[...courtyardStem],radius:2.44,h:9.18,code:1,white:.494})
+  for(const [x,z,radius,h,code,white] of exitTrees)
+    trees.push({p:exitRoot(s,x,z),radius,h,code,white})
+}
+function courtyardTrunk(g:Batch){
+  if(g.m)return
+  const [x,y,z]=courtyardStem
+  const p=(i:number):P=>[x+.086*Math.cos(i*Math.PI/4),y,z+.086*Math.sin(i*Math.PI/4)]
   for(let j=0;j<8;j++){
-    const a=-width+.014+j*width/4
-    plate(a+.038,1.486,.293,.171,0x293b39,-.014)
-    plate(a+.062,1.521,.096,.093,0x7d9279,-.018)
-    plate(a+.271,1.503,.039,.119,0xbeccba,-.019)
-    for(let k=0;k<3;k++)for(let i=0;i<3;i++)
-      plate(a+.174+i*.031,1.516+k*.036,.02,.02,0x8cc28a,-.017)
-    for(let i=0;i<4;i++){
-      const h=.071+.349*i
-      plate(a,h,.368,.334,j%3===0?0xc9e1d9:0xa9d2c4,-.016)
-      plate(a+.031,h+.244,.133,.027,0xf1f1e8,-.019)
-      plate(a+.316,h+.14,.019,.059,0x768c85,-.021)
+    const a=p(j),b=p(j+1)
+    g.barrier(a,b,up(b,2.32),up(a,2.32),0x625245)
+  }
+}
+function exitPlanting(s:SurfaceData,g:Batch){
+  lockerApron(s,g,true)
+  if(g.m)return
+  for(const [x,z,,,,,r] of exitTrees){
+    const [,y]=exitRoot(s,x,z)
+    const foot=(j:number):P=>[x+r*Math.cos(j*Math.PI/4),y,z+r*Math.sin(j*Math.PI/4)]
+    for(let j=0;j<8;j++){
+      const a=foot(j),b=foot(j+1)
+      g.barrier(a,b,up(b,2.35),up(a,2.35),0x725741)
+    }
+  }
+}
+// F1365–69. The clump opposite the bicycle stands has arching
+// feather leaves, distinct from the fan-shaped palm at the notice.
+function featherLeaves(m:Lot,[x,y,z]:P,size:number,offset:number){
+  for(let i=0;i<13;i++){
+    const a=offset+i*2.4,c=Math.cos(a),s=Math.sin(a)
+    const l=size*(.74+.26*m.rand()),h=.64+.67*(i%4)/3
+    const spine=(u:number,w=0,d=0):P=>[
+      x+l*(u*c-w*s),y+l*(u*h-u*u*.99-d),z+l*(u*s+w*c)]
+    for(let k=0;k<5;k++)m.pipe(spine(k/5),spine((k+1)/5),.014-.002*k,0x596447,4)
+    for(let k=1;k<=15;k++){
+      const t=k/17,r=.054+.143*Math.sin(t*Math.PI)
+      for(const side of [-1,1]){
+        const tip=spine(t+.11,r*side,.076+.12*m.rand())
+        const mid=spine(t+.062,.71*r*side,.026)
+        const ink=(i+k)%3===0?0x2b4935:i%2?0x405b41:0x537152
+        m.tri(spine(t),mid,tip,ink)
+        m.tri(spine(t),spine(t+.046),mid,ink)
+      }
+    }
+  }
+}
+function cycleHedge(s:SurfaceData,m:Lot){
+  // Low clipped shrubs behind the blue warning, rooted on the high
+  // side of the grass shoulder rather than the old recessed terrain.
+  for(const [x,z,r] of [[-1083.74,-285.72,.847],[-1082.32,-285.26,.802],[-1081.04,-286.14,.713]]){
+    let y=s.height(x,z)
+    for(const q of s.levels(x,z))if(q.id.startsWith('surface.hs2-inner-bend-deck'))y=Math.max(y,q.y)
+    m.pipe([x,y-.07,z],[x,y+.632,z],.043,0x645240,5)
+    for(let i=0;i<28;i++){
+      const a=i*2.4,u=Math.sqrt(i/28),c=Math.cos(a),v=Math.sin(a)
+      const p:P=[x+.76*r*c*u,y+.693-.17*u*u,z+.67*r*v*u]
+      m.plant(p,.432+.27*m.rand(),3)
+      for(let j=0;j<9;j++){
+        const dx=Math.sin(j*1.69)*.18,dz=Math.cos(j*1.69)*.18,h=p[1]+.243+.132*m.rand()
+        m.tri([p[0]+dx,h,p[2]+dz],[p[0]+dx-dz*.62,h+.073,p[2]+dz+dx*.62],
+          [p[0],h-.159,p[2]],j%2?0x503a32:0x614339)
+      }
     }
   }
 }
 // The shrubs are on the parcel verge and inside corner. Their roots
 // use the installed island, which sits above the soil raster.
 function bendPlants(s:SurfaceData,m:Lot){
+  cycleHedge(s,m)
+  const [x0,z0]=exitTrees[0],[,y0]=exitRoot(s,x0,z0)
+  for(const [i,lean,dz,h] of [[0,-1.36,.31,4.87],[1,.85,-.47,4.13],[2,.47,.18,5.51],[3,-.55,-.76,4.21]]){
+    const a=(t:number):P=>[x0+lean*(.097+.903*t*t),y0+h*t,z0+dz*(.128+.872*t)]
+    for(let j=0;j<5;j++)m.pipe(a(j/5),a((j+1)/5),.069-.006*j,i%2?0x655241:0x796352,6)
+    featherLeaves(m,a(1),1.746,i)
+  }
+  const [cx,cz]=exitTrees[3],start=exitRoot(s,cx,cz)
+  for(const [i,dx,dz,h] of [[0,.861,-.33,5.64],[1,-.827,.27,4.89],[2,-.46,.76,5.12]]){
+    const p=(t:number):P=>[cx+dx*t*t,start[1]+h*t,cz+dz*t*t]
+    for(let k=0;k<5;k++)m.pipe(p(k/5),p((k+1)/5),i?.043:.074,0x635244,6)
+    featherLeaves(m,p(1),1.674,i)
+  }
+  // The long horizontal branch is visible against the sky on the bend.
+  const [tx,tz]=exitTrees[1]
+  m.pipe([tx,2.26,tz],[-1076.37,2.49,-280.24],.092,0x574337,7)
+  m.pipe([-1076.37,2.49,-280.24],[-1076.69,3.23,-282.73],.061,0x514435,6)
+  for(let j=0;j<58;j++){
+    const x=chargeEnd+.128+.109*j,{front,back}=verge(x)
+    const z=mix(front,back,.123+.728*m.rand())
+    m.plant(exitRoot(s,x,z),j%3&&x> -1076.64?.49+.233*m.rand():.176+.172*m.rand(),j%3?3:2)
+  }
+  for(let j=0;j<22;j++){
+    const x=-1074.7+.131*j,z=-280.69-.503*m.rand()
+    m.plant(exitRoot(s,x,z),.404+.261*m.rand(),3)
+  }
   for(const [x,z,r] of [[-1071.61,-282.613,.361],[-1072.87,-283.46,.409],
       [-1073.56,-282.75,.436],[-1076.15,-291.84,.684],[-1077.52,-291.36,.713]]){
     let y=s.height(x,z)
@@ -1385,7 +2115,7 @@ function cornerBins(s:SurfaceData,m:Lot){
   }
 }
 
-type Write=(m:Lot,text:string,at:(u:number,v:number)=>P,ink:number,vertical?:boolean)=>void
+export type Write=(m:Lot,text:string,at:(u:number,v:number)=>P,ink:number,vertical?:boolean)=>void
 function warning(s:SurfaceData,m:Lot,write?:Write){
   const x=-1069.36,z=-285.73
   const y=s.levels(x,z).find(e=>e.id.startsWith('surface.xiyuan-parcel-parking.'))?.y??s.height(x,z)
@@ -1398,35 +2128,81 @@ function warning(s:SurfaceData,m:Lot,write?:Write){
   write?.(m,'请下车推行',(u,v)=>p(-.088+.105*u,1.151-.128*v,.06),0xeeeae3,true)
 }
 
-// Rear service bins and the small white-and-green parking sign. Both
-// sit outside the mapped through path. Keep the three door cuts clear.
-function bin(g:Batch,x:number,twin:boolean){
+// F1355–58. The black bins stand beyond the last gallery pier. Their
+// wheels face the lane and the lids hang down over the front panels.
+function serviceBins(g:Batch){
+  const {m}=g
+  for(let j=0;j<6;j++){
+    const x=-1110.56+.609*j,z=section(x).l+.349+.025*j
+    const p=(u:number,h:number,d:number):P=>{
+      const a=x+.891*u-.454*d,b=z+.454*u+.891*d,f=section(a)
+      return [a,level(f,(b-f.l)/(f.r-f.l))+h,b]
+    }
+    const w=.302,r=.296,h=1.194-.016*(j%3)
+    const corner=(k:number,t:number)=>p(k===0||k===3?-w:w,t,k<2?-r:r)
+    if(!m){
+      for(let k=0;k<4;k++){
+        const a=corner(k,.006),b=corner((k+1)%4,.006)
+        g.barrier(a,b,up(b,h),up(a,h),0x2b292d)
+      }
+      continue
+    }
+    const body=j%2?0x28282c:0x222329
+    const shoe=(k:number)=>p((k===0||k===3?-1:1)*.258,.019,k<2?-.273:.218)
+    for(let k=0;k<4;k++){
+      const n=(k+1)%4
+      m.quad(shoe(k),shoe(n),corner(n,h-.043),corner(k,h-.043),body)
+      m.beam(corner(k,h-.031),corner(n,h-.031),.047,.055,0x323337)
+    }
+    m.quad(corner(0,h-.061),corner(1,h-.061),corner(2,h-.061),corner(3,h-.061),0x15161b)
+    const edge=(u:number,y:number)=>p(u,y,.259+(y-.451)*.091)
+    m.quad(edge(-.272,.451),edge(.272,.451),edge(.274,h-.061),edge(-.274,h-.061),0x34353a)
+    m.beam(edge(-.267,.443),edge(.267,.443),.026,.032,0x535257)
+    for(const sign of [-1,1]){
+      m.beam(edge(.267*sign,.449),edge(.267*sign,h-.064),.03,.049,0x494a4d)
+      m.pipe(p(sign*.224,.104,.205),p(sign*.309,.104,.205),.106,0x16161a,10,true)
+      m.pipe(p(sign*.309,.104,.205),p(sign*.316,.104,.205),.061,0x39393e,7,true)
+      m.pipe(p(sign*.185,h-.038,.314),p(sign*.264,h-.038,.314),.035,0x1a1c20,6)
+    }
+    if(j===0){
+      const bag=[[-.196,-.137],[.06,-.19],[.186,.063],[.074,.207],[-.16,.17]]
+      for(let k=0;k<bag.length;k++){
+        const [a,b]=bag[k],[c,d]=bag[(k+1)%bag.length]
+        m.tri(p(a,h-.062,b),p(c,h-.062,d),p(.014,h+.07,.015),k%2?0xd4d0c7:0xf4efe6)
+      }
+      // The ochre 3 on the visible end follows the taper of the bin.
+      const mark=(d:number,y:number)=>p(-.264-.044*y/(h-.043),y,d)
+      const line=[[-.229,.877],[.043,.886],[.078,.853],[.039,.812],[-.204,.655],[.031,.621],[.059,.577],[-.179,.364]]
+      for(let k=1;k<line.length;k++){
+        const [a,b]=line[k-1],[c,d]=line[k]
+        m.pipe(mark(a,b),mark(c,d),.016,0xad9162,5)
+      }
+    }
+  }
+}
+
+function bin(g:Batch,x:number){
   const at=(u:number,y:number,d:number):P=>{
     const q=section(x+u)
     return point(x+u,(d+.418)/(q.r-q.l),y)
   }
-  const half=twin?.54:.303,h=twin?.879:1.087
+  const half=.54,h=.879
   const {m}=g
   if(!m){
     const a=at(-half,.01,-.248),b=at(half,.01,-.248),c=at(half,.01,.256),d=at(-half,.01,.256)
     for(const [p,q] of [[a,b],[b,c],[c,d],[d,a]])g.barrier(p,q,up(q,h),up(p,h),0x2f373a)
     return
   }
-  const shade=twin?0x24313c:0x343b3d
-  m.beam(at(-half,.51,0),at(half,.51,0),.487,twin?.72:.846,shade)
+  m.beam(at(-half,.51,0),at(half,.51,0),.487,.72,0x24313c)
   m.beam(at(-half-.021,h-.075,0),at(half+.021,h-.075,0),.561,.073,0x434e4d)
-  m.beam(at(-half-.028,h-.014,0),at(half+.028,h-.014,0),.542,.046,twin?0xa7aeac:0x394245)
+  m.beam(at(-half-.028,h-.014,0),at(half+.028,h-.014,0),.542,.046,0xa7aeac)
   m.pipe(at(-half,.118,-.183),at(half,.118,-.183),.019,0x172022,5)
   for(const sign of [-1,1]){
     m.pipe(at(sign*(half-.054),.11,-.175),at(sign*(half+.012),.11,-.175),.106,0x1e2327,9,true)
-    if(twin){
-      m.beam(at(.096*sign,.586,.249),at(.435*sign,.586,.249),.028,.122,0x10171c)
-      m.beam(at(.146*sign,.341,.251),at(.382*sign,.341,.251),.019,.015,0x8b9ba4)
-    }else{
-      m.beam(at(.172*sign,h-.041,.274),at(.246*sign,h-.041,.274),.068,.118,0x232c2e)
-    }
+    m.beam(at(.096*sign,.586,.249),at(.435*sign,.586,.249),.028,.122,0x10171c)
+    m.beam(at(.146*sign,.341,.251),at(.382*sign,.341,.251),.019,.015,0x8b9ba4)
   }
-  if(twin)m.pipe(at(0,.197,.249),at(0,.798,.249),.013,0x737d7f,5)
+  m.pipe(at(0,.197,.249),at(0,.798,.249),.013,0x737d7f,5)
 }
 function parkingSign(g:Batch,write?:Write){
   const {m}=g
@@ -1466,7 +2242,19 @@ function notice(g:Batch,x:number,red:boolean,write?:Write){
     const x=.648+.125*j,y=.998+.049*(j%3)
     panel(x,x+.043,y,1.523+.09*Math.cos(j),-.071,red?0xb04144:0xce9a91)
   }
-  if(red)write?.(m,'元旦快乐',(u,v)=>at(-1.789+u*.43,1.568-.442*v,-.081),0xf8ecd0)
+  if(red){
+    // The red holiday board has a pale lower wave and twin round
+    // emblems at its far end. Keep the open space below the poster.
+    for(let j=0;j<16;j++){
+      const p=(k:number,t:number)=>at(-2.219+.277*k,.866+.054*Math.sin(k*.8)+.048*t,-.078)
+      m.quad(p(j,0),p(j+1,0),p(j+1,1),p(j,1),0xe8b78d)
+    }
+    for(const u of [-2.037,-1.815]){
+      m.pipe(at(u,1.678,-.076),at(u,1.678,-.088),.094,0xefe8da,10,true)
+      m.pipe(at(u,1.678,-.087),at(u,1.678,-.092),.054,0x586475,9,true)
+    }
+    write?.(m,'元旦快乐',(u,v)=>at(-1.678+u*.417,1.596-.424*v,-.092),0xfff3d8)
+  }
   else panel(-1.987,-.114,1.485,1.603,-.07,0xd7a99e)
   const roof=(u:number,t:number,h=0)=>at(u,2.397+.053*Math.sin(t*3.14)-.196*(1-t)**2+h,mix(.34,-1.076,t))
   for(let i=0;i<7;i++){
@@ -1475,6 +2263,10 @@ function notice(g:Batch,x:number,red:boolean,write?:Write){
     for(const u of [-2.403,-1.198,0,1.198,2.403])m.beam(roof(u,a,-.031),roof(u,b,-.031),.035,.053,0x7b7f7b)
   }
   m.beam(roof(-2.461,1),roof(2.461,1),.051,.067,border)
+  if(red)for(const u of [-2.295,2.295]){
+    m.box(at(u,1.111),.152,2.168,.274,0xa8a59f)
+    m.beam(at(u,1.875,-.068),roof(u,.81,-.046),.057,.042,border)
+  }
 }
 
 // The original utility apron floats above the exposed bank on its two
@@ -1512,19 +2304,25 @@ export function build(s:SurfaceData,lot:Maker,place?:Place,write?:Write){
     parked(g,a,b)
     if(g.m)fittings(g.m,a,b)
     if(n===1)parkingSign(g,write)
-    if(n===2)bin(g,-1243.27,true)
-    if(n===4){notice(g,-1182.9,false,write);notice(g,-1164.72,true,write)}
+    if(n===2)bin(g,-1245.56)
+    if(n===3&&g.m)twoRoots(s,g.m)
+    if(n===4)notice(g,-1182.9,false,write)
     if(n===5){
-      lockers(g)
-      for(let j=0;j<6;j++)bin(g,-1123.71+j*.718,false)
+      lockers(s,g)
+      exitCycles(g,write)
+      serviceBins(g)
     }
     const stops=new Set([a,b])
+    if(n<=2)for(const x of [-1292.5,-1291.84,...fourRail,-1289.21,-1287.98,-1286.79])
+      if(x>a&&x<b)stops.add(x)
     if(n===5){
       for(const [x] of gallery)stops.add(x)
-      for(const [x,count] of [[-1139.69,6],[-1132.58,6],[-1124.7,5],[-1117.24,4]]){
+      for(const [x,count] of [[-1136.26,6],[-1130.36,5],[-1125.59,6],[-1119.41,6]]){
         for(let i=0;i<count;i++)scooter(g,x+.857*i+.071*Math.sin(i*2.8),-1,Math.floor(-x)+7*i,false,true)
       }
     }
+    for(const x of [-1183.2,-1161.7,-1155.45,-1145,-1104.15,-1088.1])
+      if(x>a&&x<b)stops.add(x)
     for(const f of flights)for(const x of [f.min,f.max])if(x>a&&x<b)stops.add(x)
     for(const {xmax} of fans)if(xmax>a&&xmax<b)stops.add(xmax)
     for(const gap of [...crossovers,canopy])for(const x of gap)if(x>a&&x<b)stops.add(x)
@@ -1537,6 +2335,7 @@ export function build(s:SurfaceData,lot:Maker,place?:Place,write?:Write){
     for(let j=1;j<xs.length;j++){
       const x=xs[j-1],u=xs[j],mid=(x+u)*.5
       bank(s,g,x,u)
+      thirdLawn(s,g,x,u)
       if(mid>galleryStart&&mid<galleryEnd)galleryPaving(g,x,u)
       if(mid> -1334&&mid< -1318){
         const edge=(u:number,d:number):P=>{
@@ -1548,7 +2347,7 @@ export function build(s:SurfaceData,lot:Maker,place?:Place,write?:Write){
       }
       const cross=(mid+1331.56)%5.26
       const strip=cross>=0&&cross<.256,k=mid< -1309||mid> -1213?108:109
-      fields(g,t=>point(x,t),t=>point(u,t),strip?110:k,mid> -1310&&mid< -1137,strip)
+      fields(g,t=>point(x,t),t=>point(u,t),strip?110:k,mid> -1310&&mid< -1167,strip)
       for(const sign of [-1,1]){
         if(open(mid,sign))continue
         const side=sign<0?0:1
@@ -1570,10 +2369,12 @@ export function build(s:SurfaceData,lot:Maker,place?:Place,write?:Write){
     g.finish()
   }
   const shed=batch(lot,place,[-1120,-.36,-281],'shelter','华山 3 栋 · 凹入式白铁车棚')
-  shelter(shed)
+  garden(shed,shelterEdge,write)
+  courtyardTrunk(shed)
   shed.finish()
   const g=batch(lot,place,[-1076,-.5,-286],'bend','华山 3 栋 · 车棚东弯口')
   turn(s,g)
+  exitPlanting(s,g)
   if(g.m){warning(s,g.m,write);utilityBase(s,g.m);bendPlants(s,g.m);cornerBins(s,g.m)}
   g.finish()
   const hillside=batch(lot,place,[-1058,-1,-320],'court-bank','华山 9–11 栋 · 道路外侧草坡')

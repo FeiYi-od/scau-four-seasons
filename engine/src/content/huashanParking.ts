@@ -59,10 +59,10 @@ function tyrePatch(p:Float32Array,x:number,z:number){
 // A surveyed bay can be derived from a road station. Keep the asset
 // vocabulary fixed while allowing positions measured along that edge.
 export type ParkedCar={
-  asset:typeof stalls[number][0]
+  asset:typeof stalls[number][0]|'cove'
   x:number;y:number;z:number;color:number;yaw:number;tilt:number;roll:number
   hull:number[];width:number;length:number;axle:number;w:number
-  slab?:boolean;atCourt?:boolean
+  slab?:boolean;atCourt?:boolean;crossover?:boolean
 }
 export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32Array>):ParkedCar[]{
   const drive:Float32Array[]=[]

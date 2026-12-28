@@ -412,11 +412,20 @@ def huashan_rows(fresh, prior):
             return False
         # The double stair at the west gate and the two east laboratory
         # aprons share corners with tiles rooted beyond the curb survey.
-        # Restrict the update to these three surveyed fragments.
+        # The laboratory walk turns east beyond x=-910 at the first
+        # lamp and tree. The track walk also meets the retaining wall
+        # behind Engineering. Keep each exception at fragment scope.
         if (row["page"], row["chunk"], row["fragment"]) in {
             ("3b1e156dbffcd536", 22, 6705),
             ("68893366d528e7fa", 31, 794),
             ("6914cbdeaac57835", 22, 473),
+            ("6914cbdeaac57835", 36, 1491),
+            ("6914cbdeaac57835", 38, 1560),
+            ("0cbe0eeb08a75987", 41, 4431),
+            ("0cbe0eeb08a75987", 46, 4748),
+            # Rear lawn abutting the split path and tree wells at No. 2.
+            ("bbe36219e726030f", 25, 727),
+            ("bbe36219e726030f", 37, 1303),
         }:
             return True
         _, x, _, z, _ = row["frame"]

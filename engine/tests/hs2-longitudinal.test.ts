@@ -21,7 +21,6 @@ const runs=[
   {name:'Food college avenue',id:'858352690.0',start:14,end:111.5,outer:3.82,grade:.023,reversal:.044},
   {name:'Teaching 3 return',id:'858352690.0',start:111.5,end:130,outer:3.82,grade:.033,reversal:.024},
   {name:'inner dormitory bench',id:'614119191.0',start:47,end:271,outer:1.02,grade:.012,reversal:.41},
-  {name:'engineering approach',id:'852603769.0',start:12,end:69,outer:1.72,grade:.029,reversal:.05},
   {name:'Ningyin approach',id:'857432471.0',start:15,end:90,outer:2.3,grade:.019,reversal:.06},
   {name:'north return',id:'852603771.0',start:14,end:26,outer:1.37,grade:.065,reversal:.012}
 ]
@@ -65,6 +64,53 @@ for(const {name,id,start,end,outer,grade,reversal} of runs){
   })
 }
 
+// f0694 back to f0671, in the direction of way 852603769.0. These
+// (X, finished level) observations use the two fixed entrance datums:
+// eye Y minus 1.53 m plus 0.01981 * (-1163.006 - original camera X).
+// The dip at f0679 separates two slopes. A single monotone run would
+// count the whole climb back to the teaching block as a reversal.
+test('Huashan longitudinal profile / engineering approach',()=>{
+  const observed=[
+    [-1245.958,3.403],[-1244.247,3.309],[-1242.410,3.239],[-1240.572,3.098],
+    [-1238.648,3.003],[-1236.695,2.923],[-1234.666,2.809],[-1232.620,2.667],
+    [-1230.445,2.542],[-1228.227,2.413],[-1225.764,2.303],[-1223.162,2.197],
+    [-1220.384,2.081],[-1217.660,1.981],[-1214.837,1.901],[-1211.856,1.837],
+    [-1208.783,1.872],[-1205.613,1.970],[-1202.527,2.041],[-1199.451,2.155],
+    [-1196.278,2.246],[-1192.984,2.307],[-1189.417,2.394],[-1185.701,2.469]
+  ]
+  const road=onRoad(surface,'852603769.0')
+  for(const track of [-1.72,-.58,0,.58,1.72]){
+    const heights:number[]=[],errors:number[]=[]
+    let travel=0,low=Infinity,lowX=0,j=1
+    for(let m=12;m<=69;m+=.25){
+      const [x,base,z]=road.at(m,track),y=surface.roadHeight(x,z)
+      const label='engineering approach at '+[m,track,x,z]
+      assert(Number.isFinite(y)&&y>=base-.005,'buried or missing surface '+label)
+      while(j<observed.length-1&&observed[j][0]<x)j++
+      const [a,h]=observed[j-1],[b,k]=observed[j]
+      const error=y-(h+(k-h)*(x-a)/(b-a)),i=heights.length
+      assert(Math.abs(error)<.025,'off measured section '+label)
+      if(y<low){low=y;lowX=x}
+      if(i){
+        const step=Math.abs(y-heights[i-1])
+        assert(step<.022,'quarter-metre step '+step+' at '+label)
+        travel+=step
+      }
+      if(i>=4){
+        assert(Math.abs(error-errors[i-4])<.025,'one-metre pitch error '+label)
+        // The steepest designed rise is 12 cm over 2 m in X, or
+        // 5.80% along this skew road. Allow 1 mm per metre for joins.
+        assert(Math.abs(y-heights[i-4])<.059,'abrupt grade '+label)
+      }
+      heights.push(y)
+      errors.push(error)
+    }
+    assert(Math.abs(lowX+1211.856)<.4&&Math.abs(low-1.837)<.012,'dip at offset '+track)
+    const extra=travel-(heights[0]-low)-(heights.at(-1)!-low)
+    assert(extra<.01,'secondary rise and fall '+extra+' at offset '+track)
+  }
+})
+
 test('Huashan longitudinal profile / preserve the bookshop and engineering climbs',()=>{
   const y=(id:string,m:number)=>{
     const [x,,z]=onRoad(surface,id).at(m,0)
@@ -75,15 +121,20 @@ test('Huashan longitudinal profile / preserve the bookshop and engineering climb
   assert(y('852603771.0',26)-y('852603771.0',14)>.52)
 })
 
-// The through line runs between the paired kerbs, several metres
-// south of the navigation polyline. Test it independently of onRoad.
+// The through line crosses the three documented gate openings and
+// rounds the white shelter. Pin the new measured kerb midpoints
+// independently of both the generator and the path used by onRoad.
 test('Huashan longitudinal profile / tile centre and both tyre lines',()=>{
   const guide=[
     [-1297,-243.375],[-1286,-250.94],[-1271,-260.49],[-1255,-269.215],
     [-1244,-274.44],[-1236,-278.975],[-1220,-286.105],[-1207,-289.595],
-    [-1194,-292.505],[-1177,-293.715],[-1168,-293.575],[-1157,-292.57],
-    [-1145,-290.76],[-1131,-288.6],[-1121,-286.375],[-1111,-285.27],
-    [-1102,-284.075],[-1094,-284.105],[-1089,-283.98],[-1085,-282.615]
+    [-1198,-293.66],[-1191,-296.865],[-1184,-299.21],[-1174,-300.555],
+    [-1165,-300.355],[-1157,-300.06],[-1151,-300.025],[-1145,-299.785],
+    [-1141.1945,-299.655],[-1137.48,-299.735],[-1135.65,-300.03],
+    [-1130.3253,-298.645],[-1123.49,-296.435],[-1119.4192,-294.855],
+    [-1115.17,-293.025],[-1112.9274,-291.86],[-1108.24,-289.175],
+    [-1104.15,-287.033],[-1100,-285.617],[-1095,-284.3415],
+    [-1091,-283.132],[-1088.1,-282.398],[-1085,-281.66]
   ]
   for(const offset of [-.58,0,.58]){
     const h:number[]=[]

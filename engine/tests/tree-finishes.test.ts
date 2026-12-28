@@ -24,15 +24,15 @@ test('tree kit / paint follows the two measured trunks and the rebuilt verge is 
   const {surface}=compileAtlas('content/campus/atlas.json')
   const painted=trunkPaint(surface)
   const second=surface.west?.court?treeSeats:[]
-  // The original 436 surveyed slots plus two newly identified source
+  // The original 436 surveyed slots plus 35 additional stock
   // trees. The checkpoint's 328 has an explicit natural bark finish.
-  assert.equal(second.length,surface.west?.court?438:0)
+  assert.equal(second.length,surface.west?.court?471:0)
   // f0137–0139 show the pair of white collars beside the hospital ramp.
-  assert.equal(second.filter(row=>row[4]!==null).length,surface.west?.court?348:0)
-  assert.equal(second.filter(row=>row[4]!==null&&row[4]>0).length,surface.west?.court?347:0)
+  assert.equal(second.filter(row=>row[4]!==null).length,surface.west?.court?368:0)
+  assert.equal(second.filter(row=>row[4]!==null&&row[4]>0).length,surface.west?.court?367:0)
   assert.deepEqual([...unplantedStock.keys()],[323,327,4397])
-  assert.equal(second.filter(([id])=>!unplantedStock.has(id)).length,surface.west?.court?435:0)
-  assert.equal(second.filter(([id])=>!unplantedStock.has(id)&&id!==328&&id!==4441).length,surface.west?.court?433:0)
+  assert.equal(second.filter(([id])=>!unplantedStock.has(id)).length,surface.west?.court?468:0)
+  assert.equal(second.filter(([id])=>!unplantedStock.has(id)&&id!==328&&id!==4441).length,surface.west?.court?466:0)
   assert.equal(new Set(second.map(row=>row[0])).size,second.length,'duplicate tree in the second survey')
   for(const seat of second){
     checkTreeSeat(surface,seat)
@@ -43,10 +43,24 @@ test('tree kit / paint follows the two measured trunks and the rebuilt verge is 
   // Supplemental trees are sent to the renderer separately from the registry.
   if(surface.west?.court){
     const authored=westTrees(surface.west)
-    assert.equal(newStems.length,78)
+    assert.equal(newStems.length,173)
     assert.equal(authored.length,57+newStems.length)
-    assert.equal(authored.slice(57).filter(t=>t.white>0).length,55)
-    checkNorthBank(surface,authored[128])
+    assert.equal(authored.slice(57).filter(t=>t.white>0).length,135)
+    checkNorthBank(surface,authored[222])
+    // The relocated boulevard tree now stands on soil beyond the tile edge.
+    assert.deepEqual(surface.levels(-793.2,-121.28465).map(q=>q.id),['surface.ground.-25.-4'])
+    // Downhill contacts at the trunk perimeter. The two bank trees and
+    // the stem by Two all have considerably more cover at the centre.
+    for(const [row,radius,step,deck,mm] of [
+      [8313,.2628,16,'hs2-outer-1-deck-1',73],
+      [11821,.3429,19,'hs2-outer-1-deck-1',89],
+      [11865,.22005,15,'hs2-inner-walk2-deck-0',84]
+    ] as const){
+      const [x,y,z]=surface.trees.subarray(row*6,row*6+3),angle=step*Math.PI/12
+      const at=surface.levels(x+radius*Math.cos(angle),z+radius*Math.sin(angle))
+      assert(at.some(p=>p.id.startsWith('surface.'+deck+'.')&&
+        Math.abs(p.y-y-mm*.001)<=.0051),'downhill root '+row)
+    }
     assert.deepEqual(surface.levels(-981.59,-350.16).map(q=>q.id),['surface.ground.-31.-11'])
     for(const [i,seat] of newStems.entries()){
       const {p,h,white,code}=authored[57+i]

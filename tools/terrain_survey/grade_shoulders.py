@@ -205,13 +205,24 @@ def fit_bank(mesh, deck, permitted, grade):
     ids = np.flatnonzero(allowed & (target > 0.045))
     if not len(ids):
         return mesh.copy()
-    # At the rebuilt rear walk the retired stair bed is at -3.102 m
-    # while the active soil is -2.425 m. Bind this one deeper fill to
-    # both measured heights; keep the ceiling everywhere else.
+    # The No. 3 approach spans the former stair pit and the lower
+    # return at the east end. Limit the deeper fills to the measured
+    # contact points with 12 mm clearance under the new paving.
+    rear_fill = {
+        (-2304654, -6204, -609782): 0.64736,
+        (-2215520, -4488, -584600): 0.685,
+        (-2212000, -3700, -580200): 0.681,
+        (-2212000, -3500, -580000): 0.668,
+        (-2211944, -3684, -580116): 0.71234,
+        (-2211800, -3672, -580000): 0.7245,
+        (-2211000, -3830, -580000): 0.6855,
+        (-2210000, -4028, -580000): 0.657,
+    }
     deep = ids[target[ids] >= 0.64]
     need(
         all(
-            tuple(vertices[k]) == (-2302000, -6204, -608000) and abs(target[k] - 0.665) < 0.0005
+            tuple(vertices[k]) in rear_fill
+            and abs(target[k] - rear_fill[tuple(vertices[k])]) < 0.0005
             for k in deep
         ),
         "different support or floor beneath the rear lawn",

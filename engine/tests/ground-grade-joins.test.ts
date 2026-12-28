@@ -79,7 +79,7 @@ test('Fitted terrain / every mounted corner and odd fan maps to its original sou
 
 test('Fitted terrain / the actual rear lawns and the track follow support, including between vertices',()=>{
   const doors=stream('7997b193e9d3e16b')[1]!,track=stream('63a978b7546dacd5')[14]!
-  function check(block:typeof doors,parent:number,x:number,z:number,cover?:[string,number]){
+  function check(block:typeof doors,parent:number,x:number,z:number,cover?:[string,number,number?,number?]){
     const hits:number[]=[],{part,position,parents,ink}=block
     const u=Math.round(x*2000),v=Math.round(z*2000)
     for(let face=0;face<position.length/9;face++){
@@ -95,13 +95,18 @@ test('Fitted terrain / the actual rear lawns and the track follow support, inclu
     const label='parent '+parent+' at '+[x,z]
     assert(hits.length,'missing turf '+label)
     assert(Math.max(...hits)-Math.min(...hits)<.0005,'split turf '+label)
-    // On the new rear walk and pool apron the walker stands on tile.
-    // Pin the actual top and verify the old turf remains underneath it.
-    // Test the exposed side of each of those same parents separately.
+    // Where paving covers the old embankment, pin the top and backing
+    // independently. The level street crosses the old cut at variable
+    // depths. Parents 162 and 173 are now completely under the approach.
     if(cover){
-      const [id,y]=cover,top=s.levels(x,z).at(-1)
+      const [id,y,turf,soil]=cover,top=s.levels(x,z).at(-1)
       assert(top&&top.id===id&&Math.abs(top.y-y)<.001,label+' wrong deck')
-      assert(hits[0]<s.height(x,z)&&top.y-hits[0]>.20&&top.y-hits[0]<.34,label+' wrong backing')
+      assert(hits[0]<s.height(x,z)&&top.y-hits[0]>.20,label+' exposed backing')
+      if(turf===undefined||soil===undefined)assert(top.y-hits[0]<.34,label+' wrong backing')
+      else{
+        assert(Math.abs(hits[0]-turf)<.001,label+' retired turf changed')
+        assert(Math.abs(s.height(x,z)-soil)<.001&&top.y>soil,label+' wrong subgrade')
+      }
       return
     }
     const difference=s.height(x,z)-hits[0]
@@ -109,13 +114,13 @@ test('Fitted terrain / the actual rear lawns and the track follow support, inclu
   }
   for(const [x,z] of [[-1151.5,-305.5],[-1151.5,-305],[-1151.5,-304.5],
     [-1151,-306],[-1151,-305.5],[-1151,-305]])check(doors,80,x,z)
-  check(doors,173,-1104.5,-291)
   const walk='surface.hs2-inner-door2-deck.-35.-10'
-  check(doors,162,-1105.5,-290.5,[walk,-1.77738])
-  check(doors,162,-1105,-289.5,[walk,-1.52345])
+  check(doors,162,-1105.5,-290.5,[walk,-.933011,-1.534,-1.455])
+  check(doors,162,-1105,-289.5,['surface.hs2-inner-walk5-deck-3.-36.-10',-.918218,-1.486,-1.3125])
   check(track,285,-1342,-237,['surface.hs2-pool-1-deck-2.-43.-8',-3.656515])
-  for(const [x,z] of [[-1107,-292.5],[-1343.25,-238.25]])assert.equal(s.levels(x,z).length,1)
-  check(doors,162,-1107,-292.5)
+  assert.equal(s.levels(-1343.25,-238.25).length,1)
+  check(doors,173,-1104.5,-291,[walk,-.931525,-2.249124,-2.0175])
+  check(doors,162,-1107,-292.5,[walk,-1.100136,-2.191,-2.0575])
   check(track,285,-1343.25,-238.25)
 })
 

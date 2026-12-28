@@ -7,6 +7,8 @@ import type {Point as P} from './xiyuanWest'
 import type {Place} from './huashanGate'
 import type {ParkedCar} from './huashanParking'
 import type {Lot} from '../view/xiyuanWest'
+import {banyanFlare} from './hs2Food'
+import {scooter} from './hs2Outer'
 
 const clamp=(t:number)=>Math.max(0,Math.min(1,t))
 const west=-906,east=-601.5
@@ -222,15 +224,25 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
 // The avenue changes character at the Hongze Road junction. The light
 // trunks on the lawn side are feather palms. Their opposite numbers are
 // much larger banyans. Retain all original forest and hit-test identities.
-const pullout=(x:number)=>2.165*ease(clamp(Math.min((x+785.8)/2.52,(-764.05-x)/2.52)))
+// The two separate groups of cars have a clear gap at the path.
+// Keep both tapers outside the four tyre patches of the end cars.
+const bay=[-789.22,-786.7,-766.57,-764.05]
+const pullout=(x:number)=>2.165*ease(clamp(Math.min((x-bay[0])/2.52,(bay[3]-x)/2.52)))
 const offset=(x:number,side:number)=>half(x)+(side>0?pullout(x):0)
+const avenueWash=(x:number)=>1.16+.045*Math.cos(x)
 export function tree(x:number,z:number):[number,number,number,number,number,number]|undefined{
   if(x< -906.5||x> -747||z< -164||z> -110)return
+  // The two open pits at the west turn are separate from the palms.
+  // Keep the trunk out of the cycling strip even where the return flares.
+  if(Math.abs(x+762)<.04&&Math.abs(z+120.5)<.04)
+    return [-759.47,axis(-759.47)+10.30,5.42,12.37,0,.012]
+  if(Math.abs(x+793.2)<.04&&Math.abs(z+126.9)<.04)
+    return [x,axis(x)+12.53,6.85,14.27,1,-.03]
   const t=z-axis(x),d=Math.abs(t)
   if(d<5.75||d>9.4||x> -753&&t<0)return
   if(t<0&&x> -828&&x< -812)return
   const wave=Math.cos(.696*x-.35),wave2=Math.sin(.364*x)
-  const palm=t>0&&x> -836&&x< -757&&!(x> -801&&x< -792)
+  const palm=t>0&&x> -836&&x< -757
   const purple=t>0&&x> -893&&x<=-880
   const banyan=!palm&&!purple&&(t<0||x< -898||x> -840)
   const r=palm?3.24+.29*wave:purple?5.27:banyan?7.84+wave*.88:6.01+.74*wave
@@ -242,10 +254,11 @@ export function tree(x:number,z:number):[number,number,number,number,number,numb
 // A short line of parked cars at the low side of the bend. Sample all
 // four wheel patches. The verge and the pockets use the same offsets.
 export function parking(s:SurfaceData):ParkedCar[]{
-  const row=[[-769.97,0x696b6d],[-775.96,0x363a40],[-781.04,0x585759]]
+  const row=[[-769.17,0x696b6d],[-774.52,0x242a31],[-784.12,0x56595b]]
   return row.map(([x,color])=>{
     const width=1.837,length=4.838,axle=1.36,w=.7735,z=axis(x)+5.99
-    const yaw=-Math.PI/2-Math.atan(3/72.86),dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+    // f0509–0512 show the plate at the east end and the bonnet to the west.
+    const yaw=Math.PI/2-Math.atan(3/72.86),dx=-Math.sin(yaw),dz=-Math.cos(yaw)
     const tyre=(u:number,v:number)=>{
       const t=x+dx*u-dz*v
       return course(s,t,z+dz*u+dx*v-axis(t))
@@ -268,7 +281,8 @@ export function parking(s:SurfaceData):ParkedCar[]{
 export function paint(s:SurfaceData,heights:Map<number,number>){
   for(let i=0;i<s.trees.length;i+=6){
     const x=s.trees[i],d=Math.abs(s.trees[i+2]-axis(x))
-    if(x> -905&&x< -755&&d>5.33&&d<9.4&&s.trees[i+5]!==5)heights.set(i/6,1.16+.045*Math.cos(x))
+    if(x> -905&&x< -755&&d>5.33&&d<9.4&&s.trees[i+5]!==5)heights.set(i/6,avenueWash(x))
+    if(Math.abs(x+793.2)<.04&&Math.abs(d-12.53)<.04)heights.set(i/6,1.128)
   }
 }
 
@@ -308,12 +322,81 @@ function poles(m:Lot,from:number,to:number){
 }
 
 type Write=(m:Lot,text:string,at:(u:number,v:number)=>P,ink:number,vertical?:boolean)=>void
+// f0494–0498 and f0504–0516. The first row of palms stands in
+// low beds with paved gaps. The taller forks are beyond the rail.
+// X, Z, crown radius, height, species, collar height and base offset.
+const bankside=[
+  [-748.58,-126.04,7.37,14.68,1,0,.042],
+  [-759.47,axis(-759.47)+5.71,5.96,12.81,0,1.073,-.012],
+  [-774.61,-116.01,5.37,12.67,1,1.074,-.042],
+  ...[-769.76,-780.94,-787.52].map((x,i)=>[x,axis(x)-6.11-.12*i,7.36+.23*i,14.36+.66*i,1,avenueWash(x),-.026]),
+  ...[-787.63,-792.31,-796.64,-805.76].map((x,i)=>[x,axis(x)+offset(x,1)+1.04,3.14+.19*Math.sin(x),15.87+.46*i,5,0,-.026]),
+  // Lawn edge and tree line behind the playing field. The two central
+  // crowns are visible against the sky in all three views f0510–0512.
+  [-786.19,-74.39,5.29,15.53,0,0,-.046],[-795.12,-79.91,6.14,13.51,1,0,-.046],
+  [-805.35,-83.45,6.23,14.74,0,0,-.046],[-812.82,-87.64,7.61,16.45,1,0,-.046],
+  [-818.26,-95.24,6.41,14.88,0,0,-.046]
+]
+export function crowns(s:SurfaceData,trees:{p:P;radius:number;h:number;code:number;white:number}[]){
+  for(const [x,z,radius,h,code,white,lift] of bankside)
+    trees.push({p:[x,s.height(x,z)+lift,z],radius,h,code,white})
+}
+const pockets=[-805.76,-801.9,-796.64,-792.31,-787.63,-784.5,-775.8,-767.2]
+const lawnBed=(x:number)=>pockets.some(a=>Math.abs(x-a)<1.23)
+function vergeDetails(s:SurfaceData,m:Lot|undefined,walls:number[]){
+  const block=(p:(u:number,v:number,h:number)=>P,w:number,d:number,h:number)=>{
+    const pts=[[-w,-d],[w,-d],[w,d],[-w,d]]
+    for(let j=0;j<4;j++){
+      const [u,v]=pts[j],[r,t]=pts[(j+1)%4]
+      const a=p(u,v,-.12),b=p(r,t,-.12),c=p(r,t,h),e=p(u,v,h)
+      walls.push(...a,...b,...c,...a,...c,...e)
+    }
+  }
+  for(const [x,z,r,,code,white,lift] of bankside){
+    const y=s.height(x,z)+lift,w=code===5?.116:.044*r
+    block((u,v,h)=>[x+u,y+h,z+v],w,w,2.78)
+    if(m&&code===1&&(z< -135||x> -750))banyanFlare(m,[x,y,z],r,white)
+  }
+  if(m){
+    for(let i=0;i<s.trees.length;i+=6){
+      const x=s.trees[i],z=s.trees[i+2]
+      if(x> -799&&x< -757&&Math.abs(z-axis(x)+6.24)<.45&&s.trees[i+5]===1)
+        banyanFlare(m,[x,s.trees[i+1],z],s.trees[i+3],avenueWash(x))
+    }
+    for(const a of pockets)for(let j=0;j<62;j++){
+      const x=a+2.34*(m.rand()-.5),z=axis(x)+offset(x,1)+.26+2.19*m.rand()
+      m.plant([x,s.height(x,z)+.022,z],.173+.152*m.rand(),j%3?3:2)
+    }
+  }
+  // The yellow box and the white basket are side by side. A third,
+  // blue, scooter faces the road in the next opening (f0514–0516).
+  for(const [x,angle,hue] of [[-789.51,.34,0xd8dad6],[-790.55,.16,0xe2ae32],[-798.48,.43,0x4598af]]){
+    const sn=Math.sin(angle),cs=Math.cos(angle)
+    const p=(u:number,v:number,h:number):P=>{
+      const a=x+cs*u+sn*v,z=axis(x)+6.276-sn*u+cs*v
+      // The first paving course rises from the 129 mm kerb to the
+      // 153 mm walk. The front tyres are still on this short ramp.
+      const d=z-axis(a)-offset(a,1)
+      return [a,s.height(a,z)+.127+.024*clamp((d-.188)/1.132)+h,z]
+    }
+    block(p,.228,.715,.973)
+    if(!m)continue
+    for(const v of [-.502,.502]){
+      m.pipe(p(-.045,v,.219),p(.045,v,.219),.219,0x252725,14,true)
+      m.pipe(p(-.051,v,.219),p(.051,v,.219),.124,0x878b84,10,true)
+      m.pipe(p(0,v,.219),p(0,v*.52,v<0?1.008:.395),.034,0x414445,6)
+    }
+    scooter(m,p,hue,hue!==0xe2ae32,hue===0xe2ae32)
+    m.beam(p(-.315,-.261,1.008),p(.315,-.261,1.008),.042,.044,0x343636)
+    if(hue===0xe2ae32)m.beam(p(0,.18,.393),p(0,.49,.393),.382,.392,0xd7a032)
+  }
+}
 function lawn(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?:Place,write?:Write){
   // The sign in 04:08 is the corner of Hongze Road. The bank falls
   // behind the terrace, not across the paved cycle path.
   const m=lot([-789,1,-128],'华农洪泽路 · 草坪侧路口与护栏')
   const deck:number[]=[],walls:number[]=[]
-  const rail=0x935744
+  const rail=0x954937
   const face=(a:P,b:P,c:P,d:P)=>walls.push(...a,...b,...c,...a,...c,...d)
   const bed=(x:number)=>offset(x,1)+4.69
   const y=(x:number)=>s.height(x,axis(x)+bed(x))+.153
@@ -321,7 +404,7 @@ function lawn(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?:Place,w
   const rim=(x:number,h=0)=>low(x,1.93,h)
   // The clipped railing ends clear the two sets of stairs down to the lawn.
   const steps=[-806.68,-787.87,-765.03]
-  const cuts=[-830,-816.5,-812,-785.8,-783.28,-766.57,-764.05,-761,...steps.flatMap(v=>[v-1.4,v+1.4])].sort((a,b)=>a-b)
+  const cuts=[-830,-816.5,-812,...bay,-761,...steps.flatMap(v=>[v-1.4,v+1.4])].sort((a,b)=>a-b)
   for(let j=0;j<cuts.length-1;j++){
     const a=cuts[j],b=cuts[j+1],n=Math.ceil((b-a)/1.36)
     for(let i=0;i<n;i++){
@@ -334,9 +417,9 @@ function lawn(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?:Place,w
       m?.quad(C,D,toe(D),toe(C),0xa4998b,104)
       face(toe(D),toe(C),rim(v,1.034),rim(u,1.034))
       if(!m)continue
-      m.pipe(rim(u,-.05),rim(u,1.04),.032,rail)
-      if(i+1===n)m.pipe(rim(v,-.05),rim(v,1.04),.032,rail)
-      for(const h of [1.04,.79,.58,.37,.16])m.pipe(rim(u,h),rim(v,h),h===1.04?.039:.018,rail,6)
+      m.pipe(rim(u,-.05),rim(u,1.04),.037,rail)
+      if(i+1===n)m.pipe(rim(v,-.05),rim(v,1.04),.037,rail)
+      for(const h of [1.04,.79,.58,.37,.16])m.pipe(rim(u,h),rim(v,h),h===1.04?.038:.011,rail,6)
     }
   }
   for(const t of steps){
@@ -375,12 +458,16 @@ function lawn(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?:Place,w
     m?.quad(a,toe(a),toe(b),b,0x93958f,84)
   }
   const silver=0xcdcfcc
-  // Seen almost edge-on at f0499/0500. The short panel faces the
-  // carriageway and sits on the two slim posts at the turf margin.
-  const green=(v:number):[number,number]=>[-765.825+.79*v,-137.93+.10*v]
+  // f0500/0502/0503: the two lower sleeves and the upper corners
+  // fix the rake in plan. The panel is level across the sloping verge.
+  const green=(v:number):[number,number]=>[-764.997+.69*v,-138.763+.18*v]
+  const post=(v:number)=>{
+    const [x,z]=green(v)
+    return [x,z,.046,3.552-s.height(x,z)-.035]
+  }
   for(const [x,z,r,h] of [[-749.84,-125.87,.041,1.946],[-750.33,-125.44,.053,3.51],
-    [-759.88,-115.39,.028,1.84],[...green(-.5),.042,2.036],[...green(.5),.042,2.036]]){
-    const g=x> -751?1.57:s.height(x,z)+(x< -760?.072:0)
+    [-759.88,-115.39,.028,1.84],post(-.5),post(.5)]){
+    const g=x> -751?1.57:s.height(x,z)+(x< -760?.035:0)
     const p=(a:number,b:number,t:number):P=>[x+a,g+t,z+b]
     m?.pipe(p(0,0,-.055),p(0,0,h),r,0xbbbcb8,8,true)
     m?.pipe(p(0,0,-.06),p(0,0,.16),r*1.86,0x92938e,8,true)
@@ -388,7 +475,14 @@ function lawn(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?:Place,w
       face(p(-r,r*side,-.08),p(r,r*side,-.08),p(r,r*side,h),p(-r,r*side,h))
       face(p(r*side,-r,-.08),p(r*side,r,-.08),p(r*side,r,h),p(r*side,-r,h))
     }
-    if(!m||x< -760)continue
+    if(!m)continue
+    if(x< -760){
+      for(const a of [2.565,3.303,3.455]){
+        m.pipe(p(0,0,a-g-.006),p(0,0,a-g+.006),.049,0x5b5f5e,9)
+        m.pipe(p(0,0,a-g+.006),p(0,0,a-g+.083),.049,silver,9)
+      }
+      continue
+    }
     if(x> -750){
       const sign=(a:number,h:number,d=.063):P=>p(-a,-a*.164-d,h)
       const white=0xe2e3dc,blue=0x20548d
@@ -401,8 +495,8 @@ function lawn(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?:Place,w
         m.pipe(sign(t-.023,1.68,.091),sign(t+.023,1.68,.091),.005,white,6)
         for(const h of [-.013,.013])m.pipe(sign(t+side*.021,1.68,.091),sign(t+side*.006,1.68+h,.091),.005,white,6)
       }
-      write?.(m,'华 农 洪 泽 路',(u,v)=>sign((u-.5)*.795,1.878+(v-.5)*.096,.092),0xf4f3f0)
-      write?.(m,'HUANONG HONGZE LU',(u,v)=>sign((u-.5)*.877,1.779+(v-.5)*.046,.092),0xf4f3f0)
+      write?.(m,'华 农 洪 泽 路',(u,v)=>sign((u-4)*.091,1.878+(.5-v)*.096,.092),0xf4f3f0)
+      write?.(m,'HUANONG HONGZE LU',(u,v)=>sign((u-8)*.05,1.779+(.5-v)*.046,.092),0xf4f3f0)
     }else if(x> -751){
       m.box(p(.119,0,2.51),.135,.3,.174,silver)
       for(const t of [2.396,2.636,3.284])m.pipe(p(0,0,t-.009),p(0,0,t+.009),.063,0x646968,9)
@@ -420,20 +514,49 @@ function lawn(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?:Place,w
       m.box(p(0,-.025,1.419),.532,.163,.034,0xe3e1d8)
     }
   }
-  if(m){
-    const boardY=(s.height(...green(-.5))+s.height(...green(.5)))*.5+.072
-    const board=(v:number,h:number):P=>{
-      const [x,z]=green(v)
-      return [x,boardY+h,z]
-    }
-    m.beam(board(-.5,1.415),board(.5,1.415),.043,1.06,0x257854)
-    m.beam(board(-.5,1.415),board(-.29,1.415),.05,1.06,0xc1c4b7)
-    for(let i=0;i<7;i++){
-      const p=board(-.19,1.777-.121*i),q=board(.205+.122*Math.sin(i),1.777-.121*i)
-      p[2]+=.026;q[2]+=.026
-      m.beam(p,q,.018,.015,0xf7ede2)
-    }
+  const board=(v:number,h:number,d=0):P=>{
+    const [x,z]=green(v)
+    return [x-.252*d,h,z+.968*d]
   }
+  face(board(-.5,2.56),board(.5,2.56),board(.5,3.455),board(-.5,3.455))
+  // f0500/0504 show both returns of the steel bin behind the first fork.
+  const bin=(a:number,d:number,h:number):P=>{
+    const x=-768.32+a,z=axis(x)-7.78+d
+    return [x,s.height(x,z)+.153+h,z]
+  }
+  const ends=[[-.32,-.18],[-.32,.18],[.32,.18],[.32,-.18]]
+  for(let j=0;j<4;j++){
+    const [a,b]=ends[j],[c,d]=ends[(j+1)%4]
+    face(bin(a,b,-.11),bin(c,d,-.11),bin(c,d,1.226),bin(a,b,1.226))
+  }
+  if(m){
+    m.beam(board(-.5,3.007),board(.5,3.007),.043,.894,0x13845f)
+    m.beam(board(.243,3.007),board(.5,3.007),.05,.894,silver)
+    for(const h of [3.384,3.098,2.967])m.beam(board(-.4,h,.027),board(.236,h,.027),.004,.003,0x80ae98)
+    const text=(label:string,h:number,u=-.375)=>write?.(m,label,(i,j)=>board(u+.041*i,h-.029*j,.031),0xe5ede2)
+    text('黄河西路',3.435,.036)
+    text('华山学生活动中心',3.304)
+    text('水利与土木工程学院',3.245)
+    text('电子工程学院',3.188)
+    text('校史馆',3.135)
+    text('第一教学楼',3.073)
+    text('海洋学院',3.019)
+    text('食品学院',2.944)
+    text('第三教学楼',2.883)
+    for(const [h,a] of [[3.242,Math.PI],[3.045,Math.PI*.75],[2.889,0]]){
+      const p=(u:number,v:number)=>board(.331+(u*Math.cos(a)-v*Math.sin(a))/.713,h+u*Math.sin(a)+v*Math.cos(a),.032)
+      for(const side of [-1,1])m.pipe(p(.033,0),p(.004,.028*side),.003,0x32604e,5)
+      m.pipe(p(-.032,0),p(.033,0),.003,0x32604e,5)
+    }
+    m.beam(bin(-.307,0,.481),bin(.307,0,.481),.352,.926,0x666a66)
+    m.beam(bin(-.313,0,1.211),bin(.313,0,1.211),.373,.049,0x9d9f98)
+    for(const side of [-1,1]){
+      m.beam(bin(.307*side,-.183,.615),bin(.307*side,.183,.615),.031,1.226,0x92968f)
+      m.beam(bin(.146*side,.179,.796),bin(.212*side,.179,.796),.006,.083,side<0?0x576e56:0x338599)
+    }
+    write?.(m,'39',(u,v)=>bin((u-.5)*.046,.186,.833-.079*v),0xd6dbd3)
+  }
+  vergeDetails(s,m,walls)
   place?.('hs2-boulevard-lawn-deck',deck,true)
   place?.('hs2-boulevard-lawn-wall',walls)
 }
@@ -566,7 +689,7 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
       top(soil[0],soil[1],soil[2],soil[3],0x80694f,4)
     }
     const anchors=[west+5,east-5,-902,-895,-890,-866.77,-844.79,-827.003,-822,-812.704,-803,-756,-744.76,-739.3,
-      -785.8,-783.28,-766.57,-764.05,-761,-760.14,-758.8,-757.89,-750.74,-691.2,-679.3,-612.2,-609.73,...pads]
+      ...bay,...pockets.flatMap(a=>[a-1.23,a+1.23]),-761,-760.14,-758.8,-757.89,-750.74,-691.2,-679.3,-612.2,-609.73,...pads]
     const marks=[a,...anchors.filter(x=>x>a&&x<b).sort((u,v)=>u-v),b]
     for(let seg=1;seg<marks.length;seg++){
       const l=marks[seg-1],r=marks[seg],n=Math.ceil((r-l)/.91)
@@ -632,9 +755,19 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
           const walk=(t:number)=>.046+.107*clamp(Math.min((t+902)/3,(-756-t)/2.4))
           const offsets=[.188,1.32,2.53,2.67,3.57,4.69]
           const turn=side>0&&x> -764.05
+          const islands=side>0&&x> -806.99&&x< -765.97
+          const opening=islands&&!lawnBed(x)
+          if(m&&opening)for(const t of [u,v]){
+            if(!pockets.some(a=>Math.abs(Math.abs(t-a)-1.23)<.001))continue
+            const rim=(d:number,h:number)=>grade(t,d,h)
+            m.tri(rim(.188,lip(t)),rim(1.32,.035),rim(1.32,walk(t)),0xa9a697,84)
+            m.quad(rim(1.32,.035),rim(2.53,.035),rim(2.53,walk(t)),rim(1.32,walk(t)),0xa9a697,84)
+            m.tri(rim(2.53,.035),rim(2.67,walk(t)),rim(2.53,walk(t)),0xa9a697,84)
+          }
           for(let j=1;j<offsets.length;j++){
             const h=(t:number,d:number)=>{
               if(d<.19)return lip(t)
+              if(opening)return walk(t)
               const old=d<2.6?.035:walk(t)
               if(!turn||d>=4.69)return old
               const mix=ease(clamp((t+764.05)/1.64))
@@ -647,7 +780,7 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
               if(u===-760.14)well(p(u,lo),p(-758.8,lo),p(-758.8,hi),p(u,hi))
               continue
             }
-            const grass=j<=2&&(!turn||x< -763.23)&&(side<0||landing(x)<.5||treeBed(x)<1.46)
+            const grass=j<=2&&(!turn||x< -763.23)&&!opening&&(side<0||landing(x)<.5||treeBed(x)<1.46)
             top(p(u,lo),p(v,lo),p(v,hi),p(u,hi),grass?0x859358:j===3?0xb7b7a9:0xc4bfb1,grass?4:88)
           }
           if(turn&&x> -761){
@@ -692,10 +825,14 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
       stripe(-894.8,-856.44,d,.102,chalk)
       stripe(-848.86,-756.23,d,.102,chalk)
       stripe(-746.84,speed-radius-.035,d,.102,chalk)
-      stripe(speed+radius+.035,-692.21,d,.102,chalk)
-      stripe(-669.13,-611.18,d,.102,chalk)
-      for(const [from,to] of [[-856.44,-848.86],[-692.21,-669.13]]){
-        for(let x=from+.95;x<to-.55;x+=1.96)stripe(x,Math.min(x+1.06,to),d,.11,chalk)
+      // f0470–0476. The Food side has its own dashed run. The short
+      // marks leave a gap at both ends before the continuous line.
+      const start=side<0?-690.78:-692.21,end=side<0?-668.51:-669.13
+      stripe(speed+radius+.035,start,d,.102,chalk)
+      stripe(end,-611.18,d,.102,chalk)
+      for(const [from,to,pitch,len] of [[-856.44,-848.86,1.96,1.06],
+        [start,end,side<0?1.99:1.96,side<0?1.03:1.06]]){
+        for(let x=from+.95;x<to-.55;x+=pitch)stripe(x,Math.min(x+len,to),d,.11,chalk)
       }
     }
     // Four narrow bands share a single end at each white line (f0539–0542).

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import R from '@dimforge/rapier3d-compat'
 import {compile} from '../src/content/compiler'
-import {build as buildEngineering} from '../src/content/hs2Engineering'
+import type {WestGrade} from '../src/content/xiyuanWest'
+import {Lot} from '../src/view/xiyuanWest'
+import {build as buildEngineering,crowns as engineeringTrees} from '../src/content/hs2Engineering'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import type {Vec} from '../src/content/schema'
@@ -254,6 +256,68 @@ test('West gate / the shallow apron feeds a cycle channel and two open walks bes
   }finally{w.dispose()}
 })
 
+test('Engineering / teaching-road dip joins both shoulders, the lamp base and the forecourt',()=>{
+  const axis=(x:number)=>-180.304-(x+1204)*14.32/53.99
+  const grade=(x:number,d=0)=>s.roadHeight(x,axis(x)+d)
+  for(const [x,h] of [[-1202,2.06],[-1204,2],[-1206,1.94],[-1212,1.84],[-1230,2.52],[-1248,3.448]]){
+    assert(Math.abs(grade(x)-h)<.012,'approach level at '+x)
+  }
+  for(let x=-1202;x>=-1248;x-=.5){
+    const h=grade(x)
+    for(const d of [-3.5,0,3.5]){
+      const y=grade(x,d),change=y-grade(x+.5,d)
+      assert(Math.abs(h-y)<.014&&Math.abs(change)<.035,'shoulder or grade step at '+[x,d])
+      assert(x>=-1212?change<=.003:change>=-.003,'unexpected second dip at '+x)
+    }
+  }
+  const x=-1206.43,z=-174.87
+  const row=s.pages.get(s.cell(x,z))?.find(q=>q.key==='surface.hsreal-lamp.-38.-6')
+  assert(row)
+  const p=s.triangles(row)
+  let base=Infinity
+  for(let i=0;i<p.length;i+=3)if(Math.hypot(p[i]-x,p[i+2]-z)<.32)base=Math.min(base,p[i+1])
+  assert(Math.abs(base-s.height(x,z)+.05)<.01,'lamp support moved away from the shoulder')
+  for(const id of [4382,8442,8443,11899,11907]){
+    const i=6*id
+    assert(Math.abs(s.trees[i+1]-s.height(s.trees[i],s.trees[i+2]))<.015,'tree foot '+id)
+  }
+  const w=new World(def,true)
+  try{
+    const start=at(-1202,axis(-1202)),end=at(-1247,axis(-1247))
+    w.physics.refresh(start)
+    w.physics.ensure(start)
+    w.physics.ensure(end)
+    exactWalk(w,start,end,1.24)
+    exactWalk(w,end,start,1.24)
+  }finally{w.dispose()}
+})
+
+test('Engineering / turn markings follow the road and the bank trees stay clear of the junction',()=>{
+  const trees:Parameters<typeof engineeringTrees>[1]=[]
+  engineeringTrees(s,trees)
+  const bank=trees.filter(({p})=>p[2]>-57)
+  assert.equal(bank.length,8)
+  for(const {p:[x,y,z],white} of bank){
+    assert(Math.abs(y-s.height(x,z)+.045)<.001&&white>.9)
+    assert(!s.isWet(x,z)&&!s.levels(x,z).some(q=>q.id.includes('engineering-road')||q.id.includes('pool-drive-deck')))
+  }
+  let marks=0
+  class Bend extends Lot {
+    override tri(...args:Parameters<Lot['tri']>){
+      const [a,b,c,color]=args
+      if(color!==0xd7d6cc)return
+      marks++
+      assert((b[2]-a[2])*(c[0]-a[0])>(b[0]-a[0])*(c[2]-a[2]),'paint faces down')
+      for(const [x,y,z] of [a,b,c]){
+        const road=s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-engineering-road'))
+        assert(road&&y>road.y&&y-road.y<.032,'paint off pavement '+[x,y,z])
+      }
+    }
+  }
+  buildEngineering(s,(p,label)=>label.includes('下坡转弯')?new Bend({surface:s} as WestGrade,p,919):undefined)
+  assert.equal(marks,63,'missing edge or turn paint')
+})
+
 test('Engineering / six open fanlights face across Huaihe West Road and leave both branches clear',()=>{
   const w=new World(def,true)
   try{
@@ -284,6 +348,7 @@ test('Engineering / six open fanlights face across Huaihe West Road and leave bo
       }
       return false
     }
+    assert(hits(-1297,s.height(-1297,-69.1)+1.2,-69.1),'missing brick return behind hydrant')
     for(const [x,z] of [[-1281.2,-61.27],[-1275.8,-62.27],[-1270.4,-62.77],
        [-1265,-63.26],[-1259.6,-63.75],[-1254.2,-64.24]]){
       const y=s.height(x,z)

@@ -86,15 +86,42 @@ test('Ziwei West / the 17–18 brick path stops at the kerb',async()=>{
   assert(toe>0)
 })
 
+test('Ziwei West / 47 west brick return clears both recessed glass faces',async()=>{
+  const raw=gunzipSync(readFileSync('public/models/hsscience.glb.gz'))
+  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(raw).buffer,'')
+  const block=scene.getObjectByName('hsscience-8503653-0')
+  assert(block instanceof Mesh)
+  meshes(scene,s.west!)
+  const pos=block.geometry.getAttribute('position')
+  let brick=false,core=false
+  for(let i=0;i<pos.count;i++){
+    if(Math.abs(pos.getY(i)-9.873)>.005)continue
+    const x=pos.getX(i),z=pos.getZ(i)
+    assert(Math.hypot(x+1044.931,z+562.555)>.01,'former wall in west parking court')
+    if(Math.hypot(x+1038.449,z+558.81)<.015)brick=true
+    if(Math.hypot(x+989.65,z+570.59)<.015)core=true
+  }
+  assert(brick&&core)
+  const corners=[[-1037.957,-555.24],[-1039.701,-554.773],[-1038.619,-550.877]]
+  build(s,()=>undefined,(_,p,deck)=>{
+    if(deck)return
+    for(let i=0;i<p.length;i+=3){
+      const k=corners.findIndex(([x,z])=>Math.hypot(x-p[i],z-p[i+2])<.01)
+      if(k>=0)corners.splice(k,1)
+    }
+  })
+  assert.deepEqual(corners,[])
+})
+
 test('Ziwei West / low parking kerb meets the original seven 47 entrance treads',()=>{
-  for(const u of [179,180]){
+  for(const u of [181,181.7,182.4]){
     const top=(t:number)=>{
       const [x,,z]=road.at(u,t)
       return Math.max(...s.levels(x,z).map(row=>row.y).filter(y=>y<12))
     }
-    let y=top(13.07)
+    let y=top(15.88)
     const treads=new Set<number>()
-    for(let j=132;j<=156;j++){
+    for(let j=159;j<=187;j++){
       const h=top(j/10)
       assert(h>=y-.008&&h<=y+.191,'unreachable entrance step at '+u+', '+j/10)
       if(h-y>.1)treads.add(Math.round(h*100))
@@ -102,6 +129,15 @@ test('Ziwei West / low parking kerb meets the original seven 47 entrance treads'
     }
     assert.equal(treads.size,7)
     assert(Math.abs(y-11.19)<.01)
+  }
+  // The old seven-step footprint is now clear, and the walk behind
+  // the row of cars continues to the new foot without dropping away.
+  for(const u of [179,180,181,182]){
+    for(const t of [13.9,14.4,14.9,15.4,15.9]){
+      const [x,,z]=road.at(u,t),rows=s.levels(x,z)
+      assert(!rows.some(p=>p.id.includes('architecture-entry-1-8503653')))
+      assert(rows.some(p=>p.id.includes('hs2-vet-garage-deck')&&p.y>10&&p.y<10.2))
+    }
   }
   const level=(u:number,t:number)=>{
     const [x,,z]=road.at(u,t)
@@ -138,14 +174,51 @@ test('Ziwei West / front doors have four risers, and the college ramp meets thei
     const [x,,z]=road.at(u,t)
     return [x,z]
   }
-  // Keep the previous centre line as an independent check of the
-  // continuous parking slab. Check both sides of the moved stair too.
-  profile(-12.41,-15.89,hospital(123.61),10.56,0)
-  for(const u of [109.56,111.09,112.69]){
+  // Retain the independent parking slab sections. The green west
+  // wing ends at 112.02. Check both sides of the stair beyond it.
+  for(const u of [109.56,111.09,112.69,123.61])
+    profile(-12.41,-15.89,hospital(u),10.56,0)
+  for(const u of [113.04,114.57,116.17]){
     profile(-12.41,-15.89,hospital(u),10.56,0)
     profile(-15.89,-24.33,hospital(u),10.56,0)
     profile(-24.33,-26.44,hospital(u),11.184,4)
   }
+})
+
+test('Ziwei West / the banyan planter and the right footway meet the tree bases',()=>{
+  for(const [id,u,t] of [[427,112.81,-7.13],[4565,120.56,4.95],[12091,100.87,-8.64]]){
+    const [x,y,z]=s.trees.slice(id*6,id*6+3)
+    const q=road.project(x,z),h=s.roadHeight(x,z)
+    assert(Math.abs(q.s-u)<.03&&Math.abs(q.t-t)<.03)
+    assert(h>=y&&h-y<.065)
+  }
+  for(const u of [118,120,122,126]){
+    const [x,,z]=road.at(u,3.83)
+    for(const t of [4.1,4.6,5.2,6.1]){
+      const [a,,b]=road.at(u,t)
+      const h=s.roadHeight(a,b)
+      assert(Math.abs(h-s.height(x,z)-.074)<.025)
+    }
+  }
+})
+
+test('Ziwei West / the west reader and service drive clear the three lamp sockets',()=>{
+  const pages=new Set([...s.pages.values()].flat().filter(row=>row.key==='surface.wall-urban_near.-37.-18'||row.key==='surface.wall-urban_near.-36.-18'))
+  const seats=[[38.67,-5.22],[56.22,-4.26],[73.25,-4.26]]
+  const counts=[0,0,0]
+  for(const row of pages){
+    const p=s.triangles(row)
+    for(let j=0;j<p.length;j+=3){
+      const x=p[j],z=p[j+2]
+      if(x< -1170||x> -1121||z< -574||z> -560)continue
+      const q=road.project(x,z)
+      assert(!(q.s>59.57&&q.s<70.95&&q.t< -3.6&&q.t> -9),'post inside service drive')
+      for(const [i,[u,t]] of seats.entries()){
+        if(Math.abs(q.s-u)<.19&&Math.abs(q.t-t)<.19)counts[i]++
+      }
+    }
+  }
+  assert.deepEqual(counts,[24,24,24])
 })
 
 test('Ziwei West / the low yard has a continuous gable, a free footway and a reachable south door',()=>{
@@ -175,6 +248,45 @@ test('Ziwei West / the low yard has a continuous gable, a free footway and a rea
     const z=-619.088
     const eave=s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-vet-canopy-deck'))
     assert(eave&&eave.y>s.roadHeight(x,z)+2.5,'roof selected as a driving surface')
+  }
+})
+
+test('Ziwei West / court entry stays clear and the rear gable has its own roof contacts',()=>{
+  const row=s.pages.get(s.cell(-982.285,-583.965))?.find(p=>p.key==='surface.wall-urban_near.-31.-19')
+  assert(row)
+  const points=s.triangles(row)
+  let remaining=0
+  for(let i=0;i<points.length;i+=3){
+    if(Math.hypot(points[i]+982.285,points[i+2]+583.965)<.25)
+      assert(points[i+1]<7,'ghost lamp in the college drive')
+    if(Math.hypot(points[i]+964.025,points[i+2]+595.38)<.25&&points[i+1]>10)remaining++
+  }
+  assert(remaining>0,'the opposite lamp is independent')
+  for(const [x,z] of [[-960.219,-631.042],[-965.1725,-636.0935],[-970.13,-641.08]]){
+    const q=s.levels(x,z).find(p=>p.id.startsWith('surface.hs2-vet-canopy-deck'))
+    assert(q&&Math.abs(q.y-8.165)<.06,'rear roof missing at '+x+', '+z)
+  }
+})
+
+test('Ziwei West / first lab drive clears the pole, hydrant and two flared trunks',()=>{
+  const edge=(u:number,t:number)=>[-901.65+.638736456*u-.76942559*t,-600.31+.76942559*u+.638736456*t] as const
+  for(const u of [5.57,6.51,7.69]){
+    let last=0
+    for(let j=37;j<=124;j++){
+      const [x,z]=edge(u,j/10)
+      const h=s.levels(x,z).find(p=>p.id.startsWith('surface.hs2-east-animal-deck'))?.y
+      assert(h!==undefined,'lab drive opens below the pavement at '+u+', '+j)
+      if(last)assert(h>=last-.013&&h-last<.047,'step in lab drive at '+u+', '+j)
+      last=h
+    }
+    assert(Math.abs(last-5.137)<.061)
+  }
+  for(const [u,t] of [[8.506,4.736],[13.08,4.309]]){
+    const [x,z]=edge(u,t)
+    let rooted=false
+    for(let i=0;i<s.trees.length;i+=6)
+      if(Math.hypot(x-s.trees[i],z-s.trees[i+2])<.05)rooted=true
+    assert(rooted,'missing trunk at lab station '+u)
   }
 })
 

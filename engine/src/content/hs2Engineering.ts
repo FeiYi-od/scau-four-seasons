@@ -97,24 +97,49 @@ export function paint(s:SurfaceData,heights:Map<number,number>){
     if(Math.hypot(s.trees[id*6]-x,s.trees[id*6+2]-z)<.03)heights.set(id,h)
   }
 }
-// 852603769.0 reaches 693341415.0 at a three-way junction. The old
-// approach rose to 4.71 m at X=-1242, then lost 1.51 m in six metres.
-// f0664–0699 show a continuous approach and level parked cars on either
-// side. Use the teaching-road section at X=-1204, the west lamp, and
-// the far edge of the island as datums. Leave the north branch intact.
+// f0730–35. The whitewashed trunk is behind the warning plates.
+// Its foot stays on the grass as the east branch opens to the south.
+export function crowns(s:SurfaceData,trees:{p:P;radius:number;h:number;code:number;white:number}[]){
+  const x=-1280.94,z=-77.99
+  trees.push({p:[x,s.height(x,z)-.045,z],radius:3.87,h:9.82,code:0,white:.73})
+  // f0741–54. White trunks on the descending bank frame the bridge.
+  // The existing tree at (-1291.70,-55.10) stays on the near shoulder.
+  // Depths under the overlapping crowns are estimates from trunk parallax.
+  for(const [u,v,radius,h,white] of [
+    [-1288.98,-55.12,3.86,10.74,.98],[-1294.13,-50.92,5.23,13.06,1.22],
+    [-1298.97,-48.89,4.48,11.75,1.11],[-1301.32,-51.15,4.4,11.36,1.08],
+    [-1304.92,-49.77,4.84,12.46,1.15],[-1306.75,-51.28,3.97,10.69,.97],
+    [-1310.49,-50.87,4.57,11.29,1.13],[-1313.45,-49.87,3.94,10.18,.95]
+  ])trees.push({p:[u,s.height(u,v)-.045,v],radius,h,code:0,white})
+}
+// 852603769.0 meets 693341415.0 at the engineering forecourt.
+// f0665–0695 descend from the teaching block before climbing out of
+// the dip. The two fixed entrances close the camera survey with a
+// 1.981% correction along the original camera path, before resampling.
 const ease=(x:number)=>{const t=limit(x);return t*t*(3-2*t)}
 const approachZ=(x:number)=>-180.304-(x+1204)*(14.32/53.99)
 export const engArea=(x:number,z:number)=>x< -1204&&x> -1260&&z> -192&&z< -155
 function roadWeight(x:number,z:number){
   const d=Math.abs(z-approachZ(x))
   const core=4.94+1.11*ease((-x-1204)/7)
-  return ease((x+1260)/5.7)*ease((-1204-x)/5)*ease((core+4.6-d)/4.6)
+  return ease((x+1260)/5.7)*ease((core+4.6-d)/4.6)
 }
 export function engFine(x:number,z:number,old:number){
   return Math.round(old*(1-roadWeight(x,z)))
 }
 const courseHeight=(x:number)=>.068*ease((-1207-x)/23)
-const roadDatum=(x:number)=>2.89+.49*ease((-x-1206)/40)
+// Bed in centimetres every 2 m west of the common x=-1204 section.
+// Subtract the growing wearing course once. Its surface reaches 1.84 m
+// at f0679 and meets the existing 3.448 m island before the turn.
+const approachBed=[200,194,189,185,183,186,191,196,203,210,218,226,
+  235,245,256,268,280,291,302,313,323,332,338]
+function roadDatum(x:number){
+  const u=limit((-1204-x)/44)*22,i=Math.min(21,Math.floor(u))
+  return .01*mix(approachBed[i],approachBed[i+1],u-i)
+}
+// The base, mast and luminaire belong to one rigid object. The iron
+// base overlaps the original 2.89 m verge at the survey centre.
+const lampRise=(s:SurfaceData)=>s.height(-1206.43,-174.87)-2.89
 const roadGap=(x:number)=>.003+.052*ease((-1205.68-x)/2.4)
 const downhill=[
   [-1256.91,-166.27,2.30],[-1252.36,-152.97,2.30],[-1253.91,-137.91,2.30],
@@ -128,9 +153,14 @@ const centreSweep=roadFillets(downhill,[3.8,4.76,3.71,3.57,4.88,3.64,3.71])
 // the lamp. The camera sees the far wall through a paved bellmouth.
 // Keep the west edge, lamp base and both cross-street joins fixed.
 function eastApron(x:number,z:number){
-  if(z<=-98.32||z>=-73.82||x<=-1285.64)return x
+  if(z<=-98.32||z>=-74.43||x<=-1285.64)return x
   const side=limit((x+1285.64)/2.12)
-  return x+6.42*side*ease((z+98.32)/9.12)*ease((-73.82-z)/9.72)
+  // Start widening the branch beyond the tree. Apply the same return
+  // to the imported kerb, drive surface and contact triangles.
+  const verge=1.32*limit((x+1285.64)/4.2)*ease((z+82.74)/3.57)*ease((-74.43-z)/3.28)
+  // Keep the mouth at its full width through z=-86.88. The return
+  // starts beyond the lamp and still ends at the same tree island.
+  return x+6.42*side*ease((z+98.32)/9.12)*ease((-78.46-z)/8.42)-verge
 }
 function sweep(x:number,z:number):[number,number]{
   const [u,v]=centreSweep(x,z)
@@ -238,12 +268,32 @@ function roads(s:SurfaceData,lot:Factory,place?:Place){
       // f0744: the right-hand kerb rolls into the farm road. The
       // outside front wheel cuts inside the polygonal survey corner.
       const k=Math.ceil(n*.56)
-      ribbon(exit,n-k,(t,d)=>{
+      const turn=(t:number,d:number):P=>{
         const [X,,Z]=row((k+t*(n-k))/n,-1)
         const offset=(.023+4.47*t*t)*(1+d)/2
         const x=X-offset,z=Z+offset*7.39/65.58
         return [x,s.height(x,z)+.068,z]
-      },0x545759)
+      }
+      ribbon(exit,n-k,turn,0x545759)
+      if(exit){
+        // f0739–44. Trace the outer paint along the widening shoulder,
+        // then break it before the through lane. Keep it off the grass.
+        const paint=0xd7d6cc
+        const point=(x:number,z:number):P=>[x,s.height(x,z)+.086,z]
+        const line=(i:number,d:number)=>{
+          const [x,,z]=i<=k?row(i/n,-1):turn((i-k)/(n-k),1)
+          return point(x+d*.88,z+d*.475)
+        }
+        for(let i=4;i<Math.floor(n*.78);i++)
+          exit.quad(line(i,.17),line(i+1,.17),line(i+1,.28),line(i,.28),paint,104)
+        // Elbow, arrowhead and transverse bar measured separately so the
+        // arrow points into the farm road and stops short of its edge.
+        const arrow=(u:number,v:number)=>point(-1290.694-.276*u-.961*v,-71.276+.961*u-.276*v)
+        exit.quad(arrow(-1.155,.076),arrow(.076,.076),arrow(.076,-.076),arrow(-1.155,-.076),paint,104)
+        exit.quad(arrow(-.076,.36),arrow(.076,.36),arrow(.076,.076),arrow(-.076,.076),paint,104)
+        exit.tri(arrow(.24,.36),arrow(-.24,.36),arrow(0,.606),paint,104)
+        exit.quad(arrow(1.48,1.45),arrow(1.59,1.45),arrow(1.59,-.35),arrow(1.48,-.35),paint,104)
+      }
     }
   }
   if(deck.length)place?.('hs2-engineering-road',deck,true)
@@ -375,6 +425,10 @@ export function meshes(root:Group,west?:WestGrade){
     if(o.name==='hsengineering-lamp-0'&&!edited.has(o.geometry)){
       const g=o.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),ink=g.getAttribute('color')
       if(p.count!==2160)return
+      if(west){
+        const dy=lampRise(west.surface)
+        for(let i=1440;i<1800;i++)p.setY(i,p.getY(i)+dy)
+      }
       // The lamp is opposite the open stair (f0711), with its head
       // pointing back into the road. Keep its signed contact owner.
       for(let i=1080;i<1440;i++){
@@ -410,6 +464,13 @@ export function meshes(root:Group,west?:WestGrade){
             if(r===32)ink.setXYZ(i,.084,.092,.103)
             continue
           }
+        }
+        // f0743–47. Remove the nine disconnected zebra bars opposite
+        // the bridge, and the old straight stroke under the curved line.
+        // Both runs are confined to the 6426-vertex survey mesh above.
+        if(west&&r===177&&(i>=5385&&i<5529||i>=6296&&i<6346)){
+          p.setY(i,west.surface.height(x,z)-.24)
+          continue
         }
         if(x< -1298.08||x> -1248||z< -172||z> -58)continue
         if(west&&driveZone(x,z)&&z> -168.3){
@@ -498,7 +559,17 @@ export function meshes(root:Group,west?:WestGrade){
     edited.add(g)
   })
 }
-export function contact(row:ContactPage,p:Float32Array){
+export function contact(row:ContactPage,p:Float32Array,west?:WestGrade){
+  if(west&&row.key==='surface.hsreal-lamp.-38.-6'){
+    const dy=lampRise(west.surface)
+    let changed=false
+    for(let i=0;i<p.length;i+=3){
+      if(Math.hypot(p[i]+1206.43,p[i+2]+174.87)>.32)continue
+      p[i+1]+=dy
+      changed=true
+    }
+    return changed
+  }
   if(row.key==='surface.wall-streets.-39.-6'||row.key==='surface.wall-streets.-38.-6'){
     // Match only the two ruled, vertical road skirts in f3acedfbd25e5231.
     // Other faces on these two pages include tree trunks and street lamps.
@@ -838,6 +909,103 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
   const beam=(a:number,u:number,r:number,y:number,w:number,h:number,col:number)=>
     m?.beam(polar(a,r,y),polar(u,r,y),w,h,col)
   const R=18.93
+  // f0692–99. The name panel ends a full metre before the first
+  // freestanding pier. The door leaves and the vent lights follow a
+  // separate grid from the column centres and the upper office bays.
+  const reveal=-27.56
+  const lights=[reveal,-23.02,-19.24,-15.47,-12.38,-9.28,-6.19,-3.09,-.07,3.21,6.36,9.51]
+  const lobby=15.86
+  b.wall(polar(reveal,15.83,3.19),polar(-25,15.83,3.19),5.77,brick,106)
+  b.wall(polar(reveal,15.83,3.19),polar(reveal,18.59,3.19),5.77,brick,106)
+  // The narrow stone plinth closes the exposed end of the existing
+  // landing. It stops short of the clear passage behind pier one.
+  b.wall(polar(reveal,17.58,3.32),polar(-25,17.58,3.32),(4.125-3.32)*fasciaScale,0x8e7c6a)
+  b.wall(polar(-25,17.58,3.32),polar(-25,16.18,3.32),(4.125-3.32)*fasciaScale,0x8e7c6a)
+  if(m){
+    m.quad(polar(reveal,15.83,4.125),polar(-25,15.83,4.125),
+      polar(-25,17.58,4.125),polar(reveal,17.58,4.125),0xaba395,104)
+    m.pipe(polar(reveal+.082,18.409,6.533),polar(reveal+.418,18.409,6.622),.034,steel,6)
+    m.beam(polar(reveal+.41,18.409,6.632),polar(reveal+.783,18.438,6.573),.102,.089,0x786e5e)
+    const frame=0xa58b69
+    for(let i=0;i<lights.length-1;i++){
+      const a=lights[i],u=lights[i+1],t=a+.068,v=u-.068
+      const top=i<4?6.85:6.92
+      const pane=(y:number,h:number,r:number,ink:number)=>face(t,v,lobby+r,y,h,ink)
+      // Warm bronze clerestory, narrow horizontal bars above the
+      // opening transoms and a continuous red soffit behind the piers.
+      face(a,u,lobby,4.105,8.92,0xe1d3bb)
+      pane(7.73,8.61,.008,[0xe4d7c4,0xcdb697,0xdecbb1,0xf3e5d5][i%4])
+      for(let n=0;n<5;n++)beam(a,u,lobby+.035,7.73+n*.216,.036,.024,frame)
+      beam(a,u,lobby+.044,8.762,.176,.32,0x804537)
+      m.pipe(polar(a,lobby+.04,4.111),polar(a,lobby+.04,8.61),.034,bronze,5)
+      for(const h of [4.183,top,7.733])beam(a,u,lobby+.056,h,.061,.071,frame)
+      const open=i===7||i===8
+      const r=lobby+(open?.208:.051)
+      m.quad(polar(t,r,top+.037),polar(v,r,top+.037),polar(v,lobby+.04,7.7),
+        polar(t,lobby+.04,7.7),open?0xb59779:i<4?0xd5baaa:0xf3dec7)
+      for(const f of [t,v])
+        m.pipe(polar(f,r+.012,top+.037),polar(f,lobby+.047,7.712),.023,frame,5)
+      beam(t,v,r+.017,top+.037,.04,.05,bronze)
+      if(i<4){
+        // Paired doors flank the central stile. Tree and sky reflections
+        // break at each stile but continue through both narrow transoms.
+        pane(4.205,6.073,.008,[0x908775,0x655e4d,0xc8ab8a,0x9c9074][i])
+        pane(6.08,top-.044,.014,i===1?0xd1b6a0:0xded1be)
+        face(t+.18,t+.583,lobby+.024,4.26,top-.043,i===1?0x352f25:0xf2e6d1)
+        face(t+.724,v-.463,lobby+.024,6.164,6.388,0xb29d88)
+        face(v-.731,v-.091,lobby+.024,4.265,6.051,i===1?0xe7dfc6:0x8a8873)
+        for(const y of [6.065,6.46,7.291])beam(a,u,lobby+.081,y,.058,.053,bronze)
+        if(i===1||i===2){
+          const pull=i===1?v-.225:t+.225
+          for(const y of [4.887,5.68])
+            m.pipe(polar(pull,lobby+.07,y),polar(pull,lobby+.17,y),.021,frame,5)
+          m.pipe(polar(pull,lobby+.17,4.887),polar(pull,lobby+.17,5.68),.026,bronze,6)
+        }
+        if(i===1)face(t+.13,t+1.02,lobby+.044,5.21,5.78,0x416557)
+        if(i===2){
+          // The upright notice board is visible behind the left glass.
+          face(t+.82,v-.828,lobby+.036,4.213,5.72,0x543b31)
+          face(t+.895,v-.91,lobby+.047,4.267,5.682,0xd7b89d)
+          face(t+.929,v-.946,lobby+.055,5.365,5.581,0x3d5759)
+          for(let k=0;k<8;k++)face(t+.953,v-.964,lobby+.057,4.391+k*.119,4.429+k*.119,0x927562)
+        }
+      }else{
+        // A printed campus skyline spans seven lites. Keep the metal
+        // kick rail and clear strip under it visible in the flank view.
+        const j=i-4,roof=[5.48,5.39,5.34,5.145,5.135,5.41,5.39][j]
+        pane(4.204,4.72,.011,j%2?0x7f7061:0x9e9182)
+        pane(4.72,top-.04,.011,[0xc9b8a2,0xd8c5ab,0xe1cbb7,0xdbc8b2][j%4])
+        pane(4.72,5.665,.02,0xb2a47a)
+        pane(4.729,roof,.034,j===2||j===6?0x914546:0x963f41)
+        pane(roof,roof+.059,.041,0x50765b)
+        beam(a,u,lobby+.058,4.714,.046,.034,steel)
+        beam(a,u,lobby+.067,4.177,.154,.087,0x985947)
+        for(let n=0;n<5;n++)for(let k=0;k<3;k++){
+          const l=t+.219+n*.532,y=4.783+k*(roof-4.765)/3
+          face(l,l+.209,lobby+.05,y,y+(roof-4.772)*.19,0xe3b799)
+        }
+        if(j===1||j===2||j===4)
+          m.tri(polar(t,lobby+.047,roof+.046),polar(v,lobby+.047,roof+.046),
+            polar((t+v)/2,lobby+.047,roof+.186),0x426854)
+        if(j>=2&&j<=4)for(let k=0;k<4;k++)for(let n=0;n<6;n++){
+          const x=t+.092+n*.461,y=6.775-k*.096
+          face(x,x+.292,lobby+.04,y-.053,y,0x96714b)
+        }
+      }
+    }
+    // Past the last glass bay the wall turns into the recessed red
+    // service alcove, behind the fourth pier and out of the stair run.
+    for(let j=0;j<5;j++){
+      const a=9.51+j*2.698,u=a+2.698
+      face(a,u,lobby,4.07,8.946,0xaf6657,106)
+      if(j<2){
+        face(a,u,lobby+.027,4.16,7.822,0x756451)
+        face(a+.16,u-.158,lobby+.044,4.383,6.825,0xb8ac96)
+        for(let k=0;k<6;k++)beam(a,u,lobby+.054,6.867+k*.185,.062,.039,steel)
+        m.pipe(polar(a,lobby+.05,4.14),polar(a,lobby+.05,7.829),.039,ivory,5)
+      }
+    }
+  }
   for(let j=1;j<9;j++){
     const a=-85+j*12,u=a+12,door=j>=5
     const radius=door?15.83:18.59
@@ -878,17 +1046,29 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     }
     for(let k=0;k<4;k++){
       const t=a+k*3,v=t+3
-      b.wall(polar(t,radius,3.19),polar(v,radius,3.19),5.77,door?0xdbcebc:brick,door?105:106)
+      const stop=j===4&&k===3?reveal:v
+      b.wall(polar(t,radius,3.19),polar(stop,radius,3.19),5.77,door?0xdbcebc:brick,door?105:106)
       if(!m)continue
       for(const [y,h] of [[8.92,.57],[12.11,.62],[15.49,.57],[18.88,.72]]){
         m.quad(polar(t,R+.18,y),polar(v,R+.18,y),polar(v,15.18,y),polar(t,15.18,y),0xece6db)
         face(t,v,R+.18,y,y+h,ivory)
         beam(t,v,R+.21,y+.065,.078,.06,0xc1bbb0)
         beam(t,v,R+.24,y+h-.053,.1,.074,concrete)
+        // The two lower white bands are faced with narrow vertical
+        // mosaic tiles. Follow each chord precisely at grazing angles.
+        if(y<13){
+          const joint=(d:number,f:number)=>interpolate(polar(t,R+.188,y+h*f),polar(v,R+.188,y+h*f),d)
+          for(let j=0;j<20;j++){
+            const d=j/20
+            m.quad(joint(d,.12),joint(d+.006,.12),joint(d+.006,.91),joint(d,.91),0xa29c90)
+          }
+          for(const f of [.25,.5,.75])
+            face(t,v,R+.191,y+h*f,y+h*f+.008,0xb9b4a9)
+        }
       }
       m.quad(polar(t,R+.18,19.6),polar(v,R+.18,19.6),polar(v,14.35,19.6),polar(t,14.35,19.6),0xafa698)
       const deep=k===0||k===3
-      face(t,v,18.61,9.49,12.11,deep?glass:[0xbc8170,0xc18979,0xba796b][j%3],deep?105:106)
+      face(t,v,deep?18.61:18.81,9.49,12.11,deep?glass:[0xb37463,0xb77869,0xb77365][j%3],deep?105:106)
       if(deep){
         for(const y of [9.69,10.07,10.37,11.99])beam(t,v,18.66,y,.065,.05,steel)
         for(const f of [t+.26,v-.26])m.pipe(polar(f,18.65,9.51),polar(f,18.65,12.08),.023,ivory,4)
@@ -903,63 +1083,12 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
         if(k===0)beam(t,t+.66,18.75,10.79,.22,2.59,ivory)
         if(k===3)beam(v-.66,v,18.75,10.79,.22,2.59,ivory)
         const l=k===0?v-.64:t,beg=k===0?v:t+.64
-        face(l,beg,18.72,9.49,12.11,brick,106)
+        face(l,beg,18.81,9.49,12.11,brick,106)
+        const edge=k===0?l:beg
+        m.quad(polar(edge,18.61,9.49),polar(edge,18.81,9.49),polar(edge,18.81,12.11),
+          polar(edge,18.61,12.11),0x864f45,106)
       }
-      if(door){
-        const r=15.91
-        face(t,v,r,4.06,8.92,[0xe3ddd3,0xf1e6d4,0xe8dacb,0xd9d8cc][(j+k)%4])
-        face(t,v,r+.01,7.31,8.68,[0xf4ece1,0xfff1e3,0xe8e2d8][(j+k)%3])
-        // Broken reflections cross the transoms; retain the frame in front.
-        const reflected=[0xb49b80,0xfaf3e0,0xd1bcab,0xb9ab96][(j+k)%4]
-        face(t+.08,v-.08,r+.013,6.51,7.27,reflected)
-        face(t+.46,t+.79,r+.018,6.52,8.63,0xfbf6e8)
-        face(t+.85,v-.28,r+.018,7.34,7.75,reflected)
-        face(t,v,r+.01,8.68,8.92,0x8b5547)
-        beam(t,v,r+.096,8.738,.16,.31,0x774339)
-        for(const h of [4.12,6.47,7.28,7.78,8.28,8.78])beam(t,v,r+.028,h,.059,.061,bronze)
-        beam(t,v,r+.072,4.113,.171,.092,0x975946)
-        for(const h of [6.52,7.33,7.83,8.33])beam(t+.08,v-.08,r+.054,h,.021,.032,0xfffdfa)
-        m.pipe(polar(t,r+.04,4.05),polar(t,r+.04,8.9),.039,bronze,4)
-        // f0694, 0696 and 0699. The clear entrance is in the first
-        // recessed bay next to the name. The two bays beyond it carry
-        // a continuous red skyline on the lower panes of fixed glass.
-        if(j===5){
-          const frame=0x9a8367
-          face(t+.12,v-.12,r+.051,4.18,6.36,[0x928771,0x6c7567,0xb0a797,0x998a78][k])
-          face(t+.12,v-.12,r+.064,5.93,6.36,0xd7cbbc)
-          face(t+.26,t+.57,r+.068,4.27,6.34,k===1?0x363d32:0xeee8d8)
-          face(t+.64,v-.31,r+.068,5.66,5.92,k===0?0xd4cdc2:0x7f806c)
-          for(const y of [4.21,6.375])beam(t+.12,v-.12,r+.077,y,.047,.066,frame)
-          for(const a of [t+.14,v-.14])m.pipe(polar(a,r+.081,4.2),polar(a,r+.081,6.38),.024,frame,4)
-          const pull=k%2?t+.41:v-.41
-          m.pipe(polar(pull,r+.157,4.85),polar(pull,r+.157,5.72),.025,bronze)
-          for(const y of [4.85,5.72])m.pipe(polar(pull,r+.08,y),polar(pull,r+.157,y),.021,frame,5)
-          if(k===2){
-            face(t+.46,v-.46,r+.096,4.34,5.75,0xefd9c0)
-            face(t+.53,v-.53,r+.104,5.45,5.71,0x426060)
-          }
-        }else if(j===6||j===7){
-          const index=(j-6)*4+k
-          const top=[5.44,5.27,5.14,5.38,5.06,5.04,5.36,5.43][index]
-          face(t+.11,v-.11,r+.046,4.18,6.38,[0xd6c8b4,0xc9b89b,0xded8c6,0xd7c9b3][k])
-          face(t+.11,v-.11,r+.057,4.69,5.46,0xaaa982)
-          face(t+.11,v-.11,r+.071,4.39,top,0x954d49)
-          beam(t+.11,v-.11,r+.086,top,.047,.068,0x4b735b)
-          for(let n=0;n<4;n++){
-            const a=t+.32+n*.65
-            face(a,a+.29,r+.082,4.59,top-.094,0xd6af93)
-          }
-        }else{
-          face(t+.13,v-.13,r+.059,4.31,4.88,0xa35e50)
-          face(t+.13,v-.13,r+.059,4.88,4.995,0x92a489)
-          face(t+.13,v-.13,r+.059,5.02,5.29,0xc6b797)
-        }
-        if(j===7&&k>1){
-          m.quad(polar(t,r+.245,6.495),polar(v,r+.245,6.495),polar(v,r+.04,7.26),polar(t,r+.04,7.26),0xd7c7ad)
-          beam(t,v,r+.25,6.495,.058,.058,bronze)
-          for(const a of [t,v])m.pipe(polar(a,r+.25,6.495),polar(a,r+.04,7.26),.03,bronze,4)
-        }
-      }else if(j<4){
+      if(j<4){
         face(t,v,18.68,4.69,7.95,[0x686f68,0x80877a,0x66746e,0x536362][k])
         face(t,v,18.69,6.95,7.95,[0x8e9991,0xb1b6ae,0x7b8984,0x778679][k])
         for(const y of [4.72,5.95,6.45,6.95,7.45,7.93])beam(t,v,18.715,y,.07,.053,ivory)
@@ -972,34 +1101,59 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       }
     }
     if(door){
-      const base=polar(a,18.57,porchY(a)-.34)
-      b.post(base,9.05-base[1],.575,ivory)
-      m?.beam(polar(a,15.7,8.78),polar(a,18.94,8.78),.53,.33,ivory)
+      // Each tiled pier follows its own radius. The previous world-axis
+      // boxes left a stepped silhouette outside the narrow white face.
+      const centre=[-25.354,-13.306,-.91,11.08][j-5],half=[.583,.747,.625,.625][j-5]
+      const l=centre-half,r=centre+half
+      const corners=[polar(l,18.874,3.32),polar(r,18.874,3.32),polar(r,18.286,3.32),polar(l,18.286,3.32)]
+      const h=polar(centre,18.874,8.93)[1]-corners[0][1]
+      for(let i=0;i<4;i++)b.wall(corners[i],corners[(i+1)%4],h,i===0?ivory:concrete)
       if(m){
-        // Glazed tiles on each radial return and a narrow foot course.
-        beam(a-.805,a+.805,18.874,6.32,.074,5.229,0xfffdf3)
-        beam(a-.824,a+.824,18.879,3.762,.088,.205,0xc8c3b6)
-        beam(a-.824,a+.824,18.897,3.711,.095,.077,0x777163)
-        if(j===7||j===5){
-          const arm=polar(a,19.047,6.075)
-          m.pipe(polar(a,18.82,6.075),arm,.028,0x817964,5)
-          m.beam(arm,lift(polar(a+.49,19.245,6.075),-.045),.13,.113,concrete)
-          m.pipe(polar(a+.49,19.24,6.03),polar(a+.57,19.266,6.03),.042,0x3f4140,6)
+        m.beam(polar(centre,15.7,8.78),polar(centre,18.94,8.78),.49,.33,ivory)
+        beam(l-.014,r+.014,18.874,3.756,.058,.185,0xc4bfb6)
+        beam(l-.021,r+.021,18.878,3.703,.078,.07,0x81786b)
+        if(j===7){
+          // Two different views show the same pair of small cameras,
+          // their shared white junction box and the conduit up the edge.
+          m.pipe(polar(r-.115,18.897,6.734),polar(r-.115,18.897,8.85),.014,steel,5)
+          beam(r-.238,r+.013,18.921,6.741,.109,.17,steel)
+          beam(l-.12,r+.127,18.933,6.731,.022,.021,0x766c5e)
+          for(const k of [-1,1]){
+            const x=centre+k*(half+.104),foot=polar(x,18.936,6.737)
+            const arm=polar(x+.188*k,19.015,6.84),tip=polar(x+.532*k,19.165,6.794)
+            m.pipe(foot,arm,.026,steel,6)
+            m.beam(arm,tip,.131,.115,0xbab5a5)
+            m.pipe(tip,polar(x+.59*k,19.193,6.786),.051,0x302e2b,7,true)
+          }
         }
       }
     }else beam(a-.84,a+.84,18.76,6.17,.22,5.67,ivory)
     if(j===3&&m){
-      const t=-39.14
-      beam(t-1.09,t+1.09,18.89,4.39,.62,.58,concrete)
-      beam(t-1.15,t+1.15,18.9,4.07,.66,.055,shadow)
-      m.pipe(polar(t,19.19,4.39),polar(t,19.24,4.39),.216,0x555e61,10,true)
-      m.pipe(polar(t,19.24,4.39),polar(t,19.27,4.39),.061,steel,8,true)
+      const t=-38.9,y=4.36
+      beam(t-1.09,t+1.09,18.89,y,.62,.58,concrete)
+      beam(t-1.15,t+1.15,18.9,y-.32,.66,.055,shadow)
+      m.pipe(polar(t,19.19,y),polar(t,19.24,y),.216,0x555e61,12,true)
+      m.pipe(polar(t,19.24,y),polar(t,19.27,y),.061,steel,8,true)
+      for(let i=-3;i<=3;i++){
+        const half=Math.sqrt(.216**2-(i*.054)**2)/.42
+        beam(t-half,t+half,19.255,y+i*.054,.013,.012,concrete)
+      }
       m.pipe(polar(t+1.16,18.78,4.46),polar(t+1.16,18.78,3.67),.025,steel)
     }
     if(j===4&&m){
-      face(-36.41,-34.78,18.665,4.19,8.9,0x637378)
-      for(let i=0;i<10;i++)beam(-36.41,-34.78,18.71,4.2+.512*i,.049,.041,ivory)
+      face(-36.41,-34.78,18.665,4.19,8.9,0x495257)
+      for(let i=0;i<10;i++){
+        const y=4.2+.512*i
+        if(i<9)face(-36.38,-34.81,18.687,y+.035,y+.475,[0x505452,0xc1bcb0,0x68706f,0x3b4041][i%4])
+        beam(-36.41,-34.78,18.71,y,.049,.041,ivory)
+      }
       for(const a of [-36.41,-34.78])m.pipe(polar(a,18.71,4.13),polar(a,18.71,8.87),.03,ivory,4)
+      // Short horizontal brick courses behind the individual gold letters.
+      for(let i=0;i<73;i++){
+        const y=3.725+i*.071
+        for(const [l,r] of [[-34.765,-31],[-31,-28],[-28,reveal]])
+          face(l,r,18.601,y,y+.006,0x986051)
+      }
     }
   }
   for(const a of [-73,23]){
@@ -1007,7 +1161,6 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     b.wall(polar(a,14.12,3.24),polar(a,r,3.24),5.68*fasciaScale,brick,11)
     b.wall(polar(a,14.12,8.92),polar(a,19.08,8.92),10.68*fasciaScale,brick,11)
   }
-  b.wall(polar(-25,15.8,3.35),polar(-25,18.59,3.35),5.57,brick,11)
   for(let j=0;j<24;j++){
     const a=-25+2*j,u=a+2
     for(let k=0;k<3;k++){
@@ -1019,19 +1172,46 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     b.floor(polar(a,16.18,4.125),polar(u,16.18,4.125),polar(u,15.7,4.125),polar(a,15.7,4.125),concrete,104)
   }
   if(m&&write)for(const [i,glyph] of [...'工程学院'].entries()){
-    const text=(u:number,v:number,d:number)=>polar(-31.34-u*1.56,d,8.164-i*.977-v*.661)
-    write(m,glyph,(u,v)=>lift(text(u+.043,v,18.706),-.044),0x633d27)
-    write(m,glyph,(u,v)=>text(u,v,18.733),0x966531)
-    write(m,glyph,(u,v)=>text(u-.018,v-.041,18.759),0xffedb3)
+    // f0686–96. Match the top and bottom glyph centres as a single line.
+    const text=(u:number,v:number,d:number)=>polar(-31.377-u*1.51,d,8.208-i*.97-v*.6)
+    write(m,glyph,(u,v)=>lift(text(u+.041,v,18.626),-.043),0x613b29)
+    write(m,glyph,(u,v)=>text(u+.019,v+.038,18.688),0x986635)
+    write(m,glyph,(u,v)=>text(u,v,18.749),0xfce19c)
   }
   // The glazed entrance ends against a lower round room. f0721/24
   // show the outside edge of the eave above the two high condensers.
   // The deep cornice is an overhang, not a second ring of windows.
   const eave=11.38,lip=23.69
+  // f0698–0703. A bank of green metal doors sits against the straight
+  // red return, just before the curve. Tie its back to the same wall.
+  const start=polar(23,15.83,2.72),end=polar(40,22.85,2.72)
+  const run=Math.hypot(end[0]-start[0],end[2]-start[2])
+  const panel=(t:number,h:number,d=0):P=>{
+    const [x,,z]=interpolate(start,end,t)
+    return [x+d*(end[2]-start[2])/run,h,z+d*(start[0]-end[0])/run]
+  }
+  const left=.541,right=.734
+  for(const t of [left,right])b.wall(panel(t,3.036),panel(t,3.036,.474),2.311,0xb2af91)
+  b.wall(panel(left,3.036,.474),panel(right,3.036,.474),2.311,0x8a855c)
+  if(m){
+    m.beam(panel(left,5.327,.23),panel(right,5.327,.23),.537,.072,steel)
+    m.beam(panel(left,3.408,.23),panel(right,3.408,.23),.52,.134,0x635b4c)
+    for(let j=0;j<3;j++){
+      const a=left+j*(right-left)/3+.002,u=a+(right-left)/3-.004
+      for(let k=0;k<16;k++){
+        const h=3.494+k*.111
+        m.quad(panel(a,h,.481),panel(u,h,.481),panel(u,h+.101,.481),
+          panel(a,h+.101,.481),[0xb5bf4c,0xaeb948,0xb8c551][j])
+      }
+    }
+    const conduit=[panel(.723,5.38,.032),panel(.723,7.318,.032),
+      panel(.707,7.426,.032),panel(.162,7.426,.032)]
+    for(let i=1;i<conduit.length;i++)m.pipe(conduit[i-1],conduit[i],.022,0xd3b39a,6)
+  }
   for(let i=0;i<5;i++){
     const t=i/5,u=t+.2
-    const l=interpolate(polar(23,15.83,2.72),polar(40,22.85,2.72),t)
-    const r=interpolate(polar(23,15.83,2.72),polar(40,22.85,2.72),u)
+    const l=interpolate(start,end,t)
+    const r=interpolate(start,end,u)
     l[1]=r[1]=2.72
     b.wall(l,r,eave-2.72,brick,106)
     const A=interpolate(polar(23,15.83,eave),polar(40,lip,eave),t)
@@ -1044,7 +1224,8 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       return p
     }
     m?.quad(A,B,inner(u),inner(t),0xc4bdad)
-    m?.quad(lift(l,eave-.63-l[1]),lift(r,eave-.63-r[1]),lift(B,-.63),lift(A,-.63),0xf0eee6)
+    if(i===0)m?.tri(lift(A,-.63),lift(r,eave-.63-r[1]),lift(B,-.63),0xf0eee6)
+    else m?.quad(lift(l,eave-.63-l[1]),lift(r,eave-.63-r[1]),lift(B,-.63),lift(A,-.63),0xf0eee6)
   }
   for(let j=0;j<10;j++){
     const a=40+j*10
@@ -1073,11 +1254,15 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       for(const s of [t,t+1.5])m.pipe(polar(s,22.952,3.71),polar(s,22.952,h),.035,steel,4)
     }
     if(j===2||j===4||j===8){
-      const v=j===4?100.94:j===8?119.06:a+8,y=j===2?5.67:j===4?7.22:7.04
+      const v=j===4?104.77:j===8?119.06:a+8,y=j===2?5.67:j===4?7.335:7.04
       beam(v-1.25,v+1.25,23.099,y,.49,.624,concrete)
       beam(v-1.32,v+1.32,23.142,y-.36,.57,.081,shadow)
       m.pipe(polar(v,23.32,y),polar(v,23.374,y),.231,0x747b73,10,true)
       m.pipe(polar(v,23.374,y),polar(v,23.39,y),.061,steel,8,true)
+      for(let i=-3;i<=3;i++){
+        const half=Math.sqrt(.231**2-(i*.06)**2)/(23.39*rad)
+        beam(v-half,v+half,23.385,y+i*.06,.014,.015,concrete)
+      }
       for(const d of [-.91,.91]){
         m.beam(polar(v+d,22.83,y-.401),polar(v+d,23.39,y-.401),.048,.044,steel)
         m.pipe(polar(v+d,22.84,y-.726),polar(v+d,23.343,y-.405),.022,shadow,4)
@@ -1095,7 +1280,10 @@ export function parking(s:SurfaceData):ParkedCar[]{
   const cars=[['fastback',polar(-32.8,22.25,0),237.2,0xe4e7e6,1.837,4.838,1.36,.7735,1.438],
     ['hatch',polar(-25.55,22.06,0),64.45,0x82242d,1.824,4.658,1.326,.767,1.536],
     ['hatch',polar(-14.5,21.47,0),165.5,0x73787a,1.824,4.658,1.326,.767,1.536],
-    ['wagon',[-1254.99,0,-151.08],189,0xbcc3c5,1.938,4.841,1.3605,.8025,1.799],
+    // The spare wheel, tail lamps and mirror in f0698–702 place
+    // the wagon on the far side of the apron seam. The rider passes
+    // on its right. Use the carriageway under the two outer tyres.
+    ['wagon',[-1254.24,0,-152.38],184.4,0xbcc3c5,1.938,4.841,1.3605,.8025,1.799],
     ['wagon',[-1290.13,0,-90.67],180,0xf6f3ed,1.938,4.841,1.3605,.8025,1.799],
     ...forecourtCars.map(([x,z,a])=>['wagon',[x,yardY,z],a,0xf2f2ef,1.938,4.841,1.3605,.8025,1.799] as const)] as const
   return cars.map(([asset,[x,base,z],a,color,width,length,axle,w,height])=>{
@@ -1104,7 +1292,9 @@ export function parking(s:SurfaceData):ParkedCar[]{
       if(base)return base
       const X=x+dx*u-dz*v,Z=z+dz*u+dx*v
       if(z> -95)return stairCourt(s,X,Z)
-      return apron(s,angle(X,Z),Math.hypot(X-cx,Z-cz))[1]
+      const a=angle(X,Z),r=Math.hypot(X-cx,Z-cz)
+      if(r>apronLimit(a)+.12)return s.height(X,Z)+.068
+      return apron(s,a,r)[1]
     }
     const lf=tyre(axle,-w),rf=tyre(axle,w),lr=tyre(-axle,-w),rr=tyre(-axle,w)
     const slope=(lf+rf-lr-rr)/(4*axle),cross=(rf+rr-lf-lr)/(4*w)
@@ -1271,7 +1461,7 @@ function gallery(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     m?.pipe(lift(a,h-high-.44),lift(a,h-high+.03),r*.86,ivory,8)
     if(!m)b.post(a,h-high,2*r,brick)
   }
-  for(const z of [-119.96,-112.6,-105.02,-97.35,-90.12,-82.62,-76.63,-71.81])
+  for(const z of [-120.15,-112.88,-105.03,-97.35,-90.12,-82.62,-76.63,-71.81])
     pier(pergolaX(z),z,.247,12.26)
   const innerPost=(z:number)=>southX(-1302.15,z)
   for(const z of [-120.06,-112.69,-105.43,-97.79,-90.86,-83.78,-76.57])
@@ -1378,8 +1568,8 @@ function gallery(s:SurfaceData,b:LotSurfaces,write?:Lettering){
   }
   if(write){
     for(const [j,glyph] of [...'工程学院'].entries()){
-      const z=-105.03-j*2.48
-      const q=(u:number,v:number,d:number):P=>[pergolaX(z-u*1.79)+d,14.18-1.47*v,z-u*1.79]
+      const z=-104.94-j*2.65
+      const q=(u:number,v:number,d:number):P=>[pergolaX(z-u*1.79)+d,14.11-1.47*v,z-u*1.79]
       write(m,glyph,(u,v)=>q(u+.028,v+.03,.262),0x655a45)
       write(m,glyph,(u,v)=>q(u,v,.329),0xfff5d4)
       for(const side of [-1,1])m.box([pergolaX(z+.37*side)+.137,13.03,z+.37*side],.055,.96,.041,steel)
@@ -1544,8 +1734,10 @@ function gallery(s:SurfaceData,b:LotSurfaces,write?:Lettering){
 // 06:07–06:10. A vertical carved boulder and a hydrant mark the
 // turn. The long horizontal marker belongs to the next building.
 function bend(s:SurfaceData,b:LotSurfaces,write?:Lettering){
-  const m=b.m,X=-1292.99,Z=-77.22,Y=s.height(X,Z)
-  const q=(u:number,v:number,d:number):P=>[X-.793*u+.609*d,Y+v,Z-.609*u-.793*d]
+  // f0736–40. The upper and lower red glyphs are 1.11 m apart.
+  // Keep the contact shell and the sloping inscription face together.
+  const m=b.m,X=-1291.94,Z=-78.74,Y=s.height(X,Z)
+  const q=(u:number,v:number,d:number):P=>[X-.793*u+.609*d,Y+1.14*v,Z-.609*u-.793*d]
   const edge=[[-1.28,-.09],[-1.21,1.15],[-.95,2.54],[-.59,3.15],[-.21,3.36],
     [.41,3.29],[.68,2.91],[1.32,2.49],[1.47,1.04],[1.33,-.31],[.29,-.7],[-1.06,-.58]]
   const front=[[-.77,-.11],[-.83,1.21],[-.62,2.35],[-.43,2.8],[-.18,2.92],
@@ -1568,17 +1760,56 @@ function bend(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     }
   }
   if(m&&write)write(m,'工程学院',(u,v)=>{
-    const h=2.68-v*.429
-    return q(-.13+u*.464,h,.723-.089*h)
+    const h=2.867-v*.325
+    return q(-.13+u*.395,h,.723-.089*h)
   },0x872e30,true)
-  const x=-1296.07,z=-69.27,h=s.height(x,z),red=0xa93932
+  const x=-1296.05,z=-69.27,h=s.height(x,z),red=0xa93932
   if(m){
     const tap=(y:number,u=0):P=>[x+u,h+y,z]
-    m.pipe(tap(-.08),tap(.83),.114,red,9,true)
-    for(const y of [.09,.42,.76])m.pipe(tap(y),tap(y+.044),.151,red,8,true)
+    m.pipe(tap(-.08),tap(.9),.114,red,9,true)
+    for(const y of [.09,.42,.85])m.pipe(tap(y),tap(y+.044),.151,red,8,true)
+    m.pipe(tap(.9),tap(.944),.066,red,8,true)
     m.pipe(tap(.45,-.19),tap(.45,.296),.086,red,8,true)
     m.pipe(tap(.45,.291),tap(.45,.325),.117,red,8,true)
-  }else b.post([x,h,z],.83,.245,red)
+    m.pipe(tap(.45,.325),tap(.45,.378),.034,red,7,true)
+    const wheel=(i:number):P=>[x+.379,h+.45+.136*Math.cos(i*Math.PI/6),z+.136*Math.sin(i*Math.PI/6)]
+    for(let i=0;i<12;i++){
+      m.pipe(wheel(i),wheel(i+1),.014,red,5)
+      if(i%3===0)m.pipe(tap(.45,.379),wheel(i),.012,red,5)
+    }
+  }else b.post([x,h,z],.944,.245,red)
+  // f0739–43. The brick return begins directly behind the hydrant.
+  // Keep the corner clear of both the old tree and the turning apron.
+  const end:P=[-1296.44,h-.23,-69.06]
+  for(const [a,c] of [[end,[-1295.72,h-.23,-74.82]],[[-1302.42,h-.23,-69.51],end]] as [P,P][]){
+    b.wall(a,c,3.42,0xaa6256,11)
+    m?.beam(lift(a,3.42),lift(c,3.42),.23,.092,0x88796a)
+  }
+  // f0730–34. The twin triangles and the white post are separate
+  // landmarks. Only the sign faces toward the approaching camera.
+  if(m){
+    const post=(x:number,z:number,r:number,top:number,col:number)=>{
+      const a:P=[x,s.height(x,z)-.06,z]
+      m.pipe(a,[x,top,z],r,col,8,true)
+    }
+    post(-1279.95,-79.47,.048,4.74,ivory)
+    post(-1281.22,-78.92,.038,3.63,steel)
+    const plate=(u:number,v:number,d=0):P=>[-1281.22-.974*u-.226*d,3.076+v,-78.92+.226*u-.974*d]
+    m.box(plate(0,0,.052),.048,1.09,.046,steel)
+    for(const y of [-.27,.27]){
+      const p=(u:number,v:number,d=.103)=>plate(u,y+v,d)
+      m.quad(p(-.295,-.27),p(.295,-.27),p(.295,.27),p(-.295,.27),0xd9a641,104)
+      m.tri(p(-.267,-.219,.112),p(.267,-.219,.112),p(0,.236,.112),0x322e25,104)
+      m.tri(p(-.214,-.189,.119),p(.214,-.189,.119),p(0,.179,.119),0xe4b649,104)
+    }
+    const ink=0x38352c
+    m.pipe(plate(0,-.201,.128),plate(0,-.198,.143),.037,ink,7,true)
+    for(const side of [-1,1]){
+      m.beam(plate(0,-.253,.131),plate(side*.092,-.307,.131),.029,.028,ink)
+      m.beam(plate(0,-.255,.131),plate(side*.079,-.414,.131),.032,.032,ink)
+      m.beam(plate(0,.236,.131),plate(side*.143,.144,.131),.041,.047,ink)
+    }
+  }
   // Across Huaihe West Road, f0730–0734. Six fan openings, with the
   // last two visible together only as the phone pans left. Follow the
   // far shoulder outside both arms of the Y, clear of the tree sockets.

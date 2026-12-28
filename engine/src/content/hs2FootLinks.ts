@@ -5,6 +5,8 @@ import {linkHall} from './hs2Hall'
 import {linkMusic} from './hs2Music'
 import {linkTeaching} from './hs2Teaching'
 import {linkBoulevard} from './hs2BoulevardLinks'
+import {linkInner,lowerApproach} from './hs2InnerLinks'
+import {sevenApproach} from './hs2SevenAccess'
 import {gatePoint,gateStation,gateT,gateY} from './hs2Survey'
 
 export function linkFootways(s:SurfaceData){
@@ -13,11 +15,14 @@ export function linkFootways(s:SurfaceData){
   linkMusic(s)
   linkTeaching(s)
   linkBoulevard(s)
+  linkInner(s)
   linkEight(s)
   linkEastWalk(s)
   const west=westPassage(s),east=eastPassage(s),rise=risePassage(s)
-  if(!east&&!rise)return west
-  return (from:Vec,to:Vec)=>rise?.(from,to)??west?.(from,to)??east?.(from,to)
+  const seven=sevenApproach(s)
+  const passage=lowerApproach(s)
+  if(!east&&!rise&&!seven&&!passage)return west
+  return (from:Vec,to:Vec)=>passage?.(from,to)??seven?.(from,to)??rise?.(from,to)??west?.(from,to)??east?.(from,to)
 }
 
 // No. 45 north stair, 12:18–12:23. The one-metre grid cuts through the

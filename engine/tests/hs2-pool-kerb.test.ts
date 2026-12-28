@@ -10,7 +10,12 @@ test('Track / the stadium return clears the fixed fittings and shares its surfac
   const surface={height:(x:number,z:number)=>-3.55+.025*(z+230)+.022*(x+1341)} as SurfaceData
   const kerb:[P,P][]=[],feet:[P,number][]=[],covers=new Set<string>()
   const physical=new Set<string>(),rows=new Map<number,Set<number>>()
+  const barriers=new Set<string>(),caps:P[]=[]
   build(surface,()=>undefined,(id,p,support)=>{
+    if(id==='hs2-pool-1-wall')for(let i=0;i<p.length;i+=9){
+      if(p[i+1]!==p[i+4]||p[i+7]<=p[i+1])continue
+      barriers.add([p[i],p[i+2],p[i+3],p[i+5]].join())
+    }
     if(!support)return
     for(let i=0;i<p.length;i+=9)physical.add(p.slice(i,i+9).join())
     if(id!=='hs2-pool-drive-deck')return
@@ -25,6 +30,10 @@ test('Track / the stadium return clears the fixed fittings and shares its surfac
   build(surface,p=>{
     if(p[0]!==-1351)return
     const m=new Lot({surface} as WestGrade,p,0)
+    m.beam=(a,b,w,_h,ink)=>{
+      if(ink===0xd2b5a3&&Math.abs(w-.423)<1e-6)
+        caps.push([(a[0]+b[0])/2,a[1],(a[2]+b[2])/2])
+    }
     m.quad=(a,b,c,d,ink,k)=>{
       if(ink===0x938e84)kerb.push([a,b])
       if(k!==107&&ink!==0x93918d&&ink!==0x92908b)return
@@ -32,7 +41,7 @@ test('Track / the stadium return clears the fixed fittings and shares its surfac
       faces+=2
     }
     m.tri=(a,_b,_c,ink)=>{if(ink===0x565753)covers.add([a[0],a[2]].join())}
-    m.pipe=(a,_b,r,ink)=>{if([0xa9a89f,0xbdbdb6,0xccc8bb].includes(ink))feet.push([a,r])}
+    m.pipe=(a,_b,r,ink)=>{if([0xa9a89f,0xbdbdb6,0xccc8bb,0xefeee6].includes(ink))feet.push([a,r])}
     return m
   })
   assert(faces>1000&&rows.size>100)
@@ -55,7 +64,32 @@ test('Track / the stadium return clears the fixed fittings and shares its surfac
     return Math.hypot(x-a-u*t,z-b-v*t)
   }
   assert.deepEqual(feet.map(([[x,,z]])=>[x,z].map(t=>Math.round(t*1000))),[
-    [-1340811,-233266],[-1350506,-212813],[-1350700,-213425],[-1350899,-214054],[-1349517,-216082]])
+    [-1340811,-233266],[-1352127,-209072],[-1352601,-209277],[-1353105,-209500],
+    [-1349517,-216082],[-1352590,-208202]])
+  // F0844–47. The outer stone and the CCTV pole share the kerb side
+  // of the walk. The other two stones lead back to the poster pier.
+  const [,[outer],[middle],[inner],,[mast]]=feet
+  const spacing=(a:P,b:P)=>Math.hypot(a[0]-b[0],a[2]-b[2])
+  assert(spacing(mast,outer)>.9&&spacing(mast,outer)<1.1)
+  for(const span of [spacing(outer,middle),spacing(middle,inner)])assert(span>.49&&span<.58)
+  for(const foot of [mast,outer,middle,inner]){
+    const [x,,z]=foot,r=foot===mast?.074:.102
+    assert(barriers.has([x-r,z,x+r,z].join())&&barriers.has([x,z-r,x,z+r].join()))
+  }
+  // The poster occupies the first full bay. The next four piers
+  // follow the fence independently of changes in pavement direction.
+  assert.equal(caps.length,12)
+  const centres:P[]=[]
+  for(let i=0;i<caps.length;i+=2){
+    const a=caps[i],b=caps[i+1]
+    assert(Math.abs(spacing(a,b)-.57)<.001)
+    centres.push([(a[0]+b[0])/2,a[1],(a[2]+b[2])/2])
+  }
+  assert(spacing(centres[1],[-1353.72,0,-209.02])<.001)
+  for(let i=2;i<centres.length;i++){
+    const span=spacing(centres[i-1],centres[i])
+    assert(span>3.65&&span<4.05,'track fence bay '+i)
+  }
   for(const [[x,,z],radius] of feet)for(const [[a,,b],[c,,d]] of kerb)
     assert(distance(x,z,a,b,c,d)>radius+.059+.04,'fitting at '+[x,z])
   // Check the 3.25 m mapped lane through the pinch, including the

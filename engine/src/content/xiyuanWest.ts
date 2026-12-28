@@ -2,6 +2,7 @@
 import {artApproach} from './hs2East'
 import {inReturn,returnBlend,returnLevel,returnContacts} from './huashanReturn'
 import {routeContacts,routeCorrection,routeLevel,routeTree,sections} from './hs2Route'
+import {thirdWallContacts} from './hs2Dorm'
 import {clinicSkin} from './hs2StreetGrade'
 import {contacts as poolContacts} from './hs2Pool'
 import {teachRim} from './hs2Teaching'
@@ -424,6 +425,7 @@ export class WestGrade{
     hall14Install(data,place)
     avenueIndex(data)
     lakesideShells(data,this.edges)
+    if(this.court)thirdWallContacts(this.edges)
     lakesideContacts((x,z)=>data.height(x,z),place)
     spurContacts(data,this.edges,(row,p)=>this.contacts(row,p))
     replaceOldFlight(data,this.edges)

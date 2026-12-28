@@ -60,7 +60,7 @@ test('Huashan 3 / parking tiles meet each straight run of the colonnade',()=>{
     for(let i=0;i<p.length;i+=3){
       const x=p[i],z=p[i+2]
       // The two end kerbs have an extra support 10 cm above the tile.
-      if(Math.abs(p[i+1]+2.024)>.001)continue
+      if(Math.abs(p[i+1]+1.044)>.001)continue
       for(const [a,b] of edges)if(Math.hypot(x-a,z-b)<.001)seen.add(a)
     }
   })

@@ -11,13 +11,14 @@ import {galleryBikes19,middlePad19} from './huashanNineteen'
 // The bus stop is on the building apron, measured back from its road kerb.
 // Keep the artwork vertical even though the pavement climbs along the road.
 export function stopFrame(s:SurfaceData,survey=s.west?.court){
-  const road=onRoad(s,'613986272.0'),a=14.694,b=3.535
+  // In the return view at 07:29.5 only the right edge is visible.
+  const road=onRoad(s,'613986272.0'),a=survey?15.45:14.694,b=3.535
   const y=road.at(a,0)[1]+.181+.011*(b-2.68)
   const [x,,z]=road.at(a,b)
   const [u,,v]=road.at(a-1,b),d=Math.hypot(u-x,v-z)
-  const tx=(u-x)/d,tz=(v-z)/d
-  const theta=survey?42*Math.PI/180:0
-  const dx=Math.cos(theta)*tx+Math.sin(theta)*tz,dz=Math.cos(theta)*tz-Math.sin(theta)*tx
+  // Back at 07:16.5, edge-on at 07:18, then the front at 07:19.5.
+  // The long edges of the plate run parallel to the pavement here.
+  const dx=(u-x)/d,dz=(v-z)/d
   return (right:number,height:number,out=0):P=>[x+right*dx-out*dz,y+height,z+right*dz+out*dx]
 }
 

@@ -271,6 +271,10 @@ export function pavement(s:SurfaceData,x:number,z:number){
     }
     const measured=roadLevel(x,z)
     if(measured!==undefined){
+      if(x> -1178&&x< -1175&&z> -562&&z< -554){
+        const strip=s.levels(x,z).find(p=>p.id.startsWith('surface.hs2-origin-hump'))
+        if(strip)return Math.max(measured,strip.y)
+      }
       // At the old shop join the seam can coincide within five millimetres
       // of the original road contact. Use the retained top in that overlap.
       if(x> -1135&&z> -485){
@@ -1157,6 +1161,23 @@ export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Label){
     if(m)m.quad(a,b,c,d,col,k)
     else deck.push(...a,...b,...c,...a,...c,...d)
   }
+  // f0086–0090. The alternating rubber panels continue across both
+  // lanes beyond the drain. Follow the crossfall of the surveyed fork.
+  const hump:number[]=[]
+  const pad=(i:number,t:number)=>{
+    const p=side(21.55+(i-4)*.099,t)
+    const end=smooth((3.53-Math.abs(t))/.18)
+    p[1]=(roadLevel(p[0],p[2])??p[1])+.024*end*Math.sin(i*Math.PI/8)
+    return p
+  }
+  const cuts=[-3.53,-3.35,-3.02,-2.09,-1.53,-.81,-.05,.62,1.4,2.07,2.87,3.35,3.53]
+  for(let j=1;j<cuts.length;j++)for(let i=0;i<8;i++){
+    const a=pad(i,cuts[j-1]),b=pad(i,cuts[j]),c=pad(i+1,cuts[j]),d=pad(i+1,cuts[j-1])
+    const yellow=j===1||j%2===0&&j<cuts.length-1
+    if(m)m.quad(a,b,c,d,yellow?0xd6aa58:0x3d3b39,105)
+    else hump.push(...a,...b,...c,...a,...c,...d)
+  }
+  if(hump.length)place?.('hs2-origin-hump',hump,true)
   // Keep the signed 17/18 brick walk between its original kerbs. The
   // raised bed finishes against both cheeks, clear of the full opening
   // retained in hsnorth-entries-mesh and its ground contact.

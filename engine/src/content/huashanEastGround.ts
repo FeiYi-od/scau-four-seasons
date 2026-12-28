@@ -261,17 +261,26 @@ function lowerGarden(g:SurfaceData){
   }
   // Remove the old ridge in front of the lower parcel-room wall.
   // Keep both abutting roads and the upper court.
-  for(let z=-280;z<=-270;z+=2)for(let x=-1046;x<=-1032;x+=2){
+  for(let z=-280;z<=-268;z+=2)for(let x=-1046;x<=-1032;x+=2){
     const i=(z-h.z)/h.step*g.cols+(x-h.x)/h.step
     if(g.wet[i>>3]&(1<<(i&7))||g.roads?.bridge(x,z))continue
     const rise=t((z+274)/5.89),edge=t((x+1046)/14)
-    const level=-.398+.445*edge+.018*(z+280)+rise*rise*(.201+2.009*edge)
+    // F1392–96. The flared roots below No. 9 stand on one low lawn.
+    // The rise starts behind the tiled planting wall. Keep the existing
+    // crossing at Z -266 and the ramp at the west end of the wall.
+    const original=-.398+.445*edge+.018*(z+280)+rise*rise*(.201+2.009*edge)
+    const toe=-.398+.445*edge+.018*(z+280)+.047*t((z+274)/4)
+    const landing=z===-268?.604+.346*edge:toe
+    const level=mix(original,landing,t((x+1046)/2)*t((-1031-x)/3))
     g.grid[i]=Math.min(g.grid[i],Math.round(level*100))
   }
   for(let i=0;i<g.trees.length;i+=6){
     const x=g.trees[i],z=g.trees[i+2]
     if(x>=-1073.9&&x< -1062.1&&z> -281.9&&z< -274.1)
       g.trees[i+1]=Math.min(g.trees[i+1],g.height(x,z)-.061)
+    // The return tree was registered before this lawn was lowered.
+    if(i===4550*6&&Math.abs(x+1045.27)<.012&&Math.abs(z+268.87)<.012)
+      g.trees[i+1]=g.height(x,z)-.071
   }
 }
 export function eastSiteContact(g:SurfaceData,place:(kind:string,p:number[],support?:boolean,street?:[number,number])=>void){

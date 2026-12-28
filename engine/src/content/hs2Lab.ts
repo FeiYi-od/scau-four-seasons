@@ -433,7 +433,7 @@ function bays(m:Lot,w:Wall,start:number,end:number,n:number){
         m.pipe(w(a+.107,13.48,.145),w(a-.091,13.48,.076),.037,0xc0bcb2,7)
         // f1472–1475. The two low condensers have a return into the
         // transom jamb. The blue riser is on the side nearest the tower.
-        const conduit=[w(a+.323,10.19,.313),w(a+.281,10.44,.279),
+        const conduit=[w(a+.323,10.50,.313),w(a+.281,10.75,.279),
           w(a+.28,12.61,.22),w(a+.22,12.795,.215),
           w(a+.092,12.908,.204),w(a-.079,12.942,.078)]
         for(let j=1;j<conduit.length;j++)
@@ -483,8 +483,8 @@ function bays(m:Lot,w:Wall,start:number,end:number,n:number){
     }
     if(northBays){
       if(i===1||i===2){
-        unit(m,w,a+.774,10.213,.047,true)
-        m.pipe(w(a+.344,10.194,.298),w(a+.178,9.851,.172),.028,0xc4c6b7,6)
+        unit(m,w,a+.774,10.523,.047,true)
+        m.pipe(w(a+.344,10.504,.298),w(a+.178,10.161,.172),.028,0xc4c6b7,6)
       }
       if(i===0||i===2)unit(m,w,a+pitch*.64,14.869,.11,true)
     }else if(w===south){
@@ -517,8 +517,10 @@ function tower(m:Lot,write?:Write){
   }
   beam(m,vent,14.19,18.524,25.06,.018,.404,.098,cream)
   beam(m,flank,-.323,10.47,24.86,.007,.32,.147,cream)
-  for(const h of [13.431,16.95,20.469,23.988]){
-    const a=15.17,b=17.814
+  // F1468–70. The three visible slots are about 2.16 m across,
+  // with a 3.3 m pitch. Keep the last one below the existing parapet.
+  for(const h of [14.89,18.19,21.49,24.298]){
+    const a=15.412,b=17.572
     panel(m,vent,a,b,h,h+.471,.014,0x3d4342)
     for(let i=1;i<6;i++)panel(m,vent,a,b,h+.079*i,h+.079*i+.022,.036,0x858580)
     // f1469–1472. A pale divider splits the two banks of louvres.
@@ -528,6 +530,8 @@ function tower(m:Lot,write?:Write){
     panel(m,vent,b+.054,b+.234,h+.02,h+.211,.025,0x393836)
     beam(m,vent,a-.024,b+.024,h-.021,.062,.141,.039,0xb0a193)
     beam(m,vent,a-.044,b+.074,h+.486,.139,.32,.068,0xc9b8a8)
+  }
+  for(const h of [13.431,16.95,20.469,23.988]){
     panel(m,flank,.88,7.98,h-.71,h-.043,.017,0x203035)
     for(let i=1;i<7;i++)panel(m,flank,.88+i*1.014,.918+i*1.014,h-.71,h-.043,.043,0x596265)
     unit(m,flank,5.34,h-.753,.115)
@@ -544,27 +548,60 @@ function tower(m:Lot,write?:Write){
   }
   m.pipe(flank(8.36,12.36,.17),flank(8.36,12.36,0),.058,0x6787ad,7)
   panel(m,well,10.44,14.245,7.9,10.63,0,tile,106)
-  panel(m,well,10.45,14.233,10.63,24.76,0,0x182522)
+  // F1469–71. The dark cage stops below the tiled sill. The upper
+  // window and its four sliding lights sit behind the side returns.
+  panel(m,well,10.45,14.233,10.63,13.92,0,0x182522)
+  panel(m,well,10.45,14.233,13.92,24.76,0,0xc9d0c8,106)
   for(let j=0;j<4;j++){
     const h=10.63+j*3.5
-    panel(m,well,11.18,13.637,h+.49,h+2.823,.012,0x284a3e)
+    const lo=j?h+.56:h+.49,hi=j?h+1.82:h+2.823
+    panel(m,well,11.18,13.637,lo,hi,.012,j?0x1e7167:0x284a3e)
+    if(j){
+      panel(m,well,11.18,13.637,hi-.209,hi,.024,0x1a4043)
+      for(let i=0;i<=4;i++){
+        const u=11.18+i*.61425
+        panel(m,well,u-.018,u+.018,lo,hi-(i%2?.21:0),.045,cream)
+      }
+      for(const y of [lo,hi-.21,hi])panel(m,well,11.16,13.654,y-.018,y+.018,.049,cream)
+    }
     beam(m,well,10.492,14.241,h+.192,.111,.362,.174,0x47514a)
-    for(let u=10.525;u<14.21;u+=.153)panel(m,well,u,u+.019,h+.271,h+3.533,.182,0x68746a)
-    for(let i=0;i<7;i++)panel(m,well,10.465,14.225,h+.507*i+.272,h+.507*i+.296,.186,0x657067)
   }
-  for(const x of [10.47,12.361,14.21])pipe(m,well,x,10.4,24.83,.188,.038,0x6a7672)
-  for(const x of [11.05,13.414])unit(m,well,x,10.43,.179)
-  for(const x of [14.991,17.04,18.019])unit(m,vent,x,10.035,.139,true)
-  pipe(m,vent,15.62,8.064,11.164,.172,.043,0x4779a5)
-  m.pipe(vent(15.62,11.164,.172),vent(15.62,11.164,0),.043,0x4779a5,7)
+  for(let u=10.525;u<14.21;u+=.153){
+    panel(m,well,u,u+.019,10.901,13.737,.182,0x68746a)
+    m.pipe(well(u,13.737,.182),well(u,13.938,.45),.011,0x727a78,5)
+  }
+  for(const h of [10.91,12.51,13.54,13.737])
+    panel(m,well,10.465,14.225,h,h+.024,.186,0x657067)
+  beam(m,well,10.465,14.225,13.938,.45,.031,.033,0x737976)
+  for(const x of [10.47,12.361,14.21])pipe(m,well,x,10.4,13.746,.188,.038,0x6a7672)
+  pipe(m,well,10.73,14.84,24.83,.175,.127,0xb3b8b4)
+  m.pipe(well(10.73,14.84,.175),well(10.73,14.64,.018),.127,0xb3b8b4,8)
+  for(const u of [10.65,11.31,11.97,12.63,13.29,13.95])
+    m.pipe(well(u,17.223,.022),well(u,17.223,1.25),.016,0x487077,5)
+  for(const d of [.22,.56,.9,1.24])
+    m.pipe(well(10.488,17.223,d),well(14.199,17.223,d),.015,0x497073,5)
+  // The two units at the cage share a sill. The left fan is 0.47 m
+  // above the end-on unit beside the blue riser.
+  unit(m,well,13.414,11.006,.179)
+  unit(m,well,11.05,11.006,.179,true)
+  const drain=[well(10.68,10.83,.488),well(10.61,10.51,.39),well(10.48,10.44,.224),well(10.46,10.57,.035)]
+  for(let j=1;j<drain.length;j++)m.pipe(drain[j-1],drain[j],.023,0xdad9cd,6)
+  for(const x of [14.991,17.04,18.019])unit(m,vent,x,10.536,.139,true)
+  pipe(m,vent,15.62,8.064,12.924,.172,.043,0x4779a5)
+  m.pipe(vent(15.62,12.924,.172),vent(15.62,12.924,0),.043,0x4779a5,7)
+  for(const u of [13.68,17.03]){
+    const w=u<14?well:vent
+    const run=[w(u,u<14?11.08:10.68,.32),w(u-.082,11.324,.209),w(u-.118,11.602,.117),w(u-.206,11.646,.016)]
+    for(let j=1;j<run.length;j++)m.pipe(run[j-1],run[j],.028,0xddd9ce,7)
+  }
   panel(m,ret,18.5,21.839,11.08,12.82,.04,0x324d41)
   for(let i=0;i<24;i++)panel(m,ret,18.532+i*.138,18.551+i*.138,11.08,12.82,.113,0xc5cbbb)
   beam(m,ret,18.41,21.93,12.92,.815,1.691,.085,0x8ea890)
   for(const x of [18.42,21.91])m.pipe(ret(x,12.877,1.56),ret(x,12.06,.16),.031,ash,7)
   unit(m,flank,1.317,10.135,.132,true)
   pipe(m,ret,21.21,8.05,24.623,.09,.051,0xd0c7b2)
-  m.pipe(vent(16.423,12.013,.045),vent(16.423,12.013,.079),.336,0x456d93,20,true)
-  write?.(m,'45',(a,b)=>vent(16.546-a*.254,12.174-b*.323,.091),0xf8f6f0)
+  m.pipe(vent(16.47,13.104,.045),vent(16.47,13.104,.079),.298,0x456d93,20,true)
+  write?.(m,'45',(a,b)=>vent(16.593-a*.254,13.265-b*.323,.091),0xf8f6f0)
 }
 
 // 12:08.5–12:12. The clear span between the two rails measures 1.49
@@ -653,13 +690,18 @@ function stair(s:SurfaceData,m:Lot|undefined,place?:Place){
 // pair beyond the street railing as the parking shelter opens at 12:23.
 const grove=[
   [-981.59,-350.16,5.14,14.6,0],[-984.32,-361.74,6.51,15.7,0],
-  [-989.51,-380.87,6.16,15.19,1],[-986.52,-385.74,5.56,13.69,0],
+  // F1474–81. The thick white-painted trunk is downhill of the
+  // slender stem that passes in front of the upper landing.
+  [-991.75,-380.22,6.16,15.19,1],[-986.52,-385.74,5.56,13.69,0],
   [-995.06,-401.92,6.15,14.84,1],
   [-998.83,-411.16,7.85,16.27,1],[-993.01,-406.10,5.24,13.51,0],
   // Separate trunks visible at 12:20.5 on the upper bank, and at
   // 12:23 in the gap behind the rail (including the feather palm).
-  [-987.82,-388.16,4.88,13.23,0],[-995.48,-411.52,3.21,10.96,5],
-  [-1003.64,-416.24,5.51,11.84,0]
+  [-989.02,-386.35,2.48,11.92,0],[-995.48,-411.52,3.21,10.96,5],
+  [-1003.64,-416.24,5.51,11.84,0],
+  // F1478–81. The dark trunk above the stair has its own painted foot
+  // on the slope, behind the narrower tree at the lower landing.
+  [-987.82,-389.35,4.47,13.32,0]
 ]
 function base(s:SurfaceData,x:number,z:number){
   return Math.max(s.height(x,z),...s.levels(x,z).filter(q=>q.id.startsWith('surface.hsreal-east-steps.')||

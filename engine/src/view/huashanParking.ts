@@ -3,6 +3,7 @@ import * as T from 'three'
 import type {WestGrade} from '../content/xiyuanWest'
 import {paved,streetY} from '../content/huashanFork'
 import {stopMopeds} from '../content/huashanStop'
+import {outerCrossover} from './outerCrossover'
 import {chassis} from './vehicle/models'
 import {courtY} from '../content/huashanLakeside'
 
@@ -10,7 +11,7 @@ import {courtY} from '../content/huashanLakeside'
 // shared wheel, lamp and cabin buffers and all motor pool templates.
 const enamel={
   wagon:[25690,26804,26280],hatch:[6226,5767,5112],
-  sedan:[36896,37420,36175],fastback:[1245,5505,14811]
+  sedan:[36896,37420,36175],fastback:[1245,5505,14811],cove:[917,12714,9372]
 }
 function contactShade(grade:WestGrade,car:WestGrade['parking'][number]){
   const {x,y,z,yaw,width,length,w,axle}=car
@@ -73,6 +74,7 @@ export function parkedAtLake(grade:WestGrade,sources:Record<string,T.Group>){
       }
       if(changed)o.geometry.setAttribute('color',changed)
     })
+    if(car.crossover)outerCrossover(actual)
     actual.position.set(x,y,z)
     actual.rotation.set(tilt,yaw,car.roll,'YXZ')
     const lod=new T.LOD()

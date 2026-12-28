@@ -14,7 +14,7 @@ const distance=(a:P,b:P)=>Math.hypot(a[0]-b[0],a[2]-b[2])
 const fromAxis=([x,,z]:P)=>(39.62*(z+151.87)-8.84*(x+920.15))/Math.hypot(39.62,8.84)
 
 test('Yangzijiang Road / the low rail continues past the stair turn and stops at the grass',()=>{
-  const rails:[P,P][]=[],risers:[P,P][]=[],barrier:P[]=[]
+  const rails:[P,P][]=[],risers:[P,P][]=[],upper:[P,P][]=[],barrier:P[]=[]
   build(surface,()=>undefined,(id,p)=>{
     if(id!=='hs2-teach-seven-wall')return
     for(let i=0;i<p.length;i+=3)barrier.push([p[i],p[i+1],p[i+2]])
@@ -26,11 +26,20 @@ test('Yangzijiang Road / the low rail continues past the stair turn and stops at
       if(r===.036&&fromAxis(a)<4&&fromAxis(b)<4)rails.push([a,b])
     }
     m.quad=(a,b,c,_d,ink)=>{
-      if(ink===0xd4d1c8||ink===0xd7d5ce)risers.push([b,c])
+      if(ink!==0xd4d1c8&&ink!==0xd7d5ce)return
+      // The return flight uses the same stone but starts across the landing.
+      if(fromAxis(b)>6)upper.push([b,c])
+      else risers.push([b,c])
     }
     return m
   })
   assert.equal(risers.length,6)
+  assert.equal(upper.length,6)
+  for(const [i,[l,r]]of upper.entries()){
+    assert(Math.abs(l[0]+936.99+2.11*i/6)<.001&&Math.abs(l[2]+145.116)<.001)
+    assert(Math.abs(l[1]-1.12-.896*i/6)<.001)
+    assert(Math.abs(r[1]-l[1]-.896/6)<.001&&distance(l,r)<.001)
+  }
   assert.equal(rails.length,3)
   for(const [l,r]of risers){
     assert(r[1]-l[1]>.15&&r[1]-l[1]<.18)
@@ -56,6 +65,7 @@ test('Yangzijiang Road / the stair meets the existing upper approach and preserv
     const f=j/20
     support(-932.154-1.896*f,-149.45-.423*f,.244+.992*f)
     support(-935.3,-148.44+5.54*f,1.236-.116*f)
+    support(-936.99-2.11*f,-143.993,1.12+.896*f)
   }
   support(-935.3,-140.1,1.12)
   for(const id of [671,672,8675,12250])checkTreeSeat(surface,treeSeats.find(s=>s[0]===id)!)

@@ -530,6 +530,15 @@ const apron=(s:SurfaceData,x:number,d:number,h=0):P=>{
   const pad=clamp((9.04-Math.abs(u))/(9.04-doorWidth))*clamp((d-11.145)/(threshold(u)-1.284-11.145))
   return [x,mix(y,stepBase,pad)+h,z]
 }
+const gate=-672.855,neck=2.07
+function entryPaving(s:SurfaceData,x:number,d:number,mounted:boolean,h=0):P{
+  const p=apron(s,x,d,h)
+  if(mounted){
+    const blend=clamp((3.31-Math.abs(x-gate))/(3.31-neck))
+    if(blend)p[1]=mix(p[1],s.height(x,p[2])+.022+h,blend)
+  }
+  return p
+}
 function stair(g:Part){
   const m=g.m
   let x=5.011,y=stepBase
@@ -631,14 +640,7 @@ function walk(s:SurfaceData,g:Part,start:number,end:number){
   // Reserve the approach in BOTH meshes. Use the same cut for the planter,
   // flags and kerb so no buried strip can catch a pedestrian at the door.
   const mounted=s.layers?.cuts?.sites.some(c=>c.asset==='hs037')
-  const gate=-672.855,neck=2.07
-  const at=(x:number,d:number,h=0)=>{
-    const p=apron(s,x,d,h)
-    if(!mounted)return p
-    const blend=clamp((3.31-Math.abs(x-gate))/(3.31-neck))
-    if(blend)p[1]=mix(p[1],s.height(x,p[2])+.022+h,blend)
-    return p
-  }
+  const at=(x:number,d:number,h=0)=>entryPaving(s,x,d,!!mounted,h)
   const breaks=[start,slopeEnd,seatEnd,centre-43.55,seatStart,slopeStart,centre-9.04,centre-doorWidth,
     centre+doorWidth,centre+9.04,centre+43.55,end]
     .concat(mounted?[gate-neck,gate+neck,gate-3.31,gate+3.31,gate-9.5,gate+9.5]:[])
@@ -766,11 +768,14 @@ export function paint(s:SurfaceData,heights:Map<number,number>){
 // Low folds of the whitewashed flare merge into the bark. The upper
 // cords wrap in pairs and terminate inside the existing fork.
 function roots(s:SurfaceData,m:Lot,x:number,r:number){
-  const [u,y,z]=apron(s,x,rootLine),w=r*.05
-  const p=(a:number,d:number,h:number):P=>[u+Math.cos(a)*d,y+h,z+Math.sin(a)*d]
+  banyanFlare(m,apron(s,x,rootLine),r,wash(x))
+}
+export function banyanFlare(m:Lot,root:P,r:number,white:number){
+  const [x,y,z]=root,w=r*.05
+  const p=(a:number,d:number,h:number):P=>[x+Math.cos(a)*d,y+h,z+Math.sin(a)*d]
   for(let i=0;i<10;i++){
     const a=x+.62832*i+.18*m.rand(),k=.66+.48*m.rand(),v=(i%2?1:-1)*(.14+.53*m.rand())
-    const r0=(.062+.054*m.rand())*k,c=wash(x)-.097+.087*Math.sin(a)
+    const r0=(.062+.054*m.rand())*k,c=white-.097+.087*Math.sin(a)
     const rings=[
       [a,w+.338*k,-.096,r0*1.34],[a+.096,w+.129*k,.278,r0*1.09],
       [a+v*.34,w+.057*k,c,r0*.86],[a+v*.72,w-.022,1.609+.187*k,r0*.76],
@@ -1316,11 +1321,13 @@ export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Write){
     const path=site(lot([(a+b)/2,3,-142],'黄河西路 · 食品学院步道'),place)
     walk(s,path,a,b)
     if(a<centre){
-      // f0469–0474: the five well-tracked ball centres are 6.30–6.68 m
-      // from the centreline. Keep the east end clear of HS-037's entry.
-      for(let j=0;j<7;j++)ball(path,apron(s,centre-11.8+j*1.556,1.49))
       westernCrossing(s,path,write)
     }
+    // f0469–0474. The last two stones bracket the walk to the door.
+    // Seat their collision and the visible bases on the same blended
+    // pavement as the walk, including the installed HS-037 apron.
+    for(const x of [-684.62,-682.64,-680.66,-678.68,-676.79,-675.29,-671.65])
+      if(x>=a&&x<b)ball(path,entryPaving(s,x,1.49,!!mounted))
     path.finish(id)
   }
 }

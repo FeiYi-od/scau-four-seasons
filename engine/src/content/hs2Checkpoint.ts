@@ -417,36 +417,44 @@ function brickFence(m:Lot|undefined,f:Faces,at:At,ink?:Letter){
   const bamboo=(lot:Lot,u:number)=>{
     const h=3.09+1.017*lot.rand()
     for(const bias of [-.31,.17,.365]){
-      lot.pipe(post(u,-.238,.944),post(u+bias,h,.86+bias),.02,0x646739,4)
-      lot.plant(post(u+bias,h-1.01,.871+bias),.93+.343*lot.rand(),bias>0?3:5)
+      const base=post(u,-.238,.944)
+      lot.pipe(base,post(u+bias,h,.86+bias),.02,0x646739,4)
+      lot.pipe(post(u+bias*.766,-.232,1.12),post(u+bias*1.21,h+.16,1.18+bias),.014,0x756e50,4)
+      lot.plant(post(u+bias,h-.674,.871+bias),.58+.293*lot.rand(),bias>0?3:5)
     }
-    for(let k=0;k<2;k++)lot.plant(post(u,.61+k*.92,.71+lot.rand()*.33),1.1+.17*lot.rand(),k?3:2)
+    for(let k=0;k<2;k++)lot.plant(post(u,.27+k*1.91,.89+lot.rand()*.33),.54+.27*lot.rand(),k?3:2)
   }
   const count=22
-  const axis=(i:number)=>interpolate([[0,firstPier],[4,-8.276],[5,-2.916],[21,67.812],[22,72.108]],i,1)
+  // The long bay seen broadside in f0056 ends at the green inset
+  // behind the first sign. Its clear span differs from the uphill bays.
+  const axis=(i:number)=>interpolate([[0,firstPier],[4,-8.276],[5,-2.916],[6,3.265],[7,8.65],
+    [8,14.59],[9,19.27],[10,23.65],[12,31.52],[13,37.53],[21,67.812],[22,72.108]],i,1)
   for(let i=0;i<=count;i++){
     const a=axis(i)
     if(m&&i){
+      const rise=i===4?.692:0
       const pier=(h:number,w:number,r:number,ink:number)=>{
         const left=a-w/2
         m.beam(post(left,h),post(a+w/2,h),w,r,ink)
       }
-      pier(1.33,.414,3.08,0xae6856)
-      pier(.214,.478,.449,0x985348)
-      pier(2.904,.553,.098,0xb36d56)
-      pier(3.003,.455,.125,0x9e5849)
-      pier(3.094,.543,.081,0xbe8067)
-      pier(3.218,.385,.168,0xad6850)
+      pier(1.33+rise/2,.414,3.08+rise,0xae6856)
+      pier(.214+rise/2,.478,.449+rise,0x985348)
+      pier(2.904+rise,.553,.098,0xb36d56)
+      pier(3.003+rise,.455,.125,0x9e5849)
+      pier(3.094+rise,.543,.081,0xbe8067)
+      pier(3.218+rise,.385,.168,0xad6850)
       for(let j=0;j<21;j++){
-        const y=.48+j*.113
+        const y=rise+.48+j*.113
         const q=(u:number,v:number)=>post(a+u,v,-.211)
         m.quad(q(-.205,y),q(.205,y),q(.205,y+.009),q(-.205,y+.009),0xc88d75)
       }
-      for(const [lo,hi] of [[.58,1.11],[1.177,2.338],[2.397,2.692]]){
+      const insets=i===4?[[1.56,2.061],[2.12,3.024],[3.083,3.352]]:
+        i===5?[[.741,1.275],[1.334,2.343],[2.402,2.704]]:[[.58,1.11],[1.177,2.338],[2.397,2.692]]
+      for(const [lo,hi] of insets){
         m.beam(post(a-.104,(lo+hi)*.5,-.216),post(a+.104,(lo+hi)*.5,-.216),.017,hi-lo,0x284b41)
         for(const u of [-.031,.038])m.pipe(post(a+u,lo,-.228),post(a+u,hi,-.228),.005,0x5b7165,4)
       }
-      for(let j=-2;j<=2;j++)m.pipe(post(a+j*.072,3.143,-.2),post(a+j*.072,3.3,-.2),.011,0x834d3d,4)
+      for(let j=-2;j<=2;j++)m.pipe(post(a+j*.072,3.143+rise,-.2),post(a+j*.072,3.3+rise,-.2),.011,0x834d3d,4)
     }
     if(i===count)break
     const b=axis(i+1),high=.407
@@ -459,14 +467,18 @@ function brickFence(m:Lot|undefined,f:Faces,at:At,ink?:Letter){
     for(let y=.061;y<high-.04;y+=.083){
       m.quad(post(a,y,-.167),post(b,y,-.167),post(b,y+.01,-.167),post(a,y+.01,-.167),0xc68670)
     }
-    if((i===2||i===4||i===18)&&ink){
-      const c=(a+b)/2
-      m.beam(post(c-.364,1.56,-.043),post(c+.364,1.56,-.043),.047,.49,0x577188)
-      const mark=(x:number,h:number,t=-.079)=>post(c+x,h+1.598,t)
+    // Disc centres in f0056–0059 and f0067–0070. The plates sit
+    // against the iron bars, away from the brick piers.
+    for(const [c,level] of [[1.832,1.531],[12.897,1.498],[21.011,1.534],[34.03,1.49]]){
+      if(c<a||c>=b)continue
+      m.beam(post(c-.334,level-.062,-.043),post(c+.334,level-.062,-.043),.047,.505,0x8094a6)
+      const mark=(x:number,h:number,t=-.079)=>post(c+x,h+level,t)
       const ring=(j:number,r:number,t:number)=>mark(Math.cos(j*Math.PI/12)*r,Math.sin(j*Math.PI/12)*r,t)
-      for(const [r,t,color] of [[.19,-.079,red],[.165,-.085,white]])
+      for(const [r,t,color] of [[.15,-.079,red],[.131,-.085,white]])
         for(let j=0;j<24;j++)m.tri(mark(0,0,t),ring(j,r,t),ring(j+1,r,t),color)
-      ink(m,'停',(u,v)=>mark(-u*.236,.128-v*.252,-.095),steel)
+      ink?.(m,'停',(u,v)=>mark(-u*.196,.1-v*.2,-.095),steel)
+      m.beam(mark(.095,.106,-.103),mark(-.095,-.106,-.103),.008,.019,red)
+      ink?.(m,'此处禁止停车',(u,v)=>mark((2.5-u)*.092,-.177-v*.09,-.088),white)
     }
     for(const h of [high+.143,2.482,2.724])m.beam(post(a,h),post(b,h),.044,.037,steel)
     for(let j=0;j<32;j++){
@@ -487,7 +499,9 @@ function brickFence(m:Lot|undefined,f:Faces,at:At,ink?:Letter){
 
 // Curl on the back of each lamp. Keep the stock east poles and lights.
 function eastLoops(m:Lot){
-  for(const [x,z,y] of posts){
+  for(const post of posts){
+    const move=lampMoves.find(q=>q.post===post)?.delta
+    const x=post[0]+(move?.[0]??0),z=post[1]+(move?.[2]??0),y=post[2]+(move?.[1]??0)
     const arc=(j:number):P=>{
       const a=j*Math.PI/8,d=.27*Math.sin(a)
       return [x+d*.884,y-.27-.27*Math.cos(a),z-d*.466]
@@ -495,30 +509,32 @@ function eastLoops(m:Lot){
     for(let j=0;j<8;j++)m.pipe(arc(j),arc(j+1),.036,white,5)
   }
 }
-function lamp(m:Lot|undefined,f:Faces,at:At,u:number,t:number,ink?:Letter){
+function lamp(m:Lot|undefined,f:Faces,at:At,u:number,t:number,headY:number,ink?:Letter){
   const [x,y,z]=at(u,t,u< -28?.044:.11)
+  const shaft=headY-y
   const q=(d:number,h:number,s=0):P=>{
     const [a,,b]=at(u+s,t-Math.sign(t)*d)
     return [a,y+h,b]
   }
   if(!m){
-    obstacle(f,q(-.075,0),q(.075,0),5.81)
-    obstacle(f,q(0,0,-.075),q(0,0,.075),5.81)
+    obstacle(f,q(-.075,0),q(.075,0),shaft+.06)
+    obstacle(f,q(0,0,-.075),q(0,0,.075),shaft+.06)
     return
   }
-  m.pipe([x,y-.05,z],q(0,5.75),.064,white,8)
+  m.pipe([x,y-.05,z],q(0,shaft),.064,white,8)
   m.pipe(q(0,0),q(0,.19),.094,0xd3d0c7,7,true)
-  m.pipe(q(-.016,5.75),q(1.62,6.021),.046,white)
-  const arc=(k:number)=>q(-.269*Math.sin(k*Math.PI/8),5.48-.27*Math.cos(k*Math.PI/8))
+  m.pipe(q(-.016,shaft),q(1.62,shaft+.271),.046,white)
+  const arc=(k:number)=>q(-.269*Math.sin(k*Math.PI/8),shaft-.27-.27*Math.cos(k*Math.PI/8))
   for(let j=0;j<8;j++)m.pipe(arc(j),arc(j+1),.043,white,5)
-  m.beam(q(1.42,5.984),q(1.94,6.066),.207,.087,0xd0cec1)
-  m.beam(q(1.49,5.937),q(1.91,6.004),.172,.021,0x96978d)
+  m.beam(q(1.42,shaft+.234),q(1.94,shaft+.316),.207,.087,0xd0cec1)
+  m.beam(q(1.49,shaft+.187),q(1.91,shaft+.254),.172,.021,0x96978d)
   if(!ink)return
-  for(const h of [2.84,3.478]){
+  for(const level of [4.135,4.754]){
+    const h=level-y
     const spot=(j:number,r:number,s:number)=>q(r*Math.cos(j*Math.PI/12),h+r*Math.sin(j*Math.PI/12),s)
     for(const [r,c,s] of [[.307,0xb33b35,-.083],[.252,white,-.093],[.307,0x96948b,-.068]])
       for(let j=0;j<24;j++)m.tri(q(0,h,s),spot(j,r,s),spot(j+1,r,s),c,105)
-    if(h<3)ink(m,'30',(i,j)=>q(.21*(.5-i),h+.159-.312*j,-.109),0x292d30)
+    if(level<4.4)ink(m,'30',(i,j)=>q(.21*(.5-i),h+.159-.312*j,-.109),0x292d30)
     else ink(m,'慢',(i,j)=>q(-.357*i,h+.184-.358*j,-.109),0x292d30)
   }
 }
@@ -533,18 +549,26 @@ function checkpoint(m:Lot|undefined,f:Faces,at:At,ink?:Letter){
     return [x,1.346+h,z]
   }
   const corners=[q(3.02,-.665,0),q(5.54,-.665,0),q(5.54,.665,0),q(3.02,.665,0)]
-  if(m)for(let j=0;j<4;j++){
-    const a=corners[j],b=corners[(j+1)%4]
-    const toe=([x,,z]:P):P=>[x,(roadLevel(x,z)??1.18)-.018,z]
-    m.quad(a,b,toe(b),toe(a),0x96958f,104)
-  }
+  // f0049–0052: the red barrier sits on the asphalt in front of the
+  // low stone sill. Keep the measured screen and glazing elevations.
+  const ground=([x,,z]:P,h=0):P=>[x,(roadLevel(x,z)??1.18)+h,z]
   if(!m){
-    for(let i=0;i<4;i++)obstacle(f,corners[i],corners[(i+1)%4],2.69)
+    for(let i=0;i<4;i++){
+      const a=corners[i],b=corners[(i+1)%4]
+      panel(f,ground(a,-.018),ground(b,-.018),lift(b,2.69),lift(a,2.69))
+    }
   }else{
     const rim=(a:number,b:number,w:number,h:number,r:number,c:number,d=0)=>m.beam(q(a,d,h),q(b,d,h),w,r,c)
-    rim(3.02,5.54,1.33,-.012,.218,0x8e8c82)
-    rim(3.11,5.18,1.145,.628,1.078,0xc6c9be)
-    rim(3.104,5.186,1.16,.224,.198,0x979f9b)
+    const base=Math.max(...corners.map(p=>ground(p)[1]))-corners[0][1]
+    const sill=base+.138
+    const skirt=[q(3.02,-.665,sill),q(5.2,-.665,sill),q(5.2,.665,sill),q(3.02,.665,sill)]
+    for(let j=0;j<4;j++){
+      const a=skirt[j],b=skirt[(j+1)%4]
+      m.quad(a,b,ground(b,-.018),ground(a,-.018),0x96958f,104)
+    }
+    rim(3.02,5.2,1.33,sill+.039,.078,0x8e8c82)
+    rim(3.11,5.18,1.145,(1.167+sill+.078)/2,1.167-sill-.078,0xc6c9be)
+    rim(3.104,5.186,1.16,sill+.178,.175,0x979f9b)
     rim(3.11,5.18,1.163,.984,.194,0x186348)
     rim(3.14,5.15,1.063,1.66,1.037,0x365259)
     rim(3.11,5.18,1.17,1.164,.076,0xe5e7db)
@@ -561,20 +585,37 @@ function checkpoint(m:Lot|undefined,f:Faces,at:At,ink?:Letter){
     rim(3.071,5.22,1.236,2.331,.314,0x176747)
     rim(2.933,5.376,1.467,2.522,.094,white)
     rim(3.011,5.345,1.396,2.598,.075,0x969e98)
-    rim(5.109,5.31,1.348,2.839,.534,white)
-    rim(5.309,5.334,1.268,2.839,.453,0x502c2e)
-    for(let j=0;j<6;j++)rim(5.335,5.348,1.22,2.67+j*.067,.009,0x914545)
+    // f0040–0052 resolve the two upper screen corners separately from
+    // the canopy lip. Only the display sits back on the existing roof.
+    rim(4.882,5.083,1.313,2.84,.534,white,.008)
+    rim(5.082,5.107,1.233,2.84,.453,0x502c2e,.008)
+    for(let j=0;j<6;j++)rim(5.108,5.121,1.185,2.671+j*.067,.009,0x914545,.008)
     // Green band and blue parking plate visible at 00:25. No guessed
     // sentence in the LED panel, nor on the temporary fee board.
     ink?.(m,'西门',(u,v)=>q(5.236,(.5-u)*.216,2.447-.218*v),0xe4eee1)
     rim(5.182,5.24,.362,1.367,.437,0x2e5887,.34)
     ink?.(m,'P',(u,v)=>q(5.254,.34-u*.366,1.544-.353*v),white)
-    rim(5.203,5.544,1.214,.36,.642,0xad2e38)
-    for(const d of [-.541,.541])for(const h of [.16,.41,.6])rim(5.204,5.57,.204,h,.056,0xe96b69,d)
-    const board=(d:number,h:number)=>q(5.721-.218*h,d,h)
-    m.quad(board(-.474,.118),board(.474,.118),board(.474,1.16),board(-.474,1.16),0xe6ede5)
-    for(const d of [-.476,.476])m.pipe(board(d,.014),board(d,1.173),.013,0x9aa4a6,5)
-    for(const h of [.197,1.079])m.pipe(board(-.47,h),board(.47,h),.016,0x618b7f,5)
+    rim(5.201,5.544,1.214,(base+.681)/2,.681-base,0xad2e38)
+    rim(5.204,5.542,1.204,base-.022,.057,0x602421)
+    for(const sign of [-1,1]){
+      const d=.541*sign
+      const foot=ground(q(5.54,d,0),-.014)[1]-corners[0][1]
+      rim(5.204,5.552,.092,(foot+.707)/2,.707-foot,0xe96b69,d)
+      for(const h of [.142,.468,.809]){
+        rim(5.206,5.564,.118,base+h,.115,0xe96b69,sign*.592)
+        rim(5.564,5.57,.066,base+h,.053,0x772429,sign*.592)
+      }
+    }
+    // The fee board stands on two folded tubular feet beyond the sill.
+    // Use the local crossfall for each foot without extending the stand.
+    const board=(d:number,h:number)=>q(5.717-.135*(h-base),d,h)
+    m.quad(board(-.474,base+.259),board(.474,base+.259),board(.474,1.16),board(-.474,1.16),0xe6ede5)
+    for(const d of [-.476,.476]){
+      const toe=ground(q(5.717,d,0),.013)
+      m.pipe(toe,board(d,1.173),.013,0x9aa4a6,6)
+      m.pipe(toe,ground(q(5.55,d,0),.013),.013,0x9aa4a6,6,true)
+    }
+    for(const h of [base+.338,1.079])m.pipe(board(-.47,h),board(.47,h),.016,0x618b7f,5)
     for(const sign of [-1,1]){
       rim(3.09,3.414,.201,.562,1.03,0xb03b36,.603*sign)
       const arm=(r:number)=>q(3.249,sign*(.63+.413*r),1.008+r)
@@ -601,7 +642,11 @@ function checkpoint(m:Lot|undefined,f:Faces,at:At,ink?:Letter){
       if(!m||j<line.length-1)continue
       m.pipe(p(n,0),p(n,1.161),.035,steel,6,true)
       if(line===gateRails[2])continue
-      const g=(t:number,h:number,d=0)=>at(v+d,r+t,h)
+      // The west board projects forward from the final rail. Neither
+      // gate width nor the line of footings changes at the sign.
+      const west=line===gateRails[0]
+      const g=(t:number,h:number,d=0)=>at(v+d+(west?.301:0),r+t+(west?.07:0),h+(west?.248:.077))
+      if(west)m.beam(p(n,.998),g(0,.755),.038,.044,steel)
       m.beam(g(-.267,.755),g(.267,.755),.037,.328,0x719196)
       m.quad(g(-.016,.66,.024),g(.016,.66,.024),g(.016,.814,.024),g(-.016,.814,.024),white)
       m.tri(g(-.055,.795,.024),g(.055,.795,.024),g(0,.866,.024),white)
@@ -816,9 +861,13 @@ function planterRow(m:Lot|undefined,f:Faces,boxes:number[][],ink?:Letter){
     m.solid(rim(.548,.229,.372),.032,0x564939)
     for(let j=0;j<13;j++){
       const x=(j-6)*.079,z=.239*(m.rand()-.5),h=.684+.259*m.rand()
-      m.plant(p(x,z,.398),.29+.263*m.rand(),j%4?2:5)
+      m.plant(p(x,z,.398),.237+.226*m.rand(),j%4?2:5)
       if(j%2)continue
       m.pipe(p(x,z,.384),p(x,z,h),.011,0x5f713b,4)
+      for(const side of [-1,1]){
+        const a=.091*side,b=.13*Math.sin(j+side)
+        m.tri(p(x,z,h-.128),p(x+a,z+b,h-.071),p(x+a*.43,z+.044*side,h-.053),0x93a057,93)
+      }
       for(let i=0;i<5;i++){
         const a=i*Math.PI*.4
         m.tri(p(x,z,h),p(x+.046*Math.cos(a),z+.046*Math.sin(a),h+.044),
@@ -837,6 +886,9 @@ function planterRow(m:Lot|undefined,f:Faces,boxes:number[][],ink?:Letter){
     m.beam(board(t,floor-mid+.023,-.144),board(t,floor-mid+.023,.094),.034,.034,steel)
   }
   m.beam(board(-.395,0),board(.395,0),.038,2.705-floor,steel)
+  // f0016–0019 show the pale reverse and its horizontal brace.
+  m.beam(board(-.377,0,.021),board(.377,0,.021),.006,2.661-floor,0xe3e4de)
+  m.beam(board(-.377,-.012,.026),board(.377,-.012,.026),.005,.023,0x92958f)
   m.beam(board(-.373,0,-.021),board(.373,0,-.021),.006,2.661-floor,0x307787)
   ink?.(m,'欢迎您',(i,j)=>board((i-1)*.183,.35-j*.13,-.027),white)
   m.beam(board(-.276,-.406,-.026),board(.276,-.406,-.026),.004,.155,0xc2b469)
@@ -1166,6 +1218,20 @@ function markings(m:Lot,at:At,outer:Lot){
   const east=[[-36,-7.33],[-20,-6.553],[-11.48,-6.087],[-8.07,-5.82],[-7.12,-5.686],[-5,-5.021],[-3,-4.47],[0,-3.76],[3,-3.358],[5,-3.205],[8,-3.016],[13,-2.903],[28,-2.914],[30.794,-2.917],[47,-2.946],[54.88,-2.922]]
   stripe(east,.109,white)
   stripe([[-36,2.46],[-35,2.434],[-21,2.577],[-11.48,2.75],[-8.07,2.811],[-4,2.864],[0,2.78],[12,2.723],[26,2.728],[30.794,2.741],[49,2.812],[61.41,2.803],[66,2.861],[68.76,2.944]],.108,white)
+  // f0054–0055. The worn bicycle stencil lies between the thin
+  // return line and the kerb at the first pair of green insets.
+  const cycle=(u:number,t:number)=>at(-2.545+u,3.138+t,.005)
+  const stroke=(x:number,z:number,u:number,v:number)=>{
+    const k=.014/Math.hypot(u-x,v-z),a=(z-v)*k,b=(u-x)*k
+    m.quad(cycle(x-a,z-b),cycle(x+a,z+b),cycle(u+a,v+b),cycle(u-a,v-b),0xdad9cd,105)
+  }
+  for(const hub of [-.32,.32])for(let j=0;j<16;j++){
+    const a=j*Math.PI/8,b=a+Math.PI/8
+    stroke(hub+.174*Math.cos(a),.09+.125*Math.sin(a),hub+.174*Math.cos(b),.09+.125*Math.sin(b))
+  }
+  stroke(-.32,.09,-.143,-.105);stroke(-.32,.09,.017,.087);stroke(.017,.087,-.143,-.105)
+  stroke(-.143,-.105,.173,-.105);stroke(.173,-.105,.017,.087);stroke(.32,.09,.126,-.17)
+  stroke(.126,-.17,.244,-.17);stroke(-.215,-.132,-.081,-.132)
   for(const u of [-8.073,-7.591,-7.109,7.85,8.83,9.99,44.19,44.84,45.49]){
     const [a,b]=u<0?[interpolate(east,u,1)+.09,2.69]:u<20?[interpolate(east,u,1)+.084,-.089]:[.092,2.706]
     m.quad(q(u,a),q(u,b),q(u+.127,b),q(u+.127,a),yellow)
@@ -1206,8 +1272,12 @@ export function build(s:SurfaceData,lot:(pivot:P,label:string)=>Lot|undefined,pl
   footway(west,f,street,72.5,true)
   brickFence(west,f,street,ink)
   planterRow(west,f,junctionBoxes,ink)
-  for(const [u,t] of [[-10.89,3.626],[13.025,4.304],[39.486,4.402],[64.088,3.99],
-    [-10.20,-7.232],[13.189,-4.274],[40.047,-4.056]])lamp(west,f,street,u,t,u===39.486?ink:undefined)
+  // The junctions of the white shafts and curled arms are independently
+  // visible in the outbound and return views. Retain the pavement sockets.
+  // At station 64 the foot is on the coping (f0074, f0076 and f0078).
+  // Leave the 94 mm collar completely behind the 3.60 m kerb face.
+  for(const [u,t,head] of [[-10.89,3.626,7.842],[13.025,4.304,8.031],[39.486,4.402,7.987],[64.088,3.714,8.045],
+    [-10.20,-7.232,7.671],[13.189,-4.274,7.924],[40.047,-4.056,7.887]])lamp(west,f,street,u,t,head,u===39.486?ink:undefined)
   const booth=lot([-1223,2,-607],'华山路西门岗亭')
   if(booth){
     booth.finishKind=105

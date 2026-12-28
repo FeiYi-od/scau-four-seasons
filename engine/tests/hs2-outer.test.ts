@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {Lot} from '../src/view/xiyuanWest'
 import type {Point,WestGrade} from '../src/content/xiyuanWest'
-import {build,grade} from '../src/content/hs2Outer'
+import {build,grade,parking} from '../src/content/hs2Outer'
 import type {SurfaceData} from '../src/content/surface'
 
 // Exercise the local contacts without instantiating a second campus.
@@ -74,7 +74,7 @@ test('Huashan 4 / the flared walk follows the ground at the planter side of the 
 
 test('Huashan 7 / both opposing flights climb from the same court to the first gallery',()=>{
   const p=decks.get('hs2-outer-5-deck')!
-  for(const [x,z,u,v] of [[-1082.08,-256.84,-1087.116,-256.651],[-1077.127,-257.104,-1072.881,-257.267]]){
+  for(const [x,z,u,v] of [[-1089.09,-256.65,-1094.32,-256.43],[-1077.127,-257.104,-1072.881,-257.267]]){
     let y=Math.max(...levels(p,x,z))
     assert(Math.abs(y-.637)<.001)
     for(let j=1;j<=64;j++){
@@ -85,6 +85,13 @@ test('Huashan 7 / both opposing flights climb from the same court to the first g
     }
     assert(Math.abs(y-2.67)<.001)
   }
+  // A continuous low court now leads past the former foot of the stair.
+  for(let x=-1088.9;x< -1081.6;x+=.1){
+    const y=Math.max(...levels(p,x,-256.65))
+    assert(Math.abs(y-.637)<.001&&y>s.height(x,-256.65),'blocked western forecourt')
+  }
+  assert(Math.abs(Math.max(...levels(p,-1094.32,-254.90))-2.67)<.001)
+  assert(Math.abs(Math.max(...levels(p,-1094.40,-259.51))-2.67)<.001)
 })
 
 test('Huashan 4–7 / both wheels of each parked two-wheeler stay below the footway',()=>{
@@ -107,7 +114,31 @@ test('Huashan 4–7 / both wheels of each parked two-wheeler stay below the foot
   }
   const probe=new Probe({} as WestGrade,[0,0,0],1)
   build(s,(_,name)=>name.includes('外路与路边停车带')?probe:undefined)
-  assert.equal(wheels.length,2*109)
+  assert.equal(wheels.length,2*161)
+  // F0985–88 and F1215–20. Both rows at Five, including the isolated
+  // bicycles on the bank side, are on the road below the raised kerb.
+  const five=decks.get('hs2-outer-3-deck')!
+  for(const [x,z] of [[-1244.163,-234.361],[-1242.396,-235.539],[-1234.041,-239.094],
+    [-1248.392,-235.401],[-1222.529,-247.22],[-1217.761,-249.256],[-1214.374,-250.827]]){
+    const tyres=wheels.filter(([u,,v])=>Math.hypot(x-u,z-v)<.58)
+    assert.equal(tyres.length,2,'missing pair of tyres at Five '+[x,z])
+    for(const [u,y,v] of tyres){
+      const hits=levels(five,u,v)
+      assert.equal(hits.length,1,'overlap with footway at Five '+[u,v])
+      assert(Math.abs(hits[0]-y)<.01,'tyre misses road at Five '+[u,v])
+    }
+  }
+  // F1176–79. Mint scooter near the stair, black one in the
+  // middle and the cream one at the head of the short parking bay.
+  for(const [x,z] of [[-1078.389,-244.479],[-1075.482,-243.44],[-1072.063,-243.028]]){
+    const tyres=wheels.filter(([u,,v])=>Math.hypot(x-u,z-v)<.58)
+    assert.equal(tyres.length,2,'missing pair of tyres at '+[x,z])
+    for(const [u,y,v] of tyres){
+      const h=[5,6].flatMap(i=>levels(decks.get('hs2-outer-'+i+'-deck')!,u,v))
+      assert.equal(h.length,1,'overlap with footway at '+[u,v])
+      assert(Math.abs(h[0]-y)<.01,'tyre misses road at Seven '+[u,v])
+    }
+  }
   for(const [x,y,z] of wheels){
     const support=Math.max(...[...decks.values()].flatMap(p=>levels(p,x,z)))
     assert(y-s.height(x,z)<.088,'wheel raised onto pavement at '+[x,y,z])
@@ -115,7 +146,7 @@ test('Huashan 4–7 / both wheels of each parked two-wheeler stay below the foot
   }
 })
 
-test('Huashan / f0996–1011 keeps one raised walk on the left and a low tree verge on the right',()=>{
+test('Huashan / f0996–1011 both footways stay raised up to their back edges',()=>{
   const deck=decks.get('hs2-outer-4-deck')!
   // Walk the two street tangents either side of the bend in the film.
   for(const [x0,z0,x1,z1] of [[-1202.17,-254.04,-1164.45,-258.79],[-1164.45,-258.79,-1129.67,-255.88]]){
@@ -125,9 +156,66 @@ test('Huashan / f0996–1011 keeps one raised walk on the left and a low tree ve
         const x=x0+(i*dx+left*dz)/l,z=z0+(i*dz-left*dx)/l
         return Math.max(...levels(deck,x,z))
       }
-      const middle=height(0),walk=height(3.44),verge=height(-4.04)
-      assert([middle,walk,verge].every(Number.isFinite),'missing street section at '+[x0,i])
-      assert(walk>middle+.065&&walk>verge+.055,'reversed cross-section at '+[x0,i])
+      const middle=height(0),walk=height(3.44),lip=height(-2.95),back=height(-4.29)
+      assert([middle,walk,lip,back].every(Number.isFinite),'missing street section at '+[x0,i])
+      assert(Math.min(walk,lip,back)>middle+.065,'sunken footway at '+[x0,i])
+      assert(Math.abs(lip-back)<.012,'crossfall at '+[x0,i])
+    }
+  }
+})
+
+test('Huashan / f0988–0991 the red wagon faces west behind the bicycles on the carriageway',()=>{
+  const [car]=parking(s),{x,y,z,yaw,axle,w}=car
+  assert.equal(car.asset,'wagon')
+  assert.deepEqual([car.length,car.width,axle,w],[4.841,1.938,1.3605,.8025])
+  assert(x< -1206&&x> -1214&&Math.sin(yaw)>.88)
+  // f0988 grille centre at (348,865) in the 1920 x 1080 reference.
+  const frontX=x-2.343*Math.sin(yaw),frontZ=z-2.343*Math.cos(yaw)
+  const bearing=Math.atan2(frontZ+248.07294,frontX+1215.84044)
+  assert(Math.abs(bearing+.61847)<.014,'grille bearing at Six')
+  for(const u of [-car.length/2,car.length/2])for(const v of [-car.width/2,car.width/2]){
+    const a=x-u*Math.sin(yaw)+v*Math.cos(yaw),b=z-u*Math.cos(yaw)-v*Math.sin(yaw)
+    const support=Math.max(...[...decks.values()].flatMap(p=>levels(p,a,b)))
+    assert(Math.abs(support-s.height(a,b)-.068)<.01,'body extends over the footway')
+  }
+  for(const u of [-axle,axle])for(const v of [-w,w]){
+    const a=x-u*Math.sin(yaw)+v*Math.cos(yaw),b=z-u*Math.cos(yaw)-v*Math.sin(yaw)
+    const support=Math.max(...[...decks.values()].flatMap(p=>levels(p,a,b)))
+    assert(Math.abs(support-(y+Math.tan(car.tilt)*u+Math.tan(car.roll)*v))<.014)
+    assert(Math.abs(support-s.height(a,b)-.068)<.01)
+  }
+  // The short CCTV mast terminates at the three-camera arm. Measure
+  // from its paving, which is lower on this fixture than on campus.
+  const foot=levels(decks.get('hs2-outer-4-deck')!,-1199.668,-257.27)
+  assert.equal(foot.length,1,'missing equipment plinth')
+  const tall:number[][]=[]
+  for(const p of walls)for(let i=0;i<p.length;i+=3){
+    if(p[i+1]>foot[0]+3.8&&p[i+2]< -251&&p[i+2]> -260&&p[i]> -1215&&p[i]< -1192)
+      tall.push([p[i],p[i+1]-foot[0],p[i+2]])
+  }
+  for(const [u,v] of [[-1199.785,-257.255],[-1199.55,-257.285],[-1199.643,-257.168],[-1199.692,-257.372]]){
+    assert(tall.some(([a,h,b])=>Math.hypot(a-u,b-v)<.02&&Math.abs(h-3.968)<.015),'CCTV arm at '+[u,v])
+  }
+  assert(tall.every(([u])=>u>x+6),'pole overlaps the west bay')
+})
+
+test('Huashan / f0988–1000 the bank has visible paving and its own outer edging',()=>{
+  const slabs:number[]=[],stone:number[]=[]
+  class Probe extends Lot{
+    override tri(a:Point,b:Point,c:Point,_ink:number,kind?:number){
+      if(kind===80)slabs.push(...a,...b,...c)
+      if(kind===104)stone.push(...a,...b,...c)
+    }
+    override plant(){}
+  }
+  const probe=new Probe({surface:s} as WestGrade,[0,0,0],1)
+  build(s,(_,name)=>name.endsWith('外路与路边停车带 4')?probe:undefined)
+  const dx=37.72,dz=-4.75,l=Math.hypot(dx,dz)
+  for(let i=5;i<l-5;i+=.5){
+    for(const [mesh,d] of [[slabs,3.16],[slabs,4.12],[stone,4.31]] as const){
+      const x=-1202.17+(dx*i-dz*d)/l,z=-254.04+(dz*i+dx*d)/l
+      const support=Math.max(...levels(decks.get('hs2-outer-4-deck')!,x,z))
+      assert(levels(mesh,x,z).some(y=>Math.abs(y-support)<.003),'missing bank surface at '+[i,d])
     }
   }
 })

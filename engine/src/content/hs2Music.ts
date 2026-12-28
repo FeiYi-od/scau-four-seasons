@@ -319,27 +319,29 @@ function fin(m:Lot,at:Face,a:number,b:number,h:number,y:number,d:number,w:number
 // The main elevation has a long recessed window bank between round brick
 // ends. At the head and sill, short porcelain battens overlap the louvers.
 function windows(m:Lot,p:Face,w:number,count:number,first:boolean){
-  const margin=first?.92:1.38,span=(w-margin*2)/count
-  const low=sill+.931,high=parapet-1.47
+  const margin=first?.268:1.38,span=(w-margin*2)/count
+  const low=first?4.602:sill+.931,high=first?9.181:parapet-1.47
   for(let i=0;i<count;i++){
     const a=margin+span*i,b=a+span*.674
     panel(m,p,a-.06,b+.06,low-.1,high+.12,.026,0x463e3c)
-    panel(m,p,a,b,low,high,.048,glass[(i+1)%5],6)
+    panel(m,p,a,b,low,high,.048,first?[0x5f6d72,0x627579,0x505c61,0x737d80][i%4]:glass[(i+1)%5],6)
     const bars=(y:number,n:number)=>{
       panel(m,p,a,b,y,y+n*.087,.062,0x444847)
       for(let k=0;k<n;k++)panel(m,p,a,b,y+.087*k,y+.087*k+.024,.080,0x898d89)
     }
     bars(low,4)
-    bars(low+1.295,10)
+    bars(low+(first?.977:1.295),first?8:10)
     bars(high-.47,5)
-    for(const h of [low+.405,low+1.268,low+2.162,high-1.99,high-.464])
+    for(const h of first?[low+.405,low+.952,low+1.678,high-1.975,high-.464]:[low+.405,low+1.268,low+2.162,high-1.99,high-.464])
       panel(m,p,a,b,h,h+.048,.096,sash)
     for(const t of [a,b])panel(m,p,t-.035,t+.035,low,high,.091,0xa9b1ad)
-    for(const t of [a-.151,b+.151]){
-      fin(m,p,t-.098,t+.098,low-.521,high+.629,.209,.436,cream)
+    // The south bank has a single continuous pier between each pair
+    // of lights. On the east elevation the ribs remain paired.
+    for(const t of first?(i+1===count?[a-.151,b+.151]:[a-.151]):[a-.151,b+.151]){
+      fin(m,p,t-.098,t+.098,low-.521,high+.629,first?.141:.209,first?.302:.436,cream)
       for(let j=0;j<3;j++){
         const u=t-.076+.065*j
-        panel(m,p,u,u+.023,low-.518,high+.622,.434,0xbdbdb6)
+        panel(m,p,u,u+.023,low-.518,high+.622,first?.299:.434,0xbdbdb6)
       }
     }
     for(const t of [a+.14,(a+b)/2,b-.14]){
@@ -352,35 +354,53 @@ function windows(m:Lot,p:Face,w:number,count:number,first:boolean){
 // Deep green curtains are divided by fine aluminium rails. Vary the curtain
 // widths so the tall downstairs windows do not look like one blue sheet.
 function bay(m:Lot,p:Face,a:number,b:number,n:number,k:number){
-  const lo=base+.27,hi=sill-.327
+  const lo=k<0?Math.max(base+.27,.424-.054*a):base+.27,hi=sill-.327
   panel(m,p,a-.064,b+.064,lo-.06,hi+.084,.038,0x454d4f)
   for(let j=0;j<n;j++){
     const l=lerp(a,b,j/n),r=lerp(a,b,(j+1)/n)
-    panel(m,p,l,r,lo,hi,.055,(j+k)%3===1?0x55837b:0x406c68,6)
+    panel(m,p,l,r,lo,hi,.055,k<0?0x414d46:(j+k)%3===1?0x55837b:0x406c68,6)
     for(let i=0;i<9;i++){
       const t=lerp(l,r,(i+.33)/9)
       if((i+j+k)%4!==1)panel(m,p,t,t+.053,lo+.057,hi-.017,.064,
-        (i+j)%3?0x345854:0x708f85,6)
+        k<0?((i+j)%3?0x344640:0x66766b):((i+j)%3?0x345854:0x708f85),6)
     }
     panel(m,p,l,l+.048,lo,hi,.095,sash)
     panel(m,p,r-.036,r,lo,hi,.095,sash)
   }
-  for(const h of [lo,lo+.753,hi-.89,hi])fin(m,p,a,b,h-.036,h+.036,.104,.079,sash)
+  for(const h of [lo,lo+.753,hi-(k<0?.654:.89),hi])fin(m,p,a,b,h-.036,h+.036,.104,.079,sash)
   fin(m,p,a-.095,b+.095,lo-.138,lo-.039,.122,.227,0xb9b8aa)
 }
 function elevation(m:Lot,p:Face,w:number,side:number){
   if(side===0){
-    const groups=[[.66,1.65,1],[2.75,6.83,4],[8.76,13.74,5],[15.52,21.81,6],
-      [23.7,28.31,4],[30.27,31.63,1]]
-    for(const [i,[a,b,n]] of groups.entries())bay(m,p,a,b,n,i)
-    windows(m,p,w,17,true)
+    // W02P, f0323–0332. Narrow single and double lights, then three
+    // glazed rooms. The awning light after them is held part-open.
+    // The first light wraps the southwest radius. Follow the existing
+    // round brick shell, and keep the other bays on the straight wall.
+    const bent:Face=(t,y,d=0)=>{
+      const u=t-.947
+      return p(u,y,d+Math.sqrt(2.57**2-u*u)-2.55)
+    }
+    bay(m,bent,0,.914,1,-1)
+    const groups=[[.924,2.545,2],[3.557,8.067,5],[8.955,13.495,5],[14.611,18.741,5],
+      [20.183,21.888,2],[22.768,23.701,1],[25.226,26.274,1],[28.843,30.485,2]]
+    for(const [i,[a,b,n]] of groups.entries())bay(m,p,a,b,n,-2-i)
+    const u=22.784,v=23.682
+    m.quad(p(u,1.693,.112),p(v,1.693,.112),p(v,-.139,.436),p(u,-.139,.436),0x48565a,6)
+    for(const t of [u,v])m.beam(p(t,1.693,.112),p(t,-.139,.436),.047,.047,steel)
+    m.beam(p(u,-.139,.436),p(v,-.139,.436),.057,.062,steel)
+    windows(m,p,w,33,true)
   }else if(side===1){
     for(const [a,b,n] of [[.119,1.773,2],[9.919,11.662,2],[20.173,22.007,2],[23.71,25.11,1]])bay(m,p,a,b,n,1)
     windows(m,p,w,14,false)
   }else if(side===7){
-    const u=w*.477
-    panel(m,p,u-.514,u+.514,sill+1,parapet-1.288,.035,0x475455,6)
-    for(let j=0;j<5;j++)panel(m,p,u-.514,u+.514,sill+1.04+j*1.306,sill+1.095+j*1.306,.072,steel)
+    const u=w-1.87
+    panel(m,p,u-.514,u+.514,4.188,9.592,.035,0x475455,6)
+    for(const y of [4.218,5.212,6.22,7.182,8.648,9.571])
+      panel(m,p,u-.514,u+.514,y,y+.051,.072,steel)
+    for(const y of [6.221,9.372])for(let i=0;i<3;i++){
+      const a=u+.691+.21*i
+      panel(m,p,a,a+.152,y,y+.075,.061,0x544b45)
+    }
   }else if(w>7.5){
     // The narrow service elevations keep the smaller individual windows.
     const n=Math.floor((w-1.77)/3.35)
