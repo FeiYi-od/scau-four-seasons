@@ -9,6 +9,7 @@ export {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 
 // Shared material, geometry and view primitives for isolated solo sessions.
 export {
+  DataUtils,Ray,IcosahedronGeometry,ConeGeometry,GreaterDepth,OctahedronGeometry,AnimationAction,
   ACESFilmicToneMapping,AdditiveAnimationBlendMode,AdditiveBlending,AmbientLight,AnimationClip,
   AnimationMixer,AnimationUtils,BackSide,BatchedMesh,Bone,Camera,CircleGeometry,ClampToEdgeWrapping,
   Color,ColorManagement,CompressedTexture,Curve,Data3DTexture,DataTexture,DefaultLoadingManager,
