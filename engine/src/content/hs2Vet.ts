@@ -1146,34 +1146,59 @@ function hospitalFront(k:Strip,write?:Write){
     ledge(m,at,a-.11,a+.11,12.14,3.14,.68,.88,0xd9c3a4)
     ledge(m,at,a-.13,a+.13,10.78,.42,.69,.887,0xb8a993)
   }
-  // The near fascia wraps the green wing. In f0134–0136 its last
-  // letter is just west of the first character on the rear parapet.
-  ledge(m,at,5.59,16.3,13.451,.362,5.2,9.9,0xc9b08c)
-  ledge(m,at,5.59,16.35,13.25,.077,5.21,9.97,0xe8dac3)
-  ledge(m,at,5.59,16.35,13.657,.067,5.22,9.99,0xe7d5b8)
-  ledge(m,at,2.33,5.59,13.451,.362,10.015,.27,0xc9b08c)
-  ledge(m,at,2.31,5.59,13.25,.077,10.037,.315,0xe8dac3)
-  ledge(m,at,2.31,5.59,13.657,.067,10.047,.336,0xe7d5b8)
+  // f0123–0127: the tiled end pier stands in front of both lines of
+  // lettering. The first character emerges past it as the camera passes.
+  // Work in clinic coordinates throughout this junction.
+  const pier=15.5,fascia=8.65,soffitStart=.35
+  ledge(m,clinic,15.298,pier,12.955,4.85,9.84,.38,0xcab08c)
+  ledge(m,clinic,15.298,pier,15.298,.184,10.023,.131,0xe1c8a7)
+  ledge(m,clinic,15.326,pier,12.883,.08,10.056,.109,0xd5bd9c)
+  // The green cabinet stops against the pier. Its control unit breaks
+  // the regular drawer fronts on the street side.
+  face(m,wing,12.275,12.834,11.654,12.838,.209,0xb6c966)
+  face(m,wing,12.384,12.727,11.879,12.395,.213,0x344033)
+  face(m,wing,12.408,12.706,11.947,12.373,.217,0x182923)
+  face(m,wing,12.477,12.674,11.769,11.824,.216,0x4f5c3e)
+  for(let j=0;j<3;j++)face(m,wing,12.347+j*.145,12.459+j*.145,12.55,12.633,.218,0x779438)
+  ledge(m,wing,8.196,15.298,12.925,.099,.173,.149,0xe1d8c2)
+  for(let j=0;j<3;j++)ledge(m,wing,8.196,15.279,13.31+j*.282,.009,.106,.013,0xbba17d)
+
+  // The slab and its two edge trims terminate at the side wall.
+  const reach=fascia-soffitStart
+  ledge(m,clinic,15.34,26.09,13.427,.408,soffitStart+reach/2,reach,0xc9b08c)
+  ledge(m,clinic,15.34,26.09,13.221,.077,fascia-.046,.166,0xe8dac3)
+  ledge(m,clinic,15.34,26.09,13.667,.073,fascia-.069,.204,0xe7d5b8)
   for(let j=0;j<4;j++){
-    const u=6.01+j*2.572
-    ledge(m,at,u,u+2.33,13.196,.027,5.2,.114,0xf5efdc)
-    m.beam(at(u,13.17,.51),at(u,13.17,10.08),.115,.095,0xc8b79f)
+    const u=15.75+j*2.572
+    ledge(m,clinic,u,u+2.33,13.214,.027,soffitStart+reach/2,reach-.08,0xe2cfaf)
+    m.beam(clinic(u,13.17,.51),clinic(u,13.17,fascia-.075),.115,.095,0xc8b79f)
   }
+  // The upper lobby glass is visible between the tiled corner and
+  // the pale, more widely spaced letters above the rear roof line.
+  ledge(m,clinic,15.34,24.91,17.129,.235,-.601,7.36,0xeee6d8)
+  ledge(m,clinic,15.34,24.91,17.174,.187,3.08,.11,0xf7f4eb)
+  face(m,clinic,15.34,24.15,14.89,17.015,2.176,0x687271,6)
+  for(let i=0;i<=8;i++){
+    const x=15.34+i*1.087
+    face(m,clinic,x,x+.056,14.89,17.015,2.215,0xe1d9cc)
+  }
+  for(const y of [15.132,16.57,16.952])ledge(m,clinic,15.34,24.15,y,.06,2.21,.081,0xe4dccc)
+  ledge(m,clinic,24.04,24.32,15.941,2.174,1.21,2.18,0xdfcdb3)
   const chars='华南农业大学动物医院'
-  // Continuous roof return closes the view under the rear parapet.
-  ledge(m,clinic,26.05,47.49,15.319,1.122,-2.111,5.571,0xd9c8aa)
-  ledge(m,clinic,26.05,47.51,15.904,.101,.474,.412,0xede4cf)
+  ledge(m,clinic,25.06,47.49,15.323,1.12,-1.551,8.092,0xd9c8aa)
+  ledge(m,clinic,25.06,47.51,15.908,.101,2.426,.291,0xede4cf)
   ledge(m,clinic,26.05,51.86,15.864,2.257,-4.971,.58,0xeadfc7)
   ledge(m,clinic,26.02,51.89,16.99,.101,-4.935,.734,0xf2ebd7)
+  const first=16.14,pitch=.927
   for(let i=0;i<chars.length;i++){
-    const u=4.87+i*.96,x=27.2+i*2.68
-    m.pipe(at(u,13.65,10.113),at(u,14.39,10.113),.027,0x48504e,5)
-    m.pipe(clinic(x,16.977,-4.787),clinic(x,18.242,-4.787),.033,0x85857a,5)
-    write?.(m,chars[i],(a,b)=>clinic(x+a*1.35,18.51-1.24*b,-4.55),0x706f61)
+    const u=first+i*pitch,x=25.69+i*2.16
+    m.pipe(clinic(u,13.65,fascia-.083),clinic(u,14.395,fascia-.083),.026,0x48504e,5)
+    m.pipe(clinic(x,15.917,2.427),clinic(x,16.955,2.427),.033,0x85857a,5)
+    write?.(m,chars[i],(a,b)=>clinic(x+a*1.106,17.121-1.055*b,2.5),0x706f61)
   }
-  write?.(m,chars,(a,b)=>at(4.87+a*.96,14.47-.8*b,10.22),0x1e2c32)
+  write?.(m,chars,(a,b)=>clinic(first+a*pitch,14.603-.87*b,fascia+.06),0x1e2c32)
   const line='SOUTH CHINA AGRICULTURAL UNIVERSITY VETERINARY HOSPITAL'
-  write?.(m,line,(u,v)=>at(4.34+u*.185,13.595-v*.276,10.246),0x273537)
+  write?.(m,line,(u,v)=>clinic(16.017+u*.168,13.59-v*.276,fascia+.066),0x273537)
   // Dark return at the right of the glazed clinic entrance. The short
   // railing guards only the stair cheek, leaving the outer drive open.
   for(const [h,ink] of [[.355,0xa4a69d],[.588,0x7a8584],[.927,0xc8cbc2]] as const){

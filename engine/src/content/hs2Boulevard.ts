@@ -9,6 +9,8 @@ import type {ParkedCar} from './huashanParking'
 import type {Lot} from '../view/xiyuanWest'
 import {banyanFlare} from './hs2Food'
 import {scooter} from './hs2Outer'
+import {activityTree,activityWalk,paintActivityTrees} from './hs2ActivityWalk'
+export {activityCrossings as meshes} from './hs2ActivityWalk'
 
 const clamp=(t:number)=>Math.max(0,Math.min(1,t))
 const west=-906,east=-601.5
@@ -231,6 +233,8 @@ const pullout=(x:number)=>2.165*ease(clamp(Math.min((x-bay[0])/2.52,(bay[3]-x)/2
 const offset=(x:number,side:number)=>half(x)+(side>0?pullout(x):0)
 const avenueWash=(x:number)=>1.16+.045*Math.cos(x)
 export function tree(x:number,z:number):[number,number,number,number,number,number]|undefined{
+  const branch=activityTree(x,z)
+  if(branch)return branch
   if(x< -906.5||x> -747||z< -164||z> -110)return
   // The two open pits at the west turn are separate from the palms.
   // Keep the trunk out of the cycling strip even where the return flares.
@@ -289,6 +293,7 @@ export function paint(s:SurfaceData,heights:Map<number,number>){
     if(x> -905&&x< -755&&d>5.33&&d<9.4&&s.trees[i+5]!==5)heights.set(i/6,avenueWash(x))
     if(Math.abs(x+793.2)<.04&&Math.abs(d-12.53)<.04)heights.set(i/6,1.128)
   }
+  paintActivityTrees(s,heights)
 }
 
 // f0454–0456 and f0490–0499. The short black and yellow cushions stop
@@ -857,8 +862,11 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
     }
   }
   southRail(s,lot,place)
+  activityWalk(s,lot,place)
 }
 export function pavement(s:SurfaceData,x:number,z:number){
+  if(x> -924&&x< -900&&z< -140&&z> -260)
+    return s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-boulevard-')&&q.id.includes('-deck'))?.y
   if(x<west||x>east||Math.abs(z-axis(x))>14+pullout(x))return
   return s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-boulevard-')&&q.id.includes('-deck'))?.y
 }

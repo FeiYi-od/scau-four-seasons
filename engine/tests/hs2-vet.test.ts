@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {Mesh} from 'three'
+import {Mesh,Ray,Vector3} from 'three'
+import {Lot} from '../src/view/xiyuanWest'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
@@ -14,6 +15,34 @@ import {build,meshes,parking} from '../src/content/hs2Vet'
 const world=compile(loadSources('campus'),'campus')
 const s=surfaceFor(world)!
 const road=onRoad(s,'871350035.0')
+
+test('Animal hospital / the near tiled pier hides the canopy return and reveals the first letter in passing',()=>{
+  type Point=[number,number,number]
+  const faces:Vector3[][]=[],signs=new Map<string,(u:number,v:number)=>Point>()
+  class Lobby extends Lot{
+    override tri(a:Point,b:Point,c:Point){
+      faces.push([new Vector3(...a),new Vector3(...b),new Vector3(...c)])
+    }
+  }
+  build(s,(p,label)=>label.includes('门厅与东翼')?new Lobby(s.west!,p,0):undefined,undefined,
+    (_,text,at)=>{if(text.startsWith('华南农业大学')||text.startsWith('SOUTH CHINA'))signs.set(text,at)})
+  const title=signs.get('华南农业大学动物医院'),english=signs.get('SOUTH CHINA AGRICULTURAL UNIVERSITY VETERINARY HOSPITAL')
+  assert(title&&english&&faces.length)
+  function hidden(eye:Point,p:Point){
+    const a=new Vector3(...eye),b=new Vector3(...p),q=new Vector3()
+    const ray=new Ray(a,b.clone().sub(a).normalize())
+    return faces.some(([u,v,w])=>ray.intersectTriangle(u,v,w,false,q)&&a.distanceTo(q)<a.distanceTo(b)-.01)
+  }
+  // Adjacent right-lane cameras f0126 / f0127. Sample the actual sign
+  // plane, independently of font availability in a headless test.
+  const before:Point=[-1100.6521,9.5993,-569.7489],after:Point=[-1098.3259,9.7063,-570.3273]
+  assert(hidden(before,title(0,.5)))
+  assert(hidden(before,title(.39,.5)))
+  assert(!hidden(after,title(.39,.5)))
+  assert(!hidden(before,title(1,.5)))
+  assert(hidden(before,english(0,.5)))
+  assert(!hidden(before,english(6,.5)))
+})
 
 test('Ziwei West / both banks leave the 7.2 m carriageway open',()=>{
   let supports=0,edges=0
