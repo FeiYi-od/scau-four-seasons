@@ -217,7 +217,7 @@ export function physics(bytes,pathBytes,{original=false}={}){
     else cells[offsets[k]++]=i;
    }
   }
- 
+
   if(!pass){
    for(let i=1;i<offsets.length;i++)offsets[i]+=offsets[i-1];
    cells=new Uint32Array(offsets[offsets.length-1]);

@@ -239,7 +239,7 @@ function think(P,s,u,m,enemies,danger,now,budget){
   if(v&&sq(v.x-u.x,v.z-u.z)<18**2&&towards(v,v.x+Math.sin(m.id)*3,v.z+Math.cos(m.id)*3,'runner'))return
  }
  const patient=u.patient;
- 
+
  if(patient&&m===u.medic&&!best&&towards(patient,patient.x+Math.sin(m.id),patient.z+Math.cos(m.id),'help'))return;
  // Individual reachable lookout positions persist while the squad is halted.
  if(s.battle&&(!u.path.length||u.engage>=0&&Math.abs(u.v)<.1)&&!u.jobSite&&!u.infil){

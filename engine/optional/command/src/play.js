@@ -270,16 +270,26 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   g.big=false;g.mode='';f.go(x,z,d??228,Math.PI,d>=105?.225:.55)
  }
  const mapZoom=createMapZoom(g,campus);
+ let returnMap=null;
  function liveMap(){
   if(!g.s.battle||g.drag||g.editing||g.cinema)return;
   const toFront=mapZoom.whole;
   if(!g.big)toggle();
   g.frameMap13=null;
   if(toFront){
-   const target={team:g.team};focusSector(target,g.s);
-   const canvas=$('radar');frameCampus(target,canvas.clientWidth,canvas.clientHeight);
-   mapZoom.frame(target.mx,target.mz0,target.mz)
-  }else mapZoom.frame(0,-160,1)
+   const canvas=$('radar'),target={team:g.team};
+   // Restore the actual viewport even if the order tray changed its height.
+   if(returnMap&&returnMap.phase===g.s.battle.phase&&returnMap.team===g.team&&returnMap.width===innerWidth&&returnMap.height===innerHeight){
+    mapZoom.frame(returnMap.x,returnMap.z,returnMap.zoom)
+   }else{
+    focusSector(target,g.s);frameCampus(target,canvas.clientWidth,canvas.clientHeight);
+    mapZoom.frame(target.mx,target.mz0,target.mz)
+   }
+   returnMap=null
+  }else{
+   returnMap={x:g.mx,z:g.mz0,zoom:g.mz,team:g.team,phase:g.s.battle.phase,width:innerWidth,height:innerHeight};
+   mapZoom.frame(0,-160,1)
+  }
  }
  function zoomMap(m,x,y){
   mapZoom.request(m,x!=null&&hud.lens.scale>0?mapLoc(x,y):null)
@@ -457,7 +467,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   lastSavedAt=0;autoWarning=false;
   recentSubjects.length=0;desk.close();echo.reset();audio.reset();hoi.reset?.();g.watchMan=null;nextRadar=0;next3D=0;
   hud.resetRadar();drawHQ.editor.close();reports.reset();g.starting=null;confirmations.clear();perf?.reset();
-  mapOrigin=null;g.frameMap13=null;
+  mapOrigin=null;returnMap=null;g.frameMap13=null;
   g.custom={};g.quickStrike=false;g.ghost=null;g.pointer=null;g.coverage=false;g.air=-1;g.selected=Array.from({length:4*g.s.rules.brigades},(_,i)=>offset()+i);g.group=0;g.formation='auto';g.mode='';g.drag=null;
   g.mx=campus()?0:-600;g.mz0=campus()?-160:-140;g.mz=1;wide();g.big=innerWidth<=740;previous=null;acc=0;held={};close()
  }

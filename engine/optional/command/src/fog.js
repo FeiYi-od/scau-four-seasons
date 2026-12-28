@@ -108,4 +108,3 @@ export function createFog(P,eq,bytes,{query=globalThis.location?.search||'',Work
  function dispose(){clearTimeout(timer);worker?.terminate();worker=null;job=null;reset();stats.worker=false;stats.pending=false}
  return {update,reset,dispose,stats}
 }
-

@@ -152,4 +152,3 @@ export function headquarters(g,api){
  draw.editor=editor;
  return draw
 }
-

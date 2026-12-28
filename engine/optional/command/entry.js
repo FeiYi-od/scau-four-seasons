@@ -28,10 +28,15 @@ export function launch(host,files,styles){
  const lifecycle=new AbortController();
  async function boot(){
   try{
-   const testRooms=false; const data=await Promise.all(Object.entries(files).map(async ([name,file])=>[name,await unpack(file)]));
+   const data=await Promise.all(Object.entries(files).map(async ([name,file])=>[name,await unpack(file)]));
    if(disposed)return;
    files=null;
    const table=new Map(data);
+   for(const name of ['campus.dat','path.bin','foot-campus.bin','radar.webp','engine13.worker.js',
+    'F-16C.air','UH-1H.air','Z-20.air','asphalt-01-pbr.webp','park-parking.hdr',
+    ...['cannon','gunshot','explosion','heli'].map(key=>'sfx/'+key+'.ogg')]){
+    if(!table.get(name)?.size)throw Error('缺少兵棋资源 '+name)
+   }
    const urls=new Map();
    for(const [name,blob] of data)if(!name.endsWith('.bin')&&!name.endsWith('.dat'))urls.set(name,URL.createObjectURL(blob));
    assetBundle(urls);
@@ -39,12 +44,12 @@ export function launch(host,files,styles){
    table.clear();data.length=0;
    if(disposed)return;
    const bytes=unpackCampus(raw);
-   const roomOK=await testRooms;
+
    if(disposed)return;
-   setPanel(root.shadowRoot,roomOK);
+   setPanel(root.shadowRoot,false);
    $('opening').remove();
    const config=await resolveGameMenu(menu);
-   if(disposed||config.entry==='back')return;
+   if(disposed)return; if(!config||config.entry==='back')return host.exit();
    const view=host.view,world=host.world;
    const horizon=null;
    if(disposed)return;
@@ -112,14 +117,21 @@ export function launch(host,files,styles){
  function key(e){
   if(disposed||!root)return false;
   const origin=e.composedPath?.()[0];
+  // Let native dialogs and form fields handle their own keyboard events.
+  // The ShadowRoot boundary keeps them from reaching campus controls.
+  if(origin?.closest?.('dialog[open]'))return false;
   if(e.key==='Escape'&&!start){host.exit();return true}
   if(e.key==='Tab'&&!start){
-   root.shadowRoot.querySelector('#prep [aria-pressed="true"],#campusExit')?.focus({preventScroll:true});
+   const panel=root.shadowRoot;
+   const choices=[...panel.querySelectorAll('button:enabled,input:enabled,select:enabled,[tabindex="0"]')]
+    .filter(el=>el.tabIndex>=0&&el.getClientRects().length);
+   const at=choices.indexOf(panel.activeElement),n=choices.length;
+   choices[at<0?(e.shiftKey?n-1:0):(at+(e.shiftKey?-1:1)+n)%n]?.focus();
    return true
   }
-  if(origin?.matches?.('select,input')&&!['Escape','Tab'].includes(e.key)){
-   e.stopImmediatePropagation();return false
-  }
+  if(origin?.matches?.('select,input,textarea')&&!['Escape','Tab'].includes(e.key))return false;
+  if(!start&&origin?.closest?.('#prep'))return false;
+  if(origin?.matches?.('button:focus-visible')&&['Enter',' '].includes(e.key))return false;
   if(start)start.key(e);
   return true
  }
@@ -130,4 +142,3 @@ export function launch(host,files,styles){
   dispose
  }
 }
-

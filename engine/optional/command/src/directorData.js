@@ -250,4 +250,3 @@ export function jobInfo(s,u,t){
  if(plan)return {name:plan.phase===1?'第一阶段 · '+triggerText(plan.trigger)+'后转为'+missionText(plan.second):'第二阶段 · '+missionText(plan.second)};
  return {name:a?.reason||'',stance:stanceName[u.stance]||''}
 }
-

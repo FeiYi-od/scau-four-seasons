@@ -453,4 +453,3 @@ export function makeDemolition(view,P){
   }
   return update
 }
-

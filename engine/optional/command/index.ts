@@ -104,4 +104,3 @@ export function activate(host:ModHost):ModInstance {
   return {launch,stop,dispose:stop,handle:action=>running?.handle(action)??false,
     status:()=>running?.status()??null}
 }
-
