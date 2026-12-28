@@ -94,8 +94,8 @@ export function rescue(K,token){
    }
    cast('girl',[4.98,.99],dt,{yaw:S.yaw+1.26,pitch:-.24,min:.73})
    let target=tested[0]&&!tested[1]?points[1]:!tested[0]?points[0]:points[Math.max(0,i)]
-   const summary=!tested.some(Boolean)?'手牌齐了，地上只有一串湿脚印。':tested.every(Boolean)?'把圈留给还会自己用力的人。':'另一根绳呢？'
-   const hint=i<0?'沿池边走　·　E 看交接单':'E 拉紧　·　Q 松手　·　1 把救生圈留在这里'
+   const summary=tested.every(Boolean)?'谁能主动送回松绳？':echoes.length?'松手了。等水下的回应。':pull.some(Boolean)?'绳子绷紧了，试试松手':tested.some(Boolean)?'去另一道，比较两边的回力':'手牌齐了，脚印没齐。试试岸边的绳。'
+   const hint=i<0?'沿池边走　·　E 看交接单':'E 拉紧　·　Q 松手　·　1 选择这边放圈'
    receipt('清池　／　手牌 02',points.map((_,j)=>name(j)+'　<b>'+(pull[j]?'绷紧':echoes.some(e=>e[1]===j)?'手已松':tested[j]?(j?'送来松绳':'回拉原力'):'松弛')+'</b>').join('<br>'))
    hud(summary,hint,target)
  }
@@ -187,12 +187,12 @@ export function jetty(K,token){
      o.position.y=y+(bright?.019*Math.exp(-2*(t-beat)):0)-(recede&&i===stage?.024:0)
    }
    let target=recede?[station(stage)-1.21,0,'退路',.16]:stage===6?[station(5)+1.45,0,'桥尾',.5]:stage===5&&armed&&!open?solid:gap(stage)
-   let tip=stage===6?'走完最后一步':recede?'S 退一步，换边再试':stage===5&&armed&&!open?'退到上块稳板　·　Q 喊林夏跺脚':'E 试板　·　先 A / D 换边再向前走'
+   let tip=stage===6?'走完最后一步':recede?'T 朝桥尾　·　S 退一步，换边再试':stage===5&&armed&&!open?'T 朝桥尾　·　S 退到上块稳板　·　Q 喊林夏跺脚':'E 试板　·　先 A / D 换边再向前走'
    receipt('西岸　／　脚下',stage+' / 6　块稳板<br><b>'+(recede?'漫水':stage===5&&armed&&!open?'两边都不响':heard===stage?side(lanes[stage])+'边有回声':'还没听清')+'</b>',recede)
    hud(stage===5&&armed&&!open?'为什么我没动，她就叫我走？':'响了再落脚。',tip,target)
    last=d
  }
- return {step,key,checkpoint:()=>({stage,open}),rift(t){dark(.3*t);receipt('桥头','刚才是我，别过去。',true);hud('有人在我的头顶踩木板。','',null)},get state(){return {stage,lanes,heard,recede,armed,open,shout}}}
+ return {step,key,aim(){const [d,x]=xy();K.face([d+3,x],-.31)},checkpoint:()=>({stage,open}),rift(t){dark(.3*t);receipt('桥头','刚才是我，别过去。',true);hud('有人在我的头顶踩木板。','',null)},get state(){return {stage,lanes,heard,recede,armed,open,shout}}}
 }
 
 export function arboretum(K,token){
@@ -279,7 +279,7 @@ export function arboretum(K,token){
    const direction=j>=0?j:scan()
    receipt('林中　／　铁牌',grips.map((pressed,k)=>plates[k][2]+'　'+(pressed?'握住':'擦响')).join('<br>')+(both?'<br><b>'+(t<grace?'余响未停':direction<0?'身后':side(direction)+'　'+(direction===quiet?'无声':'有人喊'))+'</b>':''))
    let lead=both?([6.1,0,'岔路',1.13]):plates[grips[0]?1:0]
-   hud(!both?'让手里的铁牌都停下来。':'我从哪边能找到她？',!both?'E 抓住名牌　·　Q 喊一声':j>=0?'E 走进这条路　·　Q 再听':'鼠标转向树牌　·　Q 听前面',lead)
+   hud(!both?'让两棵树上的铁牌停下来':t<grace?'风停了。等余音散去。':'在岔路听两边的回应，选一条路',!both?'E 抓住名牌　·　Q 喊一声':j>=0?'E 走进这条路　·　Q 再听':'鼠标转向树牌　·　Q 听前面',lead)
  }
  return {step,key,checkpoint:()=>({grips,quiet}),get state(){return {quiet,grips,grace,observed,decided,look:scan()}}}
 }

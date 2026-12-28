@@ -127,10 +127,10 @@ export function counter(K,token){
      finish(bangs.length?'她照我的样子，拨了'+['零','一','两','三','四','五'][bangs.length]+'下门簧。<br>从货架后面，根本看不见门。':'隔着玻璃，她正试着解开鞋盒上的蓝线。<br>盒子分明在我手里。',3.63)
    }
    const atLine=centered&&d<.16
-   const target=atLine?[inner[0],x,inner[2],inner[3]]:stripe
+   const target=clear>=0?null:atLine?[inner[0],x,inner[2],inner[3]]:stripe
    const hint=clear>=0?'':!atLine?'站到卸货台边的白线上　·　T 转向':!insideNow?'T　面向站内':e<1.88?'听倒车声':raised<.934?'等卷帘抬起':'S　背对扫码头，退过卷帘'
    receipt('入站　000',clear>=0?'已退联':(rolled?'倒车灯　'+['','●','● ●','● ● ●'][rolled]:'等待倒车')+'<br><b>'+(raised>.934?'卸货口　开':'卸货口　合')+'</b>')
-   hud(clear>=0?'里面还有人。':atLine&&!insideNow?'箱上的姓名还朝着红光。':raised>.934?'她一直看着我。':'别让门再扫一次。',hint,target)
+   hud(clear>=0?'里面还有人。':!atLine?'把箱子带出卸货口':!insideNow?'转身，让箱子背向红光':raised>.934?'保持朝向，倒退出帘':'等帘子升起，别转身',hint,target)
  }
  let picked=!!token,flipped=token?.flipped??false,revealed=token?.revealed??false,stared=false,read=token?.read??false
  let denied=false,asking=0,bag=false,scanned=-1,outlets=0,opened=0,who=-1
@@ -152,10 +152,10 @@ export function counter(K,token){
  }
  function sceneTarget(){
    if(outlets>1)return xy()[0]>2.7?way:dock
-   if(outlets)return chime
-   if(!picked)return shelf
-   if(!denied&&!asking&&clock()<5)return girl
-   return xy()[1]<-1.5?way:reader
+   if(outlets)return null
+   if(!picked)return !bag&&!read&&!tried&&xy()[1]>-.85?chime:shelf
+   if(!denied&&!asking&&opened&&clock()<6&&K.dist(reader)>1.95)return girl
+   return xy()[1]<-1.48?way:reader
  }
  function key(k){
    if(exit>=0){
@@ -177,7 +177,7 @@ export function counter(K,token){
    }
    if(k==='1'&&picked&&opened&&act===4&&!outlets){
      if(!revealed||!asking)return expose()
-     return fail('先听她说完。只看门上真正翻过去的数字。第一次翻出名字以后，还能用 Q 收回来。')
+     return fail('她出现时，计数器仍是 001。我却把写着林夏的盒子递给了她。听见她要件，可以按 E 回绝，Q 把姓名收在里面。')
    }
    if(k!=='e'&&k!=='2')return
    if(act===0){
@@ -202,7 +202,7 @@ export function counter(K,token){
      if(!picked)return help('两只鞋盒捆的线颜色不同。妈妈说，蓝线那只是她昨晚亲手系的。')
      if(outlets)return help('机器早就停了。票还湿着。')
      if(!flipped){
-       if(asking)return fail('机器只认姓名面的「本人」。代人取件，先把盒子翻到另一面。')
+       if(asking)return fail('我把姓名朝外，又确认了「本人签收」。代取要用另一面。用 Q 翻出底联再扫。')
        expose();return
      }
      scanned=now();outlets=1;asking=0;A.cue(1085,.29,.174,.12,1132)
@@ -218,7 +218,7 @@ export function counter(K,token){
    }
    help('靠近要碰的东西。T 能帮你转身。')
  }
- if(picked){lastSlip();say('退回大件架','纸盒还在手上。这次应当先看看门口。');face(girl)}
+ if(picked){lastSlip();say('退回大件架','纸盒还在手上。门上仍是 001。');face(way)}
  else{bellSound();face(chime,-.09);say('玻璃门　／　咔嗒','门簧响了一声。入站人数从零翻到一。<br>妈妈还在给林夏吹头发。',5.1)}
  function step(dt){
    const t=now(),u=clock()
@@ -251,15 +251,29 @@ export function counter(K,token){
      say('抱在手里的纸箱','「出库成功。」<br>这一声贴着我的胸口。',5.27)
    }
    const act=closest([chime,shelf,reader,dock,girl],1.32)
-   let tip='WASD 走动　·　靠近后 E 查看'
-   if(act===0)tip=outlets?'E　推正门':picked?'E　拨门簧　·　Q　翻面':'E　试门簧　·　Q　揭开塑封纸'
-   if(act===1&&!picked)tip=bag?'E / Q　放回红线盒':'E　蓝线鞋盒　　Q　红线鞋盒'
-   if(act===4&&picked&&opened&&!outlets)tip='E　说没取到　　1　'+(asking?'把盒子递给她':'给她看姓名')+'　　Q　翻面'
-   if(act===2&&picked)tip=outlets>1?'带原件。保留底联。':outlets?'拿好票，别松手':'E　'+(asking?'确认本人签收':'扫朝外的一面')+'　　Q　翻面'
-   if(act===3)tip='E　把底联送进去'
-   if(picked&&!outlets&&![0,2,4].includes(act))tip='Q　翻转鞋盒　·　靠近后 E 操作'
+   const target=sceneTarget()
+   let summary='',tip=''
+   if(!picked){
+     if(bag){summary='核对红线盒的寄出时间';tip=act===1?'E / Q　放回红线盒':'回到大件架，把红线盒放回去'}
+     else if(target===chime){summary='试试门铃和入站数字是不是一回事';tip=act===0?'E　试门簧　·　Q　揭开塑封纸':'走到玻璃门旁的计数器'}
+     else {
+       summary='在大件架找林夏说的蓝线鞋盒'
+       tip=act===1?'E　拿蓝线盒　·　Q　看红线盒':act===0&&!read?'Q　揭开塑封纸　·　T 转向大件架':'WASD 走到大件架　·　靠近后检查'
+     }
+   }else if(outlets===1){
+     summary='只扫过一次。等机器核销。'
+     tip='先别走，留意出库次数'
+   }else if(outlets===2){
+     summary='重复出库　·　带着原件去退底联'
+     tip=act===3?'E　退底联，留下箱子':target===way?'从货架过道往门口折返':'去卸货台　·　别再扫箱子'
+   }else{
+     summary=asking?'机器把这次代取当成了本人签收':target===girl?'她进来时，门上数字变了吗？':target===way?'穿过货架间的过道，去出库机':'替林夏办出库　·　核对朝外的一面'
+     tip=act===4&&opened&&!denied?'E　说没取到　·　1　'+(asking?'把盒子递给她':'给她看姓名')+'　·　Q 翻面':
+       act===2?'Q　翻面　·　E　'+(asking?'确认本人签收':'扫朝外的一面'):
+       act===0?'E　拨门簧　·　Q　翻面':'Q　翻转鞋盒　·　T　转向'
+   }
    display()
-   hud(outlets===2?'第二声从哪里来的？':outlets?'拿好回执，回到正门':!picked?'林夏要我找一只系了蓝线的鞋盒':asking?'她还等着我点头':denied||u>6?'替她办出库':'吹风机停了',tip,sceneTarget())
+   hud(summary,tip,target)
  }
  return {step,key,checkpoint:()=>({flipped,read,revealed,bangs}),rift(t,dt){
    dark(t*.32);cast('girl',girl,dt,{umbrella:false})

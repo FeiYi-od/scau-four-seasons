@@ -1,3 +1,5 @@
+import {resumeChapter} from './volumes'
+import {driveGuide} from './driveGuide'
 import {album} from './album'
 import {watch} from './watch'
 import {saga} from './saga'
@@ -64,8 +66,10 @@ export async function initNight(w,view,input,hud,data,models){
  let scareAt=2.36,breath=false,apparition=0,real=performance.now()
  let evil=false,shiver=false,past=false,girlOn=false,lastKnock=-9
  let button=[],lost=''
- let entry=0,wp=0,stopped=0,wrong=0
+ const route=driveGuide(w,view,ui,hud,stops)
+ let entry=0,stopped=0,wrong=0,violation=''
  function go(name,lock=false){
+  route.hide(name==='routeBook')
   phase=name;since=w.state.tick;stamp=clock;held=lock;button=[]
   view.frameFrom(null);ui.menu('','','','');ui.el.dataset.phase=name;options()
   if(held)pause();else input.active=true
@@ -86,9 +90,9 @@ export async function initNight(w,view,input,hud,data,models){
    try{w.load(opening)}catch(error){console.warn('Restarting campus',error);return location.replace(u.href)}
    v=w.state.vehicles[bus];a=w.actor;m=w.state.social.people[enemy]
    w.nightReserved=true;rider.seat();fight.reset();view.remember()
-   entry=wp=stopped=wrong=hits=hurt=refusals=option=wheel=index=apparition=0
+   entry=stopped=wrong=hits=hurt=refusals=option=wheel=index=apparition=0
    clue=stolen=shiver=past=girlOn=evil=breath=false
-   lastKnock=-9;lost='';extraction=-1;started=false
+   lastKnock=-9;violation='';lost='';extraction=-1;started=false
    ui.el.style.setProperty('--veil','0')
    history.replaceState(null,'',u.href);ready()
  }
@@ -107,9 +111,9 @@ export async function initNight(w,view,input,hud,data,models){
    }
    const last=localStorage.getItem('night04.passage')
    const resume=['supper','gatehouse','twelve','thirteen','dawn'].includes(last)
-   menu('chapters','story','五 山 怪 谈　 /　卷 一','收车','序章与小巴、饭堂、宿舍、南门。巡查时按 R 重读规则。',[
+   menu('chapters','story','五 山 怪 谈　 /　卷 一','收车','从竞赛馆接过值班钥匙，沿小巴路线找林夏。巡查时按 R 重读规则，按 G 获取提示。',[
      '第一章　末班小巴','第二章　西园的一人份','第三章　华山熄灯以后','终章　　南门失物招领','档案室　结局与物证',...(resume?['继续上次巡查']:[]),'序章　两道白线','返回五卷目录'],i=>{
-       if(!i)return !chapters.active()&&plane(a.p,foot())<5?station():restart('drive')
+       if(!i)return !chapters.active()&&plane(a.p,foot())<5?rules():restart('drive')
        if(i===4)return library(false,true)
        if(i===5&&resume)return chapters.start(last)
        if(i>4)return restart(i===(resume?6:5)?'story':'books')
@@ -117,7 +121,7 @@ export async function initNight(w,view,input,hud,data,models){
    })
  }
  function title(){
-  const last=byId(localStorage.getItem('night04.route'))
+  const last=resumeChapter()
   menu('title','cover','游 历 五 山　 /　夜 班 档 案　 04','五山怪谈','<span>今晚人齐　／　校园规则怪谈</span><br>林夏失踪的第七天，寝室长发来一条消息。<br>「你妹没回家吗？她刚才还在我上铺。」',['从序章开始','五卷目录','从卷二开始　帮我带一下','物证柜与结局',...(last?['继续　'+last.title]:[])],i=>i===0?prologue():i===1?nights.book.list():i===2?restart('parcel'):i===3?nights.book.archive():restart(last.id))
  }
  function prologue(){
@@ -134,19 +138,41 @@ export async function initNight(w,view,input,hud,data,models){
    contact.render(n,zoom)
  }
  function watchIntro(){
-   menu('story','story','竞赛馆北门　 /　值班台','刚才是谁？','那句「我啊」，听着跟林夏一样。<br>我摊开上周的调度单。二十三时五十六分，人齐，收车。垫在底下的一联，透出很小一个「没」。<br><br>三路监控各变动一次，依次上报，按照记录顺序输入柜号取车钥匙。',['接通监控','重新翻相册','去站台'],i=>i===0?controlRoom.start():i===1?photos():restart('inspect'))
+   menu('story','story','竞赛馆北门　 /　值班台','刚才是谁？','那句「我啊」，听着跟林夏一样。<br>我摊开上周的调度单。二十三时五十六分，人齐，收车。垫在底下的一联，透出很小一个「没」。<br><br>调度员说，跑一趟她失踪那晚的路线，或许能接到她。钥匙锁在监控柜里。<br><br>每轮找出一处变化，按上报顺序输入三个柜号。',['接通监控','重新翻相册','去站台'],i=>i===0?controlRoom.start():i===1?photos():restart('inspect'))
  }
  function inspect(i){
+  localStorage.setItem('night04.route','inspect')
   index=i
-  menu('inspect','inspect','泰山九栋　 /　CAM 0'+(i+1)+'　　● LIVE','哪一把是她的伞？','调换机位检查伞边。确认后，调度室会把照片发到车上。',['切换机位','留下这张照片'],k=>{
+  menu('inspect','inspect','泰山九栋　 /　CAM 0'+(i+1)+'　　● LIVE','哪一把是她的伞？','那把伞破过两次，我在伞边缝了两道白色反光带。<br>切换机位数一数，选一张带上车作对照。',['切换机位','留下这张照片'],k=>{
     if(k===0){A.tap();inspect(1-i)}
     else{clue=i===1;A.cue();rules()}
   })
  }
+ const driverRules='一　以站牌为准。广播报错站名，别开门。<br>二　桥上听见敲栏杆，保持车速，别回头。<br>三　林夏的伞有两道白线。她叫我「哥」，从不连叫两声。'
+ const shift='妹妹林夏失踪七天了。今晚我替最后见过她的司机跑一班紫荆 04。交接簿上早就填好了我的名字。'
  function rules(){
-  menu('rules','story','行车交接簿　 /　04 号','司机须知','一　教四、经管学院、教六、西南门。站名不对，别让人上来。<br><br>二　桥上听见敲栏杆，保持车速。别回头。<br><br>三　只认伞边的两道白线。她只叫你哥，从来不连叫两声。',['收起交接簿，去开车'],()=>station())
+   menu('rules','story','行车交接簿　 /　04 号','司机须知',shift+'<br><br>'+driverRules+'<br><span>教四 → 经管学院 → 教六 → 西南门　·　R 复查</span>',['收起交接簿，去开车'],()=>station())
+ }
+ function routeBook(){
+   const was=phase,origin=since,age=stamp
+   const line=route.lines[entry],atStop=was==='stop',p=foot()
+   const nav=line.locate(p,v.yaw,v.speed)
+   const turn=nav.next?(nav.until<7?'现在':Math.ceil(nav.until)+' 米后')+nav.direction:'沿车道靠站'
+   const next=atStop?'已靠站。对照交接簿，再决定是否开门。':shiver?'过桥期间别停车。车厢里的话不能当作调度指令。':
+     nav.offRoute?'沿原路找回青线。有黄虚线时可参考它回到车道。':nav.wrongWay?'车头朝反了。找开阔处调头。':nav.approach?'进站区后按住空格，停稳才能开门。':turn+'，距离下一站约 '+Math.ceil(nav.remain)+' 米。'
+   const log=clue?'随车照片　伞边有两道白线。':'记得补伞时，我用了一长一短两截反光带。'
+   const title=stops[entry].name+' → '+stops[entry+1].name
+   menu('routeBook','story','04 号　 /　暂停行车　　'+(entry+1)+' / 4',title,
+     '<b class="intent">'+next+'</b><span class="atlas"></span><span class="legend">上北　·　白色车头　·　青色去路　·　黄点车站</span>'+
+     driverRules+'<br><br>'+log+'<br>'+(girlOn?'她已坐在最后一排。':'我要在末班车上找到妹妹。'),
+     [atStop?'合上线路簿，回到站台':'合上线路簿，继续驾驶'],()=>{
+       if(atStop)stopStory(true)
+       else {go(was);since=origin;stamp=age}
+     })
+   route.overview(ui.el.querySelector('.atlas'),entry,p,v)
  }
  function station(){
+  localStorage.setItem('night04.route','drive')
   go('start');view.first=false;A.tap(-1);w.request({type:'ride',id:bus})
  }
  function warning(){
@@ -184,7 +210,10 @@ export async function initNight(w,view,input,hud,data,models){
  function result(no,title,description){
    A.stop();A.cue(136,3,.24)
    localStorage.setItem('night04.end'+no,'1')
+   localStorage.setItem('night04.route','supper')
    const num=[1,2,3,4,5].filter(n=>pref('end'+n)).length
+   const afterword=[null,'后轮没坏。看见他坐进驾驶位后，有五秒可以按 E 拉人。','别贴身乱打。拉开一步，正对他，等他扑空再出拳。','交接簿又多了一行司机。林夏求我别把她留在车上。',violation,'我把湿伞撑开。伞骨里掉出半张饭票。'][no]
+   description+='<br><b class="intent">'+afterword+'</b>隔天，林夏那张停用的饭卡在西园刷了一次。扣了一人份。'
    menu('end','story','夜班档案　 /　结局 0'+no+'　　已找到 '+num+' / 5',title,description,['继续　西园的一人份','从发车前重来','回到序章'],i=>restart(['supper','drive','story'][i]))
  }
  function wheelPoint(){return at(wheel*1.26,.18,1.66)}
@@ -194,8 +223,15 @@ export async function initNight(w,view,input,hud,data,models){
     localStorage.setItem('night04.'+(k==='h'?'soft':'mute'),(k==='h'?soft:mute)?'1':'0')
     options();return true
   }
+  if(k==='g'&&nights.active()&&nights.help())return true
+  if((k==='g'||k==='r')&&chapters.active()&&chapters.help(k))return true
+  if(phase==='watchRules'&&k==='g'&&controlRoom.help())return true
+  if(k==='r'&&(phase==='stop'||(phase==='drive'||phase==='start')&&a.riding===bus&&!a.transition)){routeBook();return true}
+  if(k==='t'&&(phase==='return'||phase==='drive'||phase==='walk')&&!a.riding&&!a.transition){
+    towards(phase==='walk'?wheelPoint():nearEntry());return true
+  }
   if(button.length){
-   if((nights.reading||chapters.reading||phase==='watchRules')&&(k==='r'||k==='escape')){button[0]();return true}
+   if((nights.reading||chapters.reading||phase==='watchRules'||phase==='routeBook')&&(k==='r'||k==='escape')){button[0]();return true}
    const i=Number(k)-1
    if(button[i]){A.init();A.cue(326,.13,.11);button[i]()}
    return true
@@ -227,7 +263,7 @@ export async function initNight(w,view,input,hud,data,models){
  window.addEventListener('keydown',e=>{
    if(!started||e.altKey||e.ctrlKey||e.metaKey||hud.paused)return
    let k=e.key.toLowerCase()
-   if((e.repeat&&(held||nights.active()&&['1','2','3','4',' ','f'].includes(k)||['h','n','q','j','k','e','r','t'].includes(k)))||key(k)){e.stopImmediatePropagation();e.preventDefault()}
+   if((e.repeat&&(held||nights.active()&&['1','2','3','4',' ','f'].includes(k)||['h','n','q','j','k','e','r','t','g'].includes(k)))||key(k)){e.stopImmediatePropagation();e.preventDefault()}
  },true)
  ui.el.addEventListener('click',e=>{let b=(e.target as HTMLElement).closest('button');if(b)key(b.dataset.key)})
  for(let type of ['mousedown','pointerdown','touchstart'])ui.el.addEventListener(type,e=>e.stopPropagation())
@@ -264,23 +300,26 @@ export async function initNight(w,view,input,hud,data,models){
    }
  }
  const passages=[
-  ['教六，到了。','广播比站牌多走了两站。伞下的人朝你招手。',0],
-  ['她在桥那边等你。','「哥，我的卡没钱了。」她把伞往上抬了一点。两道白线晃了我的眼。',1],
-  ['哥哥，我要回家。','她和车并排走了半站。我的车停下，她还在走。她又喊了一声哥哥，一点没喘。',0],
+  ['广播「教六，到了。」','窗上的水流下来，露出站牌上一个「四」字。伞下的人朝我招手。',0],
+  ['经管学院的站牌下','「哥，我的卡没钱了。」她把伞往上抬了一点。两道白线晃了我的眼。',1],
+  ['哥哥，我要回家。','她和车并排走了半站。我的车停下，她还在走。她又喊了声「哥哥」，一点没喘。',0],
   ['终点站，西南门。','「哥，别把我留在车里。」声音从最后一排传来。',2]
  ]
- function stopStory(){
+ function stopStory(quiet=false){
    const [title,body,answer]=passages[entry]
-   A.cue(620,.4,.16,.6,510)
-   menu('stop','speak','第 0'+(entry+1)+' 站　 /　'+stops[entry+1].name,title,body+(clue&&entry<3?'<br>交接照片　·　两道反光带':''),entry===3?['把车交给下一个司机','熄火，叫林夏的名字']:['拒载，驶离车站','请她上车'],i=>{
+   if(!quiet)A.cue(620,.4,.16,.6,510)
+   menu('stop','speak','站牌　 /　0'+(entry+1)+'　'+stops[entry+1].name,title,body+(clue&&entry<3?'<br>交接照片　·　两道反光带':'')+'<br><span>R　翻看交接簿</span>',entry===3?['把车交给下一个司机','熄火，叫林夏的名字']:['拒载，驶离车站','请她上车'],i=>{
      if(entry===3){
       if(i===0)return result(3,'交班','你把钥匙交给下一个人。他转过身去，脖子上有一圈熟悉的纹身。<br><br>手机亮了。林夏　「明晚换你来拦车。」')
       if(!girlOn||wrong)return haunt('wrong')
       return result(5,'末班车已收班','你拿走钥匙。有人把那把伞塞进你手里。雨停了。<br><br>「哥，两道白线是你补的。第三道，是我在车上等你的时候补的。」<br>车上只剩一把湿漉漉的伞。')
      }
-     if(i!==answer)wrong++
+     if(i!==answer){
+        wrong++
+        violation=['教四站，广播报的是教六。我听信了广播，开了门。','经管学院，伞上有两道白线。那一站我把林夏留在了雨里。','教六站，她连叫了两声「哥」。我把模仿她的人放上车了。'][entry]
+      }
      else if(i===1)girlOn=true
-     entry++;wp=0;stopped=0
+     entry++;stopped=0
      if(i!==answer&&i===1)haunt('wrong')
      else{go('drive');if(i!==answer)A.tap(-1)}
    })
@@ -289,20 +328,9 @@ export async function initNight(w,view,input,hud,data,models){
    lost=reason;breath=false;evil=false;scareAt=2.06+Math.random()*.93
    go('haunt',true);A.cue(54,.96,.28,-.74)
  }
- function backward(){past=true;shiver=false;wrong++;haunt('wrong')}
- function routePoint(){
-  const s=stops[entry],dst=stops[entry+1].at,path=s.via||[]
-  const p=foot()
-  while(wp<path.length){
-    const [x,z]=path[wp],d=plane(p,[x,p[1],z])
-    if(d>10&&plane(p,dst)>16){
-       const [tx,tz]=path[wp+1]||[dst[0],dst[2]]
-       if(Math.hypot(tx-p[0],tz-p[2])>Math.hypot(tx-x,tz-z)-3)break
-    }
-    wp++
-  }
-  if(wp>=path.length)return up(dst,1.1)
-  const [x,z]=path[wp];return [x,p[1]+1.4,z]
+ function backward(){
+   violation=stopped>HZ*3.2?'桥上停车太久，敲击声追上来了。听见敲击时保持行驶。':'我在桥上回了头。声音就在身后，可交接簿说过，眼睛别离开路。'
+   past=true;shiver=false;wrong++;haunt('wrong')
  }
  function after(events){
    const t=tickAge()
@@ -328,18 +356,19 @@ export async function initNight(w,view,input,hud,data,models){
    if(phase==='return'&&a.riding===bus&&!a.transition){go('drive');view.first=false}
    if(phase==='drive'&&a.riding===bus&&!a.transition){
     const p=foot(),d=plane(p,stops[entry+1].at)
-    if(!past&&entry===1&&p[0]<582&&p[0]>310){
+    if(!past&&entry===1&&p[0]<582&&p[0]>310&&Math.abs(p[2]-481)<12){
      shiver=true
      if(t-lastKnock>2.25){lastKnock=t;A.tap(1)}
      if(Math.abs(v.speed)<.65)stopped++;else stopped=0
      if(stopped>HZ*3.2)backward()
     }else if(shiver){past=true;shiver=false;A.tap(-1)}
-    if(d<17&&Math.abs(v.speed)<1.45&&phase==='drive')stopStory()
+    if(d<17&&Math.abs(p[1]-stops[entry+1].at[1])<3.2&&Math.abs(v.speed)<.34&&phase==='drive')stopStory()
    }
  }
  function notify(top,plain,tip='',point=null,cap=''){
    ui.goal(top,plain);ui.tip(tip)
-   ui.mark(point,point?cap+'　'+Math.round(plane(a.p,point))+' m':'')
+   const gap=point?plane(a.p,point):0
+   ui.mark(point,point?cap+'　'+(gap<10?gap.toFixed(1):Math.round(gap))+' m':'')
  }
  function ready(){
    if(started)return
@@ -351,8 +380,9 @@ export async function initNight(w,view,input,hud,data,models){
    else if(s==='vault')nights.book.archive()
    else if(s==='ledger')library(false,true)
    else if(/^vault[2-5]$/.test(s))nights.book.evidence(+s.at(-1))
-   else if(s==='drive')menu('restart','story','泰山九栋　 /　23 · 47','再次发车','消失的乘客仍在等你。',['转动钥匙'],station)
+   else if(s==='drive')menu('restart','story','泰山九栋　 /　23 · 47','找回林夏',shift+'<br><br>'+driverRules+'<br><span>手动驾驶　·　沿青线靠站　·　R 查看线路簿</span>',['转动钥匙'],station)
    else if(s==='story')prologue()
+   else if(s==='watch')controlRoom.start()
    else if(s==='album')photos()
    else if(s==='missing')nights.book.missing()
    else if(s==='inspect')inspect(0)
@@ -392,6 +422,8 @@ export async function initNight(w,view,input,hud,data,models){
   const now=performance.now(),delta=(now-real)/1000;real=now
   if(!started||hud.paused||document.hidden)return
   clock+=timed?Math.min(dt||.016,.15):Math.min(delta,.4)
+  if(phase==='routeBook')return
+  if(phase==='drive'&&(!a.riding||a.transition))route.hide()
   let t=held?clock-stamp:tickAge()
   const pos=a.p,eye=addr()
   models.hideDouble()
@@ -421,10 +453,14 @@ export async function initNight(w,view,input,hud,data,models){
     const dest=at(2.04,.12,-6.17+index*.54),cam=at(-.89,2.24,-7.74)
     figure(dest,look(dest,cam)+.45,index+1)
     focus(cam,up(at(2,.1,-5.47+index*.54),1.47),36)
-  }else if(phase==='start'||phase==='return'||phase==='drive'&&!a.riding){
-    if(a.transition)notify('紫荆　04','正在登车')
-    else if(!a.riding)notify('泰山九栋　 /　行车交接','走到左前门，按 F 坐进驾驶位',phase==='return'?'他手里攥着的，是林夏的校园卡。':'WASD 移动　·　鼠标转向',up(nearEntry(),.78),'驾驶位')
-    else notify('23 · 48　 /　泰山九栋','按 W 起步','C 切换视角　·　W / S 加减速　·　A / D 转向')
+  }else if(phase==='start'||phase==='return'||phase==='drive'&&(!a.riding||a.transition)){
+    if(a.transition)notify('紫荆　04',a.riding?'正在下车':'正在登车')
+    else if(!a.riding){
+      const door=nearEntry(),side=plane(door,at(-1.28,0,-1.9))<2?'左':'右'
+      notify(phase==='drive'?'下一站　/　'+stops[entry+1].name:'泰山九栋　 /　行车交接','走到'+side+'前门，按 F 坐进驾驶位',
+        phase==='return'?'他手里攥着林夏的校园卡。　·　T 转向驾驶位':'WASD 移动　·　T 转向驾驶位',up(door,.78),'驾驶位')
+    }
+    else notify('23 · 48　 /　泰山九栋','开往教四　·　按 W 起步','A / D 转向　·　空格刹车　·　C 切视角　·　R 线路簿')
   }else if(['warning','block','exit','walk'].includes(phase)){
     const passing=phase==='block'&&refusals>=3
     const crossing=phase==='exit'&&option===1||passing
@@ -438,7 +474,7 @@ export async function initNight(w,view,input,hud,data,models){
       if(phase==='block')notify('紫荆　04',passing?'他退到路边，手里攥着一张卡。':'他又贴上来了',passing?'「那你记住，别在桥上等我。」':'「喂！我跟你说话呢！」')
     }
     if(phase==='exit')notify('泰山九栋','正在下车')
-    if(phase==='walk')notify('检修　 /　后轮','自己走到车尾检查轮胎','WASD 移动　·　鼠标转向　·　靠近后轮检查',wheelPoint(),'后轮')
+    if(phase==='walk')notify('检修　 /　后轮','沿车身走到后轮检查轮胎','WASD 移动　·　T 转向后轮　·　走近自动检查',wheelPoint(),'后轮')
   }else if(phase==='check'){
     if(t<1.47||!rider.boarding){
       focus(at(2.19*wheel,.76,1.21),at(.68*wheel,.32,1.67),43)
@@ -448,7 +484,7 @@ export async function initNight(w,view,input,hud,data,models){
       const side=rider.plan.side
       focus(at(side*3.79,1.251,.011),at(side*1.14,1.02,-1.95),51)
       illum(at(side*1.94,1.762,-1.41),1.88)
-      notify('前门　／　扶杆响了','他往驾驶位里钻。','等他坐稳，冲回去拽人。')
+      notify('前门　／　扶杆响了','他往驾驶位里钻。','等倒计时亮起，五秒内按 E 拉人。')
     }
     if(t>(rider.boarding?3.19:1.64)){rider.seat();A.tap(-wheel);A.cue(94,.8,.4);go('steal',true)}
   }else if(phase==='steal'){
@@ -472,9 +508,10 @@ export async function initNight(w,view,input,hud,data,models){
     notify('紫荆 04　 /　失联','小巴被开走了',t>2?'「哥，你怎么没上车？」':'')
   }else if(phase==='haunt')renderScare(dt,t)
   else if(phase==='drive'){
-    let dest=stops[entry+1],d=plane(foot(),dest.at),arriving=d<29
-    let msg=shiver?'右边有人在敲扶手。　Q 回头看':arriving?'按住空格刹车，靠站停稳':entry===1?'桥上别停车，也别回头。':'空格刹车　·　C 切换视角　·　F 下车'
-    notify('紫荆 04　 /　0'+(entry+1)+'　—　04',dest.name+'　'+Math.round(d)+' m',msg,routePoint(),arriving?'靠站':'沿线')
+    const {nav,headline,note,distance}=route.show(entry,foot(),v,clock)
+    const tip=shiver?(stopped>HZ?'桥上不能停　·　按 W 驶离':'车厢里有人敲扶手　·　保持车速，别回头'):
+      note||(entry===1&&!past?'过桥时别停车，别回头　·　R 交接簿':entry===0&&nav.along<55?'沿青色箭头行驶　·　A / D 转向　·　空格刹车':'空格刹车　·　C 切视角　·　F 下车')
+    notify('0'+(entry+1)+' / 04　'+stops[entry+1].name+'　·　'+distance,headline,tip)
     if(shiver){
       const distance=foot()[0]
       if(distance<534&&distance>470){
@@ -494,6 +531,6 @@ export async function initNight(w,view,input,hud,data,models){
    focus(cam,up(at(2,.05,-3.22),1.44),46)
   }
  }
- if(__NIGHT_QA__&&new URLSearchParams(location.search).has('qa'))(window as any).testNight={w,view,input,hud,models,services,rider,fight,controlRoom,nights,chapters,at,nearEntry,wheelPoint,routePoint,key,get state(){return [phase,held,a.p,a.riding,a.transition?.kind,m.p,hits,hurt,clock-stamp,w.state.tick]},debug:{dispatch,restart,go,startFight,escape,haunt,stopStory,setTime(t){stamp=clock-t}}}
+ if(__NIGHT_QA__&&new URLSearchParams(location.search).has('qa'))(window as any).testNight={w,view,input,hud,models,services,rider,fight,controlRoom,nights,chapters,at,nearEntry,wheelPoint,route,key,get state(){return [phase,held,a.p,a.riding,a.transition?.kind,m.p,hits,hurt,clock-stamp,w.state.tick]},debug:{dispatch,restart,go,startFight,escape,haunt,stopStory,setTime(t){stamp=clock-t}}}
  return {ready,paused:()=>held||document.hidden,before,control,after,frame(dt){frame(dt);weather(at,clock,phase,v)}}
 }

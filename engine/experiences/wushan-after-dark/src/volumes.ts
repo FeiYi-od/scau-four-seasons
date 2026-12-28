@@ -2,8 +2,15 @@ import {cases,codasByVolume,volumes,volumeNo,tag,byId} from './catalog'
 const prefix='night04.'
 export const read=k=>localStorage.getItem(prefix+k)
 export const save=(k,v='1')=>localStorage.setItem(prefix+k,v)
+const earlyTitles=new Map([['watch','竞赛馆值班'],['inspect','站台认伞'],['drive','末班小巴'],['supper','西园的一人份'],
+ ['gatehouse','华山熄灯以后'],['twelve','12 栋六人间'],['thirteen','13 栋六人间'],['dawn','南门失物招领']])
+export function resumeChapter(){
+ const id=read('route')||read('passage')
+ return byId(id)??(earlyTitles.has(id)?{id,title:earlyTitles.get(id)}:undefined)
+}
 export const filed=c=>read('file.'+c.id)==='1'
-const observation=id=>(read('finding.'+id)||'').slice(0,1400).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/&lt;br&gt;/g,'<br>')
+const safeNote=(kind,id)=>(read(kind+'.'+id)||'').slice(0,1400).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/&lt;br&gt;/g,'<br>')
+const observation=id=>safeNote('finding',id)
 const count=v=>cases.filter(c=>c.volume===v&&filed(c)).length
 export const closes=[
  ['代班','我把名字填进早班那一格。第二天，楼里的人路过都会叫我一声师傅。<br><br>过了四年，林夏来找我。她拿着我的照片，一个一个问。大家都说昨天刚坐过我的车。她问我住哪一间。<br><br>没人答得上来。'],
@@ -19,10 +26,10 @@ const bridge=[
 ]
 export function collection({menu,restart}){
  function list(){
-   const last=byId(read('route'))
+   const last=resumeChapter()
    const lines=volumes.map(([name],i)=>'卷'+volumeNo[i+1]+'　'+name+'　'+(i?count(i+1)+' / 5':read('resolved')?'已归档':'开卷'))
    const items=[...lines,'物证柜与系列结局',...(last?['继续　'+last.title]:[]),'回到标题']
-   menu('folio','story','五 山 怪 谈　 /　全 五 卷','夜间值班簿','每卷五章。卷二起另有卷末调查，可单独进入。',items,i=>{
+   menu('folio','story','五 山 怪 谈　 /　全 五 卷','夜间值班簿','从卷一追查林夏的下落。后四卷每卷五章，另有一次卷末调查。每章都能单独进入，R 翻笔记，G 分步求助。',items,i=>{
      if(i===0)return restart('chapters')
      if(i<5)return index(i+1)
      if(i===5)return archive()
@@ -75,7 +82,7 @@ export function collection({menu,restart}){
      if(i===7)return list()
      if(i===6)return archive()
      const c=deck[i]
-     menu('folio','story',tag(c),filed(c)?c.item:c.title,(filed(c)?observation(c.id)+c.found:'物证尚未归档。')+(read('error.'+c.id)?'<br><br>违规记录　'+c.why:''),['去这一章','返回'],j=>j?evidence(v):restart(c.id))
+     menu('folio','story',tag(c),filed(c)?c.item:c.title,(filed(c)?observation(c.id)+c.found:'物证尚未归档。')+(read('error.'+c.id)?'<br><br>违规记录　'+(safeNote('incident',c.id)||c.why):''),['去这一章','返回'],j=>j?evidence(v):restart(c.id))
     })
  }
  function between(c,start){

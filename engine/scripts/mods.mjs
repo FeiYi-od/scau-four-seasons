@@ -40,7 +40,13 @@ export async function buildMods({emit,manifest,def,defines={},disabled=[]}){
         entryPoints:['optional/'+entry+'/index.ts'],bundle:true,format:'iife',globalName:'pack',platform:'browser',
         target:['es2022','safari17','chrome118'],charset:'utf8',minify:true,write:false,metafile:true,
         outdir:scratch,define:{...define,__MODULAR__:'true'},legalComments:'inline',
-        plugins:[{name:'shared-physics',setup(ctx){
+        plugins:[...(entry==='night'?[{name:'night-session',setup(ctx){
+          ctx.onResolve({filter:/^\.\/session$/},()=>({path:'session',namespace:'night'}))
+          ctx.onLoad({filter:/.*/,namespace:'night'},async()=>{
+            const {default:compile}=await import('../experiences/wushan-after-dark/phone.cjs')
+            return {contents:await compile()}
+          })
+        }}]:[]),{name:'shared-physics',setup(ctx){
           ctx.onResolve({filter:/^@dimforge\/rapier3d-compat$/},()=>({path:'physics',namespace:'engine'}))
           ctx.onLoad({filter:/.*/,namespace:'engine'},()=>({contents:'export default hostPhysics'}))
         }}]

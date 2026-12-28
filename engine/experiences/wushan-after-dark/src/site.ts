@@ -27,9 +27,10 @@ export function site(c,S,ctx,token){
  ui.el.dataset.site=c.id
  const [slip,line,guide]=Array.from(panel.children) as HTMLElement[]
  const setText=(el,s)=>{if(el.dataset.content!==s){el.dataset.content=s;el.innerHTML=s}}
- setText(guide,'T　转向　　R　字条')
+ setText(guide,'T 转向线索　　R 守则和笔记　　G 提示')
  const notes:string[]=[],seen=new Set<string>()
  let t=0,expiry=-1,lead=null,pin=null,pinTime=-1,sunset=0,tail='',complete=false
+ let goal='',verb='',focus='',changed=0,nearest=Infinity
  const xy=S.axes
  const now=()=>t
  const dist=p=>Math.hypot(p[0]-xy()[0],p[1]-xy()[1])
@@ -42,7 +43,7 @@ export function site(c,S,ctx,token){
    w.request({type:'look',yaw:dist(p)<.04?S.yaw:look(w.actor.p,dest),pitch:pitch??-Math.min(.77,Math.atan2(1.5-(p[3]??.9),Math.max(.53,dist(p))))})
  }
  const show=(p)=>{face(p);pin=p;pinTime=t+5.8}
- const leadTo=(p)=>{lead=p}
+ const leadTo=(p)=>{lead=p;changed=t}
  function record(s){if(!seen.has(s)){notes.push(s);seen.add(s)}}
  function say(title,words,duration=4,keep=true){
    if(keep)record(title+'　'+words.replace(/<[^>]+>/g,''))
@@ -55,8 +56,15 @@ export function site(c,S,ctx,token){
  }
  function hud(summary,prompt,point=lead,tag=c.place){
    lead=point
-   const visible=pin&&t<pinTime&&dist(pin)>.72&&pin[2]===lead?.[2]
-   notify(tag,summary,prompt,visible?world(pin,pin[3]??1.1):null,visible?pin[2]:'')
+   goal=summary;verb=prompt
+   const label=point?.[2]||'',gap=point?dist(point):0
+   if(focus!==label){focus=label;changed=t;nearest=gap}
+   if(gap<nearest-.46){changed=t;nearest=gap}
+   const selected=point&&pin&&t<pinTime&&Math.hypot(pin[0]-point[0],pin[1]-point[1])<.24
+   const visible=point&&label&&gap>(selected?.69:1.15)&&!complete
+   const invitation=!complete&&t-changed>19
+   setText(guide,complete?'':(invitation?'G 下一条提示　·　查看时暂停':(point?(c.id==='jetty'?'T 面朝桥尾　　':c.id==='feedback'?'T 换看音箱　　':'T 转向线索　　'):'')+'R 守则和笔记　　G 提示'))
+   notify(tag,summary,prompt,visible?world(point,point[3]??1.1):null,label)
  }
  function cast(who,p,dt,opts={} as any){
    const pt=world(p,opts.height??0)
@@ -93,10 +101,12 @@ export function site(c,S,ctx,token){
  return {
    key(k){
      if(complete)return true
-     if(k==='t'){if(lead)show(lead);return true}
+     if(k==='t'){if(scene.aim)scene.aim();else if(lead)show(lead);return true}
      if(['w','a','s','d','shift','arrowleft','arrowright','arrowup','arrowdown'].includes(k))return false
      if(['1','2','3','4','q','e','f',' ','z','x'].includes(k)){
+       const before=notes.length
        scene.key(k)
+       if(notes.length!==before)changed=t
        if(phase()==='field'&&!complete)scene.step(0)
      }
      return true
@@ -108,6 +118,7 @@ export function site(c,S,ctx,token){
      scene.step(dt)
    },
    notes:()=>notes.slice(),
+   current:()=>({goal,verb,focus,distance:lead?dist(lead):0}),
    checkpoint:()=>scene.checkpoint?.()??null,closing:()=>tail,
    lose(){A.room(1);A.cue(76,1.52,.26,.47,32);scene.lose?.()},
    rift(age,dt){
@@ -115,6 +126,6 @@ export function site(c,S,ctx,token){
      else {dark(.38*Math.min(age,1));notify(c.place,c.loss,c.why)}
    },
    clear(){scene.dispose?.();panel.remove();dark(0);delete ui.el.dataset.site;models.edge.color.setHex(0xffba82)},
-   get state(){return {t,lead,pin,notes,complete,...scene.state}}
+   get state(){return {t,lead,pin,notes,complete,goal,verb,focus,...scene.state}}
  }
 }

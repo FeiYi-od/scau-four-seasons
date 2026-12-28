@@ -31,6 +31,21 @@
     "controls":"打开背包选择补给点，跟随导航，到达后点按取用。联机和独立对局期间暂停。"
   },
   {
+    "id": "wushan.night",
+    "version": "1.0.0",
+    "entry": "night",
+    "mode": "solo",
+    "requires": [],
+    "title": "五山怪谈",
+    "icon": "moon",
+    "label": "进入夜班",
+    "author": "Qiongkura",
+    "summary": "校园规则怪谈 · 五卷单人故事",
+    "description": "妹妹失踪的第七天，华山的寝室长又发来一张六人合照。从竞赛馆的值班监控追到末班小巴，自己开完夜路。含惊吓和突然音效，按 H 可切换低刺激。返回校园保留当前章节和物证。",
+    "controls": "建议电脑键鼠。WASD 走动或驾驶，空格刹车。E 互动，T 转向线索，R 查规则或线路，G 分步求助。H 低刺激，N 静音，P 返回校园。",
+    "touchControls": "点按菜单选择章节和调整惊吓强度，右上角返回校园。完整驾驶、战斗与调查需要键盘和鼠标。"
+  },
+  {
     "id":"wushan.inventory","version":"1.1.0","entry":"inventory","mode":"library","requires":[],
     "title":"随身物品","icon":"bag","label":"","author":"yc5991",
     "summary":"共享组件","description":"物品、容量与收纳模型","controls":""

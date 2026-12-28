@@ -92,7 +92,7 @@ export function washline(K,token){
    cast('xu',[6.6,-.365],dt,{pitch:-.066})
    if(gesture>=0&&t-gesture<3.9)cast('girl',[3.31,.68],dt,{pitch:-.14})
    if(end>=0)hud('一张票根，从她胸袋里露出来。','',null)
-   else hud(!started?'拿晾衣叉，找那件白色短袖。':stage<2?'风已经停了，谁还在收？':'趁绳子肯松，把衣服接回来。',!started?'靠近 E 拿衣叉':stage===2?'1 收绳　·　E 取下短袖':'1 收　·　2 松　·　Q 请林夏举起剪子',started?peg():rail)
+   else hud(!started?'拿晾衣叉，找那件白色短袖。':stage<2?(echo>=0?'等绳子自己停下来':grip>.52?'绳子绷紧了，试试松手':stage?'试试让对面先躲开':'收一下，松一下，试试对面的反应'):'趁绳子肯松，把衣服接回来。',!started?'靠近 E 拿衣叉':stage===2?'1 收绳　·　E 取下短袖':'1 收　·　2 松　·　Q 请林夏举起剪子',started?peg():rail)
    receipt('晾衣绳',!started?'尚未收取':(echo>0?'往对面去':grip>.5?'拉紧':'松弛')+'<br><b>收回　'+Math.round(pull*100)+'%</b>',disturbed>0&&grip>.6)
  }
  return {key,step,checkpoint:()=>({stage}),get state(){return {started,stage,grip,pull,echo,disturbed,end}}}
@@ -423,7 +423,7 @@ export function garage(K,token){
    }
    const range=Math.max(0,d-front)
    receipt('体育馆地库',!started?'总开关　关闭':('车头　<b>'+range.toFixed(1)+' m</b><br>分闸　'+stage+' / 3　闪光 '+flashes+'<br>'+(freeze?'车辆停住':!carOn?'启动中':u<1.91?'车灯亮了':u<3.09?'轮胎声':'车辆接近')),range<4)
-   hud(!started?'听他把话说完，再走到总开关。':nearSwitch()?'拉下分闸！':'前面还有 '+(3-stage)+' 道杆。',!started?'T 转向总开关　·　E 启动':'W 前进　·　Shift 跑　·　E 拉闸　·　Q 闪光',!started?terminal:vantage(stage))
+   hud(!started?'听他把话说完，再走到总开关。':nearSwitch()?'拉下分闸！':'越过栏杆再拉左闸　·　还剩 '+(3-stage)+' 道',!started?'T 转向总开关　·　E 启动':'W 前进　·　Shift 跑　·　E 拉闸　·　Q 闪光',!started?terminal:vantage(stage))
  }
  return {key,step,checkpoint:()=>({started:true}),rift(t){
    K.dark(t*.36);receipt('车内广播','04　下一班<br><b>有位</b>',true);hud('有人把校队外套披到我身上。','车厢里的人全叫我师傅。',null)
@@ -493,7 +493,7 @@ export function blossom(K,token){
    }
    const approach=diff>=3.18||Math.abs(x-1.09)>=3.4
    receipt('归寝登记',stage===3?'尚未抵达':names[stage]+'<br><b>'+(waiting<0?'同行':answer?'她说完了':'广播还开着')+'</b>')
-   hud(stage===3?'不用说话。和她走完最后几步。':approach?'她停下了。':waiting<0?'别催她。':answer?'听清楚她刚才的话了吗？':'是谁在回答？',approach?'T 回头　·　回到她身边':waiting<0?'W 慢走　·　走快了她会等你':answer?'E 按她说的记下':'等一等　·　别替她答到',approach?girl():next())
+   hud(stage===3?'不用说话。和她走完最后几步。':approach?'她停下了。':waiting<0?'陪林夏走到下一盏路灯　'+stage+' / 3':answer?'听清楚她刚才的话了吗？':'是谁在回答？',approach?'T 回头　·　回到她身边':waiting<0?'W 慢走　·　走快了她会等你':answer?'E 按她说的记下':'等一等　·　别替她答到',approach?girl():next())
  }
  return {key,step,checkpoint:()=>null,get state(){return {stage,walk,waiting,second,answer,wrote,tempt}}}
 }
@@ -563,9 +563,9 @@ export function register(K,token){
    cast('xu',witnesses[0],dt,{pitch:-.19})
    cast('girl',witnesses[1],dt,{pitch:wait<0?-.057:-.231})
    sheets.forEach((s,j)=>s.visible=stored[perm[j]])
-   const complete=stored.every(Boolean),target=complete?court:witnesses[(i>=0&&!heard[i])?i:Math.max(0,stored.findIndex(a=>!a))]
+   const complete=stored.every(Boolean),target=complete?court:witnesses[(i>=0&&!stored[i])?i:Math.max(0,stored.findIndex(a=>!a))]
    receipt('交班　／　六点零八分',complete?'华山十三栋<br><b>楼上 6　楼下 1</b>':'手里　<b>'+titles[paper]+'</b><br>'+names.map((s,j)=>(stored[j]?'✓ ':'　')+s).join('<br>'))
-   hud(complete?wait>=0?'林夏怎么会在楼上？':'三张纸都在球台上了。':'手里的这句话，究竟是谁说的？',complete?wait<0?'回到球台　·　E 听楼上报数':t-wait>2.8?'E 翻到最后一页':'':i<0?'1、2、3 换联　·　走近当事人':'Q 听原话　·　1、2、3 换联　·　E '+(heard[i]?'交还':'听她说'),target)
+   hud(complete?wait>=0?'林夏怎么会在楼上？':'三张纸都在球台上了。':'把原话交还给本人　'+stored.filter(Boolean).length+' / 3',complete?wait<0?'回到球台　·　E 听楼上报数':t-wait>2.8?'E 翻到最后一页':'':i<0?'1、2、3 换联　·　走近当事人':'Q 听原话　·　1、2、3 换联　·　E '+(heard[i]?'交还':'听她说'),target)
  }
  return {key,step,checkpoint:()=>({stored,heard}),get state(){return {stored,heard,paper,warning,wait}}}
 }

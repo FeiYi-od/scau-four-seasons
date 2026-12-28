@@ -87,7 +87,7 @@ export function fieldLights(K,token){
    }
    receipt('出勤登记',!active?'当前　未检录':endRun?'04　已离场':('通过　'+stage+' / 3<br><b>'+(seen>0?'登记中 '+Math.min(99,Math.floor(seen/trigger*100))+'%':'阴影里')+'</b>'),seen>0)
    const target=!active?keySpot:endRun?null:end
-   hud(!active?'那一格一直空着。':endRun?'是谁替我捡起来了？':off?'退回两道白线里面。':hot?'灯照到我了。':'光先到，名字随后。',!active?'走到边上　·　E 留下钥匙':endRun?'':'A / D 躲开圆光　·　W 前进　·　回阴影能撤销登记',target)
+   hud(!active?'到边线空格放下钥匙':endRun?'是谁替我捡起来了？':off?'退回两道白线里面。':hot?'灯照到我了。':'避开光圈，穿过三道灯　'+stage+' / 3',!active?'走到边上　·　E 留下钥匙':endRun?'':'A / D 躲开圆光　·　W 前进　·　回阴影能撤销登记',target)
    previous=[d,x]
  }
  return {key,step,checkpoint:()=>({active}),get state(){return {active,readOut,beams,stage,hot,off,seen,flagged,ghost}}}
@@ -174,7 +174,8 @@ export function relay(K,token){
    for(let j=0;j<4;j++)lines[j].rod.visible=modes[j>>1]===(j%2)
    receipt('423　／　声道',modes.map((v,j)=>'0'+(j+1)+'　'+choices[j][v]).join('<br>')+'<br><b>'+(pending>=0?'信号传送中':heard===3?'留下我的原声':questions[heard])+'</b>')
    const target=heard<3?points[0]:modes[0]!==1?points[0]:modes[1]!==2?points[1]:points[2]
-   hud(heard<3?'隔壁那台能听懂我的话吗？':'把我的话单独送到耳机。',i<0?'沿机房第一排走':pending>=0?'不要把手放到插头上':'Q　换这台的接法　·　E　'+(heard<3?'问一句':'在讲台试听'),target)
+   hud(pending>=0?'等隔壁回答完，留意它停顿的地方':heard<3?'在一号机问完三句话　'+heard+' / 3':'让一号的原声只进讲台耳机',
+     i<0?'沿机房第一排走':pending>=0?'等电平条停下':heard<3?i===0?'E　问一句　·　Q　换接法':'回到一号话筒':i===2?'Q　换讲台输出　·　E　试听':'Q　换这台的接法',target)
  }
  return {key,step,checkpoint:()=>({heard,evidence,modes}),get state(){return {heard,evidence,modes,repeats,pending,live}}}
 }
@@ -195,6 +196,7 @@ export function soundcheck(K,token){
    return box(o,.23,1.58,.268,.083,.03,.029,0x43473f,true)
  })
  const edited=read('choice.3')==='1'
+ let inspect=-1
  const order=[[1,2,0],[2,0,1]]
  let stage=token?.stage??0,when=0,cut=token?.cut?.slice()||[],spoken=0,wrong=0,confirm=-1,signal=-1,echo=0,active=true,previous=-1,rub=-1,hidden=false,done=false
  const letter=i=>'甲乙丙'[i]
@@ -206,7 +208,7 @@ export function soundcheck(K,token){
    if(k==='q'){reset();return}
    if(active)return help('先让三只箱子都说完。')
    const i=closest(p,1.56)
-   if(i<0)return help('走到扩音器边上。T 转向还没断开的那只。')
+   if(i<0)return help('走到扩音器边上。T 轮流查看甲、乙、丙三架。')
    if(k!=='e')return
    if(cut.includes(i)){cut=cut.filter(j=>j!==i);A.tap(-.43);return}
    if(i===order[stage][0]){
@@ -246,7 +248,8 @@ export function soundcheck(K,token){
    for(let j=0;j<3;j++)lamp[j].material.color.setHex(j===signal&&!cut.includes(j)?0xffc667:cut.includes(j)?0x211c17:0x598c7f)
    const left=order[stage].slice(0,spoken).map(letter)
    receipt('试音　／　'+(stage+1)+' 遍',(left.length?left.join('　→　'):'等待试音')+'<br><b>断开　'+(cut.map(letter).join('、')||'无')+'</b>')
-   hud(active?'听见第一声了吗？':'只留最早那一只。',active?'Q 从头听':'走到箱子前　·　E 拔插头　·　Q 重听',p[Math.max(0,p.findIndex((q,j)=>!cut.includes(j)&&i!==j))])
+   const hint=active?'Q 从头听':i<0?'T 轮看音箱　·　选定后走近':confirm===i?'E 确认拔掉　·　Q 再听一次':cut.includes(i)?'E 重新插上　·　Q 重听':'E 拔下这只　·　Q 重听'
+   hud(active?'记下三架启动的顺序':'只留最先亮灯的一架　·　已断开 '+cut.length+' / 2',hint,p[Math.max(0,inspect)])
  }
- return {key,step,checkpoint:()=>({stage,cut}),get state(){return {stage,cut,signal,spoken,edited,active,confirm,hidden}}}
+ return {key,step,aim(){inspect=(inspect+1)%p.length;K.show(p[inspect])},checkpoint:()=>({stage,cut}),get state(){return {stage,cut,signal,spoken,edited,active,confirm,hidden}}}
 }

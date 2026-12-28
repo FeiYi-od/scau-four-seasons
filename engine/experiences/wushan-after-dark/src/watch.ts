@@ -3,13 +3,15 @@ import {staging} from './staging'
 // Three live cameras share the lobby. Compare only the reference settings
 // of the props. There is no stored video, screenshot or prerecorded view.
 export function watch({w,view,A,ui,models,menu,go,notify,focus,clock,restart}){
+ let depth=0,looking=false
  let S,sets,turn=0,camera=0,prior=false,errors=0,last=0,selected=[],digits='',msg='',until=0
  const names=['取伞处','候车椅','寄存柜']
  const original=['红伞　2 把','号码　04','柜门　闭合']
  const shifted=['红伞　3 把','号码　40','柜门　开启']
  const values=[2,4,8]
- function clear(){S?.clear();S=null;sets=null}
+ function clear(){depth=0;looking=false;S?.clear();S=null;sets=null}
  function start(){
+  localStorage.setItem('night04.route','watch')
   const id='arena.point.lobby'
   w.run({type:'travel',id})
   w.run({type:'time',hour:23.6})
@@ -48,11 +50,30 @@ export function watch({w,view,A,ui,models,menu,go,notify,focus,clock,restart}){
   go('watch',true)
  }
  function say(s){msg=s;until=clock()+1.7}
+ function help(){
+   if(looking&&depth===2){depth=0;looking=false;go('watch',true);return true}
+   instructions(depth+1);return true
+ }
+ function instructions(step=0){
+   depth=step;looking=true
+   const entries=selected.slice(0,turn).map(i=>names[i]+' '+values[i]).join(' → ')
+   const clue=step===0?'1、2、3 换机位，Q 在上轮与实况之间切换。每轮只有一处变化。在有变化的实况按 E 上报。三轮后，按上报次序输入柜号。':
+     step===1?turn===3?'机位号和柜号是两件事。看每个地点后面登记的数字。':'红伞数目、椅背号码、柜门开合。挑一项对比，再换下一个机位。':
+     turn===3?'按次序输入 '+selected.map(i=>values[i]).join('、')+'。退格能擦掉最后一位。':
+     '这轮检查 '+(selected[turn]+1)+' 号机位的'+names[selected[turn]]+'。'+original[selected[turn]]+' 变成了 '+shifted[selected[turn]]+'。回到实况按 E。'
+   menu('watchRules','story','序章　 /　值班须知',['监控值守','比对线索','具体做法'][step],
+     '钥匙柜要三次异常记录才能打开。<b class="intent">'+(entries?'已登记　'+entries:'还没有记录')+'<br>误报　'+errors+' / 3</b>'+clue,
+     ['继续值班','重新巡查','回到标题',...(step<2?['G　'+(step?'具体做法':'给我一点提示')]:[])],i=>{
+       if(i===3)return help()
+       depth=0;looking=false
+       if(i===2)return restart('title')
+       if(i===1)return restart('watch')
+       go('watch',true)
+     })
+ }
  function key(k){
-   if(k==='r'||k==='escape'){
-     menu('watchRules','story','序章　 /　值班须知','监控值守','数字 1 到 3 换机位。Q 切换上轮与实况。每轮只有一处改变，在改变的实况按 E 上报。三轮后依照上报顺序输入柜号。',['继续值班','重新巡查','回到标题'],i=>i===2?restart('title'):i===1?restart('story'):go('watch',true))
-     return true
-   }
+   if(k==='g')return help()
+   if(k==='r'||k==='escape'){instructions();return true}
    if(turn===3){
      if(k==='backspace')digits=digits.slice(0,-1)
      if(/^\d$/.test(k)){
@@ -69,8 +90,8 @@ export function watch({w,view,A,ui,models,menu,go,notify,focus,clock,restart}){
    if(k==='e'){
      if(prior)say('切回实况再上报')
      else if(camera!==selected[turn]){
-       A.hiss(-.65);say('这处没变，再比对另两路。')
-       if(++errors===3)menu('watchRules','story','序章　 /　巡查失误','空白记录','柜子自己上了锁。桌上的交接单只剩下我的名字。',['重新巡查','回到标题'],i=>i?restart('title'):restart('story'))
+       A.hiss(-.65);say('这处没变　·　误报 '+(errors+1)+' / 3，换机位比对')
+       if(++errors===3)menu('watchRules','story','序章　 /　巡查失误','空白记录','柜子自己上了锁。交接单上只剩下我的名字。<b class="intent">三次上报了没有变化的机位。按 Q 看上轮，再按 Q 回实况。数目、号码、开合有一处会变。</b>',['重新巡查','回到标题'],i=>i?restart('title'):restart('watch'))
      }else{
        A.cue(401,.32,.26);turn++;say('已登记　·　柜号 '+values[camera]);prior=false
      }
@@ -86,8 +107,8 @@ export function watch({w,view,A,ui,models,menu,go,notify,focus,clock,restart}){
    if(turn===3){
      notify('序章　 /　钥匙柜','输入柜号　'+digits.padEnd(3,'＿'),t<until?msg:'依次输入　'+selected.map(n=>names[n]+' '+values[n]).join('　·　'))
    }else{
-     notify('CAM 0'+(camera+1)+'　 /　'+(prior?'上轮记录':'实况')+'　 /　'+turn+' 次已登记',names[camera]+'　'+(!prior&&camera===selected[turn]?shifted[camera]:original[camera]),t<until?msg:'1 2 3 换机位　·　Q 对照上轮　·　E 上报变化　·　R 守则')
+     notify('CAM 0'+(camera+1)+'　 /　'+(prior?'上轮记录':'实况')+'　 /　'+turn+' 次已登记',names[camera]+'　'+(!prior&&camera===selected[turn]?shifted[camera]:original[camera]),t<until?msg:'1 2 3 换机位　·　Q 对照上轮　·　E 上报变化　·　R 守则　·　G 提示')
    }
  }
- return {clear,start,key,frame,active:()=>!!S,get state(){return {turn,prior,camera,selected,digits}}}
+ return {clear,start,key,help:()=>looking&&help(),frame,active:()=>!!S,get state(){return {turn,prior,camera,selected,digits}}}
 }

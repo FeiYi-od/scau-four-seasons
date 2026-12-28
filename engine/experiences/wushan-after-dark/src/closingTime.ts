@@ -39,7 +39,7 @@ export function afterClosing(K,pad,gate,post){
  function key(k){
    const t=now()
    if(k==='1'){
-     if(ask&&t-ask<4.18)return fail('你说了声谢谢。他站起来说不用。刚刚收好的那根鞋带，一直系到我脚踝上。')
+     if(ask&&t-ask<4.18)return fail('我把那句「谢谢」说完，他就把鞋带系到了我脚踝上。闭店条的最后一句是「别道谢」。下次等他系完，去寄包台拿纸。')
      ask=t;knock(.24,true,.56)
      return say('张了张嘴','「谢……」<br>他忽然抬起头。嘴也动了一下。',4.64)
    }
@@ -102,8 +102,8 @@ export function afterClosing(K,pad,gate,post){
    if(found){hud('我把纸塞进口袋。','',null);return}
    const pt=near(slip,1.34)
    receipt('清场　／　人数 1',watching?'<b>「谢……」</b>':probe>=0&&t-probe<4?'四秒以后……':answer>=0?'我　1　　他　2':tied?'遗留物　挂号纸':'我的鞋　系好了',watching)
-   hud(!tied?'低头看看我自己的鞋。':watching?'他在等我把话说完。':pt?'号纸上印着今天的日期。':'外面寄包台上有张纸。',
-     !tied?'E 看鞋　·　Q 跺脚':(pt?'E 拿走号纸':'去寄包台')+'　·　Q 跺脚　·　1 '+(watching?'把谢谢说完':'道谢'),tied?slip:pad)
+   hud(!tied?'已出闸　·　看看他在给谁系鞋':watching?'他在等我把话说完。':pt?'带走今天的号纸':'去闸外寄包台找号纸',
+     !tied?'E 看鞋　·　Q 跺脚':(pt?'E 拿走号纸':'T 转向寄包台')+'　·　Q 跺脚　·　1 '+(watching?'继续道谢':'开口道谢'),tied?slip:null)
  }
  return {start,key,step,get state(){return {opened,bent,tied,ask,probe,answer,found,second:walk,body:models.duplicate()?.root.visible}}}
 }

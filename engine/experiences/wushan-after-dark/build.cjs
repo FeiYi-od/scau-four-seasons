@@ -7,12 +7,11 @@ const text=k=>fs.readFileSync(P.join(engine,k),'utf8')
 const inline=k=>JSON.stringify('data:image/webp;base64,'+fs.readFileSync(P.join(engine,k),'base64'))
 const source=P.join(__dirname,'src')
 const hack=(s,a,b)=>{if(!s.includes(a))throw Error('upstream mismatch '+a);return s.replace(a,b)}
-async function main(){
- if(!out)throw Error('Supply a build directory')
- fs.mkdirSync(out,{recursive:true})
+async function compile(phone,shared){
+ const dest=phone?P.join(engine,'out'):out
  const worker=async(k,alias)=>JSON.stringify((await build({absWorkingDir:engine,entryPoints:['src/'+k+'.ts'],bundle:true,platform:'browser',format:'iife',write:false,minify:true,target:'es2022',alias})).outputFiles[0].text)
- const define={__NIGHT_QA__:process.env.NIGHT_QA==='1'?'true':'false',__HANDSET_ICONS__:inline('art/handset/apps.webp'),__MODULAR__:'false',__MOD_CATALOG__:'[]',__MOVEMENT__:'false',__MOVEMENT_WEB__:'false',__PORTRAIT_WORKER__:await worker('view/atelier/shapesWorker',{three:'three/src/Three.Core.js'}),__PARTITION_WORKER__:await worker('view/partitionWorker'),__FOOTPRINT_TILE__:inline('art/footprints/app.webp'),__CONTACT_DECODER__:await worker('app/contact.worker'),__BUILTIN_AVATARS__:'false',__HAS_CAST__:'true',__VEHICLE_RIG__:'true',__SPATIAL__:'true',__GLB__:'true'}
- const {outputFiles}=await build({absWorkingDir:engine,entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',write:false,inject:['src/adapters/campusView.ts'],outdir:out,minify:!process.env.NIGHT_PROFILE,target:'es2022',charset:'utf8',legalComments:'external',define,loader:{'.woff2':'dataurl'},nodePaths:[P.join(engine,'node_modules')],plugins:[{name:'wushan-night',setup(ctx){
+ const define={__NIGHT_QA__:!phone&&process.env.NIGHT_QA==='1'?'true':'false',__HANDSET_ICONS__:inline('art/handset/apps.webp'),__MODULAR__:'false',__MOD_CATALOG__:'[]',__MOVEMENT__:'false',__MOVEMENT_WEB__:'false',__PORTRAIT_WORKER__:await worker('view/atelier/shapesWorker',{three:'three/src/Three.Core.js'}),__PARTITION_WORKER__:await worker('view/partitionWorker'),__FOOTPRINT_TILE__:inline('art/footprints/app.webp'),__CONTACT_DECODER__:await worker('app/contact.worker'),__BUILTIN_AVATARS__:'false',__HAS_CAST__:'true',__VEHICLE_RIG__:'true',__SPATIAL__:'true',__GLB__:'true'}
+ const {outputFiles}=await build({absWorkingDir:engine,entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',write:false,inject:['src/adapters/campusView.ts'],outdir:dest,minify:!!phone||!process.env.NIGHT_PROFILE,target:'es2022',charset:'utf8',legalComments:'external',define,loader:{'.woff2':'dataurl'},nodePaths:[P.join(engine,'node_modules')],plugins:[...(phone?[shared]:[]),{name:'wushan-night',setup(ctx){
  require('./speed.cjs')(ctx,engine,__dirname)
  require('./fit.cjs')(ctx,engine,__dirname)
  ctx.onResolve({filter:/^night-scenery$/},()=>({path:P.join(source,'scenery.ts')}))
@@ -44,6 +43,7 @@ async function main(){
  s=hack(s,'hud.introduceLook()','night.ready()')
  s=hack(s,'if(capture)view.frame(.018);else pacing.draw(performance.now(),openingView?0:.018,false)',"night.ready();night.frame(.018);if(capture)view.frame(.018);else pacing.draw(performance.now(),.018,false)")
  s=hack(s,'handOver(capture)','handOver(capture);if(capture)night.ready()')
+ if(phone)s=phone(s)
  return {loader:'ts',contents:"import {prepareCast} from 'night-cast';import {initWorld,initNight} from 'night-entry';\n"+s}
  })
  ctx.onLoad({filter:/[/\\]src[/\\]systems[/\\]community[/\\]index.ts$/},()=>{
@@ -105,6 +105,13 @@ async function main(){
  return {contents:s,loader:'ts'}
  })
  }}]})
+ return outputFiles
+}
+module.exports=compile
+async function main(){
+ if(!out)throw Error('Supply a build directory')
+ fs.mkdirSync(out,{recursive:true})
+ const outputFiles=await compile()
  let html=fs.readFileSync(P.join(site,'play.html'),'utf8')
  html=html.replace(/<script src="\.\/engine\.[^"]+" integrity="[^"]+"/,'<script src="./night.js"').replace(/<title>.*?<\/title>/,'<title>五山怪谈 · 五卷夜班档案</title>')
  // Give the engine bundle a head start alongside the map fetches. A
@@ -118,4 +125,4 @@ async function main(){
  for(const file of outputFiles){if(file.path.endsWith('.js'))fs.writeFileSync(P.join(out,'night.js'),file.contents);if(file.path.endsWith('LEGAL.txt'))fs.writeFileSync(P.join(out,'night.NOTICE.txt'),file.contents)}
  console.log('Live campus built at',out)
 }
-main().catch(e=>{console.error(e);process.exitCode=1})
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1})

@@ -89,8 +89,8 @@ export function hospital(K,token){
    if(speaking)lamp(windows[speaker],0xbdd6ce,2)
    const speech=!arrival?'请候诊':cut?'「别敲了。」':chars.slice(0,n).join('')+(speaking?'▏':'。')
    receipt('夜诊　05　／　陪同人',(!arrival?'':(speaker?'二':'一')+'号　')+'<b>'+speech+'</b><br>一窗　'+(finding[0]?'念完':'未敲')+'　　二窗　'+(finding[1]?'停住':'未敲'))
-   const tip=i<0?(near(bench,1.46)?'E　看椅缝':'走近窗口　·　Q 换一边叫号'):'Q　重叫　·　E　'+(speaking&&i===speaker?'敲玻璃':'请她开口')+(finding[i]?'　·　1 递号纸':'')
-   hud(!finding.some(Boolean)?'我能让谁停下来？':'号纸该交给谁？',tip,windows[!finding[0]?0:!finding[1]?1:Math.max(0,i)])
+   const tip=i<0?(near(bench,1.46)?'E　看椅缝':'走近窗口　·　Q 换一边叫号'):'Q　重叫　·　E　'+(speaking&&i===speaker?'敲玻璃':'请她开口，再敲一次')+(finding[i]?'　·　1 递号纸':'')
+   hud(finding.every(Boolean)?'把号纸交给肯停下来的人':speaking&&i===speaker?'现在敲窗，听她能不能被打断':'分别试试两个窗口的叫号',tip,windows[!finding[0]?0:!finding[1]?1:Math.max(0,i)])
  }
  return {key,step,checkpoint:()=>({finding,called}),rift(t){dark(t*.29);hud('陪同人请坐下。','「在。」',null);receipt('已就诊','一号窗<br><b>陪同　0 人</b>',true)},get state(){return {speaker,at,cut,finding,people,called}}}
 }
@@ -181,7 +181,7 @@ export function lockers(K,token){
    if(i>=0)lamp(lockers[i],0xf1cd94,1.06)
    receipt('行李牌　／　'+(back?'背面':'正面'),'<b>'+(back?'暂不领取　╲│╱':'请叫醒我　＿时')+'</b><br>'+order.map((o,j)=>meter[j]+'　'+(o?marks[j]:'未查看')).join('<br>'),why>=0)
    const target=order.findIndex(v=>!v)
-   hud(placed>=0?'我没和它说话。':back?'钥匙牌是从哪扇门上摘下来的？':'看看门外，也听听门里。',placed>=0?'':i<0?'靠近柜门　·　Q 翻牌':'E 敲柜门　·　Q 翻牌　·　1 挂牌　·　2 拧锁',lockers[target===-1?Math.max(i,0):target])
+   hud(placed>=0?'我没和它说话。':target>=0?'敲三扇柜门，看看门外的刮痕':back?'找出和钥匙牌背面吻合的刮痕':'把钥匙牌翻过来，对一对痕迹',placed>=0?'':i<0?'靠近柜门　·　Q 翻牌':'E 敲柜门　·　Q 翻牌　·　1 挂牌　·　2 拧锁',lockers[target===-1?Math.max(i,0):target])
  }
  return {key,step,checkpoint:()=>({order,back,touched}),rift(t){dark(.32*t);hud('「麻烦你往里一点。」','门合上了。',null);receipt('寄存凭证','经手人　许禾<br>件数　4',true)},get state(){return {order,back,why,last,sequence,placed}}}
 }
@@ -279,7 +279,7 @@ export function bunk(K,token){
      if(t-reply>6.61){done=true;return finish()}
    }
    const target=found<3?marks[found]:!mobile||reply>=0?bed:desk
-   let goal=found<3?'用紫光看清蓝线是怎么走的。':reply>=0?'我把纸递给室友。':!mobile?wait>=0?'有人也在翻口袋。':'手机还在我身上吗？':'写张纸条，别让他答到。'
+   let goal=found<3?'查鞋印　'+found+' / 3　·　'+marks[found][2]:reply>=0?'我把纸递给室友。':!mobile?wait>=0?'有人也在翻口袋。':'手机还在我身上吗？':'写张纸条，别让他答到。'
    const tip=found<3?'Q '+(lit?'关灯':'开灯')+'　·　E 查看脚下':reply>=0?'':!mobile?wait>=0?'':lit?'Q　关灯':'站定　·　E 摸口袋':lit?'Q 关灯':near(desk,1.16)?'E 写「别说人齐」　·　1 抄「人齐」':'走到室友的桌边'
    receipt('泰九　／　305',marks.map(([d,x,l],i)=>(i<found?'✓ ':'　')+l).join('<br>')+'<br><b>紫光灯　'+(lit?'亮':'灭')+'</b>'+(t-ghost<1.65?'　床帘 '+(signal?'亮':'暗'):''),mobile)
    hud(goal,tip,target)

@@ -85,7 +85,7 @@ export function stacks(K,token){
    const ref=next>=0?next:Math.max(0,points.findIndex((p,j)=>!sorted.includes(j)))
    receipt('回单　／　'+sorted.length+' 本',books.map((_,j)=>(sorted.includes(j)?'✓ ':'　 ')+(seen[j]?stamp(j):'0'+(j+1)+'　未看')).join('<br>'),t-anim<.67&&arm>=0)
    cast('xu',[10.71,-.46],dt,{pitch:-.23})
-   hud(i<0?'先看看每本借书单的日期。':books[i]+'　·　'+times[i],i<0?'沿着书架找　·　T 转向':'Q 翻看对页　·　E 推回　·　1 抽回上一本',points[ref])
+   hud(i<0?'按时间从晚到早归架　'+sorted.length+' / 5':books[i]+'　·　'+times[i],i<0?'沿着书架找　·　T 转向':'Q 翻看对页　·　E 推回　·　1 抽回上一本',points[ref])
  }
  return {key,step,checkpoint:()=>({sorted,seen,mirrored}),get state(){return {sorted,seen,mirrored,hand,arm,error}}}
 }
@@ -180,7 +180,7 @@ export function picture(K,token){
    cast('xu',[8.17,1.89],dt,{yaw:S.yaw+Math.PI})
    let dir=Math.abs(long)>.47?long<0?'往前走':'往后退':Math.abs(parallel)>.52?parallel>0?'向左让开':'向右一点':dot<.75?'转向照片':'再靠近一点'
    receipt('展览　／　第 '+Math.min(3,stage+1)+' 张',end?'第六个人换了。':(held?'取景':'肉眼')+'<br><b>'+(!held?'原照':fit?'轮廓重合':dir)+'</b>')
-   hud(end?'原来一直是她在照相。':'看清'+cap[stage],end?'':held?'WASD 调位置　·　E 曝光　·　Q 放下':'Q 举起取景器　·　T 转向合影',photo)
+   hud(end?'原来一直是她在照相。':(held&&data().fit?'已对准　·　':'对准　')+cap[stage],end?'':held?'WASD 调位置　·　E 曝光　·　Q 放下':'Q 举起取景器　·　T 转向合影',photo)
  }
  return {step,key,checkpoint:()=>({stage:Math.min(2,stage)}),get state(){return {stage,held,miss,...data()}}}
 }
@@ -265,8 +265,12 @@ export function rollcall(K,token){
    })
    if(near(door,2))lamp(door,0xffe091,1.4)
    receipt('教三　／　六楼　南廊','司机 04　'+(answered?stage===2?'<b>＿＿</b>':'<b>到</b>':line===2?'点名中':'未点')+'<br>座椅　'+(answered?['响了一次','还在拖动','没动过'][stage]:'安静'))
-   const where=answered&&stage<2?home:door
-   hud(!answered?'我得听见他点到我。':stage===2?'刚才有人应声吗？':'我在门外。谁在里面？',d<2&&answered?'E 下楼　·　Q 再听':near(door,1.74)?'E 推门　·　Q 再听　·　也可以走回楼梯间':'沿走廊走　·　T 转身　·　Q 重听',where)
+   const where=answered&&d>=2?home:door
+   const post=near(door,1.74)
+   const choice=answered&&(d<2||post)
+   const task=!answered?'走到教室外，等点名结束':'门里有人代答吗？决定进门或下楼'
+   hud(task,choice?(d<2?'E 下楼　·　Q 重听':'E 推门　·　T 转向楼梯间　·　Q 重听'):
+     post?'在门外等一等　·　Q 重听':'沿走廊走　·　T 转向　·　Q 重听',where)
  }
  return {step,key,checkpoint:()=>({stage}),rift(t){K.dark(.29*t);hud('「你来替谁？」','「我来替我。」',null);receipt('教学楼','第七层　·　04 室',true)},get state(){return {stage,line,answered,warning,returning}}}
 }

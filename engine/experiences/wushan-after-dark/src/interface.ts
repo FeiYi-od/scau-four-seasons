@@ -8,6 +8,7 @@ export function display(view){
  function menu(k,label,title,body,list=[]){
   el.className=k;document.body.classList.toggle('cinema04',!!k)
   text('paper',k?'<small>'+label+'</small><h1>'+title+'</h1><p>'+body+'</p><nav>'+list.map((x,i)=>'<button data-key="'+(1+i)+'"><i>0'+(1+i)+'</i>'+x+'<em>↗</em></button>').join('')+'</nav>':'')
+  if(k)node('paper').scrollTop=0
   text('tip','');text('top','')
   node('pin').style.display='none'
  }
@@ -17,10 +18,18 @@ export function display(view){
  function mark(point,caption){
   let pin=node('pin')
   pin.style.display=point?'block':'none';if(!point)return
-  const v=new T.Vector3(...point).project(view.camera),back=v.z>1
-  const x=back?(v.x<0?.91:.09):T.MathUtils.clamp((v.x+1)/2,.09,.91),y=back?.55:T.MathUtils.clamp((1-v.y)/2,.2,.73)
+  const v=new T.Vector3(...point).applyMatrix4(view.camera.matrixWorldInverse)
+  const back=v.z>-.04,side=v.x<0?-1:1
+  if(!back)v.applyMatrix4(view.camera.projectionMatrix)
+  const field=el.dataset.phase==='field'
+  const edge=Math.min(.33,Math.max(.1,(caption.length+2)*Math.min(innerWidth*.0123,20)*.49/innerWidth))
+  const x=back?(side<0?edge:1-edge):T.MathUtils.clamp((v.x+1)/2,edge,1-edge)
+  // Keep bearing labels below the receipt and above current speech.
+  const low=field?(x>.65?.54:.33):.27
+  const y=back?.58:T.MathUtils.clamp((1-v.y)/2,low,field?.62:.73)
   pin.style.left=x*100+'%';pin.style.top=y*100+'%'
-  text('pin',(x<.1?'◀　':x>.9?'▶　':'◇　')+caption)
+  const arrow=back?side<0?'↶':'↷':x<=edge?'◀':x>=1-edge?'▶':'◇'
+  text('pin',arrow+'　'+caption)
  }
  function pulse(scary=false){
   const n=node('pulse')

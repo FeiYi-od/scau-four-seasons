@@ -95,6 +95,7 @@ export function checkout(K,token){
  const ending=afterClosing(K,pad,gate,arch)
  const log=trace4(),called=read('parcel.name')==='1'
  let last=xy(),lastStep=xy(),touched=!!token,held=0,off=!!token,shoe=!!token,handAt=shoe?0:1e6,prevEcho=null,echo=null,latched=-1,howl=-1
+ let waiting=false,canPass=false
  let beat=-1,iteration=0,stamped=-99,replied=-99,warning=0,release=-40,withdraw=-1,bar=0,stopped=false,door=false,given=false
  let demonstrated=false,numb=false,lastDanger=-10,lastSpeak=-9,escaped=-1,didStrike=false,storage=0,queued=false,previousX=0,progress=0
  const weighs=p=>!!p&&Math.abs(p[0]-pad[0])<=.61&&Math.abs(p[1]-pad[1])<=.62
@@ -130,8 +131,13 @@ export function checkout(K,token){
    shoe=true;handAt=t;tap(lost);A.room(.97);face(via,-.31)
    say('拖鞋里','左脚。鞋底的铁丝是我爸补的。<br>超市喇叭里，响起了我打给林夏的来电铃。',4.3)
  }
- face(shoe?pad:pad,-.47)
- say('泰山生活超市',shoe?'把脚步让开，再试一次。':'「请最后一位顾客先试入口蓝秤。」',4)
+ if(token?.outside){
+   // The campus spawn is already on the outside of the turnstile.
+   escaped=0;face(pad,-.32);ending.start()
+ }else{
+   face(pad,-.47)
+   say('泰山生活超市',shoe?'左鞋还在手里。试试在蓝秤上留一段不动的脚步。':'「请最后一位顾客先试入口蓝秤。」',4)
+ }
  function step(dt){
    const t=now(),p=xy(),on=weighs(p)
    if(escaped>=0){
@@ -178,7 +184,7 @@ export function checkout(K,token){
          warning++;lastDanger=t;withdraw=t+(soft()?1.2:2.11)
          A.cue(64,1.03,.29,-.5);if(!soft())A.hiss(-.56)
          say('两只左脚','我踩到一只空鞋。那几步声音不见了。<br>绕个弯，不要迎面走回去。',4.27)
-         if(warning>=3&&!soft())return fail('在别处试着跺脚，数到四再看。下秤以后，走空出来的右手边。')
+         if(warning>=3&&!soft())return fail('我第三次迎面踩进了自己留下的脚印，回声也断了。先在空处跺一下，数到四，记住它重复哪一步。下秤往出口一侧绕。')
        }
      }
    }
@@ -215,13 +221,26 @@ export function checkout(K,token){
      escaped=t;save('scale.steps',String(iteration));ending.start();return
    }
    last=p
-   const target=!off?(on?via:pad):!shoe?(p[1]>-2.71?via:lost):on||valid||t-release<4.8?(queued&&p[1]>.96?outside:queue):p[1]<-2.48&&p[0]>1.39?via:pad
-   const text=!touched?'先踩上入口的蓝秤。':!off?'试着抬脚，听栅门。':!shoe?'左边货道有一只拖鞋。':valid?'秤上有人。':on?held<1.3?'别动。听那几步。':'它也会在这里停下来。':t-release<4.8?'回头听，谁还在走。':t-handAt>23?'我下秤之后，谁能帮我踩着？':'那几步怎么和我的一模一样。'
-   const tip=shoe&&t-handAt<1.5?'刚刚，空秤又白了吗？　·　Q 跺脚':!off?'WASD 走动　·　E 看饭罐下的字':!shoe?near(lost,1.36)?'E　拿起左脚':'绕过货架，找到日用品':valid?'从白灯下面走出去':on?'站一会儿，再从右手边绕去出口　·　Q 跺脚':near(queue,1.19)&&!whiteLight?'空秤是红灯，等一等或回去再踩':'Q 跺脚　·　绕开自己的脚印'
+   canPass=valid&&!on
+   waiting=!on&&demonstrated&&!valid&&t-release<4.25
+   const byGate=queued&&Math.abs(p[1]-gate[1])<.66
+   const target=!off?(on?via:pad):!shoe?(p[1]>-2.71&&p[0]<2.7?via:lost):
+     on||waiting||canPass?(byGate?outside:queue):p[1]<-2.48&&p[0]>1.39?via:pad
+   let text='',tip=''
+   if(!touched){text='试踩入口的蓝秤，观察出口';tip=near(pad,1.38)?'走到秤面正中　·　E 读饭罐下的字':'WASD 走到蓝秤　·　T 转向'}
+   else if(!off){text='松开蓝秤，听闸门的声音';tip='往饭罐左侧走下秤　·　E 读字条'}
+   else if(!shoe){text='到日用品货道找左拖鞋';tip=near(lost,1.36)?'E　拿起左拖鞋':'从饭罐旁绕过货架　·　T 转向'}
+   else if(on){text=held<1.3?'站稳，等身后的脚步靠近':'灯是白的。离开以后呢？';tip='朝出口一侧走下秤　·　绕开旧脚印'}
+   else if(canPass){text=bar>.921?'空秤白灯亮了　·　现在过闸':'白灯亮了　·　等横杆抬起';tip=byGate?'T 对准闸外　·　W 走出去':'先站到白灯下，正对闸口'}
+   else if(waiting){text='去闸内等。刚才的脚步还没到。';tip=byGate?'留在白灯下，等红灯变白':'走到闸内白灯下　·　别踩着旧脚印'}
+   else {
+     text=demonstrated?'过闸的机会错过了，再给它留一段脚步':'鞋到手了，怎么让空秤亮白灯？'
+     tip=target===via?'绕过饭罐，回入口蓝秤　·　Q 跺脚':'再踩一次蓝秤　·　Q 跺脚试回声'
+   }
    receipt('收银台　／　闭店', '<b>'+(whiteLight?'白　有人':'红　空秤')+'</b>　'+(door?'闸开':'闸合')+(shoe?'<br>秤上的我　'+(on?'在':'不在')+(t-replied<1.32?'<br>咚　·　回声':t-stamped<1.48?'<br>咚　·　我的鞋':''):''),!!warning&&t-lastDanger<2)
    hud(text,tip,target)
  }
- return {key,step,checkpoint:()=>({shoe:true}),rift(t){
+ return {key,step,checkpoint:()=>({shoe:true,outside:escaped>=0}),rift(t){
    dark(Math.min(.7,t*.45));receipt('遗留物招领','左脚　× 2<br>领走　× 0',true);hud('「请最后一位顾客到入口来。」','我已经站在入口了。',null)
- },get state(){return {touched,off,shoe,echo,latched,door,bar,held,on:weighs(xy()),under:weighs(echo),warning,iteration,queued,stamped,replied,escaped,finale:ending.state}}}
+ },get state(){return {touched,off,shoe,echo,latched,valid:canPass,waiting,door,bar,held,on:weighs(xy()),under:weighs(echo),warning,iteration,queued,stamped,replied,escaped,finale:ending.state}}}
 }

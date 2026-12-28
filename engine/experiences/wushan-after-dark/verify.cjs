@@ -4,6 +4,10 @@ const path = require('node:path')
 const engine = path.resolve(process.env.ENGINE_ROOT || path.join(__dirname, '../..'))
 const {buildSync} = require(path.join(engine,'node_modules/esbuild'))
 const source = `export {Group,Mesh} from 'three'
+export {pages} from './src/casebook'
+export {advice,retry} from './src/hints'
+export {lane} from './src/shuttleRoute'
+export {services} from 'ws/systems/shuttleLines'
 export {indexZones} from './src/zones'
 export {sceneryTransforms} from './src/scenery'
 export {trace4} from './src/checkout'
@@ -104,3 +108,59 @@ update()
 assert.equal(page.matrixWorld.elements[12],10)
 assert.equal(car.matrixWorld.elements[12],5)
 console.log(queries+' ordered zone queries and scenery transform checks passed')
+
+// The overnight driver uses the official outbound course. Check each
+// junction from the approaching lane and project samples both ways.
+const {lane,services,pages,advice,retry}=m.exports
+const stops=services.get('fleet.zijing').stops
+assert.deepEqual(stops.slice(1).map(x=>x.name),['教四','经管学院','教六','西南门'])
+const directions=[[-1,1],[1,-1],[1],[1,-1,-1]]
+let samples=0
+for(let i=0;i<4;i++){
+  const line=lane(stops,i)
+  assert.deepEqual(line.bends.map(x=>Math.sign(x.angle)),directions[i])
+  assert.deepEqual(line.end,[stops[i+1].at[0],stops[i+1].at[2]])
+  function position(d){
+    const a=line.at(d-.02),b=line.at(d+.02),[x,z]=line.at(d)
+    return [[x,0,z],Math.atan2(a[0]-b[0],a[1]-b[1])]
+  }
+  for(let d=.15;d<line.length;d+=.33){
+    const [p,yaw]=position(d)
+    const nav=line.locate(p,yaw,7.8)
+    assert.ok(!nav.wrongWay&&!nav.offRoute)
+    assert.ok(Math.abs(nav.along-d)<1e-6&&nav.gap<1e-6)
+    assert.ok(Math.abs(nav.remain-(line.length-d))<1e-6)
+    if(!nav.inside)assert.equal(line.locate(p,yaw+Math.PI,5).kind,'reverse')
+    samples++
+  }
+  for(const bend of line.bends){
+    for(const [prior,kind] of [[30,'soon'],[5,'turn']]){
+      const [p,yaw]=position(bend.at-prior),nav=line.locate(p,yaw,6)
+      assert.equal(nav.kind,kind)
+      assert.equal(nav.direction[0],bend.angle<0?'左':'右')
+    }
+  }
+  assert.equal(line.locate(...position(line.length-23),4).kind,'slow')
+  assert.equal(line.locate(...position(line.length-6),2).kind,'stop')
+  assert.equal(line.locate([999,0,999],0,4).kind,'off')
+}
+assert.deepEqual(Object.keys(pages).sort(),[...ids].sort())
+for(const id of ids){
+  const page=pages[id]
+  assert.equal(page.length,3)
+  assert.ok(page.every(line=>line.length>8&&!/[<>]/.test(line)))
+  const state={finding:[false,false],trial:[false,false],tested:[false,false],grips:[false,false],sorted:[],stored:[false,false,false],
+    taps:[],recording:true,stage:0,index:3,found:0,exit:-1,escaped:-1,heard:id==='jetty'?-2:0}
+  const lines=advice(id,state)
+  assert.equal(lines.length,2)
+  assert.ok(lines.every(line=>line.length>=8&&!/undefined|NaN|翻阅字条，T/.test(line)),id)
+  assert.notEqual(lines[0],lines[1])
+  if(id!=='names')assert.notEqual(retry(id,{}),'重新进入现场',id)
+}
+assert.ok(advice('scale',{escaped:2,finale:{tied:true}})[1].includes('寄包台'))
+assert.ok(advice('scale',{escaped:-1,shoe:true,off:true,valid:true})[1].includes('白灯'))
+assert.ok(advice('parcel',{exit:-1,outlets:1})[1].includes('四秒'))
+assert.ok(advice('parcel',{exit:-1,outlets:2})[1].includes('退底联'))
+assert.ok(advice('parcel',{exit:12,back:true,inside:true})[1].includes('S'))
+assert.notEqual(retry('scale',{outside:true}),retry('scale',{shoe:true}))
+console.log('Navigation and casebook passed:',samples,'lane positions, 8 bends, 4 stops and 24 two-stage hints')

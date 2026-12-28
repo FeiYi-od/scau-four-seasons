@@ -198,8 +198,8 @@ export function gauge(K,token){
      signal[j].material.color.setHex(collected?0xf4cf92:0x8cbcb5)
    }
    const status=collected?'「'+(words[stage]||'人齐了')+'」':gap>2?'沙……沙……':steady>.54?'快听清了':'……下雨……'
-   receipt('水尺　／　'+stage+' 段',started?'红　'+goals[Math.min(2,stage)]+'　蓝　'+waterLvl+'<br><b>'+status+'</b>':'沙沙的雨声')
-   hud(!started?'湖边的栏杆在震。':stored?'这是谁说的？':'让水声退到字底下。',!started?'靠近 E 放下听筒':stored?'':'1 升　·　2 降　·　Q 重听　·　E 留下这句话',pickup)
+   receipt('水尺　／　已录 '+stage+' / 3',started?'红　'+goals[Math.min(2,stage)]+'　蓝　'+waterLvl+'<br><b>'+status+'</b>':'沙沙的雨声')
+   hud(!started?'找到震动的栏杆，搁下听筒':stored?'这是谁说的？':collected?'声音清楚了。留下这一段。':waterLvl===goals[stage]?'先别动，等这句说完':'让蓝色水面靠近红线',!started?'靠近 E 放下听筒':stored?'':'1 升　·　2 降　·　Q 重听　·　E 留下这句话',pickup)
  }
  return {key,step,checkpoint:()=>({stage:Math.min(2,stage)}),get state(){return {stage,started,waterLvl,steady,collected,errors}}}
 }
@@ -259,7 +259,7 @@ export function rewind(K,token){
  function step(dt){
    const i=closest(trail,1.32)
    receipt('倒带　／　零点前',stage?'23 · 57　钥匙<br>23 · 59　我的声音':'下一段　<b>'+tags[index]+'</b><br>已收　'+(3-index)+' 分钟')
-   hud(stage?'谁在五十七分下了车？':'回头走，别把两声金属响听成雨。',stage?'Q 听钥匙　·　E 听说话　·　1 我也下去了　2 我没离开车':i<0?'走近栏杆　·　T 转身':play===i?'Q 再听　·　E 接进带子':'E 听这一分钟',stage?null:trail[index])
+   hud(stage?'谁在五十七分下了车？':'从零点往回听　·　接回 '+tags[index]+' 的声音',stage?'Q 听钥匙　·　E 听说话　·　1 我也下去了　2 我没离开车':i<0?'走近栏杆　·　T 转身':play===i?'Q 再听　·　E 接进带子':'E 听这一分钟',stage?null:trail[index])
  }
  return {key,step,checkpoint:()=>({index}),get state(){return {index,play,stage,rests}}}
 }

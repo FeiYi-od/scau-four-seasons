@@ -26,11 +26,65 @@ const routes={
  dawn:[[3.36,'旧票箱'],[7.62,'牌坊下的电话'],[11.18,'红伞']]
 }
 const starts={
- supper:['多出来的签名','收班后，我从 04 号车的刷卡机里抽出一张饭票。西园已停止营业，出票时间却是八分钟后。<br>票背面写着林夏的名字，一连三遍。'],
+ supper:['多出来的签名','调度室把 04 号刷卡机里的小票拍给我。西园已停止营业，出票时间却是八分钟后。<br>票背面写着林夏的名字，一连三遍。'],
  gatehouse:['门禁记录','饭票背面有两个刷卡时间。00 时 26 分，12 栋进。00 时 26 分，13 栋也进。<br>宿管把两把钥匙推过来。她的指尖压住了第三把。'],
  twelve:['没熄的灯','门缝下漏出一条白光。床梯上还挂着林夏的外套。<br>墙上的开关被胶带封住了。胶带边只露出一行小字。'],
  thirteen:['对面的房间','走廊另一头，灯全灭了。门没锁。这里的床、桌子和水杯，跟刚才房间里摆得一模一样。'],
  dawn:['最后一次点名','天快亮了。票根变成一张失物招领单。<br>物品　红雨伞一把。领取地点　南门。<br>失主那一栏，写着我的名字。']
+}
+// The room name is not enough to tell a returning player what to do.
+const tasks={
+ supper:['核对小票上的份数','去 04 号窗口等取餐铃','把饭票带到出口回收箱'],
+ gatehouse:['查林夏昨晚的来访记录','拿钥匙去门禁处认楼号'],
+ twelve:['从门口第一张床牌开始数','白灯亮后，读第六床的字条','回门口听舍友的敲门声'],
+ thirteen:['先看门边的点名册','核对第六床多出来的牌','回门边，听完这次敲门声'],
+ dawn:['在旧票箱退回多出的一张票','到牌坊下接林夏的电话','走到红伞旁，确认等我的人']
+}
+const purpose={
+ supper:'林夏的饭卡刚在西园刷过。我要拿到那份饭，问问谁替她签了字。',
+ gatehouse:'同一分钟，妹妹不可能进过两栋宿舍。先查门口的原始记录。',
+ twelve:'12 栋还亮着。宿管说，今晚第六床给我留了话。',
+ thirteen:'12 栋的第六床空着。我要去另一栋看一眼，到底是谁在替她答到。',
+ dawn:'12 栋留下了儿时的约定，13 栋的倒影让我退明天的票。去南门接林夏回家。'
+}
+const directions={
+ supper:[
+  ['份数和签名的数量对得上吗？','按 E 读小票，只收最上面那张。'],
+  ['窗口的铃只响两声。电话闹钟听起来也像铃。','站到窗口按 E 开始等。第二声一响，再按一次 E 拿票，别等下一声。'],
+  ['有人在背后问我要不要筷子。收票的箱子却在前面。','不要回头。沿原方向走近回收箱按 E。走过了就按 S 倒退回来。']
+ ],
+ gatehouse:[
+  ['两张刷卡记录只差了一栋楼。','先靠近夜间来访簿，按 E 读签名，抄下楼号。'],
+  ['值班台下面的人，跟纸上说的先后正好相反。','到门禁按 E。先选有灯的 12 栋。']
+ ],
+ twelve:[
+  ['从离门最近的床梯开始。','靠近门边第一张床牌，按 E 读便签。'],
+  ['把橙色当作松手的信号。','松开方向键，等白灯亮。去里面第六床按 E，看清儿时约定。'],
+  ['这里的声音能用来跟另一栋比对。','回到门口按 E 听敲门，别急着做别的，等她进来。']
+ ],
+ thirteen:[
+  ['杯子里的那部手机还在放语音。','靠近门边点名册按 E，翻到背面。'],
+  ['一间六人房，多出来的床位是给谁的？','在第六床按 E。选不碰纸牌，只看倒影。'],
+  ['第三下之后可能还有一声。等到门外安静。','门口按 E 开始听。此后不要按 E 或 F 答到，等第四下过去。']
+ ],
+ dawn:[
+  ['一张票淋过今晚的雨，一张还没等到它的雨。','旧票箱按 E，退掉写着明天日期的干票。'],
+  ['回忆第六床的纸条，那是我十一岁时的字。','接电话后选南门牌坊，别跟着电话里的人说。'],
+  ['有人只学得会我们的名字。她却还记得我不吃什么。','靠近红伞按 E，把伞交给她。']
+ ]
+}
+const mistakes={
+ '未取餐':'手伸早了。听到第二声才取票。',
+ '同桌':'我把签名当成了份数。小票的数量只有壹。',
+ '第三声':'我把手机闹钟也算进了取餐铃。第二声响完就该取票。',
+ '第三个签名':'我在离开窗口后转了身。去回收箱的路上，别回应后面的叫声。',
+ '背影':'我听了台下的声音，先去了熄灯的楼。守则让人先查亮灯的楼。',
+ '多了一步':'红灯亮起时，我还在移动。橙灯先松手，白灯再走。',
+ '空床':'第六床的倒影可以读，多出来的第七张牌不能摘。',
+ '替她应到':'我替林夏答了到。第四声从窗户那头来，别回应。',
+ '明晚见':'我把今天的湿票退了。倒影里说该退的是明天那张。',
+ '接错的人':'电话里有人抢答。小时候的约定写在 12 栋第六床，走散了去南门牌坊。',
+ '无人认领':'我又问了她的名字。妹妹一直让我认伞上的白线。'
 }
 const addY=(p,y)=>vadd(p,[0,y,0])
 const clamp=t=>Math.min(1,Math.max(0,t))
@@ -80,6 +134,7 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
  let a=w.actor,room=null,badges=[],flipAt=-10,darkAt=-10,pauseAt=0,reading=false,attempted=0,replyAt=-10
  const note=paper(view.scene)
  let place='',index=0,origin,yaw,target,feet,started=0,mode='',bells=0,read=false
+ let level=0,decision=null,retryAt=''
  let failReason='',failName='',sequence=[],armed=false,redOrigin
  const at=(d,h=0,x=0)=>addY(vadd(vadd(origin,forward(yaw),d),right(yaw),x),h)
  const elapsed=()=>clock()-started
@@ -92,9 +147,11 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
  }
  function start(where){
    if(!places[where])return
-   room?.clear();room=null;badges=[];reading=false;attempted=0;flipAt=replyAt=-10
+   decision=null;level=0;room?.clear();room=null;badges=[];reading=false;attempted=0;flipAt=replyAt=-10
    a=w.actor;place=where;index=0;mode='';read=false;note.mesh.visible=false;A.stop();feet=target=null
-   save('passage',where)
+   save('passage',where);save('route',where)
+   const url=new URL(location.href)
+   url.searchParams.set('chapter',where);history.replaceState(null,'',url.href)
    const [id]=places[where],anchor=w.defs.get(id)
    w.run({type:'travel',id})
    if(plane(a.p,anchor.p)>1.4){
@@ -115,17 +172,51 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
      }
    }
    const [title,body]=starts[place]
-   panel(title,body,['翻开本页规则','回到章节选择'],i=>i?home():book(true))
+   panel(title,body+'<b class="intent">'+purpose[place]+'</b>',['翻开本页规则','回到章节选择'],i=>i?home():book(true))
  }
- function book(first=false){
-   reading=true;pauseAt=clock()
-   panel('夜间守则',rules[place]+(read?'<br><br>手记　'+read:''),[first?'收好规则，开始巡查':'合上值班簿','从这处重来','章节选择'],i=>{
-     reading=false
-     if(i===2)return home()
+ function instruction(){
+   if(mode==='red')return '灯没变白之前先站稳。'
+   if(mode==='bell')return '取餐铃已经响了 '+bells+' 声。'
+   if(mode==='knock'||mode==='knock3')return '门外已经敲了 '+bells+' 下。'
+   return tasks[place][index]
+ }
+ function book(first=false,depth=0){
+   if(!reading)pauseAt=clock()
+   reading=true;level=depth
+   const extra=depth?directions[place][index][depth-1]:rules[place]
+   const title=['夜间守则','再想想','具体做法'][depth]
+   const list=[first?'收好规则，开始巡查':decision?'回到刚才的选择':'合上值班簿','从这处重来','章节选择']
+   if(!first&&depth<2)list.push(depth?'G　查看具体做法':'G　给我一点提示')
+   const context='<b class="intent">'+instruction()+'</b>'
+   const note=read?'<span class="context">手记　'+read+'</span>':''
+   panel(title,context+extra+note+'<span class="legend">'+(first?'T 转向　·　E 查看　·　R 守则　·　G 提示':'读完按 R 或 Esc 回去　·　计时暂停')+'</span>',list,i=>{
+     if(i===3)return book(false,depth+1)
+     reading=false;level=0
+     if(i===2){decision=null;return home()}
      if(i===1)return start(place)
-     if(first)activate(0)
-     else{started+=clock()-pauseAt;go('patrol')}
+     if(first)return activate(0)
+     const duration=clock()-pauseAt
+     started+=duration
+     if(flipAt>=0)flipAt+=duration
+     if(decision)decision()
+     else go('patrol')
    })
+ }
+ function help(k){
+   if(!place)return false
+   if(k==='g'&&(phase()==='patrol'||decision||reading&&mode&&mode!=='end')){
+     if(level===2)return false
+     book(false,level+1);return true
+   }
+   if(k==='r'&&decision&&!reading){book();return true}
+   return false
+ }
+ function repeat(){
+   const what=retryAt
+   activate(index)
+   if(what==='red')timed('red',[])
+   if(what==='bell')timed('bell',[1,2.45,soft()?7.9:5.35])
+   if(what==='knock')timed('knock',[.65,1.24,1.96,4.26])
  }
  function activate(k){
    go('patrol');index=k;mode='walk';bells=0;started=clock();armed=false;redOrigin=null
@@ -140,18 +231,19 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
  }
  function end(code,title,body,success=false){
    A.stop();save('ending.'+code,'1');if(code.startsWith('lost.'))save('violation.'+title,'1')
-   if(success){save('passage','complete');save('resolved','1')}
+   if(success){save('passage','complete');save('resolved','1');save('route','parcel')}
    note.mesh.visible=false;mode='end'
-   panel(title,body,[success?'进入卷二　帮我带一下':'从这处重来','卷一目录','回到标题',...(success?['翻阅物证']:[])],i=>{
+   body+='<b class="intent">'+(success?'回家养脚的第一天，林夏发来一张取件码。寄件人那一栏写着她自己。':mistakes[title]||rules[place])+'</b>'
+   panel(title,body,[success?'进入卷二　帮我带一下':'从刚才这一步再试','卷一目录','回到标题',...(success?['翻阅物证']:[])],i=>{
      if(i===2)return home(true)
      if(success&&i===0)return nextBook()
      if(success&&i===3)return home(false,true)
      if(i===1)return home()
-     start(place)
+     repeat()
    })
  }
  function fail(name,reason){
-   failName=name;failReason=reason;mode='breach';started=clock();note.mesh.visible=false
+   retryAt=mode;failName=name;failReason=reason;mode='breach';started=clock();note.mesh.visible=false
    go('breach',true);A.cue(66,1.7,.34,-.74);A.hiss(.56);armed=false
  }
  function timed(type,times){
@@ -159,7 +251,7 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
  }
  function interact(){
    if(mode==='bell'){
-     if(bells!==2)return fail('未取餐','铃只响了一次，你的手已经摸到了另一只手。<br>第二声响起时，你成了窗口里等人来领的那一份。')
+     if(bells!==2)return fail('未取餐',(bells?'铃才响了一次，':'铃还没响，')+'我的手已经摸到了另一只手。<br>第二声响起时，我成了窗口里等人来领的那一份。')
      read='04 号只领一份。纸袋里是两把宿舍钥匙。'
      A.tap();next();return
    }
@@ -167,14 +259,19 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
    if(mode==='knock'&&bells<3)return
    if(mode==='knock'){fail('替她应到','你刚说了一声「到」，门外就有人说「第七个也齐了」。<br>对面的宿舍灯一下全亮了。');return}
    if(mode!=='walk'||plane(a.p,feet)>(isRoom()?.83:1.26)||Math.abs(a.p[1]-feet[1])>.82)return
-   const pick=(title,body,list,fn)=>panel(title,body,list,fn,'speak')
+   const pick=(title,body,list,fn)=>{
+     decision=()=>panel(title,body+'<br><span class="legend">R 翻看守则和手记　·　G 提示</span>',list,i=>{
+       decision=null;retryAt='walk';fn(i)
+     },'speak')
+     decision()
+   }
    if(place==='supper'){
      if(index===0)return pick('一份晚饭','数量　壹。取餐人签名　林夏、林夏、林夏。<br>空窗口里伸出三张一模一样的票。',['只留最上面一张','三张都收下'],i=>{
        if(i)return fail('同桌','你拿了三张票。三把椅子同时往后挪。<br>等你坐下，左右两边的人也有了你的脸。')
        read='窗口只响两声。第二声响完，马上取票。';next()
      })
      if(index===1)return timed('bell',[1,2.45,soft()?7.9:5.35])
-     return pick('回收箱','纸袋里掉出两把钥匙。12 和 13。<br>小票变成了两张。背面干燥的那张，写着明天的日期。',['留下今晚的票，收好钥匙'],()=>{
+     return pick('回收箱','纸袋里掉出华山 12 栋、13 栋的钥匙。<br>回收口退出来两张小票。干燥的那张，写着明天的日期。',['收好两张票和钥匙，去华山'],()=>{
        save('receipt','1');start('gatehouse')
      })
    }
@@ -250,7 +347,7 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
    }
    if(!playing)return
    const dist=plane(a.p,feet),close=dist<(inside?.83:1.26)
-   let task=targetName(),hint=close?'按 E 查看　·　R 夜间守则':'WASD 移动　·　E 查看　·　R 夜间守则'
+   let task=tasks[place][index],hint=close?'E 查看　·　R 守则　·　G 提示':'WASD 移动　·　T 转向　·　R 守则　·　G 提示'
    const from=dot(forward(yaw),delta(a.p,origin))
    if(mode==='bell'||mode==='knock'||mode==='knock3'){
      const knock=mode!=='bell',test=mode==='knock3'
@@ -260,10 +357,10 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
        bells++
      }
      task=(knock?'敲门声　':'取餐铃　')+'● '.repeat(bells)+(knock&&bells>=4?'　窗户里面':'')
-     hint=knock?(bells>=3?'门外　「林夏，到你了。」　E 替她答到':'听完再决定　·　E 答到'):'听完第二声再按 E 取票'
+     hint=knock?(bells>=3?'门外「林夏，到你了。」　·　保持沉默或按 E 应声':'先听完，留意声音从哪边来'):bells===2?'第二声　·　现在按 E 取票':'等第二声响，再按 E 取票'
      if(test)hint=bells<3?'宿管让我记住同学回来的声音。':'等一等，听她把手放下来。'
      if(test&&time>4.84){mode='walk';return panel('门开了','三下。学妹提着一袋刚洗好的衣服回来了。<br><br>阿姨朝对面指了指。我那只被她按下去的手，隔了四秒，在十三栋也被人按下去了。',['拿上另一把钥匙'],()=>start('thirteen'))}
-     if(knock&&bells===4){light.intensity=soft()?1.42:.45;hint='第四下在我背后的窗上。'}
+     if(knock&&bells===4){light.intensity=soft()?1.42:.45;hint='第四下在我背后的窗上　·　等声音停下'}
      if(!knock&&bells===3&&time>(soft()?sequence[2]+.32:sequence[2]))return fail('第三声','第三声是你手机里的闹钟。你伸出手，里面的人已经把手伸了出来。')
      if(knock&&time>6.45){save('quiet','1');mode='walk';return panel('门外安静下来','门下滑进来一张湿票。背面是我十一岁时的字。<br>「你来晚了。我在牌坊下等你。」',['去南门还伞'],()=>start('dawn'))}
    }else if(mode==='red'){
@@ -277,7 +374,7 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
      if(time>=4.4){light.color.setHex(0xfff7dd);mode='walk';A.cue(392,.62,.24);read='白灯亮了，可以继续走。'}
    }else if(place==='supper'&&index===2){
      if(!armed&&time>.82){A.cue(784,.45,.236,.96,697);if(!soft())A.hiss(-1);armed=true}
-     hint=armed?'背后第三声　「同学，筷子还要不要？」　Q 回头看':'饭盒上明明写着一份。'
+     hint=close?'E 查看回收箱　·　R 守则':from>routes.supper[2][0]?'走过了　·　S 倒退，别转身':armed?'身后「同学，筷子还要不要？」　·　沿原方向走，别回头':'沿原方向走，别回头　·　R 守则'
      if(time>1.12&&Math.cos(a.yaw-yaw)<-.2)return fail('第三个签名','你回头时，窗口里的人也转过身。她的名牌上印着你的名字。')
    }
    if(place==='thirteen'&&index===1&&from>2.36&&!armed){armed=true;A.hiss(-1);note.write('床位 07','已　到')}
@@ -288,10 +385,14 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
    }
    if(place==='twelve'&&index===2&&clock()-flipAt>4&&replyAt<0){replyAt=clock();A.tap(-.77);note.write('对面那只手','按下去了')}
    if(inside&&mode==='walk'&&index===2)hint=close?'E 听门外的动静　·　R 夜间守则':'沿过道返回门边　·　R 夜间守则'
-   if(time>5.5&&mode==='walk'&&dist>2.1)hint+='　·　T 对准路标'
-   notify(heading(),task,hint,close||mode!=='walk'?null:target,task)
+   const retreat=place==='supper'&&index===2&&from>routes.supper[2][0]
+   notify(heading(),task,hint,retreat||close||mode!=='walk'?null:target,targetName())
  }
- return {start,key,frame,get reading(){return reading},active:()=>!!place,clear(){room?.clear();room=null;badges=[];reading=false;place='';mode='';note.mesh.visible=false;view.first=false},
-  aim(){if(feet)w.request({type:'look',yaw:look(a.p,feet),pitch:-.11})},
+ return {start,key,frame,help,get reading(){return reading},active:()=>!!place,clear(){decision=null;level=0;room?.clear();room=null;badges=[];reading=false;place='';mode='';note.mesh.visible=false;view.first=false},
+  aim(){
+     if(!feet||mode!=='walk')return
+     const bearing=look(a.p,feet),leave=place==='supper'&&index===2
+     w.request({type:'look',yaw:leave&&Math.cos(bearing-yaw)<.2?yaw:bearing,pitch:-.11})
+   },
   get state(){return {place,index,mode,feet,bells,origin,yaw}}}
 }
