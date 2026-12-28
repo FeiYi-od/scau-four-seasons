@@ -27,8 +27,9 @@ export function fill(el:HTMLElement,html:string){
   el.hidden=!html
 }
 
-export const gameOption=(key:string,art:Print,title:string,detail:string,description?:string)=>btn(key,
-  printArt(art)+'<strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small>','wl-option',description??title+'，'+detail)
+export const gameOption=(key:string,art:Print,title:string,detail:string,description?:string,source:'room'|'phone'='room')=>
+  '<button type="button" class="wl-option" '+(source==='phone'?'data-action':'data-wl')+'="'+esc(key)+'" aria-label="'+
+    esc(description??title+'，'+detail)+'">'+printArt(art)+'<strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></button>'
 
 export const row=(key:string,symbol:Icon,title:string,detail='',cls='')=>btn(key,
   ico(symbol)+'<strong>'+esc(title)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+ico('more'),'wl-option '+cls)

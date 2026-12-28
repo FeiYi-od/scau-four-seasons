@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {localRound} from './types'
 import {ico,esc,distance} from '../ui/icons'
 import {dist} from '../kernel/math'
 import type {Vec} from '../content/schema'
@@ -62,7 +63,7 @@ export function handoff(f:RoomFrame,id:string,p:Vec){
  const a=f.parcel
  // A disconnected player keeps their position and bag, but cannot exchange it.
  const signed=f.offer&&enrollment(f.offer)
- const available=(v:RoomActor)=>v.mode==='foot'&&!v.bot&&v.team==null&&!f.missing?.includes(v.id)&&!signed?.includes(v.id)
+ const available=(v:RoomActor)=>v.mode==='foot'&&(!v.bot||!!f[localRound])&&v.team==null&&!f.missing?.includes(v.id)&&!signed?.includes(v.id)
  if(!f.actors.some(v=>v.id===id&&available(v)))return
  const at=(point:Vec,r=4)=>Math.abs(p[1]-point[1])<1.9&&dist(p,point)<=r
  if(!a)return at(stops.west.point)?'take':undefined

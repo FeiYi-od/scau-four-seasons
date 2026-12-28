@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: MIT */
 /* Only the side of the live campus that carries text gets a scrim. */
-#wl-glass{display:flex;align-items:center;isolation:isolate}
-#wl-glass:before{
+:is(#wl-glass,#modal.nearby){display:flex;align-items:center;isolation:isolate}
+:is(#wl-glass,#modal.nearby):before{
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   width:min(100%,calc(var(--rail) + 19vw + 125px));background:linear-gradient(90deg,#04151bf7,
     #081c25df calc(var(--rail-gap) + var(--rail)*.71),#09222ebd calc(var(--rail-gap) + var(--rail)),transparent)
 }
-#wl-glass{--rail:clamp(306px,29vw,470px);--rail-gap:clamp(26px,5.6vw,110px)}
+:is(#wl-glass,#modal.nearby){--rail:clamp(306px,29vw,470px);--rail-gap:clamp(26px,5.6vw,110px)}
 #wl-glass:has([data-page=share],[data-page=public],[data-page=connection]){--rail:clamp(406px,38vw,610px)}
 #wl-panel:not([data-page=student]){
   --stage:100%;--gutter:0px;--gy:0px;--gx:0px;--gr:0px;--spacing:clamp(12px,2.3vh,26px);
@@ -40,12 +40,12 @@
 #wl-panel .wl-option svg:last-child{margin-left:auto;opacity:.7;width:1em;height:1em}
 #wl-panel .wl-option small+svg:last-child{margin-left:0}
 #wl-panel .wl-option strong+small{margin-left:auto}
-#wl-panel .wl-option.current:enabled{
+:is(#wl-panel,#handset) .wl-option.current:enabled{
   background:linear-gradient(100deg,#ffdfa0,#ffd27b);color:#10222a;box-shadow:none;outline:none;
   clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)
 }
-#wl-panel .wl-option.current small{color:inherit}
-#wl-panel .wl-option.current svg:last-child{opacity:1}
+:is(#wl-panel,#handset) .wl-option.current small{color:inherit}
+:is(#wl-panel,#handset) .wl-option.current svg:last-child{opacity:1}
 #wl-panel .wl-option:focus-visible{outline-offset:-3px}
 #wl-panel:not([data-page=student]) .wl-foot{grid-row:3;padding:0;border:0;gap:.6em}
 #wl-panel:not([data-page=student]) .wl-foot button{padding-inline:0;color:#d1dce0;font-size:max(13px,.92em);font-weight:490}
@@ -81,45 +81,45 @@
   background:none;box-shadow:none;padding:.46em 0;line-height:1.5;color:var(--pale)
 }
 #wl-panel .wl-games-head:has(#wl-shelves:not([hidden])) h2{display:none}
-#wl-shelves{display:flex;gap:clamp(16px,1.55vw,26px);align-items:center}
-#wl-panel #wl-shelves button{
+:is(#wl-shelves,.wl-tabs){display:flex;gap:clamp(16px,1.55vw,26px);align-items:center}
+:is(#wl-panel,#handset) :is(#wl-shelves,.wl-tabs) button{
   position:relative;min-width:48px;min-height:44px;background:none;box-shadow:none;color:#b4c6cd;
   font-size:clamp(19px,1.85vw,30px);font-weight:670;letter-spacing:.07em;padding:0;outline-offset:-1px
 }
-#wl-panel #wl-shelves button:enabled:hover{color:var(--accent)}
-#wl-panel #wl-shelves button[aria-pressed=true]{color:var(--paper);opacity:1}
-#wl-shelves [aria-pressed=true]:after{
+:is(#wl-panel,#handset) :is(#wl-shelves,.wl-tabs) button:enabled:hover{color:var(--accent)}
+:is(#wl-panel,#handset) :is(#wl-shelves,.wl-tabs) button[aria-pressed=true]{color:var(--paper);opacity:1}
+:is(#wl-shelves,.wl-tabs) [aria-pressed=true]:after{
   content:"";position:absolute;inset:auto 5% 0;height:3px;transform:skew(-22deg);background:var(--accent)
 }
 #wl-panel :is(.wl-page[data-sheet=games] .wl-nav,.wl-nav.wl-prints){margin-top:clamp(10px,1.55vh,22px)}
-#wl-panel .wl-prints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,.86vw,14px)}
-#wl-panel .wl-prints .wl-option{
+:is(#wl-panel,#handset) .wl-prints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,.86vw,14px)}
+:is(#wl-panel,#handset) .wl-prints .wl-option{
   flex-direction:column;justify-content:flex-start;align-items:center;gap:0;min-height:44px;
   padding:0;font-size:clamp(14px,1.3vw,22px);border-radius:5px;box-shadow:none
 }
-#wl-panel .wl-prints .wl-option:not(.current){background:none}
-#wl-panel .wl-prints .wl-option strong{letter-spacing:0;line-height:1.35;margin:10px 0}
-#wl-panel .wl-prints .wl-option small{display:none}
-#wl-panel .wl-prints .wl-option .outing-print{
+:is(#wl-panel,#handset) .wl-prints .wl-option:not(.current){background:none}
+:is(#wl-panel,#handset) .wl-prints .wl-option strong{letter-spacing:0;line-height:1.35;margin:10px 0}
+:is(#wl-panel,#handset) .wl-prints .wl-option small{display:none}
+:is(#wl-panel,#handset) .wl-prints .wl-option .outing-print{
   width:100%;height:auto;aspect-ratio:2;flex:none;border-radius:5px
 }
-#wl-panel .wl-prints .wl-option.current .outing-print{border-radius:5px 5px 0 0}
+:is(#wl-panel,#handset) .wl-prints .wl-option.current .outing-print{border-radius:5px 5px 0 0}
 #wl-room-options [data-wl=crew] strong{display:flex;align-items:baseline;gap:.36em}
 #wl-room-options [data-wl=crew] strong:after{content:attr(data-count);font-size:.81em;font-weight:520}
 #wl-room-options.one .wl-option{grid-column:1/-1}
 #wl-panel #wl-room-options.one svg{display:none}
-#wl-panel .wl-prints .wl-option:disabled{opacity:.62}
-#wl-panel .wl-prints .wl-option:focus-visible{outline-offset:1px}
+:is(#wl-panel,#handset) .wl-prints .wl-option:disabled{opacity:.62}
+:is(#wl-panel,#handset) .wl-prints .wl-option:focus-visible{outline-offset:1px}
 /* A hand-off has a recipient and real actions. Give it its own line. */
 .wl-prints:has(.wl-op){grid-template-columns:repeat(2,minmax(0,1fr))}
 #wl-errand:has(.wl-op){grid-column:1/-1}
-#wl-panel .wl-prints:has(.wl-op) .wl-option .outing-print{max-width:130px}
+:is(#wl-panel,#handset) .wl-prints:has(.wl-op) .wl-option .outing-print{max-width:130px}
 @media(orientation:landscape){
   #wl-glass:has([data-page=games],[data-page=home],[data-page=room]){--rail:clamp(264px,36vw,580px)}
 }
 @media(orientation:landscape) and (max-width:665px){
-  #wl-panel .wl-prints{gap:6px}
-  #wl-panel .wl-prints .wl-option{font-size:13px}
+  :is(#wl-panel,#handset) .wl-prints{gap:6px}
+  :is(#wl-panel,#handset) .wl-prints .wl-option{font-size:13px}
 }
 #wl-panel .wl-op{display:flex;align-items:center;gap:.75em;min-height:54px;margin-top:.48em}
 #wl-panel .wl-op div{flex:1}
@@ -207,8 +207,8 @@
 
 
 @media(orientation:portrait) and (max-width:840px){
-  #wl-glass{align-items:flex-end;--rail-gap:max(20px,6vw);--rail:100%}
-  #wl-glass:before{width:100%;background:linear-gradient(0deg,#04151bfa,#051924e8 39%,#09232da6 59%,transparent 83%)}
+  :is(#wl-glass,#modal.nearby){align-items:flex-end;--rail-gap:max(20px,6vw);--rail:100%}
+  :is(#wl-glass,#modal.nearby):before{width:100%;background:linear-gradient(0deg,#04151bfa,#051924e8 39%,#09232da6 59%,transparent 83%)}
   #wl-panel:not([data-page=student]){
     width:min(510px,calc(100% - var(--rail-gap) * 2));margin:0 auto max(12px,env(safe-area-inset-bottom));
     max-height:calc(100% - max(6vh,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)))
@@ -216,8 +216,8 @@
   #wl-glass:has([data-page=connection],[data-page=share],[data-page=crew],[data-page=public],[data-page=manage]){--rail:100%}
   /* Follow the actual sheet height. A two-person result should leave as
    * much of the pitch and the other player in view as a short invitation. */
-  #wl-glass:has(#wl-panel:not([data-page=student])):before{content:none}
-  #wl-panel:not([data-page=student]):before{
+  #wl-glass:has(#wl-panel:not([data-page=student])):before,#modal.nearby:before{content:none}
+  #wl-panel:not([data-page=student]):before,#modal.nearby #handset:before{
     --fade:clamp(116px,21vh,190px);
     content:"";position:absolute;z-index:-1;pointer-events:none;left:calc(50% - 50vw);width:100vw;
     top:calc(-1 * var(--fade));bottom:calc(-1 * max(12px,env(safe-area-inset-bottom)) - 2px);
@@ -232,7 +232,7 @@
   #wl-share-view .wl-form{max-width:100%;width:100%}
 }
 @media(orientation:landscape) and (max-height:590px){
-  #wl-glass{--rail:clamp(258px,38vw,364px);--rail-gap:4.8vw}
+  :is(#wl-glass,#modal.nearby){--rail:clamp(258px,38vw,364px);--rail-gap:4.8vw}
   #wl-glass:has([data-page=share],[data-page=connection],[data-page=public]){--rail:min(77vw,485px)}
   #wl-panel:not([data-page=student]){--spacing:9px;max-height:calc(100% - max(6px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)))}
   #wl-panel:not([data-page=student]) #wl-content{padding-bottom:.22em}
@@ -326,9 +326,9 @@
 @media(orientation:landscape){
   #wl-glass:has([data-page=games] [data-wl=shelf-cup]:not([hidden])){--rail:clamp(316px,36vw,580px)}
 }
-#wl-panel #wl-shelves{gap:clamp(10px,1.5vw,25px)}
+:is(#wl-panel,#handset) :is(#wl-shelves,.wl-tabs){gap:clamp(10px,1.5vw,25px)}
 @media(max-width:800px){
-  #wl-panel #wl-shelves button{font-size:18px;min-width:44px}
+  :is(#wl-panel,#handset) :is(#wl-shelves,.wl-tabs) button{font-size:18px;min-width:44px}
   #wl-panel[data-page=games] .wl-games-head{margin-inline-end:5.4em}
 }
-@media(max-width:360px){#wl-panel #wl-shelves{gap:5px}}
+@media(max-width:360px){:is(#wl-panel,#handset) :is(#wl-shelves,.wl-tabs){gap:5px}}

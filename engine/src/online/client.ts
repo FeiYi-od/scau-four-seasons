@@ -11,20 +11,21 @@ import {RoomRides} from './rides'
 import {drivenPose} from './vehicleTrack'
 import {CampusLink,readInvite} from './link'
 import {RoomPanel} from './panel'
-import {PartyTrip} from './partyClient'
+import {beforeWalk,PartyTrip,signalFor} from './partyClient'
+import {SoloTrip} from './soloTrip'
+import {playingAgain,type Choice} from './solo'
+import {mealAction,mealLabels} from './soloSheet'
 import {bearings,TrailHUD} from './trailHUD'
-import {leader} from './party'
-import {canToss} from './disc'
+import type {Party} from './party'
 import {roomOccupancy} from './labels'
 import {CircuitHUD} from './circuitHUD'
 import {MatchHUD} from './match'
-import {canServe} from './festival'
 import {buildDom} from './shell'
 import {MatchControls} from './input'
 import {PassingDialogue,passingPrompt} from './dialogue'
 import {matchCue,roomCue} from './audio'
 import {venues,stops,enrollment} from './venues'
-import {RATE,type RoomActor,type RoomFrame,type Sport} from './types'
+import {RATE,roundParty,type RoomActor,type RoomFrame,type Sport} from './types'
 import './rooms.css'
 import './hall.css'
 import './student.css'
@@ -37,6 +38,9 @@ export class CampusRoom{
   private link:CampusLink
   private lounge:RoomPanel
   private trip:PartyTrip
+  private solo?:SoloTrip
+  private get player(){return this.solo?.id??this.link.id}
+  private get available(){return !!this.solo||this.link.state==='online'}
   private trail:TrailHUD
   private match:MatchHUD
   private circuit:CircuitHUD
@@ -65,11 +69,11 @@ export class CampusRoom{
   constructor(private w:World,private view:View,private hud:HUD,private data:Assets,version:string,mods?:import('./packs').Rules,admission?:import('../ui/admission/print').StudentSource){
     if(data.atelier)warmStudentCollar(data.body,view.player.rig.hip)
     this.link=new CampusLink('ws2.campus.'+version.replace(/[^\w.:-]/g,'-').slice(0,78),mods)
-    this.pads=new MatchControls(this.get('move'),this.get('shots'),()=>this.controlling?this.star:undefined,value=>this.link.send(value))
+    this.pads=new MatchControls(this.get('move'),this.get('shots'),()=>this.controlling?this.star:undefined,value=>this.solo?this.solo.drive(value):this.link.send(value))
     this.lounge=new RoomPanel(this.shell,this.link,()=>this.close(),admission)
     this.trip=new PartyTrip(this.link,this.lounge,w,view,()=>this.close(),()=>this.readyToTravel(),s=>this.message(s))
     this.trail=new TrailHUD(this.get('hike'),view,(id,out)=>!!this.stage?.grip(id,out))
-    this.circuit=new CircuitHUD(this.link,()=>hud.openRoom())
+    this.circuit=new CircuitHUD(this.link,()=>hud.openRoom(),()=>this.solo)
     this.match=new MatchHUD(this.shell,this.pads,view.compact)
     this.shell.classList.toggle('touch',view.compact)
     hud.controls.onRoomPad=p=>{
@@ -78,7 +82,8 @@ export class CampusRoom{
       if(this.active){this.match.padMenu(p,key=>this.act(key));return true}
       // Keep the left stick live. D-pad replies are reserved only while
       // an unblocked, optional invitation is visible on foot.
-      if(this.canSignal()&&p.hit('right')){this.act('party-signal');return true}
+      if(this.solo&&p.hit('menu')&&hud.controls.active){hud.openRoom();return true}
+      if(this.canSignal()&&(p.hit('right')||p.hit('y')&&this.handoff())){this.act('party-signal');return true}
       if(hud.inviting&&hud.controls.active&&(p.hit('right')||p.hit('left'))){
         return hud.answerInvitation(p.hit('right')?'Enter':'Backspace')
       }
@@ -89,7 +94,9 @@ export class CampusRoom{
       !!this.stage?.rides?.interact()
     hud.roomRide=()=>!this.active&&!this.panel?this.stage?.rides?.hint:undefined
     hud.controls.onRoomPadEnd=()=>{this.pads.releasePad();this.circuit.padEnd()}
-    hud.onRoom=()=>this.open()
+    hud.roomHandoff=()=>this.handoff()
+    hud.phone.outings=()=>({playing:this.solo?.title,online:this.link.sharedLocked})
+    hud.onRoom=(start,back)=>this.open(start,back)
     this.link.onChange=()=>this.changed()
     this.link.onFrame=f=>this.receive(f)
     this.shell.addEventListener('click',e=>{
@@ -109,6 +116,7 @@ export class CampusRoom{
     })
     addEventListener('pagehide',()=>{
       if(this.panel)this.close()
+      if(this.solo)this.stopSolo()
       this.link.leave()
     })
     addEventListener('offline',()=>this.link.disconnected())
@@ -127,20 +135,23 @@ export class CampusRoom{
     // Keep the invitation and the reconnect credential out of Agent APIs,
     // exports and saved games. Observer access is read-only.
     const ride=this.stage?.rides
-    return structuredClone({state:this.link.state,id:this.link.id,visible:this.panel,match:!!this.star,watching:this.watching,frame:this.frame,
+    const solo=this.solo
+    return structuredClone({state:this.link.state,
+      ...(solo&&{solo:{...solo.choice,id:solo.id,started:solo.started,finished:solo.finished,party:solo.party}}),id:this.link.id,visible:this.panel,match:!!this.star,watching:this.watching,frame:this.frame,
       sharedVehicles:this.link.sharedVehicles,sharedBins:this.link.sharedBins,passenger:ride?.passenger&&{...ride.passenger,p:this.w.actor.p,eye:this.w.eye},
       renderedVehicles:ride?.inspect()??[]})
   }
+  private handoff(){
+    if(!this.solo||this.panel||!this.frame||!this.hud.availableForInvitation)return
+    const action=mealAction(this.frame,this.w.actor.p)
+    if(action==='receive'||action==='deliver')return mealLabels[action]
+  }
   private canSignal(){
-    const s=this.frame?.lobby?.party
-    if(this.panel||!this.hud.availableForInvitation||this.hud.inviting)return false
-    if(s&&canServe(s,s.players.indexOf(this.link.id),this.w.actor.p,this.frame!.tick))return true
-    if(s?.kind==='disc')return canToss(s,s.players.indexOf(this.link.id),this.w.actor.p,this.frame!.tick)
-    return s?.kind==='bloom'&&s.phase==='live'&&
-      !s.called&&s.paused===undefined&&s.players[leader(s)]===this.link.id
+    if(this.panel||!this.frame||!this.hud.availableForInvitation||this.hud.inviting)return false
+    return !!(this.solo&&mealAction(this.frame,this.w.actor.p)||signalFor(this.frame,this.player,this.w.actor.p))
   }
   private keyboard(e:KeyboardEvent){
-    if(e.isComposing||this.hud.editing||this.link.localActivity)return
+    if(e.isComposing||this.hud.editing||this.link.localActivity&&!this.solo)return
     const press=e.type==='keydown'&&!e.repeat
     if(e.code==='F2'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
       e.preventDefault();e.stopImmediatePropagation()
@@ -156,7 +167,12 @@ export class CampusRoom{
     if(this.circuit.active){this.circuit.key(e);return}
     if((e.ctrlKey||e.metaKey||e.altKey)&&(!this.active||e.type!=='keyup'))return
     if(!this.active){
-      if((e.code==='Enter'||e.code==='NumpadEnter')&&this.canSignal()){
+      if(this.solo&&e.code==='Escape'&&this.hud.controls.active){
+        e.preventDefault();e.stopImmediatePropagation()
+        if(press)this.hud.openRoom()
+        return
+      }
+      if((e.code==='Enter'||e.code==='NumpadEnter'||e.code==='KeyE'&&this.handoff())&&this.canSignal()){
         e.preventDefault();e.stopImmediatePropagation()
         if(press)this.act('party-signal')
         return
@@ -198,7 +214,7 @@ export class CampusRoom{
   }
   private get controlling(){
     const f=this.frame,g=f?.game
-    return !this.match.inPrompt&&!!this.star&&this.link.state==='online'&&!!g&&g.phase!=='over'&&!f?.missing?.some(id=>g.players.includes(id))
+    return !this.match.inPrompt&&!!this.star&&this.available&&!!g&&g.phase!=='over'&&!f?.missing?.some(id=>g.players.includes(id))
   }
   private lock(){
     const want=this.active||this.panel||this.circuit.active,c=this.hud.controls
@@ -219,14 +235,15 @@ export class CampusRoom{
   withLocalActivity<T>(run:()=>Promise<T>){
     return this.link.withLocalActivity(run)
   }
-  private open(){
-    if(this.active||this.hud.editing||this.link.localActivity)return
+  private open(start?:'solo'|'games',back?:()=>void){
+    if(this.active||this.hud.editing||this.link.localActivity&&!this.solo||this.solo&&!this.solo.started)return
     if(this.circuit.active)this.circuit.release()
-    this.lounge.open()
+    this.lounge.open(start,this.frame,back)
     this.hud.sound.click();this.lock();this.sync()
   }
   private close(){
-    this.lounge.hide()
+    if(this.panel&&this.solo?.finished){this.stopSolo();return}
+    if(this.panel)this.lounge.hide()
     ;(document.activeElement as HTMLElement)?.blur?.()
     this.lock();this.sync()
   }
@@ -237,18 +254,79 @@ export class CampusRoom{
       this.get('say').textContent=text;this.get('say').hidden=false;this.calloutUntil=performance.now()+ms
     }
   }
+  private clearField(){
+    this.trip.clear();this.trail.clear();this.circuit.clear();this.lock()
+    this.nextEvent=this.lastPose=0
+    this.frame=undefined;this.star=undefined;this.arrival=undefined;this.dialogue=new PassingDialogue()
+    this.stage?.dispose();this.stage=undefined;this.view.sharedRoom=undefined
+    this.watchUntil=this.previewUntil=0;this.gameplay(false)
+    this.get('say').hidden=true
+    this.hud.roomBearings=undefined
+  }
+  private startSolo(choice:Choice,again?:Party){
+    if(!this.readyToTravel())return
+    const busy=beforeWalk(this.w,this.frame,this.player)
+    if(busy){this.message(busy,this.panel?0:3100);return}
+    if(this.solo)this.stopSolo()
+    let release:(()=>void)|undefined
+    try{
+      release=this.link.acquireLocalActivity()
+      this.solo=new SoloTrip(this.w,this.view,choice,release,this.link.nickname,again)
+    }catch(e){
+      release?.()
+      this.message(e instanceof Error?e.message:'暂时无法出发。')
+      return
+    }
+    this.close()
+  }
+  private stopSolo(){
+    if(!this.solo)return
+    this.solo.end()
+    this.solo=undefined
+    this.pads.reset()
+    if(this.panel)this.lounge.hide()
+    this.clearField()
+    this.sync()
+  }
+  private soloAction(action:string){
+    const solo=this.solo!,f=this.frame
+    if(action==='quit'||action==='party-drop'){
+      const next=solo.finished&&action==='party-drop'
+      this.stopSolo()
+      if(next)this.open('solo')
+    }else if((action==='again'||action==='party-again')&&solo.finished){
+      this.startSolo(playingAgain(solo.choice),solo.party)
+    }else if(f&&action==='party-signal'){
+      const meal=mealAction(f,this.w.actor.p)
+      if(meal==='steps'||meal==='west'){
+        if(this.readyToTravel())this.w.request({type:'travel',id:stops[meal].id})
+        return
+      }
+      if(meal){solo.drive({op:'parcel',act:meal});return}
+      const v=signalFor(f,solo.id,this.w.actor.p)
+      if(v)solo.drive(v)
+    }
+  }
+  private playSolo(now:number){
+    const solo=this.solo!
+    if(this.star&&this.controlling&&now-this.lastPose>=55){this.pads.push();this.lastPose=now}
+    const f=solo.advance(this.panel||this.hud.paused||this.hud.phone.open||this.match.inPrompt)
+    if(!f)return
+    if(typeof f==='string'){this.stopSolo();this.message(f);return}
+    if(!this.stage){
+      this.stage=new RoomStage(this.view,this.data)
+      this.view.sharedRoom=this.stage
+    }
+    this.receive(f)
+    if(solo.finished&&!f.game)this.open()
+  }
   private changed(){
     const link=this.link
     this.lounge.changed()
     if(link.state!=='online')this.hud.roomBearings=undefined
     if(link.state==='retry'&&this.active)this.pads.reset()
     if(link.state==='offline'||link.state==='failed'){
-      this.trip.clear();this.trail.clear();this.circuit.clear();this.lock()
-      this.nextEvent=this.lastPose=0
-      this.frame=undefined;this.star=undefined;this.arrival=undefined;this.dialogue=new PassingDialogue()
-      this.stage?.dispose();this.stage=undefined;this.view.sharedRoom=undefined
-      this.watchUntil=this.previewUntil=0;this.gameplay(false)
-      this.get('say').hidden=true
+      this.clearField()
       if(link.state==='failed'&&!this.panel)this.message(link.error,6000)
     }
     if(link.state==='online'){
@@ -289,11 +367,14 @@ export class CampusRoom{
     const link=this.link
     if(action==='menu'){this.hud.openRoom();return}
     this.hud.sound.click()
+    const choice=this.lounge.selection(action)
+    if(choice){this.startSolo(choice);return}
     if(this.lounge.handle(action,this.frame))return
     if(action==='guide'&&this.active){this.match.help();return}
     if(action==='resume'){this.match.resume();return}
     if(action==='quit'&&this.match.confirm())return
     if(action==='quit-now')action='quit'
+    if(this.solo){this.soloAction(action);return}
     if(action==='quit'&&this.watching){this.watchUntil=0;this.gameplay(false);this.sync();return}
     if(action==='quit'){
       if(link.send({op:'exit'}))this.closingUntil=performance.now()+3000
@@ -370,14 +451,14 @@ export class CampusRoom{
     this.lastChime=now
   }
   private receive(f:RoomFrame){
-    const l=this.link,id=l.id,now=performance.now(),o=f.offer
+    const l=this.link,id=this.player,now=performance.now(),o=f.offer
     // A resumed connection may receive one compatibility snapshot before
     // its v2 subscription gets back to the server. It contains riders but
     // omits all vehicles. An actual release always marks the guest on foot.
     if(l.sharedVehicles&&this.stage?.rides?.passenger&&!f.vehicles&&!f.bins&&
        f.actors.some(a=>a.id===id&&a.mode==='ride'))return
     if(f.game&&!this.frame?.game)this.previewUntil=now+7800
-    const party=f.lobby?.party,prior=this.frame?.lobby?.party
+    const party=roundParty(f),prior=roundParty(this.frame)
     if(!this.lounge.quiet&&(o&&!this.frame?.offer&&o.host!==id&&o.format!=='practice'||
        party?.phase==='offer'&&party.key!==prior?.key&&party.players[0]!==id))this.chime('invite',now)
     if(party?.players.includes(id)&&party.key===prior?.key&&
@@ -414,7 +495,7 @@ export class CampusRoom{
     }
     const seated=!!this.stage?.rides?.passenger
     this.stage?.push(f,id,now)
-    this.trip.receive(f,now)
+    if(!this.solo)this.trip.receive(f,now)
     if(!seated&&this.stage?.rides?.passenger&&this.calloutUntil){
       // A passenger may take a newly vacated seat before the previous
       // attempt's hint expires. Keep unrelated invitations and dialogue.
@@ -471,14 +552,14 @@ export class CampusRoom{
     if(changedPlay||changedHold||wasControlling!==this.controlling||now-this.lastUI>=80){this.sync();this.lastUI=now}
   }
   private sync(){
-    const l=this.link,id=l.id,f=this.frame,linked=l.state==='online'||l.state==='retry'
+    const l=this.link,id=this.player,f=this.frame,linked=l.state==='online'||l.state==='retry'
     const p=this.w.actor.p,now=performance.now()
     const prompt=l.state==='online'&&f&&!this.active&&!this.circuit.active?passingPrompt(f,id,p,now<this.previewUntil):undefined
     const display=!document.hidden&&!this.panel&&this.hud.availableForInvitation
     const line=this.dialogue.update(prompt,now,display&&!(this.lounge.quiet&&prompt?.invite))
     this.hud.invite(line)
     this.hud.roomShortcut(linked&&f?roomOccupancy(f):'',l.state==='retry',!!prompt?.invite&&!line)
-    this.hud.roomBearings=l.state==='online'&&f&&!this.active&&!this.circuit.active?bearings(f,id,this.lounge.tracked):undefined
+    this.hud.roomBearings=this.available&&f&&!this.active&&!this.circuit.active?bearings(f,id,this.lounge.tracked):undefined
     if(f&&linked&&this.panel)this.lounge.sync(f,p)
     const g=f?.game,me=this.star??(this.watching?f?.actors.find(a=>a.team===0):undefined)
     if(!this.active||!g||!me||!f)return
@@ -489,11 +570,12 @@ export class CampusRoom{
       this.autoJoin=false;this.hud.openRoom()
     }
     const now=performance.now()
+    if(this.solo)this.playSolo(now)
     this.stage?.rides?.update(now)
     const covered=this.panel||document.hidden,pad=this.hud.controls.usingPad
     const race=this.circuit.cue(now,covered,pad,this.view.compact,this.hud.guided)
     this.match.event(race,this.circuit,covered,pad)
-    if(this.frame)this.trail.draw(this.frame,this.link.id,this.lounge.tracked,now,
+    if(this.frame)this.trail.draw(this.frame,this.player,this.lounge.tracked,now,
       !this.active&&!covered&&(!!race||this.hud.availableForInvitation&&!this.hud.inviting),this.link.state==='retry',race)
     if(this.panel)this.lounge.update(now,this.hud.controls.usingPad)
     if(this.link.state==='online'&&now-this.lastPose>=(this.active?55:83)){

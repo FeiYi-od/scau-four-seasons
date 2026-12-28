@@ -1,3 +1,4 @@
+import {bindNearby,nearbySheet} from './nearby'
 import {AppShelf} from './mods'
 import type {ModSpace} from '../mods/runtime'
 import {albumTab,developPrint,footprintPage,type AlbumTab} from './footprints'
@@ -44,6 +45,18 @@ export class Phone{
   get stampOpen(){return this.stampIndex!==undefined}
   private filter:AlbumTab='all'
   private stampRevision=-1
+  outings?:()=>{playing?:string;online:boolean}
+  activityNav?:ReturnType<typeof bindNearby>
+  rememberActivity(action:string){
+    if(!this.fieldGuide)return
+    const stack=this.stack.slice()
+    return ()=>{
+      if(!this.fieldGuide)return
+      this.stack=stack
+      this.panel.querySelector<HTMLButtonElement>('[data-action="'+CSS.escape(action)+'"]')?.focus({preventScroll:true})
+    }
+  }
+  private get fieldGuide(){return this.page==='activities'&&!!this.outings}
   school=false
   autoDriving=()=>false
   padActive=()=>false
@@ -93,7 +106,7 @@ export class Phone{
     // hand until the finger reaches it. Beyond the active touch only
     // the newest queued page survives a fast sequence.
     this.pendingDisplay=this.taps.beforeContact
-    if(this.page&&!this.pendingDisplay)this.view.activePlayer.display.paint(canvas=>paintHandset(canvas,this.panel))
+    if(this.page&&!this.fieldGuide&&!this.pendingDisplay)this.view.activePlayer.display.paint(canvas=>paintHandset(canvas,this.panel))
   }
   get open(){return !!this.page}
   constructor(readonly w:World,readonly view:View,readonly sound:AudioBus,readonly root:HTMLElement,private tracker:RouteTracker){
@@ -120,7 +133,7 @@ export class Phone{
     }
     const point=(event:MouseEvent)=>{
       const a=this.w.actor
-      if(!this.open||this.reduced.matches||this.view.handset<1||a.held||a.riding||a.transition||a.tether||a.water?.swimming||
+      if(!this.open||this.fieldGuide||this.reduced.matches||this.view.handset<1||a.held||a.riding||a.transition||a.tether||a.water?.swimming||
         this.w.state.badminton||this.w.state.appearance?.model==='custom'&&!this.view.wardrobe.cast?.find(this.w.state.appearance.asset)||!a.grounded&&!a.seated||
         !(event.target instanceof Element))return
       const b=event.target.closest<HTMLElement>('button:not([disabled]),a[href],input[type="search"],canvas[tabindex="0"]')
@@ -237,7 +250,7 @@ export class Phone{
   show(page:Page,choice?:string){
     if(page==='modInfo'&&choice)this.shelf?.detail(choice)
     const back=this.stack.at(-1)===page
-    if(this.page==='mods'||this.page==='modInfo'){
+    if(this.page==='mods'||this.page==='modInfo'||this.page==='activities'){
       const body=this.panel.querySelector<HTMLElement>('.phone-body')!
       this.shelfPositions.set(this.page,{top:body.scrollTop,action:(document.activeElement as HTMLElement)?.dataset.action})
     }
@@ -277,7 +290,10 @@ export class Phone{
       this.fleet.open(choice??(this.page==='rides'?this.fleet.current:undefined))
     }
     if(page!=='garage'&&(page!=='rides'||this.page!=='garage'))this.directory.reset()
-    this.page=page;this.view.phone=true
+    const previousGuide=this.fieldGuide
+    this.page=page;this.view.phone=!this.fieldGuide
+    this.root.classList.toggle('nearby',this.fieldGuide)
+    this.panel.setAttribute('aria-label',this.fieldGuide?'附近活动':'随身手机')
     const w=this.w
     const header='<div class="device-line">'+(page==='home'?'<button class="compact-weather" aria-label="季节与天气" data-action="weather"><time>'+clock(w.state.hour)+'</time></button>':'<time>'+clock(w.state.hour)+'</time>')+'<i aria-hidden="true"></i>'+
       '<span><svg viewBox="0 0 54 16"><path d="M1 13v-2h2v2zM5 13V9h2v4zM9 13V6h2v7zM13 13V3h2v10z" fill="currentColor" stroke="none"/>'+
@@ -290,16 +306,18 @@ export class Phone{
     this.sampled=w.state.tick-12;this.lastWeather=''
     if(page==='home'||page==='missions')this.tracker.missions(true)
     const html=this[page]()
-    this.panel.innerHTML='<i class="side-keys" aria-hidden="true"></i><div class="handset-glass">'+header+
+    this.panel.innerHTML=this.fieldGuide?html:'<i class="side-keys" aria-hidden="true"></i><div class="handset-glass">'+header+
       '<div class="phone-body">'+html+'</div><button aria-label="'+(page==='home'?'收起手机':'返回')+'" data-action="phone-back" class="phone-foot"><i></i></button></div>'+
       '<button type="button" class="phone-sleep" data-action="dismiss" aria-label="侧键收起手机" aria-keyshortcuts="P Escape"></button>'
     this.panel.dataset.page=page
-    loadMarks(this.panel,()=>this.syncDisplay())
+    this.activityNav?.dispose()
+    this.activityNav=this.fieldGuide?bindNearby(this.panel):undefined
+    if(!this.fieldGuide)loadMarks(this.panel,()=>this.syncDisplay())
     const pageBody=this.panel.querySelector<HTMLElement>('.phone-body')!
     const position=back?this.shelfPositions.get(page):undefined
     if(position)pageBody.scrollTop=position.top
     if(last&&page!==last&&this.reduced.matches)pageBody.animate([{opacity:.6},{opacity:1}],{duration:110})
-    if(last&&page!==last&&!this.reduced.matches){
+    if(last&&page!==last&&!this.reduced.matches&&!this.fieldGuide){
       const returning=page==='home'
       const from=this.origin
       const start=returning?'scale(1.025)':from?'scale(.98)':back?'translateX(-12px)':'translateX(14px)'
@@ -335,10 +353,14 @@ export class Phone{
     if(page==='models'||page==='closet'||page==='powers')this.studio.mount(this.panel,page)
     else if(this.studio.mode)this.studio.dispose()
     this.syncDisplay()
-    if(starting){this.syncLift();this.onMotion?.()}
+    if(starting||previousGuide!==this.fieldGuide){
+      this.taps.cancel();this.inFlight=undefined
+      this.syncLift();this.onMotion?.()
+    }
     if(!this.root.inert){
       const previous=position?.action&&this.panel.querySelector<HTMLElement>('[data-action="'+CSS.escape(position.action)+'"]')
-      ;(previous||this.panel).focus({preventScroll:true})
+      const chosen=this.fieldGuide&&pageBody.querySelector<HTMLElement>('button:enabled')
+      ;(previous||chosen||this.panel).focus({preventScroll:true})
     }
   }
   close(){
@@ -349,16 +371,19 @@ export class Phone{
     if(this.pendingDisplay)this.syncDisplay()
     this.studio.dispose();this.gallery.dispose();this.kit?.dispose();this.fleet.dispose();this.directory.dispose();this.directory.reset()
     this.recovery=undefined
+    this.activityNav?.dispose()
+    this.activityNav=undefined
     this.page=null;this.view.phone=false
     this.root.classList.add('stowing')
     document.body.classList.remove('modal')
     if(this.previous?.isConnected)this.previous.focus({preventScroll:true})
     this.syncLift();this.onMotion?.()
   }
-  get moving(){return this.view.handset!==(this.open?1:0)}
+  private get raised(){return this.open&&!this.fieldGuide}
+  get moving(){return this.view.handset!==(this.raised?1:0)}
   get animating(){return this.moving||!!this.taps.current}
   advance(dt:number){
-    if(this.page)this.live()
+    if(this.page&&!this.fieldGuide)this.live()
     if(this.taps.current){
       this.taps.advance(dt,this.reduced.matches)
       this.view.handsetTap=this.taps.current
@@ -371,12 +396,12 @@ export class Phone{
       if(this.pendingDisplay&&!this.taps.beforeContact)this.syncDisplay()
     }
     if(!this.moving)return
-    this.view.handset=stepHandset(this.view.handset,dt,this.open,this.reduced.matches)
+    this.view.handset=stepHandset(this.view.handset,dt,this.raised,this.reduced.matches)
     this.sound.handset(this.view.handset)
     this.syncLift()
   }
   private syncLift(){
-    const t=screenLift(this.view.handset),root=this.root
+    const t=this.fieldGuide?1:screenLift(this.view.handset),root=this.root
     if(!this.open&&t===0){
       if(!root.hidden){root.hidden=true;this.panel.replaceChildren()}
       return
@@ -719,11 +744,11 @@ export class Phone{
     const live=w.challenge
     const active=live?'<section class="activity-now">'+row('dismiss',live.icon,'继续'+live.title,w.objective?.label??live.description)+
       row('cancel','stop','结束'+live.title)+'</section>':''
-    return active+football+(w.state.badminton?row('cancel','stop','结束羽毛球单打',w.state.badminton.score.join(' ∶ ')):'')+
+    const fields=football+(w.state.badminton?row('cancel','stop','结束羽毛球单打',w.state.badminton.score.join(' ∶ ')):'')+
       (court&&!w.state.badminton?(w.singlesHost&&!w.courtPartner?
         row('travel:'+court.id,'game','羽毛球 · 找阿澄','四楼 4 号场 · 场边长凳',tag('去场边')):
-        row('badminton:'+court.id,'game','羽毛球 · 约球','练习 / 友谊 / 挑战',tag('交谈'))):'')+
-      list.filter(a=>a.id!==live?.id).map(a=>{
+        row('badminton:'+court.id,'game','羽毛球 · 约球','练习 / 友谊 / 挑战',tag('交谈'))):'')
+    const activity=(a:typeof list[number])=>{
         const story=stories.describe(a.id)
         if(story)return row('start:'+a.id,a.icon,a.title,story.label,tag(
           story.stage==='new'?'去见面':story.stage==='done'?'回访':story.stage==='walking'?'回到身边':'继续'))+
@@ -744,9 +769,18 @@ export class Phone{
         const detail=metric&&typeof personal==='number'&&(personal!==0||metric.unit!=='count')?
           metric.label+' '+measureText(metric,personal):''
         return row(target,a.icon,a.title,a.description,tag(ok?a.at?'直达开局':'开始':'前往'),detail)
-      }).join('')+(list.length||w.courts.length?'':'<p>暂无活动。你可以自由探索。</p>')+cap('附近可用物件')+
-      w.grabs.slice().sort((x,y)=>dist(w.actor.p,w.position(x.id))-dist(w.actor.p,w.position(y.id))).map(e=>
-        row('mark:'+e.id,e.body?.shape==='ball'?'ball':'cube',e.name,'',tag(distance(dist(w.actor.p,w.position(e.id)))))).join('')
+    }
+    const items=w.grabs.slice().sort((x,y)=>dist(w.actor.p,w.position(x.id))-dist(w.actor.p,w.position(y.id))).map(e=>
+      row('mark:'+e.id,e.body?.shape==='ball'?'ball':'cube',e.name,'',tag(distance(dist(w.actor.p,w.position(e.id)))))).join('')
+    const available=list.filter(a=>a.id!==live?.id)
+    if(this.outings){
+      const {playing,online}=this.outings()
+      const sport=(a:typeof list[number])=>a.id.startsWith('sport.')
+      return nearbySheet(fields+available.filter(sport).map(activity).join(''),
+        available.filter(a=>!sport(a)).map(activity).join(''),items,active,playing,online)
+    }
+    return active+fields+available.map(activity).join('')+(list.length||w.courts.length?'':'<p>暂无活动。你可以自由探索。</p>')+
+      cap('附近可用物件')+items
   }
   help(){
     const touch=this.view.compact

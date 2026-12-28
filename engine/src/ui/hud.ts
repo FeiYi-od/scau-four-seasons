@@ -301,9 +301,10 @@ export class HUD{
     this.buttons()
     this.update(0)
   }
-  onRoom?:()=>void
+  onRoom?:(start?:'solo'|'games',back?:()=>void)=>void
   onRoomChoice?:(key:string)=>void
   roomBearings?:Bearings
+  roomHandoff?:()=>string|undefined
   roomRide?:()=>{text:string;seated:boolean}|undefined
   get inviting(){return this.community.inviting}
   get availableForInvitation(){
@@ -331,10 +332,11 @@ export class HUD{
       button.classList.toggle('waiting-invite',pending)
     }
   }
-  openRoom(){
+  openRoom(start?:'solo'|'games'){
     if(!this.onRoom||this.modPaused||this.mods?.inActivity||this.editing||this.view.transit?.active||this.photo)return
+    const restore=this.phone.rememberActivity(start==='games'?'room-games':start??'room')
     if(this.phone.open||this.worldMap.open)this.close(false,false)
-    this.onRoom()
+    this.onRoom(start,restore?()=>{this.open('activities');restore()}:undefined)
   }
   onAtelier?:()=>void
   onAdmission?:()=>void
@@ -553,7 +555,7 @@ export class HUD{
     addEventListener('pointerdown',respond)
   }
   private allowWalk(page:Page|'map'){
-    return page!=='map'&&page!=='saves'&&this.onFoot()&&(this.w.actor.grounded||this.walkingPhone)
+    return !(page==='activities'&&this.phone.outings)&&page!=='map'&&page!=='saves'&&this.onFoot()&&(this.w.actor.grounded||this.walkingPhone)
   }
   private suspend(walk=false){
     const c=this.controls
@@ -756,8 +758,14 @@ export class HUD{
       case 'fleet-group':case 'unit':p.vehicle(id);break
       case 'seats':p.show('seats',id);break
       case 'locate-bike':send({type:'bell',id});break
+      case 'activity-tab':p.activityNav?.go(Number(id));break
+      case 'solo':this.openRoom('solo');break
+      case 'room-games':this.openRoom('games');break
       case 'room':this.openRoom();break
       case 'room-answer':if(this.inviting&&c.active)this.onRoomChoice?.(id);break
+      case 'room-handoff':
+        if(c.active&&this.roomHandoff?.()===id)this.onRoomChoice?.('party-signal')
+        break
       case 'room-ride':if(c.active)c.onRoomRide?.();break
       case 'admission':this.onAdmission?.();break
       case 'atelier':this.onAtelier?.();break
@@ -1089,6 +1097,24 @@ export class HUD{
     }
   }
   private interaction(){
+    // A gift and a conversation share the same interaction, never two
+    // competing prompts for the same student. Keep the usual jump key.
+    const exchange=this.roomHandoff?.()
+    if(exchange){
+      const c=this.cache
+      c.interaction.classList.remove('signal')
+      setHTML(c.interaction,'');setHTML(c.keys,'')
+      if(this.view.compact){
+        this.presence.wake()
+        const jump=this.movementFrame?.actions.find(a=>a.id==='jump')
+        this.releaseMovement(jump?[jump]:[])
+        setHTML(c['touch-buttons'],touch('room-handoff:'+exchange,'hand',exchange,'primary')+
+          (jump?touch(movementPrefix+jump.id,jump.icon,jump.label,'minor',jump.hold):
+            this.movementFrame?'':touch('jump','jump','跳跃','minor')))
+        c.stick.hidden=false
+      }
+      return
+    }
     if(this.movementFrame)return this.movementInteraction(this.movementFrame)
     const w=this.w,a=w.actor,c=this.cache,v=this.view
     const item=a.held?w.defs.get(a.held)!:null,bike=a.riding?w.defs.get(a.riding)!:null
