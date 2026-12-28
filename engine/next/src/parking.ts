@@ -26,6 +26,9 @@ type Model=Awaited<ReturnType<typeof vehicleView>>
 type Unit={id:string,motor:Motor,doors:Doors,entity?:Entity,dz:number}
 type Candidate={unit:Unit,driver:boolean,rear:boolean,score:number}
 export function stockName(e:Entity){
+ // The campus asset key predates the 2026 mesh. Use its matching cockpit
+ // and steering rig when handing the parked car to the driver.
+ if(e.id==='fleet.arrow'&&e.view?.asset==='f76Arrow')return 'f76Arrow26'
  return e.id==='fleet.cart'?'cart':e.id==='clean.mint'?'clean.mint':e.view?.asset
 }
 // Original art is -Z forward and the movement scene is +Z forward.
