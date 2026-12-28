@@ -1,0 +1,131 @@
+/* SPDX-License-Identifier: MIT */
+#wl-panel .outing-title{display:flex;gap:1.1em;align-items:center;padding-block:1em;border-block:1px solid var(--rule)}
+#wl-panel .outing-title svg.outing-print{width:35%;height:auto;aspect-ratio:2;display:block;flex:none;border-radius:5px}
+#wl-panel [data-wl=room-info]{display:none}
+#wl-panel[data-tray][data-page=room]:has(#wl-bulletin:not([hidden])) :is(.wl-head,#wl-title){display:none}
+#wl-panel[data-page=room]:has(#wl-bulletin:not([hidden])) [data-wl=room-info]{
+  display:flex;min-height:44px;color:var(--quiet);font-size:max(13px,.92em);padding:0
+}
+#wl-panel [data-wl=room-info] svg{color:var(--accent)}
+#wl-panel:is([data-page=room],[data-page=rules]) .outing-title{border-top:none;padding-top:0}
+#wl-panel[data-page=room]:has(#wl-bulletin [data-wl=resume-party]) .wl-foot [data-wl=back]{display:none}
+#wl-panel .outing-title h2{font-size:clamp(20px,1.95vw,32px);letter-spacing:.04em;line-height:1.46}
+#wl-panel .outing-title small{font-size:.94em;color:var(--pale)}
+:is(#wl-brief,#wl-bulletin) ol{padding:0;margin:.55em 0 0}
+:is(#wl-brief,#wl-bulletin) li{display:flex;gap:1em;align-items:center;justify-content:space-between;min-height:2.4em;border-bottom:1px solid var(--rule)}
+:is(#wl-brief,#wl-bulletin) li span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#wl-brief,#wl-bulletin) li b{flex:none;font-weight:620;font-variant-numeric:tabular-nums}
+:is(#wl-brief,#wl-bulletin) p{margin-top:.7em;color:var(--paper)}
+:is(#wl-brief,#wl-bulletin) p.outing-rule{color:var(--quiet);font-size:1.08em;line-height:1.7;text-wrap:pretty}
+:is(#wl-brief,#wl-bulletin) .outing-intents{margin-top:1.25em}
+:is(#wl-brief,#wl-bulletin) .outing-intents>*{flex:auto}
+:is(#wl-brief,#wl-bulletin) .outing-intents button{padding-inline:.65em}
+:is(#wl-brief,#wl-bulletin) .outing-intents button:first-child{flex-grow:2}
+
+@media(orientation:landscape) and (max-height:560px){
+  #wl-panel .outing-title{padding:.55em 0;gap:.65em}
+  #wl-panel .outing-title h2{font-size:18px}
+  #wl-panel .outing-title svg.outing-print{max-width:106px}
+  #wl-panel .outing-intents{margin-top:.65em}
+  #wl-panel .outing-rule,#wl-panel #wl-bulletin p{font-size:14px;line-height:1.5}
+  #wl-panel .outing-intents button{padding-inline:.5em;font-size:13px}
+}
+
+/* A six-person result needs three lines on short screens. Keep the
+ * actions inside the viewport, also on a phone held sideways. */
+@media(orientation:landscape) and (max-height:580px){
+  #wl-glass:has([data-page=room] #wl-bulletin ol li:nth-child(4)){--rail:min(84vw,570px)}
+  #wl-bulletin ol:has(li:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.5em}
+  #wl-bulletin ol:has(li:nth-child(4)) li{min-height:clamp(33px,10.45vh,46px);gap:.6em;font-size:14px}
+  #wl-bulletin:has(ol) .outing-title{padding-bottom:.38em}
+  #wl-bulletin:has(ol) .outing-title svg.outing-print{max-width:86px}
+  #wl-bulletin:has(ol) ol{margin-top:.54em}
+  #wl-bulletin:has(ol) h2{color:var(--pale);letter-spacing:.02em;line-height:1.3}
+}
+@media(orientation:landscape) and (max-height:360px){
+  #wl-bulletin:has(ol) .outing-intents{margin-top:.58em}
+  #wl-bulletin:has(ol) li{min-height:33px}
+  #wl-bulletin ol:has(li:nth-child(4)){column-gap:1.1em}
+  #wl-bulletin ol:has(li:nth-child(4)) li{gap:.36em}
+}
+
+/* Reuse the campus compass edge. No centre banner for invitations or wins. */
+#wl-hike{position:absolute;inset:0;pointer-events:none}
+#wl-strip{
+  --dial:clamp(175px,14.5vw,214px);--map-height:calc(var(--dial)*.6);--hue:var(--field-sun);
+  position:absolute;display:flex;align-items:center;gap:7px;left:var(--left);
+  bottom:calc(var(--bottom) + var(--map-height) + 5px)
+}
+#wl-strip[data-tone=go]{--hue:#a3f2b6}
+#wl-strip[data-tone=slow]{--hue:#ffdb71}
+#wl-strip[data-tone=stop]{--hue:#ff9a84}
+#wushan-link #wl-strip button{
+  gap:8px;color:var(--field-ink);background:#0d2326d9;box-shadow:var(--field-edge);
+  border-radius:8px;min-height:var(--field-target);padding:5px 10px;text-align:left;
+  font-size:14px;line-height:1.18;letter-spacing:.015em
+}
+#wushan-link #wl-strip .hike-now{min-width:var(--dial);justify-content:flex-start}
+#wushan-link #wl-strip .hike-now>span:first-child{color:var(--hue);line-height:0}
+.hike-now svg{width:23px;height:23px}
+#wl-strip strong{display:block;color:var(--hue);max-width:11em;overflow:hidden;text-overflow:ellipsis}
+#wl-strip small{display:block;font-size:11px;margin-top:2px;color:#e1eee6}
+#wl-strip time{margin-left:auto;font-size:13px;font-weight:620;font-variant-numeric:tabular-nums}
+#wl-bulletin>.petals{display:flex;gap:5px;align-items:center;height:1.4em;margin-top:.5em}
+#wl-bulletin .petals svg{width:1.14em;height:1.14em}
+#wl-strip .petals{display:inline-flex;gap:2px;vertical-align:middle;height:13px;align-items:center}
+#wushan-link #wl-strip .petals svg{width:13px;height:13px}
+#wl-strip .petals i{width:9px;height:9px;margin-inline:2px;border-radius:50%;border:1px solid #bfdfd9a8}
+#wushan-link #wl-strip .hike-signal{background:#17382cde;color:var(--field-sun)}
+.hike-pin{
+  position:absolute;left:0;top:0;display:flex;gap:5px;align-items:center;
+  padding:4px 8px;min-height:28px;background:#0c2024cd;color:var(--field-ink);
+  white-space:nowrap;line-height:1.25;font-size:13px;font-weight:600;text-shadow:var(--field-shadow);
+  border-radius:18px;box-shadow:var(--field-edge);will-change:transform
+}
+.hike-pin>svg{width:21px;height:21px;color:var(--field-sun);flex:none}
+.hike-pin:has(>svg:only-child){padding:5px;border-radius:50%}
+.hike-pin:has(.disc-arrow):after{display:none}
+.hike-pin:has(.disc-arrow){box-shadow:0 0 0 1px #ffdf8552}
+.hike-pin:has(.disc-arrow) .disc-arrow{width:21px;height:21px}
+.hike-pin[data-edge=left] .disc-arrow{transform:rotate(180deg)}
+.hike-pin[data-edge=""] .disc-arrow{transform:rotate(90deg)}
+.hike-pin span{max-width:10em;overflow:hidden;text-overflow:ellipsis}
+.hike-pin:after{content:"";position:absolute;width:0;height:0;border:5px solid transparent;left:50%;top:100%;margin-left:-5px;border-top-color:var(--field-sun)}
+.hike-pin[data-edge=left]:after{left:-5px;top:50%;margin-top:-5px;border-color:transparent var(--field-sun) transparent transparent}
+.hike-pin[data-edge=right]:after{left:100%;top:50%;margin:-5px 0 0;border-color:transparent transparent transparent var(--field-sun)}
+body:has(#hud #play.no-minimap) #wl-strip{--map-height:0px}
+#wushan-link.touch #wl-strip{
+  --dial:min(166px,48vw);--map-height:clamp(67px,21vw,91px);
+  bottom:auto;top:calc(var(--top) + var(--map-height) + 5px)
+}
+#wushan-link.touch #wl-strip button{padding:4px 8px;gap:6px;font-size:13px}
+#wushan-link.touch #wl-strip .hike-signal kbd{display:none}
+body:has(#hud #play.no-minimap) #wushan-link.touch #wl-strip{--map-height:0px}
+@media(max-height:485px){#wushan-link.touch #wl-strip{--map-height:clamp(52px,calc(100vh - 297px),76px)}}
+@media(max-width:420px){
+  #wushan-link.touch #wl-strip{--dial:min(166px,calc(100vw - var(--left) - var(--right) - 184px))}
+  body:has(#hud #play.no-minimap) #wushan-link.touch #wl-strip{--map-height:48px}
+}
+@media(max-width:740px),(max-height:485px){
+  .hike-pin{font-size:12px;min-height:24px;padding:3px 6px}
+  .hike-pin>svg{width:17px;height:17px}
+}
+body:has(#wl-hike:not([hidden]) #wl-strip:not([hidden])) #wl-say{display:none}
+
+#wl-strip .hike-now:has(.hike-heat){padding-bottom:13px}
+.hike-heat{
+  position:absolute;bottom:5px;left:8px;right:8px;height:5px;border-radius:4px;
+  background:linear-gradient(90deg,#f4bd6c 0 43%,#74f0a4 43% 80%,#fc8469 80%)
+}
+#wushan-link #wl-strip[data-hot] .hike-signal{color:#0a2927;background:#94f5b4;box-shadow:0 0 0 1px #0c282798}
+.hike-heat:before{
+  content:"";position:absolute;top:-3px;left:var(--heat);width:3px;height:11px;
+  transform:translateX(-50%);border-radius:3px;background:white;box-shadow:0 0 0 1px #102a27c7
+}
+@media(max-width:360px){
+  #wushan-link.touch #wl-strip button{padding-inline:6px;gap:4px;font-size:12px}
+  #wushan-link.touch #wl-strip .hike-signal>svg{display:none}
+}
+#wushan-link.on-course #wl-strip{--map-height:0px}
+#wushan-link.on-course.touch #wl-strip{top:var(--top)}
+@media(max-width:380px){#wushan-link.on-course #wl-speed{top:calc(var(--top) + 56px)}}

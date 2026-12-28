@@ -19,7 +19,7 @@ import {createResources,type Fingerprint} from './resources'
 import {canInflateSite,siteInflate} from './siteInflate'
 import {decodeTransfer,type ContactTransfer} from './contactTransport'
 import {campusMotionFiles,onSite} from '../../next/src/web'
-type Installation={courses?:import('../view/grounds/roadCourses').CourseDirectory;title:string;roomProtocol?:number;mods?:import('../online/packs').Rules;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
+type Installation={architectural?:import('../view/detailPackets').DetailDirectory;courses?:import('../view/grounds/roadCourses').CourseDirectory;title:string;roomProtocol?:number;mods?:import('../online/packs').Rules;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
   practicals?:Record<string,string>;presentation?:Record<string,string>;vehicleDetails?:string[];regions?:ModelRegion[];lighting?:LightPage[];surface?:{contact:string;navigation?:string;cover?:string;finishes?:string;layers?:string[]}}
 type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;atelierSteps?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>;movement?:Record<string,string>}
 declare const __SPATIAL__:boolean,__GLB__:boolean,__MOVEMENT__:boolean

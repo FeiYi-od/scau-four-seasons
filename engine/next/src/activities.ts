@@ -114,7 +114,9 @@ export function activities(w:World,get:()=>Game,input:Controls){
    // movement rig still owns walking until a real cable is in flight.
    if(active||hands()||w.binRide?.seat||w.tetherReady&&!atDoor(s))return true
    if(s.p.prepare||!s.p.grounded)return false
-   if(w.parcelPrompt()||w.basketFocus()||w.courtPartner||w.football.context()?.available||
+   // The native prompt owns E, gamepad Y and the touch action on either
+   // landing. Leave locomotion and the look camera with the current motor.
+   if(w.floorTransfer||w.parcelPrompt()||w.basketFocus()||w.courtPartner||w.football.context()?.available||
       w.state.social?.intro||w.state.social?.reply||w.society.errands.target())return true
    const focus=w.focus()
    // A parked train must return to the same solver for righting or

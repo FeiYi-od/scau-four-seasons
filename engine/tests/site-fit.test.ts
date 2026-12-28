@@ -155,6 +155,7 @@ test('site fit / live contact face maps to the unsigned parent index even across
 })
 test('site fit / source addresses, all page variants, material ownership and retirement stay aligned',()=>{
   const withdrawn=new Map<string,number>()
+  const gymPaint:string[]=[]
   let moved=0,removed=0,retiredPaint=0,retiredFinish=0,movedThenRemoved=0
   // A later GLB may replace a *subset* of an older painted WSP chunk.
   // Split at each independently signed cut and verify both ends of
@@ -229,7 +230,9 @@ test('site fit / source addresses, all page variants, material ownership and ret
       for(let j=1;j<span.length;j++){
         const start=span[j-1],end=span[j]
         const prior=intervals.find(r=>r.first<=start&&r.last>=end)
-        if(prior)retiredPaint+=end-start
+        if(prior?.asset==='qb020'){
+          for(let at=start;at<end;at++)gymPaint.push([part.page,part.chunk,b.fragment,at,style].join('/'))
+        }else if(prior)retiredPaint+=end-start
         if(omitted.has(start))retiredFinish+=end-start
         for(const at of [start,end-1]){
           const hit=lookup.edit(b,at)
@@ -250,6 +253,17 @@ test('site fit / source addresses, all page variants, material ownership and ret
       }
     }
   }
+  // old_gym._cutouts and its middle-band counterpart withdraw the
+  // painted remnants of the same raised landing. Keep the count for
+  // every earlier building independent, and verify each material ID.
+  assert.deepEqual(gymPaint.sort(),[
+    '4b2b7a624f57779f/25/1355/159/103',
+    '4b2b7a624f57779f/25/1355/166/148',
+    '4b2b7a624f57779f/25/1355/169/132',
+    '9c6cfb3af80027ca/10/4273/1932/163',
+    '9c6cfb3af80027ca/10/4273/1933/163',
+    '9c6cfb3af80027ca/10/4273/1934/132',
+  ])
   assert.equal(retiredPaint,27464)
   assert.equal(retiredFinish,4046)
   // Lower court and access roads replace the previous pavement. Count

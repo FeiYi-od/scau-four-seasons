@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {mountEastLab,plinthFaces} from './eastLabPlinth'
+import {mountSongshan,songshanFaces,songshanFoundation} from './songshan'
 import {StreetPosts,streetFaces} from './streetFixtures'
 import {expandEntryTape} from './entryTape'
 import {expandFanTape} from './fanTape'
@@ -161,6 +162,7 @@ export class SurfaceData{
     this.alignRoad=roadProfile(this)
     layers?.relief?.mount(this)
     mountEastLab(this,attach)
+    mountSongshan(this,attach)
     const project=this.project.bind(this)
     surveyedCrossing(this,project)
     surveyedLane(this,project)
@@ -236,7 +238,7 @@ export class SurfaceData{
   triangles(row:ContactPage,priorEntrance=false){
     const edge=this.west?.edges.get(row)
     if(edge)return edge.slice()
-    const assembled=(priorEntrance?undefined:entranceWall(row))??plinthFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
+    const assembled=(priorEntrance?undefined:entranceWall(row))??plinthFaces(row)??songshanFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
     if(assembled)return this.west?.contacts(row,assembled.slice())??assembled
     const raw=row.layer?this.layers!.data(row.key)!:this.raw,n=row.length,out=new Float32Array(n*9),at=row.offset
     for(let k=0;k<9;k++){
@@ -356,6 +358,10 @@ export class SurfaceData{
       // paving at the depot approach, expose only the top roadway contact.
       if(bed.id.startsWith('surface.hsreal-lower-paving.')&&x> -960&&
          hits.some(q=>q.id.startsWith('surface.hs2-lab-road-')&&q.y>bed.y&&q.y-bed.y<.12)){
+        hits.splice(i,1)
+        continue
+      }
+      if(bed.id.startsWith('surface.ground.')&&hits.some(q=>q.y>bed.y&&songshanFoundation(q.id))){
         hits.splice(i,1)
         continue
       }

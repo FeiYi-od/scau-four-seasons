@@ -8,6 +8,7 @@ from pathlib import Path
 from collections import Counter
 from copy import deepcopy
 from campus.place_names import bind_corridors,bind_district_entries,unresolved,verify_dump,place_index
+from campus.songshan import bind_songshan, assemble as songshan, FILE as songshan_file
 root=Path(__file__).resolve().parents[1] / "content" / "campus"
 source=root / "buildings.csv"
 output=root / "index.json"
@@ -39,6 +40,10 @@ bind_corridors(*trial,rows,locations,walks)
 def data(path):
     return json.loads((root.parents[1]/path).read_bytes())
 catalog.update(bind_district_entries(trial[1],data('content/authoring/districts/index.json')['sites'],data))
+interior=data(songshan_file)
+if interior!=songshan():raise ValueError("Regenerate the installed Songshan room from scripts/campus/songshan.py")
+catalog.update(e['id'] for e in interior['entities'] if e.get('anchor',{}).get('travel'))
+bind_songshan(trial[1]['bindings'])
 if trial!=(plots,links):raise ValueError("Corridor assignments are stale. Rebuild the campus plot links.")
 assigned=[uid for p in plots for uid in p["inventory"]]
 if len(assigned)!=len(set(assigned)) or set(assigned)!=links["bindings"].keys():

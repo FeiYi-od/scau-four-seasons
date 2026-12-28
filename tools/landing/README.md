@@ -22,7 +22,7 @@ python3 -I tools/landing/build.py --out .wushan-parts/landing
 python3 -m http.server 4881 --bind 127.0.0.1 --directory .wushan-parts/landing
 ```
 
-[本地封面](http://127.0.0.1:4881/)含四季短片、影集、建模手记、仓库和玩法入口。[选点页](http://127.0.0.1:4881/explore.html)使用 [stops.json](atlas/stops.json) 中的地点 ID 和两种尺寸的预览图。构建器按内容摘要检查图片和内联脚本。此命令不生成 `play.html`，进游戏请用整站构建。
+[本地封面](http://127.0.0.1:4881/)含四季短片、影集、建模手记、仓库和玩法入口。[选点页](http://127.0.0.1:4881/explore.html)使用 [stops.json](atlas/stops.json) 中的地点 ID 和两种尺寸的预览图。发布时要一起保留 `explore.html` 和 `explore/` 目录。样式和预览图都按内容摘要命名，增加地点后可以复用浏览器缓存的样式。此命令不生成 `play.html`，进游戏请用整站构建。
 
 ## 搜索到具体入口
 
@@ -31,6 +31,10 @@ python3 -m http.server 4881 --bind 127.0.0.1 --directory .wushan-parts/landing
 新增入口时，把专属搜索词放在实体上，保持地点 ID 稳定。共用的品牌或片区词保留在 `stops.json` 的地点简介和 `alias` 中。目录只给已登记且有预览图的出发点做快捷定位。手动选择的入口和分享链接优先。构建时读取同一次提交的引擎数据，选点时无需下载游戏。
 
 历史建筑区可以搜「体育教研部」「校友会」「十四号楼东门」。某个片区没搜到时，点「全校搜索」就能保留原词跨区查找。单搜「东门」仍去汇景北门。
+
+「艺术学院」会列出主楼和音乐楼，默认先选粤汉路的二十四号楼。去华山上音乐课时，搜「音乐楼」或「11 号楼」直达[音乐楼南门](http://127.0.0.1:4287/explore.html#district.hs032.arrival)。搜「华山 11 栋」仍会去宿舍。找「温氏综合训练馆」选启林北，找「温氏楼」选华山。
+
+教一、教二、十七号楼和生科楼可以按简称搜索。燕山的两个新起点分别在园艺学院西北门和莘园饭堂南门。[单体接入流程](../../engine/scripts/inspection/buildings/README.md)列出了源模型、旅行点和实地通行的复核方法。
 
 搜「艺术学院」「24 号楼」或「陈瑞球林满珍伉俪大楼」可到[二十四号楼](http://127.0.0.1:4287/explore.html#district.art24.entry)。从粤汉路正门、一楼美术馆、西中庭和三楼连廊中选择起点，复制地址即可分享。查看[楼体建模源码](../../src/districts/history/art_college/)和[通行复测方法](../../engine/scripts/inspection/art24/README.md)。
 

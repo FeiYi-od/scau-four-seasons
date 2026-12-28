@@ -599,17 +599,30 @@ function gardenSeat(s:SurfaceData,g:Part,l:number,r:number){
 
 function walk(s:SurfaceData,g:Part,start:number,end:number){
   const {m}=g
-  const at=(x:number,d:number,h=0)=>apron(s,x,d,h)
+  // The installed forecourt has a 4.15 m approach meeting a wider landing.
+  // Reserve the approach in BOTH meshes. Use the same cut for the planter,
+  // flags and kerb so no buried strip can catch a pedestrian at the door.
+  const mounted=s.layers?.cuts?.sites.some(c=>c.asset==='hs037')
+  const gate=-672.855,neck=2.07
+  const at=(x:number,d:number,h=0)=>{
+    const p=apron(s,x,d,h)
+    if(!mounted)return p
+    const blend=clamp((3.31-Math.abs(x-gate))/(3.31-neck))
+    if(blend)p[1]=mix(p[1],s.height(x,p[2])+.022+h,blend)
+    return p
+  }
   const breaks=[start,slopeEnd,seatEnd,centre-43.55,seatStart,slopeStart,centre-9.04,centre-doorWidth,
     centre+doorWidth,centre+9.04,centre+43.55,end]
+    .concat(mounted?[gate-neck,gate+neck,gate-3.31,gate+3.31,gate-9.5,gate+9.5]:[])
     .filter(x=>x>=start&&x<=end)
-  const stations=[...new Set(breaks)]
+  const stations=[...new Set(breaks)].sort((a,b)=>a-b)
   const cuts=[0,.185,verge,2.984,3.24,pathEnd]
   for(let j=1;j<stations.length;j++){
     const a=stations[j-1],b=stations[j]
     const n=Math.ceil((b-a)/1.677)
     for(let i=0;i<n;i++){
       const l=i===0?a:mix(a,b,i/n),r=i===n-1?b:mix(a,b,(i+1)/n),x=(l+r)/2,u=x-centre
+      if(mounted&&Math.abs(x-gate)<neck)continue
       const crossing=dropped(x)>.3,inLot=Math.abs(u)<43.55
       for(let k=0;k<cuts.length-1;k++){
         const d=cuts[k],e=cuts[k+1],planted=k===1&&!crossing
@@ -640,6 +653,16 @@ function walk(s:SurfaceData,g:Part,start:number,end:number){
         return [pathEnd,5.259,7.284,9.369,...ds]
       }
       const left=rows(l),right=rows(r)
+      // Keep the side tree wells and paving up to HS-037's actual
+      // leading edge (24.85 m in its own slightly rotated frame).
+      if(mounted&&Math.abs(x-gate)<9.5){
+        const lip=(x:number)=>kerb(x)-(-175.0057+24.85/.99973862+.022868*(x+672.0492))
+        const n=left.findIndex((d,i)=>d>=lip(l)||right[i]>=lip(r))
+        if(n>0){
+          left.splice(n,left.length,lip(l))
+          right.splice(n,right.length,lip(r))
+        }
+      }
       for(let k=0;k<left.length-1;k++){
         if(bank&&k<3)continue
         const planted=!crossing&&(!paved||k===0||k>=4&&u>14.14&&u<38.26)
@@ -695,6 +718,9 @@ export function tree(x:number,z:number):[number,number,number,number,number,numb
   if(x< -747||x> -615||z< -152||z> -135)return
   for(const [a,b,u,d] of palmRows)if(Math.abs(x-a)<.04&&Math.abs(z-b)<.04)
     return [u,kerb(u)-d,2.98,14.027+.884*Math.sin(u),5,u> -630.4?-.054:.035]
+  // The signed HS-037 packet moves tree 966 before this verge is set out.
+  if(Math.abs(x+667.9)<.034&&Math.abs(z+137.9)<.034)
+    return [-667.84,kerb(-667.84)-rootLine,7.152,14.73,1,.05]
   if(Math.abs(z-road(x)+6.956)>.36)return
   for(const [a,u,r,h] of banyans)if(Math.abs(a-x)<.034)return [u,kerb(u)-rootLine,r,h,1,.05]
   const u=Math.abs(x+688.5)<.034?-693.44:Math.abs(x+740.7)<.034?westTree:x
@@ -1227,18 +1253,21 @@ function huashanWalk(s:SurfaceData,g:Part,write?:Write){
 }
 
 export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Write){
-  const main=site(lot([centre,8,-154],'食品学院 · 黄河西路南立面'),place)
-  for(const side of [-1,1])elevation(main,side,write)
-  entrance(main,write)
-  if(main.m)eaves(main.m,write)
-  stair(main)
-  main.finish('south')
+  const mounted=s.layers?.cuts?.sites.some(c=>c.asset==='hs037')
+  if(!mounted){
+    const main=site(lot([centre,8,-154],'食品学院 · 黄河西路南立面'),place)
+    for(const side of [-1,1])elevation(main,side,write)
+    entrance(main,write)
+    if(main.m)eaves(main.m,write)
+    stair(main)
+    main.finish('south')
+  }
   const court=site(lot([centre,4,-146],'食品学院 · 门前单车带和座椅'),place)
   furnishings(s,court,write)
   parkingStrip(s,court)
   court.finish('forecourt')
   const back=site(lot([-650,4,-197],'华山路 · 食品学院北翼和路口红砖步道'),place)
-  northWing(s,back)
+  if(!mounted)northWing(s,back)
   huashanWalk(s,back,write)
   back.finish('north')
   for(const [a,b,id] of [[-748.6,centre,'west'],[centre,-612.2,'east']] as const){

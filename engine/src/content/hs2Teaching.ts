@@ -635,10 +635,11 @@ export function linkTeaching(s:SurfaceData){
     if(i%8===0||i%8===7)touched.add(2*(Math.round(i/8)+Math.floor(j/8)*stride))
     if(j%8===0||j%8===7)touched.add(2*(Math.floor(i/8)+Math.round(j/8)*stride)+1)
   }
+  const rebuilt=s.layers?.cuts?.sites.some(c=>c.asset==='hs031')
   for(let x=-829;x<=-800;x++)for(let z=-178;z<=-140;z++){
     const u=(x+820.26)*c+(z+143.35)*sn,d=(x+820.26)*sn-(z+143.35)*c
     const k=g.cell(x,z)
-    if(k<0||s.isWet(x,z)||g.bridge(x,z))continue
+    if(k<0||s.isWet(x,z)||g.bridge(x,z)||rebuilt&&d>25.54)continue
     // Stone cheeks, the stepped plinth, the tree bed and the corner
     // at the end of the shoulder. Include each walker's turning radius.
     const left=westEdge(d)
@@ -914,6 +915,7 @@ function upperCourt(site:Site){
   const {m}=site
   const left=courtWest,right=eastRail+drift(end),widen=11.6,flat=courtEnd,back=face-2.32
   const lane=26,top=30.63,high=2.856
+  const rebuilt=site.s.layers?.cuts?.sites.some(c=>c.asset==='hs031')
   const l=door-1.92,r=door+1.92
   // The established arrival on 884012014.0 lies at u=14.515,
   // d=26.571. Meet the service lane before that point, with a full
@@ -925,8 +927,24 @@ function upperCourt(site:Site){
     site.panel(A(l,a,y),A(r,a,y),A(r,b,h),A(l,b,h),Math.ceil((r-l)/1.26),Math.ceil((b-a)/1.33))
   }
   site.panel(flight(west,end,upper),A(right,end,upper),A(right,flat,upper),A(left,flat,upper),15,5)
-  section(left,r,flat,lane,upper,high)
-  site.panel(A(r,flat,upper),A(widen,flat,upper),ramp(widen,lane),ramp(r,lane),6,5)
+  if(rebuilt){
+    // The new portal opens onto the transverse lane. Finish the raised
+    // statue terrace at the tree wells and return to grade BEFORE the lane.
+    const lip=23.52,edge=25.54,h=lerp(upper,high,(lip-flat)/(lane-flat))
+    section(left,widen,flat,lip,upper,h)
+    for(let i=0;i<14;i++){
+      const a=lerp(left,widen,i/14),b=lerp(left,widen,(i+1)/14)
+      const toe=(u:number)=>site.ground(A(u,edge,0),.014)
+      site.top(A(a,lip,h),A(b,lip,h),toe(b),toe(a),0x87915b,4)
+    }
+    for(const u of [left,widen]){
+      site.skirt(A(u,flat,upper),A(u,lip,h))
+      site.skirt(A(u,lip,h),site.ground(A(u,edge,0),.014))
+    }
+  }else{
+    section(left,r,flat,lane,upper,high)
+    site.panel(A(r,flat,upper),A(widen,flat,upper),ramp(widen,lane),ramp(r,lane),6,5)
+  }
   if(m){
     // A low stone rim follows the grade under the round canopy.
     const treeBed=(u:number,d:number)=>A(roundU+u,roundD+d,lerp(upper,high,(roundD+d-flat)/(lane-flat))+.067)
@@ -939,6 +957,7 @@ function upperCourt(site:Site){
     }
   }
   site.skirt(A(right,flat,upper),A(widen,flat,upper))
+  if(rebuilt)return
   site.skirt(A(widen,flat,upper),ramp(widen,lane))
   site.skirt(A(left,flat,upper),A(left,lane,high))
   section(left,r,lane,top,high,high)
@@ -977,8 +996,10 @@ export function build(s:SurfaceData,lot:Make,place?:Place,write?:Write){
   approach(site)
   upperCourt(site)
   monument(site,write)
-  if(m)portal(m,write)
-  if(m)westReturn(lot)
+  if(m&&!s.layers?.cuts?.sites.some(c=>c.asset==='hs031')){
+    portal(m,write)
+    westReturn(lot)
+  }
   site.close(place)
   seven(s,lot,place,write)
   boulevard(s,lot,place)

@@ -15,9 +15,9 @@
   "plots": 574,
   "coverage": {
     "bindingScope": {
-      "exterior-model": 219,
+      "exterior-model": 218,
       "model-corridor": 2,
-      "indoor-model": 3,
+      "indoor-model": 4,
       "playable-slice": 1
     },
     "pending": {
@@ -791,12 +791,19 @@
             "map": "campus",
             "entity": "campus.plot.875393865",
             "outline": "875393865",
-            "entries": [],
+            "entries": [
+              "district.ls017.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/88",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.campusstudy.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "ls017",
+            "pack": "campus.campusstudy",
+            "scope": "历史建筑区 875393865，公共管理学院。南翼四层与东、北三层由同一 C 形轮廓定位。保留门间柱、门厅与双门洞，4+12+3 级级高按现役坡面校准，下坪接入原 860508651。北、东侧部分外窗为原作推断。"
           }
         },
         "LS-018": {
@@ -1479,16 +1486,22 @@
             "entity": "campus.plot.614119192",
             "outline": "614119192",
             "entries": [
-              "campus.teach1"
+              "campus.teach1",
+              "district.hs031.arrival"
             ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/145",
-              "scripts/campus/plots.py"
+              "scripts/campus/plots.py",
+              "content/packs/campus.campusstudy.json",
+              "content/authoring/districts/index.json"
             ],
             "patches": [
               "huashan-teach1"
-            ]
+            ],
+            "site": "hs031",
+            "pack": "campus.campusstudy",
+            "scope": "入口按第一教学楼（八号楼）南门原件。中央双扇通浅门厅，内梯后段无贯通净高。七阶向门廊内收1.40米，级高和进深不变。按既有地面裁接花岗岩前坪，避开884012014车道、884012015外阶与现树。保留既有广场远端和外阶，未叠加像座，北面和西面局部依窗列推断。"
           }
         },
         "HS-032": {
@@ -1499,12 +1512,19 @@
             "map": "campus",
             "entity": "campus.plot.614119186",
             "outline": "614119186",
-            "entries": [],
+            "entries": [
+              "district.hs032.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/171",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.campusstudy.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "hs032",
+            "pack": "campus.campusstudy",
+            "scope": "华山十一号楼，614119186。主楼三层、两翼两层与南廊花格门按原稿。保留实证红砖三级及原混凝土上阶；依实地高差接至 875393847 原梯。门斗为封闭外景。"
           }
         },
         "HS-033": {
@@ -1670,16 +1690,22 @@
             "entity": "campus.plot.362332924",
             "outline": "362332924",
             "entries": [
-              "campus.teach2"
+              "campus.teach2",
+              "district.hs042.arrival"
             ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/131",
-              "scripts/campus/plots.py"
+              "scripts/campus/plots.py",
+              "content/packs/campus.campusstudy.json",
+              "content/authoring/districts/index.json"
             ],
             "patches": [
               "huashan-teach2"
-            ]
+            ],
+            "site": "hs042",
+            "pack": "campus.campusstudy",
+            "scope": "第二教学大楼。362332924 北街双弧与南廊分层，两翼红梯、碑和花池取原件。南廊地坪较现地高约四分之一米，原九阶露出上两级，保留其原标高并接齐门台。北栅与南侧玻璃均为实体。院内局部依窗列推断，原路网和邻楼不改。"
           }
         },
         "HS-043": {
@@ -2228,13 +2254,18 @@
             "entity": "campus.plot.205503559",
             "outline": "205503559",
             "entries": [
+              "district.ss001.entry",
               "campus.market"
             ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/269",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.songshan.json",
+              "scripts/campus/songshan.py"
+            ],
+            "pack": "campus.songshan",
+            "scope": "三角市南广场、弧形店面及北侧上行台阶。商铺橱窗和后楼不作为室内入口。"
           }
         },
         "SS-002": {
@@ -2246,13 +2277,19 @@
             "entity": "campus.plot.317102400",
             "outline": "317102400",
             "entries": [
+              "district.ss002.entry",
+              "district.ss002.hall",
               "campus.dining"
             ],
-            "status": "exterior-model",
+            "status": "indoor-model",
             "evidence": [
               "content/campus/plots.json#/225",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.songshan.json",
+              "scripts/campus/songshan.py"
+            ],
+            "pack": "campus.songshan",
+            "scope": "启康店门廊及二楼西翼用餐区。门厅与二楼使用楼层切换，保留原件封闭门扇。后厨和其他楼层未开放。"
           }
         },
         "SS-003": {
@@ -2263,12 +2300,19 @@
             "map": "campus",
             "entity": "campus.plot.1005782929",
             "outline": "1005782929",
-            "entries": [],
+            "entries": [
+              "district.ss003.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/244",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.campusstudy.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "ss003",
+            "pack": "campus.campusstudy",
+            "scope": "嵩山生命科学学院大楼。两翼和挑空连桥按 1005782929 的实测轮廓，北通道接两段花岗岩台阶、喷泉和南楼主门廊。南侧、东侧底层与内院缺近景，未开放室内。"
           }
         },
         "SS-004": {
@@ -4125,12 +4169,19 @@
             "map": "campus",
             "entity": "campus.plot.1091015028",
             "outline": "1091015028",
-            "entries": [],
+            "entries": [
+              "district.qb020.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/314",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.campusstudy.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "qb020",
+            "pack": "campus.campusstudy",
+            "scope": "启林北综合训练馆，现名温氏综合训练馆。按竣工规划、冠名前后照片和东北角配准。西入口经花岗岩踏步至双柱内门廊，门后室内未开放。"
           }
         },
         "QB-021": {
@@ -4217,12 +4268,19 @@
             "map": "campus",
             "entity": "campus.plot.400487949",
             "outline": "400487949",
-            "entries": [],
+            "entries": [
+              "district.ys002.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/399",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.campusstudy.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "ys002",
+            "pack": "campus.campusstudy",
+            "scope": "永根路西北门的花岗岩门槛、院落、南圆塔及北报告厅按原模型定位。现地向外上坡，仅沿源首级深度接坡，止于玻璃前。北厅外露屋面取白色压盖，未把内嵌层作落脚面。"
           }
         },
         "YS-003": {
@@ -4313,12 +4371,19 @@
             "map": "campus",
             "entity": "campus.plot.613936879",
             "outline": "613936879",
-            "entries": [],
+            "entries": [
+              "district.ys008.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/458",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.campusstudy.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "ys008",
+            "pack": "campus.campusstudy",
+            "scope": "莘园南廊、三级石阶及东西双跑外梯沿原件定位。上端踏步接至二楼原后板，南门及春晖园止于玻璃前。前坪只取原地砖中块，保留行道树开口与道路边界。北侧后勤和未核实室内不作穿行入口。"
           }
         },
         "YS-009": {

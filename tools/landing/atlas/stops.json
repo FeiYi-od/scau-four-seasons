@@ -4,9 +4,11 @@
     "center": "中心区",
     "history": "历史建筑区",
     "taishan": "泰山",
-    "qilin_south": "启林南",
+    "huashan": "华山",
     "yanshan": "燕山",
-    "huashan": "华山"
+    "qilin_south": "启林南",
+    "qilin_north": "启林北",
+    "songshan": "嵩山"
   },
   "menu": [
     {
@@ -958,6 +960,140 @@
         }
       ],
       "main": "district.hs053.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "艺术学院音乐楼",
+      "alias": "华山十一号楼 十一号楼 11号楼 艺术学院音乐楼 音乐楼南门 HS-032",
+      "description": "顺着树荫下的台阶往上走，红砖踏步上方就是「艺术学院音乐楼」。找美术馆请去粤汉路二十四号楼。",
+      "points": [
+        {
+          "id": "district.hs032.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.hs032.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "第一教学大楼",
+      "alias": "教一 第一教学楼 八号楼 8号楼 HS-031",
+      "description": "树荫里有一条上坡的小路，尽头就是教一南门。抬头看雨棚上方的「教学大楼」四个字。",
+      "points": [
+        {
+          "id": "district.hs031.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.hs031.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "第二教学大楼",
+      "alias": "教二 第二教学楼 三十五号楼 35号楼 HS-042",
+      "description": "从小红亭绕到三十五号楼南廊。花树后面，石碑上刻着「水利与土木工程学院」。",
+      "points": [
+        {
+          "id": "district.hs042.arrival",
+          "label": "南廊"
+        }
+      ],
+      "main": "district.hs042.arrival"
+    },
+    {
+      "area": "history",
+      "name": "公共管理学院",
+      "alias": "十七号楼 公共管理学院 17号楼 LS-017",
+      "description": "顺着台阶上到十七号楼的小平台，两盏红灯笼挂在公共管理学院门口。",
+      "points": [
+        {
+          "id": "district.ls017.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.ls017.arrival"
+    },
+    {
+      "area": "qilin_north",
+      "name": "温氏综合训练馆",
+      "alias": "启林北 温氏训练馆 综合训练馆 第二风雨操场 QB-020",
+      "description": "沿蓝白相间的外墙绕到训练馆西门。要找动物科学学院，请选华山的温氏楼。",
+      "points": [
+        {
+          "id": "district.qb020.arrival",
+          "label": "西门"
+        }
+      ],
+      "main": "district.qb020.arrival"
+    },
+    {
+      "area": "songshan",
+      "name": "生命科学学院",
+      "alias": "生科楼 生科大楼 生命科学学院大楼 SS-003",
+      "description": "从北侧穿过红砖楼下的通道，顺着内院台阶往上走，就能看到学院的中英文门牌。",
+      "points": [
+        {
+          "id": "district.ss003.arrival",
+          "label": "北入口"
+        }
+      ],
+      "main": "district.ss003.arrival"
+    },
+    {
+      "area": "yanshan",
+      "name": "园艺学院",
+      "alias": "园艺学院 园艺楼 79号楼 七十九号楼 YS-002",
+      "description": "沿坡道走到七十九号楼西北角。门楣上「園藝學院」四个字，藏在两棵树之间。",
+      "points": [
+        {
+          "id": "district.ys002.arrival",
+          "label": "西北门"
+        }
+      ],
+      "main": "district.ys002.arrival"
+    },
+    {
+      "area": "yanshan",
+      "name": "莘园饭堂",
+      "alias": "莘园 莘园食堂 春晖园 YS-008",
+      "description": "树荫下的马路正对莘园南门。隔着整排落地窗，可以看到两层餐厅里的长桌和吊灯。",
+      "points": [
+        {
+          "id": "district.ys008.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.ys008.arrival"
+    },
+    {
+      "area": "songshan",
+      "name": "绿榕园",
+      "alias": "绿榕园饭堂 绿榕园食堂 启康店 SS-002",
+      "description": "走上红砖前坪，沿左侧缓坡进门。在门厅上二楼，红蓝餐椅旁就是一排取餐窗口。",
+      "points": [
+        {
+          "id": "district.ss002.entry",
+          "label": "正门厅"
+        },
+        {
+          "id": "district.ss002.hall",
+          "label": "二楼餐厅"
+        }
+      ],
+      "main": "district.ss002.entry"
+    },
+    {
+      "area": "songshan",
+      "name": "三角市",
+      "alias": "三角市综合楼 华宏 华农市场 校本部53号楼 SS-001",
+      "description": "从华宏超市门前出发。左边的台阶通往楼北侧，往右绕过面包店，沿着东翼的玻璃雨棚走。",
+      "points": [
+        {
+          "id": "district.ss001.entry",
+          "label": "南广场"
+        }
+      ],
+      "main": "district.ss001.entry"
     }
   ],
   "photos": {
@@ -1454,12 +1590,56 @@
       "./explore/549e96032866428d8e1fd43f.webp"
     ],
     "district.hs037.arrival": [
-      "./explore/fc7bfc6d982878bcf2f1347a.webp",
-      "./explore/13cb22563ebb77177e82817f.webp"
+      "./explore/69e4d13750d48f3967cc65eb.webp",
+      "./explore/a96869a805c0a2d65de70885.webp"
     ],
     "district.hs053.arrival": [
       "./explore/5346200c18e7cf4c2f3614e7.webp",
       "./explore/deffc73e8a333409aea88092.webp"
+    ],
+    "district.hs032.arrival": [
+      "./explore/01e7451362e4e334bd902da2.webp",
+      "./explore/dba759b03ecfa9ff62582393.webp"
+    ],
+    "district.hs031.arrival": [
+      "./explore/961ac4e4d3e5e9d3ccebefe2.webp",
+      "./explore/bad32011d8611c34f81ba2f4.webp"
+    ],
+    "district.hs042.arrival": [
+      "./explore/45d74c4b6c8081accf355649.webp",
+      "./explore/832e37ce2a48db2ff77f2a5c.webp"
+    ],
+    "district.ls017.arrival": [
+      "./explore/e70492241cda151cfe0f00a2.webp",
+      "./explore/4168f6b508157c1a155acb64.webp"
+    ],
+    "district.qb020.arrival": [
+      "./explore/3f8715ca25c6ccdf3fd3ff3a.webp",
+      "./explore/edeb1dafce94ebb29f5d5e36.webp"
+    ],
+    "district.ss003.arrival": [
+      "./explore/50edc45a83e2ab2573de9e3f.webp",
+      "./explore/613f39f1138ec37d7fef9ca8.webp"
+    ],
+    "district.ys002.arrival": [
+      "./explore/f1281f7d1532596df84302b5.webp",
+      "./explore/8e267e960f67ee1e4750c14c.webp"
+    ],
+    "district.ys008.arrival": [
+      "./explore/8d4fedf11ba3605f02356991.webp",
+      "./explore/2c2d389aca43f6d6a50880bd.webp"
+    ],
+    "district.ss001.entry": [
+      "./explore/7a1656de762912409212ee3f.webp",
+      "./explore/fda08557656028c2a730573d.webp"
+    ],
+    "district.ss002.entry": [
+      "./explore/b57e5526afacbc6e7547c39c.webp",
+      "./explore/fb28f8520d236192a5047764.webp"
+    ],
+    "district.ss002.hall": [
+      "./explore/05f1469dea64979f9247e8ef.webp",
+      "./explore/55bb17711c888bf161c49363.webp"
     ]
   },
   "game": "play.html",

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import type {PadState} from '../app/gamepad'
 import {esc,ico,timeLeft,touchFace} from '../ui/icons'
+import {speedometer} from '../ui/rideTitle'
+import type {RaceCue} from './circuitHUD'
 import {scoreLine} from '../ui/sportHud'
 import {btn,fill,pictogram} from './labels'
 import {radar} from './layout'
@@ -30,7 +32,7 @@ function teamName(f:RoomFrame,g:LiveMatch,index:0|1){
  * mobile strike targets mounted throughout a rally, including possession changes. */
 export class MatchHUD{
   private get=<T extends HTMLElement=HTMLElement>(id:string)=>this.root.querySelector<T>('#wl-'+id)!
-  private showTipUntil=0
+  private guide:HTMLButtonElement
   private lastScore=''
   private actionKey=''
   private exiting=false
@@ -43,7 +45,9 @@ export class MatchHUD{
   private eventId=0
   private feedback=''
   private feedbackUntil=0
-  constructor(private root:HTMLElement,private controls:MatchControls,private touch:boolean){}
+  constructor(private root:HTMLElement,private controls:MatchControls,private touch:boolean){
+    this.guide=this.get('call').querySelector('button')!
+  }
   private setExit(open:boolean){
     if(open){this.controls.reset();this.controls.push()}
     this.exiting=open
@@ -62,7 +66,7 @@ export class MatchHUD{
   get inPrompt(){return this.exiting}
   get again(){return this.waiting}
   request(){this.waiting=true}
-  help(){this.showTipUntil=performance.now()+7200}
+  help(){if(!this.spectating&&!this.finished&&!this.paused&&!this.exiting)this.controls.guide.toggle()}
   padMenu(p:PadState,action:(k:string)=>void){
     if(p.hit('menu')){action('quit');return}
     if(this.exiting){
@@ -97,19 +101,57 @@ export class MatchHUD{
     gauge.removeAttribute('aria-valuenow')
     gauge.removeAttribute('aria-valuetext')
     this.controls.reset()
+    this.controls.guide.reset()
+    this.get('help').hidden=true
     this.setExit(false)
     if(!on||!game)return
     const bird=game.sport==='badminton'
     gauge.setAttribute('aria-label',bird?'挑球力度':'射门力度')
     this.get('match').dataset.sport=game.sport
-    this.help()
     fill(this.get('shots'),buttons.slice(0,bird?3:4).map(([act])=>
       '<button type="button" data-stroke="'+act+'"></button>').join(''))
+  }
+  /** Share the actual court thumb stick, touch face and gamepad hiding
+   * rules. Keep one stable primary target through a vehicle change. */
+  event(cue:RaceCue|undefined,controls:MatchControls['event'],covered:boolean,gamepad:boolean){
+    if(!cue&&!this.controls.event)return
+    const match=this.get('match'),shots=this.get('shots')
+    if(!cue){
+      this.controls.event=undefined;this.controls.reset()
+      delete match.dataset.sport
+      match.hidden=true;this.get('move').hidden=false;shots.hidden=false
+      this.root.classList.remove('on-course')
+      fill(this.get('speed'),'');fill(shots,'')
+      return
+    }
+    if(!this.controls.event){
+      this.controls.reset();this.controls.event=controls
+      this.root.classList.add('on-course')
+      match.dataset.sport='circuit'
+      match.classList.remove('finished','reconnecting')
+      fill(shots,'<button type="button" data-stroke="primary" class="primary"></button>')
+    }
+    if(covered&&!match.hidden||cue.onlyAction&&!this.get('move').hidden)this.controls.reset()
+    match.hidden=covered
+    match.classList.toggle('using-pad',gamepad)
+    this.get('move').hidden=!cue.action||!!cue.onlyAction
+    shots.hidden=!cue.action
+    if(cue.action){
+      const button=shots.querySelector('button')!
+      if(button.getAttribute('aria-label')!==cue.action.name){
+        fill(button,touchFace(cue.action.icon,cue.action.name))
+        button.setAttribute('aria-label',cue.action.name)
+      }
+    }
+    fill(this.get('speed'),cue.speed===undefined?'':speedometer(cue.speed,cue.model??''))
   }
   private bindings(bird:boolean,own:boolean,gamepad:boolean,attackName:string){
     const signature=String(bird)+own+gamepad+attackName
     if(this.actionKey===signature)return
     this.actionKey=signature
+    const touch=this.touch&&!gamepad
+    this.controls.guide.select([bird,own,gamepad].join())
+    fill(this.guide,(touch?'':key(gamepad?'View':'H'))+'操作')
     const bar=[key(gamepad?'L':'WASD')+' 移动']
     for(const [act,k,p,shuttle,attack,defend] of buttons.slice(0,bird?3:4)){
       const lift=bird&&!own&&act==='primary'
@@ -130,9 +172,15 @@ export class MatchHUD{
       }
       button.classList.toggle('primary',bird?act==='primary':act==='power')
       const alias=bird&&!gamepad?'<i> / '+(act==='primary'?'空格 / 左键':act==='short'?'中键':'右键')+'</i>':''
-      bar.push(key(gamepad?p:!bird&&act==='short'?'O':k)+alias+' '+(lift?'轻点小挑 · 长按高远':name==='射门'?'蓄力射门':name))
+      bar.push(key(gamepad?p:!bird&&act==='short'?'O':k)+alias+' '+(lift?'轻点小挑 · 长按高远':name==='射门'?'长按蓄力，松开射门':name))
     }
     if(!bird)bar.push(key(gamepad?'RT':'Shift')+' 冲刺')
+    if(touch){
+      const tip=bird?own?'点高发或短发开球':'轻点小挑 · 长按蓄力，松开挥拍':
+        own?'摇杆选方向 · 长按射门，松开踢出':'推到底冲刺 · 靠近对手点抢断'
+      fill(this.get('help'),'<span>'+tip+'</span>')
+      return
+    }
     fill(this.get('help'),bar.map(s=>'<span>'+s+'</span>').join(''))
   }
   // The room can buffer an early press. Only a resolved action without
@@ -155,7 +203,7 @@ export class MatchHUD{
     const lost=f.missing?.find(k=>g.players.includes(k))
     this.paused=retry||!!lost
     if(over&&this.exiting)this.setExit(false)
-    if(this.finished&&!over){this.waiting=false;this.help()}
+    if(this.finished&&!over){this.waiting=false;this.actionKey='';this.controls.guide.reset()}
     this.finished=over
     const match=this.get('match')
     match.classList.toggle('finished',over)
@@ -215,7 +263,15 @@ export class MatchHUD{
       btn('quit','回到场边','wl-secondary')+'</div>':'')
   }
   update(now:number){
-    this.get('help').hidden=this.spectating||this.finished||this.exiting||this.paused||now>this.showTipUntil
+    const available=!this.spectating&&!this.finished&&!this.exiting&&!this.paused
+    this.guide.hidden=!available
+    const clear=available&&!document.hidden&&(this.get('match').dataset.sport==='football'||this.get('say').hidden)
+    const expanded=this.controls.guide.update(now,clear)
+    if(this.guide.getAttribute('aria-expanded')!==String(expanded)){
+      this.guide.setAttribute('aria-expanded',String(expanded))
+      this.guide.setAttribute('aria-label',expanded?'收起操作提示':'查看操作提示')
+    }
+    this.get('help').hidden=!expanded
     const gauge=this.get('timing'),power=this.controls.power
     gauge.hidden=!power||!this.holding||this.exiting
     if(!gauge.hidden){

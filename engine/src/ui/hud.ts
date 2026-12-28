@@ -24,7 +24,7 @@ import {radioHost} from '../view/vehicle/shuttleRadio'
 import {setPaper} from './homeWallpaper'
 import {Phone,type Page} from './phone'
 import {Atlas} from './map'
-import {Locator} from './locator'
+import {Locator,type Bearings} from './locator'
 import {CommunityHud} from './community'
 import type {ExchangeLine} from './exchange'
 import {PadMenu} from './padMenu'
@@ -46,7 +46,7 @@ import {AudioBus} from '../app/sound'
 import {RhythmControls} from './rhythm'
 import {dist,clamp} from '../kernel/math'
 import {manifest} from '../app/assets'
-import {vehicleTitle,titleFrame} from './rideTitle'
+import {vehicleTitle,titleFrame,speedometer} from './rideTitle'
 import {bindTapActions,bindPhoneLook} from './tapActions'
 
 // Movement providers supply state, never markup. An absent frame restores
@@ -62,7 +62,6 @@ export type MovementHUD={
 const movementPrefix='movement:'
 const touchSlots=['primary','minor','alt','rise','ball-action','ball-action swap']
 const touch=(id:string,i:Icon,text:string,cls='',hold=false,caption=text)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+(caption?touchFace(i,caption):ico(i))+'</button>'
-const speedometer=(speed:number,name:string)=>'<div class="speed"><b>'+Math.round(Math.abs(speed)*3.6)+'</b><span>km/h<small>'+esc(name)+'</small></span></div>'
 const hints=(pairs:string[][])=>pairs.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+esc(t)+'</span>').join('')
 const reasons:Record<string,string>={
   'use-passenger-side':'走到小巴右侧踏步旁乘坐','unknown-stop':'这班车暂不接客','no-reservation':'行程已结束','hail-missed':'小巴已驶过，可以在手机上选站叫车',
@@ -304,6 +303,7 @@ export class HUD{
   }
   onRoom?:()=>void
   onRoomChoice?:(key:string)=>void
+  roomBearings?:Bearings
   roomRide?:()=>{text:string;seated:boolean}|undefined
   get inviting(){return this.community.inviting}
   get availableForInvitation(){
@@ -672,6 +672,7 @@ export class HUD{
       if(c.active&&frame?.actions.some(a=>a.id===id&&!a.hold))frame.act(id,true)
       return
     }
+    if(c.active&&name==='pitch-guide'){c.footballKeys.guide.toggle();return}
     if(c.active&&this.community.action(name))return
     const refresh=()=>{
       this.buttons()
@@ -863,6 +864,7 @@ export class HUD{
         break
       }
       case 'football':
+        if(w.state.football?.phase==='play'&&(id==='challenge'||id==='call'))c.footballKeys.guide.played()
         if(w.state.football?.drill&&['leave','reset','penalty','free-kick'].includes(id)){
           this.releaseTouch();c.reset()
         }
@@ -1390,7 +1392,7 @@ export class HUD{
     const stop=task?'untrack':'unmark',stopLabel=task?'停止跟踪':'取消导航'
     const a=w.actor
     if(guide&&this.showRoute){
-      const atDoor=guide.transfer&&guide.distance<2.35
+      const atDoor=guide.transfer&&guide.distance<(guide.transfer.radius??2.35)
       const turn=atDoor?0:guide.turn
       const upcoming=guide.bend,blocker=guide.blocked?w.defs.get(guide.blocked)?.name:undefined
       const parking=guide.parking??d?.distance
@@ -1531,7 +1533,7 @@ export class HUD{
     if(!show)this.lastMap=0
     else if(!this.lastMap||force||now-this.lastMap>=(inset?48:95)){
       const canvas=c.radar.querySelector('canvas')!
-      if(inset&&!w.state.football?.players.length)this.locator.draw(canvas,now,this.showRoute)
+      if(inset&&!w.state.football?.players.length)this.locator.draw(canvas,now,this.showRoute,this.roomBearings)
       else{
         this.locator.invalidate()
         if(w.state.football?.players.length)this.football.radar(canvas,w.state.football)

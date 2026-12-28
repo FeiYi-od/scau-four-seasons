@@ -27,16 +27,16 @@ export type RouteMode='walk'|'ride'
 type Path=World['def']['paths'][number]
 export type Itinerary={
   points:Vec[];distance:number;reachable:boolean;via:string[];blocked?:string;alternative?:string;parking?:Vec;approach?:boolean
-  transfer?:{entrance:string;label:string;destination:string}
+  transfer?:{entrance:string;label:string;destination:string;radius?:number}
   advisory?:{code:string;at:Vec}
   boarding?:{id:string;yaw:number}
   interaction?:{kind:'sit';host:string;slot:string;yaw:number}
 }
 const breaksGrade=(points:Vec[])=>points.some((p,i,v)=>i>0&&Math.abs(p[1]-v[i-1][1])>.2+plane(p,v[i-1])*.65)
 const length=(pts:Vec[])=>pts.reduce((total,p,i)=>total+(i?dist(pts[i-1],p):0),0)
-function finish(raw:Vec[],via:string[],extra:Partial<Itinerary>={}):Itinerary{
+function finish(raw:Vec[],via:string[],extra:Partial<Itinerary>={},tolerance=.06):Itinerary{
   const points:Vec[]=[]
-  for(const q of raw)if(!points.length||dist(points.at(-1)!,q)>.06)points.push(q)
+  for(const q of raw)if(!points.length||dist(points.at(-1)!,q)>tolerance)points.push(q)
   return {points,via,distance:length(points),reachable:true,...extra}
 }
 function foot(a:Vec,b:Vec,q:Vec){
@@ -74,6 +74,7 @@ export class Navigation{
   private localStops=new Set<string>()
   private meeting=new Map<string,Entity[]>()
   private zoneStops=new Map<string,Entity[]>()
+  private landings:Entity[]=[]
   private built=false
   private ignoredAtRuntime:string[]=[]
   private fittings:{centre:Vec;radius:number}[]=[]
@@ -127,6 +128,7 @@ export class Navigation{
     }
     const authored=this.nodes.slice()
     for(const e of w.anchors){
+      if(e.anchor?.transfer?.landing)this.landings.push(e)
       if(e.anchor?.meet)meeting(e.anchor.meet,e.id)
       if(this.outdoor&&!e.tags?.includes('route.entry')&&
         (this.corridors.has(e.id)||!authored.some(v=>dist(e.p,v)<16)))continue
@@ -176,6 +178,48 @@ export class Navigation{
   }
   get driverId(){return this.w.actor.riding??this.w.movement?.driver?.()?.id}
   get mode():RouteMode{return this.driverId?'ride':'walk'}
+  /** Only a surveyed two-way landing can provide an exit. The destination
+   * stays in the world, even when the route displayed is one floor long. */
+  landingExit(start:Vec,goal:Vec){
+    let best:Entity|undefined
+    for(const point of this.landings){
+      const room=this.w.defs.get(point.anchor!.transfer!.room)!
+      if(playerInZone(start,room)&&!playerInZone(goal,room)&&
+        (!best||dist(start,point.p)<dist(start,best.p)))best=point
+    }
+    return best
+  }
+  private indoor(start:Vec,point:Entity){
+    this.prepare(point.id)
+    if(this.clear(start,point.p))return finish([start,point.p],[])
+    const link=point.anchor!.transfer!
+    let best:Itinerary|undefined
+    const consider=(points:Vec[])=>{
+      if(points.slice(1).some((p,i)=>!this.clear(points[i],p)))return
+      // Preserve the small alignment step before traversing a tight aisle.
+      const leg=finish(points,[],{},link.landing?.002:.06)
+      if(!best||leg.distance<best.distance)best=leg
+    }
+    for(const lane of link.lanes??[]){
+      consider([start,...lane,point.p])
+      if(link.landing)for(let i=1;i<lane.length;i++){
+        const join=foot(lane[i-1],lane[i],start)
+        consider([start,join,...lane.slice(i),point.p])
+      }
+    }
+    if(!best&&link.landing){
+      const aisle=this.levelLink(start,point.p)
+      if(aisle)return finish(aisle,[])
+    }
+    return best??this.failure(start,point.p,'route.indoor')
+  }
+  private viaExit(start:Vec,goal:Vec){
+    const point=this.landingExit(start,goal)
+    if(!point)return
+    const leg=this.indoor(start,point),link=point.anchor!.transfer!,pad=link.landing!
+    return leg.reachable?{...leg,transfer:{entrance:point.id,destination:link.entrance,
+      label:pad.back,radius:pad.radius}}:leg
+  }
   to(id:string,start=this.w.actor.p,mode=this.mode):Itinerary{
     if(id==='navigation.pin'){
       const pin=this.w.state.pin
@@ -184,6 +228,10 @@ export class Navigation{
     const slot=this.w.seats.resolve(id)
     const e=this.w.defs.get(slot?.host??id)
     if(!e)throw Error('unknown-id')
+    if(mode==='walk'&&this.landings.length){
+      const exit=this.viaExit(start,slot?.p??this.w.position(e.id))
+      if(exit)return exit
+    }
     const link=e.anchor?.transfer
     if(link){
       const room=this.w.defs.get(link.room)!
@@ -191,16 +239,7 @@ export class Navigation{
         const leg=this.to(link.entrance,start,mode)
         return leg.reachable?{...leg,transfer:{entrance:link.entrance,label:link.label,destination:id}}:leg
       }
-      this.prepare(id)
-      if(this.clear(start,e.p))return finish([start,e.p],[])
-      let best:Itinerary|undefined
-      for(const lane of link.lanes??[]){
-        const points=[start,...lane,e.p]
-        if(points.slice(1).some((p,i)=>!this.clear(points[i],p)))continue
-        const leg=finish(points,[])
-        if(!best||leg.distance<best.distance)best=leg
-      }
-      return best??this.failure(start,e.p,'route.indoor')
+      return this.indoor(start,e)
     }
     if(e.seat)return this.seat(e,start,mode,slot?.slot)
     if(e.ride&&mode==='walk')return this.vehicle(e,start)
@@ -464,6 +503,10 @@ export class Navigation{
     // An exact 3D landmark includes its own approach (stairs, gallery etc.).
     const anchor=this.w.anchors.find(e=>dist(e.p,goal)<.08)
     if(anchor)return this.to(anchor.id,start,mode)
+    if(mode==='walk'){
+      const exit=this.viaExit(start,goal)
+      if(exit)return exit
+    }
     if(!road||mode!=='walk')return this.plan(start,goal,mode)
     const route=this.nearbyWalk(start,goal)
     const span=plane(start,goal)

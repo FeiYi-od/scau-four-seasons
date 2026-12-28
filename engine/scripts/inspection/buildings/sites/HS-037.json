@@ -23,6 +23,18 @@
     "sha256": "7af3c00a11d71a6ca1ac7430213be6a3f692bb9e0fbe6cc26af34d7535821da4",
     "bytes": 1784237
   },
+  "proceduralColours": {
+    "blend": "7af3c00a11d71a6ca1ac7430213be6a3f692bb9e0fbe6cc26af34d7535821da4",
+    "glb": "ac7be28c6737f1c88f838aaee2afe05c9c7efc27eff8d5b65765338489258b0e",
+    "linearRGB": {
+      "HS037_Concrete_Fascia": [0.679542, 0.679542, 0.64448],
+      "HS037_Granite_Plinth": [0.381326, 0.386429, 0.366253],
+      "HS037_Roof_Membrane": [0.181164, 0.194618, 0.201556],
+      "HS037_Terracotta_Dark": [0.371238, 0.093059, 0.056128],
+      "HS037_Terracotta_Tile": [0.55834, 0.147027, 0.088656],
+      "HS037_White_Tile": [0.791298, 0.768151, 0.715693]
+    }
+  },
   "report": {
     "sha256": "d1894439a9d8d5474c9ebbb51b040dab74789a47bc6d8c664cdfcb73356fb192",
     "bytes": 12079

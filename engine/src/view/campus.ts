@@ -15,6 +15,7 @@ import type {Sky} from './sky'
 import {addCrossings} from './crossings'
 import {alignJoints} from './joints'
 import {Meadow} from './botany/meadow'
+import {DetailStream} from './detailPackets'
 import {roadCourses,type CourseParts} from './grounds/roadCourses'
 import {hasReturns,returnIndex} from './grounds/returnCourses'
 import {groundCourses,laneBatch} from './grounds/lanes'
@@ -50,6 +51,7 @@ import type {Precipitation} from './precipitation'
 import {ApronStream} from './aprons'
 import {lamp as roundaboutLamp} from '../content/hs2East'
 import {gradeFragment} from './grounds/gradeFragment'
+import {fitSongshan,songshanReserve} from './grounds/songshan'
 import {settleGrade,gradeReserve} from './grounds/gradeJoins'
 import {gradeFurnishings,stairSteel,westFrontages,westTrees} from './xiyuanWest'
 import {surfaceLibrary} from './sitePaint'
@@ -85,6 +87,7 @@ export class Landscape{
   private readonly stock:StockMask
   private landing?:LandingPages
   private models?:SiteStream
+  private details?:DetailStream
   private sites?:SiteBudget
   installModels(registry:RegionalSource,scene:T.Scene,compact:boolean,software:boolean,
     prepare:(entity:Entity,root:T.Group)=>(eye:T.Vector3,camera:T.PerspectiveCamera)=>void,prime?:(root:T.Group)=>Promise<unknown>){
@@ -254,7 +257,7 @@ export class Landscape{
     this.index=new RegionIndex(atlas.pages.map((row,ordinal)=>({
       ordinal,steel:contacts.west?stairSteel(row[11]):undefined,course:course(row[11],row[0]),returns:(!this.courses||this.courses.retained(ordinal))&&hasReturns(relief?.groundEdges,row[11],row[0]),
       approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
-      row,reserved:row[3]+gradeReserve(atlas,contacts,row[11])+(this.courses?.reserve(row[11])??0)+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+plinthReserve(row[11])+channelReserve(atlas,row[11])+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
+      row,reserved:row[3]+songshanReserve(contacts,row[11])+gradeReserve(atlas,contacts,row[11])+(this.courses?.reserve(row[11])??0)+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+plinthReserve(row[11])+channelReserve(atlas,row[11])+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
         (this.hall?.reserve(row[11])??0)+(this.admin?.reserve(row[11])??0)+(this.parapets?.reserve(row[11])??0)+
         (this.screen?.reserve(row[11])??0)+(this.court?.reserve(row[11])??0)+(this.eaves?.reserve(row[11])??0)+(row[0]===0?allowance(row[3]):0),
       box:measured(row[11],encloseRims(this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]),
@@ -284,6 +287,8 @@ export class Landscape{
       if(i===0&&this.finishes)mat.addEventListener('dispose',()=>this.finishes!.siteFinish.value.dispose())
       this.paints.push(mat)
     }
+    const parts=manifest.maps[mapId]?.architectural
+    if(parts&&params.get('parts')!=='0')this.details=new DetailStream(parts,atlas,this.stage,this.paints,inflate,()=>this.groundRevision++)
     if(contacts.roads)addCrossings(contacts.roads,scene,atlas,this.paints[0])
     const records=contacts.west?[...(contacts.layers?.fit?.frontages??[]),...westFrontages(contacts.west)]:contacts.layers?.fit?.frontages
     if(records?.length)this.aprons=new ApronStream(records,this.stage,this.paints[0],compact||software)
@@ -443,6 +448,13 @@ export class Landscape{
         position=joined.position;ink=joined.ink;split=joined.parents
         extra+=joined.extra;added+=joined.extra
       }
+      if(material===0&&ink instanceof Uint8Array){
+        const seated=fitSongshan(this.atlas,this.contacts,e.row[11],chunks.length,part,position,ink,split)
+        if(seated){
+          position=seated.position;ink=seated.ink;split=seated.parents
+          extra+=seated.extra;added+=seated.extra
+        }
+      }
       const g=new T.BufferGeometry()
       const panes=ink instanceof Uint8Array?paneCorners(position,ink,x,y,z,step,band):undefined
       let corners:Uint8Array|Uint16Array|Float32Array|undefined=ink instanceof Uint8Array?this.layers?.encode(e.row[11],chunks.length,count,ink,panes)??panes:undefined
@@ -584,6 +596,7 @@ export class Landscape{
       try{
         this.models?.attach(e.row[11],chunks)
         this.structures?.attach(e.row[11],chunks)
+        this.details?.attach(e.row[11],chunks)
       }catch(error){
         this.models?.detach(e.row[11]);this.stock.detach(e.row[11]);throw error
       }
@@ -695,6 +708,7 @@ export class Landscape{
     }:undefined
     this.aim.fromArray(at)
     this.models?.focus(at[0],at[2])
+    this.details?.focus(this.aim)
     this.lighting.update(this.aim)
     this.plan(this.aim)
     const pending=this.neighbourhood(cover)
@@ -723,13 +737,14 @@ export class Landscape{
   async prime(at:Vec){
     this.aim.fromArray(at)
     this.models?.focus(at[0],at[2])
+    this.details?.focus(this.aim)
     this.lighting.update(this.aim)
     this.plan(this.aim)
     const first=[...this.wanted].filter(e=>e.distance<45).slice(0,8)
     await Promise.all([this.requests.drain(new Set(first)),this.models&&this.sites!.drain(this.models.settle())])
   }
   async settle(){
-    await Promise.all([this.requests.drain(),this.lighting.settle(),this.models&&this.sites!.drain(this.models.settle())])
+    await Promise.all([this.requests.drain(),this.lighting.settle(),this.details?.settle(),this.models&&this.sites!.drain(this.models.settle())])
     await Promise.all(Array.from(this.textures.values(),label=>label.pending))
     this.fullFrame=true
     this.deferred=0
@@ -742,6 +757,7 @@ export class Landscape{
     }
     this.models?.detach(e.row[11])
     this.structures?.detach(e.row[11])
+    this.details?.detach(e.row[11])
     this.stock.detach(e.row[11])
     for(const c of e.resident){
       this.stage.remove(c.mesh)
@@ -762,6 +778,7 @@ export class Landscape{
   update(eye:T.PerspectiveCamera,velocity:Vec,time:number,indoors:boolean){
     this.clock++
     this.models?.update(eye)
+    this.details?.focus(eye.position)
     this.aprons?.update(eye.position)
     this.lighting.update(eye.position)
     const c=this.colors
@@ -874,7 +891,7 @@ export class Landscape{
   get metrics(){
     return {loaded:this.loaded.size,requests:this.requests.requests,waiting:this.requests.waiting+this.loadingLabels+this.deferred+(this.models?.waiting??0),triangles:this.vertices,capacity:this.limit,planned:this.planned,
       visible:this.stage.visible?this.lastVisible:0,peak:this.peak,trees:this.woods.visible,tufts:this.stage.visible?this.meadow?.count??0:0,errors:[...this.faults.keys()],
-      stream:{sites:this.models?.metrics,siteBudget:this.sites?.metrics,structures:this.stage.visible?this.structures?.metrics:undefined,fixtureShadows:this.shapes?.uniforms.fixtureCount.value,lighting:this.lighting.metrics,skyline:this.skyline?.metrics,street:this.street.metrics,queue:this.requests.metrics,decode:this.jobs.metrics,
+      stream:{details:this.details?.metrics,sites:this.models?.metrics,siteBudget:this.sites?.metrics,structures:this.stage.visible?this.structures?.metrics:undefined,fixtureShadows:this.shapes?.uniforms.fixtureCount.value,lighting:this.lighting.metrics,skyline:this.skyline?.metrics,street:this.street.metrics,queue:this.requests.metrics,decode:this.jobs.metrics,
         plans:this.plans,planMs:this.plansMs,maxPlanMs:this.longestPlan,candidates:this.candidates,
         selected:this.wanted.size,overBudget:this.discarded,evictions:this.evictions,
         residentBytes:this.bytes,peakResidentBytes:this.peakBytes,stagedBytes:this.staged,peakStagedBytes:this.peakStaged,

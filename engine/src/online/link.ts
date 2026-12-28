@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
-import type {RoomFrame,RoomInput,LobbyAction,Topic} from './types'
+import type {RoomActor,RoomFrame,RoomInput,LobbyAction,Topic} from './types'
 import {validBins} from './binProtocol'
 import {validCue} from './cue'
 import {isLobby,isTopic} from './directory'
+import {isCircuit} from './circuit'
+import {needsFestival} from './festival'
 import {validFleet} from './vehicles'
 import {courtProtocol,expandDelta,motion,vehicleMotion} from './stream'
 import {hasConvoy,mergeSharedMods,helloFields,packHint,type Rules} from './packs'
@@ -44,6 +46,8 @@ export function validFrame(f:any):f is RoomFrame{
   if(!f||!Number.isSafeInteger(f.tick)||f.tick<0||!Array.isArray(f.actors)||f.actors.length>16||
      !Array.isArray(f.events)||f.events.length>12)return false
   if(f.lobby!==undefined&&!isLobby(f.lobby))return false
+  const party=f.lobby?.party??f.lobby?.disc??f.lobby?.festival??f.lobby?.cup
+  if(party&&(f.offer||f.game||!party.players.every((id:string)=>f.actors.some((a:RoomActor)=>a?.id===id&&!a.bot))))return false
   const sport=(v:unknown)=>v==='badminton'||v==='football'
   const g=f.game,o=f.offer
   if(g&&(!sport(g.sport)||!pos(g.ball)||!pos(g.velocity)||(g.target!==undefined&&!pos(g.target))||
@@ -63,6 +67,26 @@ export function validFrame(f:any):f is RoomFrame{
     f.events.every((e:any)=>e&&Number.isSafeInteger(e.id)&&Number.isSafeInteger(e.at)&&short(e.text,200)&&(e.by==null||short(e.by)))
 }
 type State='offline'|'dial'|'online'|'retry'|'failed'
+// Keep the baseline used by expandDelta byte-for-byte in wire form.
+// Unknown sibling fields remain inert on pre-disc clients.
+export function roomView(raw:unknown,discs:boolean,festivals=false,cups=false):RoomFrame|undefined{
+  if(!validFrame(raw))return
+  if(raw.lobby?.cup){
+    if(!cups)return
+    const {cup,...lobby}=raw.lobby
+    return {...raw,lobby:{...lobby,party:cup}}
+  }
+  if(raw.lobby?.festival){
+    if(!festivals)return
+    const {festival,...lobby}=raw.lobby
+    return {...raw,lobby:{...lobby,party:festival}}
+  }
+  if(!raw.lobby?.disc)return raw.lobby?.party?.kind==='disc'||needsFestival(raw.lobby?.party)?undefined:raw
+  if(!discs)return
+  const {disc,...lobby}=raw.lobby
+  return {...raw,lobby:{...lobby,party:disc}}
+}
+
 /** One in-memory reservation. Reconnect never silently creates a different room. */
 export class CampusLink{
   endpoint=''
@@ -87,6 +111,14 @@ export class CampusLink{
   nickname=''
   supportsStudent=false
   private streamV2=false
+  private partyV1=false
+  private discV1=false
+  private festivalV1=false
+  private cupV1=false
+  get cups(){return this.festivals&&this.cupV1}
+  get festivals(){return this.discs&&this.festivalV1}
+  get discs(){return this.parties&&this.discV1}
+  get parties(){return this.state==='online'&&this.partyV1}
   private bodyCues=false
   private binStream=false
   get sharedBins(){return this.sharedVehicles&&this.binStream}
@@ -174,7 +206,7 @@ export class CampusLink{
     // Custom hosts and LAN packages need no subprotocol support.
     try{ws=this.endpoint===sharedAddress ? new WebSocket(this.endpoint,courtProtocol) : new WebSocket(this.endpoint)}catch{return this.fail('无法连接，请检查房间地址或改用 wss://')}
     this.ws=ws
-    this.streamV2=this.bodyCues=this.binStream=false
+    this.streamV2=this.bodyCues=this.binStream=this.partyV1=this.discV1=this.festivalV1=this.cupV1=false
     this.sentPose=this.sentLook='';this.fullAt=-Infinity
     let base:RoomFrame|undefined
     const watch=()=>{
@@ -209,9 +241,13 @@ export class CampusLink{
         // A LAN host may not speak WebSocket subprotocols. Opt in only
         // after its welcome, before a name, pose or passenger input.
         if(msg.stream===2){
+          this.partyV1=msg.parties===1
+          this.discV1=this.partyV1&&msg.disc===1
+          this.festivalV1=this.discV1&&msg.festival===1
+          this.cupV1=this.festivalV1&&msg.cup===1
           this.bodyCues=msg.cues===true
           this.binStream=hasConvoy(this.mods)&&msg.bins===true
-          ws.send(JSON.stringify({type:'stream',v:2,...this.bodyCues&&{cues:true},...this.binStream&&{bins:true}}))
+          ws.send(JSON.stringify({type:'stream',v:2,...this.partyV1&&{parties:1},...this.discV1&&{disc:1},...this.festivalV1&&{festival:1},...this.cupV1&&{cup:1},...this.bodyCues&&{cues:true},...this.binStream&&{bins:true}}))
           this.streamV2=true
         }
         // Older v2 services do not accept a name input. Wait for a positive
@@ -221,11 +257,12 @@ export class CampusLink{
         this.onChange();return
       }
       if(this.state==='online'){
-        const frame=msg?.type==='frame'?msg.frame:expandDelta(base,msg)
-        if((this.sharedBins||frame?.bins===undefined)&&validFrame(frame)){
+        const raw=msg?.type==='frame'?msg.frame:expandDelta(base,msg)
+        const frame=roomView(raw,this.discs,this.festivals,this.cups)
+        if(frame&&(this.sharedBins||frame.bins===undefined)){
           watch()
           if(this.pendingName)this.publishName()
-          base=frame
+          base=raw
           if(frame.tick>this.last){this.last=frame.tick;this.onFrame(frame)}
           return
         }
@@ -265,7 +302,10 @@ export class CampusLink{
     // Never replay stale positions or button presses in a burst after
     // a silent network break, even when the OS still reports 'online'.
     if(this.down||performance.now()-this.lastPacket>900)return false
-    if(ws.bufferedAmount>49152&&(input.op==='pose'||input.op==='play'&&!input.key))return false
+    if(ws.bufferedAmount>49152&&(input.op==='party'&&input.act==='drive'||input.op==='pose'||input.op==='play'&&!input.key))return false
+    if(input.op==='party'&&!this.cups&&(input.act==='drive'||input.act==='ask'&&isCircuit(input.kind)))return false
+    if(input.op==='party'&&!this.festivals&&(input.act==='serve'||input.act==='ask'&&needsFestival(input)))return false
+    if(input.op==='party'&&(!this.parties||!this.discs&&(input.act==='toss'||input.act==='ask'&&input.kind==='disc')))return false
     if(!this.sharedBins){
       if(input.op==='bin')return false
       if(input.op==='pose'&&input.bins)input={...input,bins:undefined}

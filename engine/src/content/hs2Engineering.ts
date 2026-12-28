@@ -158,7 +158,11 @@ function roads(s:SurfaceData,lot:Factory,place?:Place){
   const entry=lot([-1230,3,-172],'工程学院 · 林荫路口')
   const exit=lot([-1291,1,-71],'农业工程楼 · 下坡转弯')
   const ribbon=(m:Lot|undefined,n:number,section:(t:number,d:number)=>P,shade:number)=>{
-    const row=(i:number)=>[-1,-.51,0,.51,1].map(d=>section(i/n,d))
+    // The last 1.8 m lateral chord used to cut through the bank as
+    // the approach meets the old grade. Sample both sides of that lip
+    // in display and collision; keep the branches on their own profile.
+    const offsets=section===approach?[-1,-.51,0,.51,.64,.77,.84,.91,.96,1]:[-1,-.51,0,.51,1]
+    const row=(i:number)=>offsets.map(d=>section(i/n,d))
     let a=row(0)
     for(let i=1;i<=n;i++){
       const b=row(i)
@@ -172,10 +176,11 @@ function roads(s:SurfaceData,lot:Factory,place?:Place){
       a=b
     }
   }
-  ribbon(entry,94,(t,d)=>{
+  const approach=(t:number,d:number):P=>{
     const x=-1204-52.92*t,z=approachZ(x)+d*3.724
     return [x,s.height(x,z)+courseHeight(x),z]
-  },0x55585a)
+  }
+  ribbon(entry,94,approach,0x55585a)
   if(entry){
     // f0686..91. The yield triangle and the opposing straight arrow
     // have separate tips, on opposite sides of the longitudinal line.

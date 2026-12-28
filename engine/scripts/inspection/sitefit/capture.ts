@@ -27,6 +27,7 @@ import {drape,allowance} from '../../../src/view/botany/ground'
 import {roadSurfaces} from '../../../src/view/roads'
 import {seatTurf} from '../../../src/view/grounds/xiyuanTurf'
 import {gradeFragment} from '../../../src/view/grounds/gradeFragment'
+import {fitSongshan} from '../../../src/view/grounds/songshan'
 import {settleGrade} from '../../../src/view/grounds/gradeJoins'
 import {pavingUnder} from '../../../src/view/botany/paving'
 import {openSync,writeFileSync,writeSync,closeSync,mkdirSync} from 'node:fs'
@@ -180,6 +181,8 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
       gradeFragment(s.west,part,band,position,ink)
       const seated=unseated?undefined:settleGrade(atlas,s,key,chunk,fragment,part,position,ink,parents)
       if(seated){position=seated.position;ink=seated.ink;parents=seated.parents}
+      const campus=fitSongshan(atlas,s,key,chunk,part,position,ink,parents)
+      if(campus){position=campus.position;ink=campus.ink;parents=campus.parents}
     }
     const n=position.length/9,index=grove?.indices(key,chunk,size,n-size)
     // The second-stage planting index is applied later in the renderer.

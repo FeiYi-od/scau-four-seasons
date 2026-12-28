@@ -181,7 +181,13 @@ function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
         // samples for visible pavement, joints and collision triangles.
         const w=trackBlend(cz),v=mix(z,cz,w)
         const u=mix(x,mix(trackSection(v,2),trackSection(v,d<0?3:1)+(d<0?.14:-.064),Math.abs(d)),w)
-        return [u,s.height(u,v)+coat(v,u)+.012*w,v] as P
+        // F0916–20. Near the south return the outer sample used to
+        // fall into the 2 m bank cell beside the track. Extend the
+        // carriageway cross-section across its last few centimetres.
+        // Do not lift the planted slope, landing or existing track.
+        const join=smooth((v+240)/1.2)*smooth((-235.5-v)/1.2)
+        const bed=mix(s.height(u,v),s.height(Math.max(-1338,u),v),join)
+        return [u,bed+coat(v,u)+.012*w,v] as P
       }
       return [x,s.height(x,z)+coat(z,x),z] as P
     })

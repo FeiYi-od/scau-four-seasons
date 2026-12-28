@@ -6,6 +6,8 @@ import numpy as np
 
 from surface import contact_pages
 from .legacy_steps import entrance_accessories
+from .legacy_facades import facade
+from .legacy_equipment import equipment
 from .landing import installed
 from inspection.districts.seams import decode
 from .source import digest, require
@@ -21,6 +23,12 @@ def retire(survey, spec, asset):
     faces, contacts = np.union1d(a, c), np.union1d(b, d)
     seal = digest(faces.astype("<u4").tobytes()+contacts.astype("<u4").tobytes())
     require(seal == spec["withdraw"], f"{host}: review superseded source faces {seal}")
+    extra_mesh, extra_contact = facade(survey, spec)
+    if len(extra_mesh):
+        faces, contacts = np.union1d(faces, extra_mesh), np.union1d(contacts, extra_contact)
+    details = equipment(survey, spec)
+    require(not np.intersect1d(details, faces).size, "Service equipment already claimed")
+    faces = np.union1d(faces, details)
     trees = spec.get("trees", [])
     row = survey.mount(parcel, spec["site"], asset, faces, contacts, {}, trees)
     if trees:
@@ -45,11 +53,11 @@ def retire(survey, spec, asset):
     return row, prior
 
 
-def select(model, item):
+def select(model, item, kind=None):
     cfg = model.spec["contacts"]
     if item.finish == "edge":
         return
-    kind = next((k for k, keys in cfg.items() if item.key in keys), None)
+    kind = kind or next((k for k, keys in cfg.items() if item.key in keys), None)
     if item.finish:
         kind = "apron"
     if not kind:

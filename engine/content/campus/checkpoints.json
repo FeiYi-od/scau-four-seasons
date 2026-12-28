@@ -3028,5 +3028,53 @@
       "huashan-hs037",
       "huashan-hs053"
     ]
+  },
+  {
+    "from": [
+      "7c0157538c6269b850f4c02459ceac2e802d2cb0892c6bb61b5f778b53830b89"
+    ],
+    "to": "58a678f7264b63d18aec40e70b174d6825996985b0323719264b583a4ba2d72a",
+    "district": {
+      "pack": "campus.campusstudy",
+      "asset": "buildings",
+      "previousRelief": "e6046f6daf2e501a4ba678b9a7f5262de0918cd940cdfda62b6276a1e1903704",
+      "previousLayer": "1ba2efb45955aa515db6a52d7fae68f053d1709d429b454c8d01ceebdcd61483",
+      "members": [
+        "hs031",
+        "hs032",
+        "hs042",
+        "ls017",
+        "qb020",
+        "ss003",
+        "ys002",
+        "ys008"
+      ]
+    },
+    "groundSets": [
+      "huashan-hs031",
+      "huashan-hs032",
+      "huashan-hs042",
+      "history-ls017",
+      "qilin-north-qb020",
+      "songshan-ss003",
+      "yanshan-ys002",
+      "yanshan-ys008"
+    ]
+  },
+  {
+    "from": [
+      "58a678f7264b63d18aec40e70b174d6825996985b0323719264b583a4ba2d72a"
+    ],
+    "to": "2ad5948aeeedb24da1aece6d09ba6e9cf0d0a5035bedd436d43bf0d3714da971",
+    "district": {
+      "pack": "campus.songshan",
+      "asset": "songshan",
+      "fixturesOnly": true,
+      "previousRelief": "f3819dcfe985f0dc0b8ccde93b4adb40d82f273a833a391130d8e006429f38d2"
+    },
+    "groundSets": [
+      "songshan-ss002",
+      "songshan-ss001"
+    ]
   }
 ]

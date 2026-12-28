@@ -18,6 +18,13 @@ import stage
 
 
 class Capacity(unittest.TestCase):
+    def test_only_content_addressed_architectural_packets_are_managed(self):
+        match = retire.MANAGED.fullmatch
+        self.assertIsNotNone(match("campus/parts/west.bin.03e1e3fe7fa7.gz"))
+        for name in ("west.bin.gz", "west.03e1e3fe7fa7.gz", "draft/west.bin.03e1e3fe7fa7.gz",
+                     "west.bin.03e1e3fe7fa7.gz.bak", "west.bin.zzzzzzzzzzzz.gz"):
+            self.assertIsNone(match("campus/parts/" + name))
+
     def test_replacement_inherits_previous_urls_and_archives(self):
         base = {"models/new.bin": 4, "models/old.bin": 9, "archive/old.zip": 100, "index.html": 5}
         build = {"models/new.bin": 4, "index.html": 2, "models/extra.bin": 20}
@@ -236,6 +243,48 @@ class Pages(unittest.TestCase):
         retire.stage(self.root, scoped, scoped)
         self.assertTrue(all((self.root / n).is_file() for n in previews))
         runtime.Release(self.root).verify(self.lock)
+
+    def test_latest_engine_only_retires_recoverable_unreferenced_clients(self):
+        old, previous, latest = [next(s for s in paths if s.startswith("engine.")) for _, paths in self.history]
+        unknown = "engine.0123456789ab.js"
+        self.write(unknown, b"not in any manifest")
+        self.git("add", ".")
+        self.git("commit", "-qm", "other public files")
+        now = self.root.stat().st_mtime
+        report = retire.plan(self.root, [self.latest], now, latest_engine=True)
+        self.assertEqual({r["path"] for r in report["remove"]}, {old, previous})
+        pinned = retire.plan(self.root, [self.latest, self.history[1][0]], now, latest_engine=True)
+        self.assertEqual([r["path"] for r in pinned["remove"]], [old])
+        normal = retire.plan(self.root, [self.latest], now, engines_only=True)
+        self.assertFalse(normal["remove"])
+        with self.assertRaises(ValueError):
+            retire.stage(self.root, report, normal)
+        retire.stage(self.root, report, report)
+        self.git("commit", "-qm", "store old clients at their exact historical commits")
+        self.assertTrue((self.root / latest).exists() and (self.root / unknown).exists())
+        self.assertFalse(retire.plan(self.root, [self.latest], now)["remove"])
+        runtime.Release(self.root).verify(self.lock)
+        self.assertTrue(self.git("show", self.history[1][0]+":"+previous))
+        with self.assertRaisesRegex(ValueError, "保留版本已缺件"):
+            retire.plan(self.root, [self.history[1][0]], now)
+
+    def test_latest_engine_keeps_direct_links_and_checks_archive_bytes(self):
+        old = next(s for s in self.history[0][1] if s.startswith("engine."))
+        self.write("other.html", ('<script src="./'+old+'"></script>').encode())
+        self.git("add", ".")
+        self.git("commit", "-qm", "direct link")
+        report = retire.plan(self.root, [self.latest], self.now, latest_engine=True)
+        self.assertIn(old, report["linked"])
+        self.assertNotIn(old, {r["path"] for r in report["remove"]})
+        original = retire.git
+
+        def corrupt(root, *args):
+            if args == ("show", self.history[0][0]+":"+old):
+                return b"bad archive"
+            return original(root, *args)
+
+        with patch.object(retire, "git", corrupt), self.assertRaises(ValueError):
+            retire.plan(self.root, [self.latest], self.now, latest_engine=True)
 
     def test_scoped_retirement_preserves_all_maps_and_previews(self):
         all_files = retire.plan(self.root, [self.latest], self.now)

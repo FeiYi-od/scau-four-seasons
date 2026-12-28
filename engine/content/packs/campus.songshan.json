@@ -1,0 +1,4389 @@
+{
+  "schema": 1,
+  "id": "campus.songshan",
+  "title": "嵩山 · 三角市与绿榕园",
+  "map": "campus",
+  "requires": [],
+  "entities": [
+    {
+      "id": "district.ss001.entry",
+      "name": "三角市 · 南广场",
+      "p": [
+        -338.7,
+        0.282,
+        82.15
+      ],
+      "anchor": {
+        "target": [
+          -335.1,
+          1.73,
+          75.99
+        ],
+        "travel": true,
+        "shortLabel": "南广场",
+        "aliases": [
+          "三角市",
+          "三角市综合楼",
+          "华宏",
+          "校本部53号楼",
+          "SS-001"
+        ]
+      },
+      "tags": [
+        "campus",
+        "district.songshan"
+      ]
+    },
+    {
+      "id": "district.ss002.entry",
+      "name": "绿榕园 · 正门厅",
+      "p": [
+        -370.55,
+        0.211113,
+        103.7
+      ],
+      "anchor": {
+        "target": [
+          -365.65,
+          1.44,
+          108.6
+        ],
+        "travel": true,
+        "shortLabel": "正门厅",
+        "aliases": [
+          "绿榕园",
+          "绿榕园饭堂",
+          "启康店",
+          "SS-002"
+        ]
+      },
+      "tags": [
+        "campus",
+        "district.songshan"
+      ]
+    },
+    {
+      "id": "district.ss002.hall",
+      "name": "绿榕园 · 二楼餐厅",
+      "p": [
+        -365.61,
+        5.123113,
+        118.965
+      ],
+      "anchor": {
+        "target": [
+          -365.7,
+          6.33,
+          126.8
+        ],
+        "travel": true,
+        "shortLabel": "二楼餐厅",
+        "aliases": [
+          "绿榕园二楼",
+          "绿榕园西翼",
+          "取餐窗口"
+        ],
+        "transfer": {
+          "entrance": "district.ss002.entry",
+          "room": "district.ss002.west",
+          "label": "去二楼餐厅",
+          "landing": {
+            "back": "回到门厅",
+            "radius": 1.34
+          },
+          "lanes": [
+            [
+              [
+                -372.48,
+                5.123113,
+                135.838
+              ],
+              [
+                -365.61,
+                5.123113,
+                135.838
+              ]
+            ],
+            [
+              [
+                -368.4275,
+                5.123113,
+                118.3
+              ],
+              [
+                -368.4275,
+                5.123113,
+                120.775
+              ],
+              [
+                -365.61,
+                5.123113,
+                120.775
+              ]
+            ]
+          ]
+        }
+      },
+      "tags": [
+        "campus",
+        "district.songshan"
+      ]
+    },
+    {
+      "id": "district.ss002.west",
+      "name": "绿榕园 · 二楼餐厅",
+      "p": [
+        -367.73,
+        6.89,
+        127.05
+      ],
+      "zone": {
+        "size": [
+          10.46,
+          3.61,
+          18.2
+        ],
+        "place": true,
+        "priority": 42
+      },
+      "tags": [
+        "campus",
+        "district.songshan"
+      ]
+    },
+    {
+      "id": "ss002.west.table.01",
+      "name": "绿榕园 · 1 号桌",
+      "p": [
+        -371.62,
+        5.869363,
+        134.57
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.01.w1",
+      "name": "绿榕园 · 1 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        135.193
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.01.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.01.w2",
+      "name": "绿榕园 · 1 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        134.57
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.01.w3",
+      "name": "绿榕园 · 1 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        133.947
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.01.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.01.e1",
+      "name": "绿榕园 · 1 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        135.193
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.01.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.01.e2",
+      "name": "绿榕园 · 1 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        134.57
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.01.e3",
+      "name": "绿榕园 · 1 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        133.947
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.01.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.02",
+      "name": "绿榕园 · 2 号桌",
+      "p": [
+        -369.5,
+        5.869363,
+        134.57
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.02.w1",
+      "name": "绿榕园 · 2 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        135.193
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.02.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.02.w2",
+      "name": "绿榕园 · 2 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        134.57
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.02.w3",
+      "name": "绿榕园 · 2 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        133.947
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.02.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.02.e1",
+      "name": "绿榕园 · 2 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        135.193
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.02.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.02.e2",
+      "name": "绿榕园 · 2 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        134.57
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.02.e3",
+      "name": "绿榕园 · 2 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        133.947
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.02.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.03",
+      "name": "绿榕园 · 3 号桌",
+      "p": [
+        -367.355,
+        5.869363,
+        134.57
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.03.w1",
+      "name": "绿榕园 · 3 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        135.193
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.03.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.03.w2",
+      "name": "绿榕园 · 3 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        134.57
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.03.w3",
+      "name": "绿榕园 · 3 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        133.947
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.03.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.03.e1",
+      "name": "绿榕园 · 3 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        135.193
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.03.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.03.e2",
+      "name": "绿榕园 · 3 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        134.57
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.03.e3",
+      "name": "绿榕园 · 3 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        133.947
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.03.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.04",
+      "name": "绿榕园 · 4 号桌",
+      "p": [
+        -371.62,
+        5.869363,
+        131.435
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.04.w1",
+      "name": "绿榕园 · 4 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        132.058
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.04.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.04.w2",
+      "name": "绿榕园 · 4 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        131.435
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.04.w3",
+      "name": "绿榕园 · 4 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        130.812
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.04.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.04.e1",
+      "name": "绿榕园 · 4 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        132.058
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.04.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.04.e2",
+      "name": "绿榕园 · 4 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        131.435
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.04.e3",
+      "name": "绿榕园 · 4 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        130.812
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.04.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.05",
+      "name": "绿榕园 · 5 号桌",
+      "p": [
+        -369.5,
+        5.869363,
+        131.435
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.05.w1",
+      "name": "绿榕园 · 5 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        132.058
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.05.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.05.w2",
+      "name": "绿榕园 · 5 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        131.435
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.05.w3",
+      "name": "绿榕园 · 5 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        130.812
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.05.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.05.e1",
+      "name": "绿榕园 · 5 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        132.058
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.05.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.05.e2",
+      "name": "绿榕园 · 5 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        131.435
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.05.e3",
+      "name": "绿榕园 · 5 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        130.812
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.05.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.06",
+      "name": "绿榕园 · 6 号桌",
+      "p": [
+        -367.355,
+        5.869363,
+        131.435
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.06.w1",
+      "name": "绿榕园 · 6 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        132.058
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.06.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.06.w2",
+      "name": "绿榕园 · 6 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        131.435
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.06.w3",
+      "name": "绿榕园 · 6 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        130.812
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.06.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.06.e1",
+      "name": "绿榕园 · 6 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        132.058
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.06.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.06.e2",
+      "name": "绿榕园 · 6 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        131.435
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.06.e3",
+      "name": "绿榕园 · 6 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        130.812
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.06.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.07",
+      "name": "绿榕园 · 7 号桌",
+      "p": [
+        -371.62,
+        5.869363,
+        128.37
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.07.w1",
+      "name": "绿榕园 · 7 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        128.993
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.07.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.07.w2",
+      "name": "绿榕园 · 7 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        128.37
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.07.w3",
+      "name": "绿榕园 · 7 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        127.747
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.07.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.07.e1",
+      "name": "绿榕园 · 7 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        128.993
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.07.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.07.e2",
+      "name": "绿榕园 · 7 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        128.37
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.07.e3",
+      "name": "绿榕园 · 7 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        127.747
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.07.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.08",
+      "name": "绿榕园 · 8 号桌",
+      "p": [
+        -369.5,
+        5.869363,
+        128.37
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.08.w1",
+      "name": "绿榕园 · 8 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        128.993
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.08.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.08.w2",
+      "name": "绿榕园 · 8 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        128.37
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.08.w3",
+      "name": "绿榕园 · 8 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        127.747
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.08.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.08.e1",
+      "name": "绿榕园 · 8 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        128.993
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.08.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.08.e2",
+      "name": "绿榕园 · 8 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        128.37
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.08.e3",
+      "name": "绿榕园 · 8 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        127.747
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.08.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.09",
+      "name": "绿榕园 · 9 号桌",
+      "p": [
+        -367.355,
+        5.869363,
+        128.37
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.09.w1",
+      "name": "绿榕园 · 9 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        128.993
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.09.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.09.w2",
+      "name": "绿榕园 · 9 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        128.37
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.09.w3",
+      "name": "绿榕园 · 9 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        127.747
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.09.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.09.e1",
+      "name": "绿榕园 · 9 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        128.993
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.09.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.09.e2",
+      "name": "绿榕园 · 9 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        128.37
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.09.e3",
+      "name": "绿榕园 · 9 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        127.747
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.09.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.10",
+      "name": "绿榕园 · 10 号桌",
+      "p": [
+        -371.62,
+        5.869363,
+        125.3
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.10.w1",
+      "name": "绿榕园 · 10 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        125.923
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.10.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.10.w2",
+      "name": "绿榕园 · 10 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        125.3
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.10.w3",
+      "name": "绿榕园 · 10 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        124.677
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.10.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.10.e1",
+      "name": "绿榕园 · 10 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        125.923
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.10.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.10.e2",
+      "name": "绿榕园 · 10 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        125.3
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.10.e3",
+      "name": "绿榕园 · 10 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        124.677
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.10.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.11",
+      "name": "绿榕园 · 11 号桌",
+      "p": [
+        -369.5,
+        5.869363,
+        125.3
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.11.w1",
+      "name": "绿榕园 · 11 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        125.923
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.11.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.11.w2",
+      "name": "绿榕园 · 11 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        125.3
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.11.w3",
+      "name": "绿榕园 · 11 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        124.677
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.11.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.11.e1",
+      "name": "绿榕园 · 11 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        125.923
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.11.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.11.e2",
+      "name": "绿榕园 · 11 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        125.3
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.11.e3",
+      "name": "绿榕园 · 11 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        124.677
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.11.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.12",
+      "name": "绿榕园 · 12 号桌",
+      "p": [
+        -367.355,
+        5.869363,
+        125.3
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.12.w1",
+      "name": "绿榕园 · 12 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        125.923
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.12.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.12.w2",
+      "name": "绿榕园 · 12 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        125.3
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.12.w3",
+      "name": "绿榕园 · 12 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        124.677
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.12.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.12.e1",
+      "name": "绿榕园 · 12 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        125.923
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.12.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.12.e2",
+      "name": "绿榕园 · 12 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        125.3
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.12.e3",
+      "name": "绿榕园 · 12 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        124.677
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.12.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.13",
+      "name": "绿榕园 · 13 号桌",
+      "p": [
+        -371.62,
+        5.869363,
+        122.22
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.13.w1",
+      "name": "绿榕园 · 13 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        122.843
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.13.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.13.w2",
+      "name": "绿榕园 · 13 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        122.22
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.13.w3",
+      "name": "绿榕园 · 13 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        121.597
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.13.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.13.e1",
+      "name": "绿榕园 · 13 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        122.843
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.13.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.13.e2",
+      "name": "绿榕园 · 13 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        122.22
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.13.e3",
+      "name": "绿榕园 · 13 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        121.597
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.13.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.14",
+      "name": "绿榕园 · 14 号桌",
+      "p": [
+        -369.5,
+        5.869363,
+        122.22
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.14.w1",
+      "name": "绿榕园 · 14 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        122.843
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.14.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.14.w2",
+      "name": "绿榕园 · 14 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        122.22
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.14.w3",
+      "name": "绿榕园 · 14 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        121.597
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.14.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.14.e1",
+      "name": "绿榕园 · 14 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        122.843
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.14.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.14.e2",
+      "name": "绿榕园 · 14 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        122.22
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.14.e3",
+      "name": "绿榕园 · 14 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        121.597
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.14.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.15",
+      "name": "绿榕园 · 15 号桌",
+      "p": [
+        -367.355,
+        5.869363,
+        122.22
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.15.w1",
+      "name": "绿榕园 · 15 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        122.843
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.15.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.15.w2",
+      "name": "绿榕园 · 15 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        122.22
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.15.w3",
+      "name": "绿榕园 · 15 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        121.597
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.15.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.15.e1",
+      "name": "绿榕园 · 15 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        122.843
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.15.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.15.e2",
+      "name": "绿榕园 · 15 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        122.22
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.15.e3",
+      "name": "绿榕园 · 15 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        121.597
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.15.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.16",
+      "name": "绿榕园 · 16 号桌",
+      "p": [
+        -371.62,
+        5.869363,
+        119.35
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.16.w1",
+      "name": "绿榕园 · 16 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        119.973
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.16.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.16.w2",
+      "name": "绿榕园 · 16 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        119.35
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.16.w3",
+      "name": "绿榕园 · 16 号桌座椅",
+      "p": [
+        -372.231,
+        5.546113,
+        118.727
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.16.e1",
+      "name": "绿榕园 · 16 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        119.973
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.16.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.16.e2",
+      "name": "绿榕园 · 16 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        119.35
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.16.e3",
+      "name": "绿榕园 · 16 号桌座椅",
+      "p": [
+        -371.009,
+        5.546113,
+        118.727
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.17",
+      "name": "绿榕园 · 17 号桌",
+      "p": [
+        -369.5,
+        5.869363,
+        119.35
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.17.w1",
+      "name": "绿榕园 · 17 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        119.973
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.17.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.17.w2",
+      "name": "绿榕园 · 17 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        119.35
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.17.w3",
+      "name": "绿榕园 · 17 号桌座椅",
+      "p": [
+        -370.111,
+        5.546113,
+        118.727
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.17.e1",
+      "name": "绿榕园 · 17 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        119.973
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.31
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "yaw": 1.5707963267948966,
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 0,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.17.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.17.e2",
+      "name": "绿榕园 · 17 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        119.35
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.31
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "yaw": 1.5707963267948966
+    },
+    {
+      "id": "ss002.west.table.17.e3",
+      "name": "绿榕园 · 17 号桌座椅",
+      "p": [
+        -368.889,
+        5.546113,
+        118.727
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.31
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "yaw": 1.5707963267948966,
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 0,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.17.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.18",
+      "name": "绿榕园 · 18 号桌",
+      "p": [
+        -367.355,
+        5.869363,
+        119.35
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.818,
+          0.0485,
+          1.932
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.18.w1",
+      "name": "绿榕园 · 18 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        119.973
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.31
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "yaw": -1.5707963267948966,
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 0,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.18.w1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.18.w2",
+      "name": "绿榕园 · 18 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        119.35
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.31
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "yaw": -1.5707963267948966
+    },
+    {
+      "id": "ss002.west.table.18.w3",
+      "name": "绿榕园 · 18 号桌座椅",
+      "p": [
+        -367.966,
+        5.546113,
+        118.727
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.31
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "yaw": -1.5707963267948966,
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 0,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.18.w3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.18.e1",
+      "name": "绿榕园 · 18 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        119.973
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.18.e1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.table.18.e2",
+      "name": "绿榕园 · 18 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        119.35
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.table.18.e3",
+      "name": "绿榕园 · 18 号桌座椅",
+      "p": [
+        -366.744,
+        5.546113,
+        118.727
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.396,
+          0.034,
+          0.396
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ],
+      "seat": {
+        "slots": [
+          {
+            "id": "sit",
+            "at": [
+              0,
+              0.017,
+              0
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.44,
+            "depth": 0.396,
+            "source": "SS-002#ss002.west.table.18.e3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ss002.west.counter.1",
+      "name": "绿榕园 · 1 号窗口",
+      "p": [
+        -364.19,
+        5.571363,
+        133.5
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          1.222,
+          0.8965,
+          2.577
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.counter.2",
+      "name": "绿榕园 · 2 号窗口",
+      "p": [
+        -364.19,
+        5.571363,
+        130.92
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          1.222,
+          0.8965,
+          2.577
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.counter.3",
+      "name": "绿榕园 · 3 号窗口",
+      "p": [
+        -364.19,
+        5.571363,
+        128.34
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          1.222,
+          0.8965,
+          2.577
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.counter.4",
+      "name": "绿榕园 · 4 号窗口",
+      "p": [
+        -364.19,
+        5.571363,
+        125.76
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          1.222,
+          0.8965,
+          2.577
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.counter.5",
+      "name": "绿榕园 · 5 号窗口",
+      "p": [
+        -364.19,
+        5.571363,
+        123.18
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          1.222,
+          0.8965,
+          2.577
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    },
+    {
+      "id": "ss002.west.counter.6",
+      "name": "绿榕园 · 6 号窗口",
+      "p": [
+        -364.19,
+        5.571363,
+        120.6
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          1.222,
+          0.8965,
+          2.577
+        ],
+        "friction": 0.67
+      },
+      "tags": [
+        "campus",
+        "furniture"
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "id": "walk.district.ss002.entry",
+      "destination": "district.ss002.entry",
+      "site": "ss002",
+      "walkOnly": true,
+      "points": [
+        [
+          -379,
+          -0.435,
+          88
+        ],
+        [
+          -379.616,
+          -0.832,
+          94.637
+        ],
+        [
+          -376.77,
+          -0.485,
+          97.502
+        ],
+        [
+          -373.896,
+          -0.257,
+          100.372
+        ],
+        [
+          -373.112,
+          -0.1,
+          101.14
+        ],
+        [
+          -372.699,
+          0.184,
+          101.565
+        ],
+        [
+          -372.11,
+          0.211,
+          102.14
+        ],
+        [
+          -370.55,
+          0.211113,
+          103.7
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.ss001.entry",
+      "destination": "district.ss001.entry",
+      "site": "ss001",
+      "walkOnly": true,
+      "points": [
+        [
+          -334.42,
+          -0.943,
+          99.6
+        ],
+        [
+          -335.891,
+          -0.738,
+          93.633
+        ],
+        [
+          -336.361,
+          -0.426,
+          91.746
+        ],
+        [
+          -336.84,
+          0.09,
+          89.933
+        ],
+        [
+          -337.309,
+          0.298,
+          88.015
+        ],
+        [
+          -338.7,
+          0.282,
+          82.15
+        ]
+      ]
+    }
+  ]
+}

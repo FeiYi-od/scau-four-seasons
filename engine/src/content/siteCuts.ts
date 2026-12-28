@@ -4,6 +4,7 @@
 import type {ContactRow,Page} from './surface'
 import type {WorldDef} from './schema'
 import type {SiteFit} from './siteFit'
+import type {RoadCorrection} from './roadbed'
 import type {BuildingPart,Elevations} from './elevation'
 import {taishanRemnant,verifyTaishanRemnant} from './taishanRemnant'
 import {veterinaryFootings,verifyVeterinaryFootings} from './veterinaryFootings'
@@ -172,6 +173,25 @@ export class SiteCuts{
   // Only retire added supports with a declared component owner. Legacy
   // contacts still require exact source spans. A parcel alone is insufficient.
   supersedes(id?:string){return !!id&&this.retired.has(id)}
+  // A WSP chunk can contain a whole road and part of the adjacent building.
+  // The renderer collapses retired triangles in place, so only edits that
+  // share a face (including a protected paving face) are incompatible.
+  verifyRoadbed(rows:readonly RoadCorrection[]){
+    for(const b of rows){
+      const sites=this.chunks.get(b.page)?.get(b.chunk)
+      if(!sites)continue
+      const road=new Set(b.protect)
+      for(const [v] of b.lower)road.add(Math.floor(v/3))
+      for(const part of sites){
+        if(part.fragment!==b.fragment||part.faces!==b.faces||
+          part.lower.some(([v])=>road.has(Math.floor(v/3)))||
+          part.drop.some(([start,n])=>{
+            for(let i=start;i<start+n;i++)if(road.has(i))return true
+            return false
+          }))throw Error('Conflicting roadbed render block '+b.page+'/'+b.chunk)
+      }
+    }
+  }
   validateModels(d:WorldDef){
     for(const s of this.sites)check(d.models[s.asset]?.sha256===s.sha256&&
       d.entities.some(e=>e.view?.kind==='model'&&e.view.asset===s.asset))

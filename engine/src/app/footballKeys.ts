@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {CourtGuide} from './courtGuide'
 import type {Drill,Restart} from '../systems/football/state'
 import {clamp} from '../kernel/math'
 export type Layout='classic'|'campus'
@@ -17,6 +18,7 @@ const walk=/^Key[WASD]$/
 /** Arrow keys may pick the classic map on the first stride. Once the
  * player has chosen how to move, do not reassign keys under their hands. */
 export class FootballKeys{
+  readonly guide=new CourtGuide()
   layout:Layout='campus'
   changed=-Infinity
   private preference?:Layout
@@ -29,6 +31,7 @@ export class FootballKeys{
   }
   begin(enabled:boolean,keys:ReadonlySet<string>){
     if(enabled===this.active)return
+    this.guide.reset()
     this.active=enabled
     this.picked=!!this.preference
     this.layout=this.preference??'campus'

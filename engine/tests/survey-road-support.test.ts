@@ -274,6 +274,14 @@ test('survey / removing the optional packet restores the original hydrography an
         replanted.delete(i/6)
         continue
       }
+      if(i===5573*6){
+        // The sixth riser of the market now occupies the old root.
+        assert(Math.hypot(x+348.3,z-65.3)<.024)
+        const [u,h,v]=b.trees.subarray(i,i+3)
+        assert(Math.hypot(u+357.78,v-73.4)<.001&&Math.abs(b.height(u,v)-h)<.0001)
+        assert.deepEqual(b.trees.slice(i+3,i+6),a.trees.slice(i+3,i+6))
+        continue
+      }
       assert.ok(Math.abs(y+layer.at(x,z)-b.trees[i+1])<.00001)
       if(i===4490*6)assert.ok(Math.abs(b.trees[i+1]+4.4745)<.001)
       assert.deepEqual([x,z],[b.trees[i],b.trees[i+2]])
@@ -284,7 +292,17 @@ test('survey / removing the optional packet restores the original hydrography an
     assert.equal(replanted.size,0)
     // The 1,260 other roots still follow the survey. The west palm
     // now follows it too, in place of its former second transplant.
-    assert.equal(roots,1260+(resurveyed?1:0))
+    // No.17 moved one tree from level ground to the surveyed court edge.
+    // Count its measured delta separately from the pre-existing roots.
+    const tree=12760,k=6*tree
+    const move=b.layers!.cuts!.sites.find(row=>row.asset==='ls017')!.trees!.find(t=>t[0]===tree)!
+    assert.deepEqual(move,[tree,-61020,41,5740,-61670,33,6040])
+    assert.deepEqual([...a.trees.slice(k,k+3)].map(v=>Math.round(100*v)),move.slice(4))
+    assert.equal(layer.at(move[1]/100,move[3]/100),0)
+    const dz=layer.at(move[4]/100,move[6]/100)
+    assert(Math.abs(dz-.0175)<1e-6)
+    assert(Math.abs(b.trees[k+1]-a.trees[k+1]-dz)<.00001)
+    assert.equal(roots-1,1260+(resurveyed?1:0))
     assert.equal(a.roads?.meta.roads.length,637)
     assert.deepEqual(a.roads?.meta.roads,b.roads?.meta.roads)
   }finally{rmSync(temp,{recursive:true,force:true})}

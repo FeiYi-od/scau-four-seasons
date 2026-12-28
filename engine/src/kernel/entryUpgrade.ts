@@ -6,6 +6,7 @@ import {DT,HEIGHT,RADIUS} from './protocol'
 import type {Entity,Vec} from '../content/schema'
 import type {SurfaceData} from '../content/surface'
 import {entryKerb} from '../content/entryKerb'
+import {marketBay} from '../content/songshan'
 import {chassisCenter} from '../systems/cabin'
 import {parkingPose} from '../systems/chassis'
 import {rollAxles} from '../systems/axles'
@@ -102,11 +103,13 @@ export function parkAtEntries(w:World){
   for(const e of w.rides){
     const r=e.ride!,v=w.state.vehicles[e.id]
     if(r.parkPitch===undefined||r.cabin||r.cart||!r.access||!e.tags?.includes('shared'))continue
-    const body=p.p(e.id),[x,y,z]=vehicleFoot(body,r,v.yaw,v.pitch)
-    const step=entryFloor(s,x,z),change=relief.at(x,z,'entries')
-    if((step?!stairId(step.id):!change)||s.isWet(x,z))continue
+    const old=p.p(e.id)
+    const plaza=w.def.packs.includes('campus.songshan')?marketBay(s,e.id,old,vehicleFoot(old,r,v.yaw,v.pitch)):undefined
+    const body=plaza?.center??old,[x,y,z]=vehicleFoot(body,r,v.yaw,v.pitch)
+    const step=plaza?.floor??entryFloor(s,x,z),change=relief.at(x,z,'entries')
+    if((step?!plaza&&!stairId(step.id):!change)||s.isWet(x,z))continue
     const grade=s.height(x,z)
-    if(Math.abs(y-grade+change)>.18)continue
+    if(!plaza&&Math.abs(y-grade+change)>.18)continue
     // Mirror the old-save check: a rise on the unamended earth can
     // move an original parking bay, never one on a different deck.
     if(!step&&s.levels(x,z).some(h=>!h.id.startsWith('surface.ground.')&&Math.abs(h.y-y)<.18))continue

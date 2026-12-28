@@ -345,7 +345,8 @@ export class WorldMap{
     const hint=valid?routeHint(w,path):'超出地图范围'
     const title=pin?'地图标记':w.targetName(id)
     const ride=w.actor.riding?w.defs.get(w.actor.riding)?.ride:undefined
-    const leg=(path.mode==='ride'?ride?.cart?w.state.vehicles[w.actor.riding!].cartSeat?'滑行':'推行':ride?.cabin?'驾车':'骑行':'步行')+' '+distance(path.distance)
+    const landing=path.mode==='walk'&&path.transfer&&path.distance<(path.transfer.radius??2.35)?path.transfer:undefined
+    const leg=landing?.label??((path.mode==='ride'?ride?.cart?w.state.vehicles[w.actor.riding!].cartSeat?'滑行':'推行':ride?.cabin?'驾车':'骑行':'步行')+' '+distance(path.distance))
     const alt=path.alternative&&w.defs.get(path.alternative)
     const can=valid&&path.reachable
     const active=!this.draft&&this.atlas.destination===id
@@ -371,7 +372,7 @@ export class WorldMap{
     }
     if(travel&&!travel.allowed&&travel.blocked!=='dismount-first')info.push(routeHint(w,travel)??'暂不能直达')
     const level=routeLevel(w,path)
-    if(level&&(!floorName(title)||level.includes('→')))info.unshift(level)
+    if(level&&!landing&&(path.transfer||!floorName(title)||level.includes('→')))info.unshift(level)
     const floors=e&&floorName(title)?w.anchors.filter(a=>a.id!==id&&a.anchor?.travel&&floorName(a.name)&&
       Math.hypot(a.p[0]-e.p[0],a.p[2]-e.p[2])<1.5&&Math.abs(a.p[1]-e.p[1])>2):[]
     const changes=floors.map(a=>btn('select:'+a.id,'places','切换至'+a.name,esc(floorName(a.name)),'map-level')).join('')

@@ -263,16 +263,15 @@ export function front14Pavement(s:SurfaceData,x:number,z:number){
     const d=(u-t*dx)**2+(v-t*dz)**2
     if(d<gap){gap=d;inside=dx*v-dz*u>0}
   }
-  // The west junction samples the full return slab at X=-1077, right
-  // through its shoulders. Blend out the lateral margin before that cut.
-  const shoulder=ease((-1075.7-x)/1.3)
+  // The return slab and its physical shoulder are already graded. A
+  // second, X-based fade here put wheels between the slab and the soil.
   const lane=inside?ease((Math.sqrt(gap)-.22)/.36):0
-  if(!lane&&!shoulder)return
-  const road=s.levels(x,z).find(q=>/^surface\.xiyuan-junction-hill14-([0-3]|inlet)\./.test(q.id)||
-    q.id.startsWith('surface.huashan-return-3.'))
-  if(!road)return
-  const weight=road.id.startsWith('surface.huashan-return-3.')?mix(lane,1,shoulder):lane
-  if(weight)return mix(s.height(x,z),road.y,weight)
+  if(!lane&&x> -1060)return
+  const levels=s.levels(x,z)
+  const slab=levels.find(q=>q.id.startsWith('surface.huashan-return-3.'))
+  if(slab)return slab.y
+  const road=levels.find(q=>/^surface\.xiyuan-junction-hill14-([0-3]|inlet)\./.test(q.id))
+  if(lane&&road)return mix(s.height(x,z),road.y,lane)
 }
 // Existing hsapron-streets-9 slab toes. Do not overpaint the raised
 // tactile paving or change the edge of the original kerb.

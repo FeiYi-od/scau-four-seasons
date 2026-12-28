@@ -106,12 +106,14 @@ export function flightInputs(d:WorldDef){
   const roof=(site:string,asset:string)=>s.layers?.cuts?.sites.find(c=>c.site===site&&c.asset===asset&&
     fixed.has(c.asset)&&d.models[c.asset]?.sha256===c.sha256)
   const annex=roof('center-info-building','infobldg'),dingying=roof('center-dingying','dingying')
+  const college=roof('history-art-college-24','art24')
   const eaves=runhuaEaves(atlas.geometry.sha256,s.layers)
   const signature={
     gate:digest(gate),paving:digest(pavement),roads:digest({roadParcels,roadCoats}),
     ...d.models.huijinggate?.sha256===huijingPits.sha256&&{huijingPits:digest(huijingPits)},
     ...annex&&{infoLouvers:digest(annex.render)},
     ...dingying&&{dingyingRoof:digest(dingying.render)},
+    ...college&&{art24Roof:digest(college.render)},
     fronts:hash(cells),plantings:hash(trees),
     ...s.layers?.relief?.entries&&{adminHall:digest(adminSeams)},
     ...eaves&&{runhuaEaves:digest(eaves.directory)},

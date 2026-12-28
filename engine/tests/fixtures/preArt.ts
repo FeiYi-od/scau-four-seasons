@@ -7,7 +7,11 @@ import type {Pack} from '../../src/content/schema'
 // predecessor layer is supplied by each historical atlas fixture.
 export const beforeArt='5929d25abc816a3d94b20406a5d61c9b39fe432388a1fc78418dbabf5a0d73d7'
 export const beforeRelief='d9d95c55b42964ad2d440b2eabb057e72a4d8f4489c63d8019f50066ed96ac47'
-export const buildingParents=['0ddbcfc4e0cf0b9ab89f85beb98f1e15e4f5e630ac8933e417ad5c5fd29efbad']
+export const buildingParents=[
+  '0ddbcfc4e0cf0b9ab89f85beb98f1e15e4f5e630ac8933e417ad5c5fd29efbad',
+  '7c0157538c6269b850f4c02459ceac2e802d2cb0892c6bb61b5f778b53830b89',
+  '58a678f7264b63d18aec40e70b174d6825996985b0323719264b583a4ba2d72a'
+]
 
 export function beforeArtSources(){
   const inputs=loadSources('campus'),source=inputs.find(r=>r.atlas)!
@@ -15,7 +19,8 @@ export function beforeArtSources(){
   const world=source.data as Pack
   const plot=world.entities.find(e=>e.id==='campus.plot.613986253')!.plot!
   assert.equal(plot.entries.length,4)
-  for(const r of source.upgrades!)if(r.district?.asset==='buildings')packs.add(r.district.pack)
+  for(const r of source.upgrades!)
+    if(r.district?.asset==='buildings'||r.district?.fixturesOnly)packs.add(r.district.pack)
   const retired=new Set(inputs.filter(r=>packs.has((r.data as Pack).id))
     .flatMap(r=>(r.data as Pack).entities.map(e=>e.id)))
   for(const e of world.entities)if(e.plot)e.plot.entries=e.plot.entries.filter(id=>!retired.has(id))

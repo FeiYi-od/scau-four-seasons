@@ -13,6 +13,31 @@ from inspection.exteriors.mesh import Exterior
 from .source import digest, pose, require
 
 
+def procedural_colours(spec, materials):
+    """Resolve author-reviewed linear colours for unbaked Blender nodes only."""
+    card = spec.get("proceduralColours")
+    if card is None:
+        return {}
+    require(card["blend"] == spec["blend"]["sha256"] and card["glb"] == spec["glb"]["sha256"],
+            "Resample procedural colours after changing a source")
+    palette = card["linearRGB"]
+    require(isinstance(palette, dict) and palette, "Missing procedural palette")
+    result = {}
+    for i, material in enumerate(materials):
+        key = material.get("name")
+        if key not in palette:
+            continue
+        rgb = palette[key]
+        require(isinstance(rgb, list) and len(rgb) == 3 and
+                all(type(v) in (int, float) and 0 <= v <= 1 for v in rgb), "Invalid linear RGB")
+        require(not {"baseColorFactor", "baseColorTexture"}.intersection(material["pbrMetallicRoughness"]),
+                "Authored base colour already exists: "+key)
+        result[i] = rgb
+    require(len(result) == len(palette) and {materials[i]["name"] for i in result} == set(palette),
+            "Ambiguous or missing material in procedural palette")
+    return result
+
+
 def role_for(name):
     for label, pattern in (
         ("stair", "steps?|stair|flight|tread|ramp"),
@@ -67,6 +92,7 @@ class Building(Exterior):
         super().__init__(spec["asset"], spec["site"], org, rot.T, spec["credit"])
         self.spec = spec
         self.source = source
+        self.colours = procedural_colours(spec, source.gl["materials"])
         self.images = {}
         self.queue = defaultdict(list)
         self.ref = spec["glb"]["path"]
@@ -161,6 +187,10 @@ class Building(Exterior):
                 material["extras"] = dict(wushanFinish=finish)
         else:
             material = self.paint(index, name)
+            if not has_color and index in self.colours:
+                # vertex colours already carry their own albedo. Apply this
+                # before glass() so the pane keeps its designed opacity.
+                material["pbrMetallicRoughness"]["baseColorFactor"] = [*self.colours[index], 1]
             if glass:
                 self.glass(material, glass)
         label = self.source.gl["materials"][index].get("name", str(index))

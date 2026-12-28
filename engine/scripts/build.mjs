@@ -180,6 +180,11 @@ for(const map of maps){
   const mods=communityRules(sourced,map,disabled)
   manifest.maps[map]={roomProtocol:2,courses,...mods.length&&{mods},title:def.title,version:def.version,paths,details,path,surface,regions,...Object.keys(practicals).length&&{practicals},...Object.keys(presentation).length&&{presentation},
     ...maps.length>1&&{portraits},...guestBodies&&{guestBodies},...vehicleDetails.length&&{vehicleDetails}}
+  if(map==='campus'&&def.atlas&&existsSync('content/authoring/detail-packets.json')){
+    const directory=JSON.parse(readFileSync('content/authoring/detail-packets.json','utf8'))
+    if(directory.geometry!==def.atlas.geometry.sha256)throw Error('Reconcile architectural details with the new WSP')
+    manifest.maps[map].architectural={...directory,packets:directory.packets.map(p=>({...p,path:media(p.path,p)}))}
+  }
   if(map==='campus'&&def.atlas?.cover){
     // Optional presentation only. Never put aerial art in the physics or save key.
     const receipt='content/authoring/overflight.json'

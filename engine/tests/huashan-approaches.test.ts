@@ -19,7 +19,7 @@ const near=(x:number,y:number,epsilon=.006)=>assert(Math.abs(x-y)<epsilon,`${x} 
 const book=(u:number,d:number):Vec=>[-1301.34148-.82328624*u-.56762643*d,0,-272.16729+.56762643*u-.82328624*d]
 function ground([x,,z]:Vec):Vec{
   const h=s.height(x,z)
-  const levels=s.levels(x,z).filter(l=>/^surface\.(huashan-entry|hs-lakeside-yard-1|hs-lakeside-book-steps)\./.test(l.id))
+  const levels=s.levels(x,z).filter(l=>/^surface\.(huashan-entry|hs2-pool-drive-deck-\d+|hs-lakeside-yard-1|hs-lakeside-book-steps)\./.test(l.id))
   return [x,Math.max(h,...levels.map(l=>l.y)),z]
 }
 function walkBoth(n:number,at:(t:number)=>Vec){

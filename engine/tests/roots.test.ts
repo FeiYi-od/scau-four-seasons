@@ -19,6 +19,8 @@ test('survey and planter trunks meet their own ground and block at shin height',
     const beds=new Map<number,string>()
     for(const id of [1438,5489,5490,5491,13217])beds.set(id,'surface.districts-ruyuan-terrace.')
     for(const id of [1603,16075,16468])beds.set(id,'surface.districts-poyang-court.')
+    // Keep these four trees at their surveyed XZ on the raised No. 17 walks.
+    for(const id of [1028,9045,9083,12680])beds.set(id,'surface.buildings-ls017-walk.')
     beds.set(13462,'surface.central-zhuyuan-floor.')
     beds.set(7504,'surface.tsexpress-bed.')
     beds.set(15335,'surface.tsexpress-tent.')

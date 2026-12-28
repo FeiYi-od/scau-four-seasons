@@ -21,6 +21,12 @@ from scipy.optimize import linprog
 
 from canteen_grade import seat
 from grade_shoulders import seat as seat_shoulders
+from seven_east import seat as seat_seven
+from gym_apron import seat as seat_apron
+from gym_grade import seat as seat_gym
+from gym_slope import pigment, seat as seat_slope
+from gym_lawn_side import append as append_gym_side
+from parcel_lawns import seat as seat_parcels
 from paved_walks import split
 from review_plantings import inside_box, overlap
 from street_clearance import constraints
@@ -380,9 +386,9 @@ def packet(live, changes, splits):
         old = local(ticks(live.v["p"][slot]), item["frame"])
         points = local(mesh, item["frame"])
         ink = live.colours[slot]
-        need(np.all(ink == ink[0]) and 1 <= len(mesh) <= 127 and len(mesh) % 2, "stale or mixed fan")
+        need(1 <= len(mesh) <= 127 and len(mesh) % 2, "stale or mixed fan")
         item["fans"].append(
-            [address, source, int.from_bytes(ink[0], "big"), *old.ravel().tolist(), *points.ravel().tolist()]
+            [address, source, pigment(item, address, ink), *old.ravel().tolist(), *points.ravel().tolist()]
         )
     layers = {q["path"]: q["sha256"] for q in live.meta["layers"]}
     return {
@@ -411,7 +417,13 @@ def assemble(args, work):
     seat_bank(client, changes, moves, splits)
     seat_shoulders(client, changes, moves, splits, work)
     propagate(client, changes, moves)
+    seat_seven(client, changes, splits)
+    seat_gym(client, changes, splits)
+    seat_apron(client, changes, splits)
+    seat_slope(client, changes, splits, sweep)
+    seat_parcels(client, changes, splits, sweep)
     result = packet(client, changes, splits)
+    append_gym_side(client, result, packet)
     print(
         json.dumps(
             {

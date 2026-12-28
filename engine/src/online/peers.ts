@@ -6,6 +6,9 @@ import football from '../../content/packs/campus.football.json' with {type:'json
 import {attire,basePortrait,dyes,isPortraitPatch,looks,resolvePortrait,styles,type Portrait} from '../content/portrait'
 import type {Vec} from '../content/schema'
 import {clamp,look,wave} from '../kernel/math'
+import {perch,sitDown} from './stoolMotion'
+import {discMotion} from './discMotion'
+import type {Party} from './party'
 import {roomDelayMs} from './timeline'
 import {blendCue,type BodyCue} from './cue'
 import {HZ} from '../kernel/protocol'
@@ -27,7 +30,7 @@ import type {RoomActor,Sport} from './types'
 type Models={body:ArrayBuffer;atelier?:Cage}
 type Stamp={at:number;actor:RoomActor}
 export type PeerContacts=(avatar:ReturnType<typeof createAvatar>,frame:AvatarFrame,cue:BodyCue,bodyFrame:number)=>boolean
-type Motion={p:Vec;yaw:number;velocity:Vec;cue?:BodyCue;action?:RoomActor['action'];age:number}
+export type Motion={p:Vec;yaw:number;velocity:Vec;cue?:BodyCue;action?:RoomActor['action'];age:number}
 /** Return the same seat transform used for this frame's displayed vehicle.
  * The driver can also set the local grip, pedals or seated pose on frame. */
 export type RidePose=(id:string,frame:AvatarFrame)=>{p:Vec;yaw:number;roll:number;pitch:number}|undefined
@@ -171,6 +174,7 @@ function label(actor:RoomActor){
   paint(actor.team)
   const map=new T.CanvasTexture(sheet)
   map.colorSpace=T.SRGBColorSpace
+  map.minFilter=T.LinearFilter;map.generateMipmaps=false
   const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:true,toneMapped:false}))
   sprite.name='room-name'
   sprite.raycast=()=>{}
@@ -180,7 +184,7 @@ function label(actor:RoomActor){
     sport=row.mode==='football'||row.mode==='badminton'
     if(row.team!==team){team=row.team;paint(team);map.needsUpdate=true}
   },place(p:Vec,d:number,h:number){
-    const height=sport?clamp(d*.026,.075,.51):clamp(d*.033,.09,.65)
+    const height=sport?clamp(d*.026,.075,.51):clamp(d*.039,.12,.74)
     sprite.visible=d>1&&d<34
     sprite.position.set(p[0],p[1]+h+.12+height*.5,p[2])
     sprite.scale.set(height*sheet.width/sheet.height,height,1)
@@ -205,7 +209,9 @@ function placeNames(names:T.Sprite[],camera:T.Camera,ball?:Vec){
   if(play)taken.push(play)
   for(const label of names){
     const rect=zone(label.position,label.scale.x,label.scale.y,camera)
-    if(!rect||taken.some(b=>Math.abs(rect.x-b.x)<rect.w+b.w&&Math.abs(rect.y-b.y)<rect.h+b.h)){
+    // A partial name at the phone edge looks like an incoming message.
+    // Suppress only the label. Keep the companion and tracking pin visible.
+    if(!rect||Math.abs(rect.x)+rect.w>1||Math.abs(rect.y)+rect.h>1||taken.some(b=>Math.abs(rect.x-b.x)<rect.w+b.w&&Math.abs(rect.y-b.y)<rect.h+b.h)){
       label.visible=false
     }else taken.push(rect)
   }
@@ -368,7 +374,7 @@ function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typ
     root.userData.stature=who.height
     fitted=who
   },
-  update(m:Motion,row:RoomActor,now:number,d:number,slot:number,ridePose?:RidePose){
+  update(m:Motion,row:RoomActor,now:number,d:number,slot:number,ridePose?:RidePose,reach?:AvatarFrame['reach'],stool?:ReturnType<typeof perch>){
     const who=fitted!
     const sports=row.mode==='badminton'
     const next=sports?'court':who.attire==='authored'?'home':who.attire
@@ -402,7 +408,8 @@ function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typ
     root.rotation.set(seat?.pitch??0,seat?.yaw??m.yaw,seat?.roll??0,'YXZ')
     if(!frame)return
     if(seat)frame.yaw=seat.yaw
-    if(!contacts||!m.cue||row.mode!=='foot'||row.parcel||d>25||!contacts(avatar,frame,m.cue,who.bodyFrame))avatar.update(frame)
+    if(reach)frame.reach=reach
+    if(sitDown(stool,frame,root)||!contacts||!m.cue||row.mode!=='foot'||row.parcel||d>25||!contacts(avatar,frame,m.cue,who.bodyFrame))avatar.update(frame)
     if(tool&&sports){
       // Keep the string bed facing the net, independently of wrist roll.
       // In palm space the handle lies on -Y and the strings face -Z.
@@ -449,6 +456,9 @@ function player(id:string,peer:Peer,m:Motion,match:Participant['match'],ball?:Ve
 /** Full-roster snapshots are keyed by server id, never by array order.
  * Parent must be an untransformed layer in campus world coordinates. */
 export class PeerView{
+  hideLabels?:readonly string[]
+  relay?:Party
+  relayTick=0
   private readonly layer=new T.Scene()
   private readonly peers=new Map<string,Peer>()
   private readonly eye=new T.Vector3()
@@ -557,7 +567,8 @@ export class PeerView{
       if(![...this.peers.values()].some(p=>p.track.actor.mode==='football'))this.clearPitch()
     }
   }
-  update(nowMs:number,camera:T.Camera,ball?:Vec,localId?:string,hiddenSport?:Sport,ridePose?:RidePose){
+  update(nowMs:number,camera:T.Camera,ball?:Vec,localId?:string,hiddenSport?:Sport,ridePose?:RidePose,
+    circuit?:ReadonlyMap<string,{motion:Motion;car:boolean}>){
     if(this.closed||!this.peers.size)return
     const eye=camera.getWorldPosition(this.eye)
     this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -571,10 +582,12 @@ export class PeerView{
     let spare=true
     const visible=[]
     for(const [id,peer] of this.peers){
-      const m=peer.track.sample(nowMs),row=peer.track.actor
+      const race=circuit?.get(id),m=race?.motion??peer.track.sample(nowMs),actor=peer.track.actor
+      const row:RoomActor=race?{...actor,mode:race.car?'ride':'foot'}:actor
       const d=Math.hypot(m.p[0]-eye.x,m.p[1]+1.3-eye.y,m.p[2]-eye.z)
       const football=row.mode==='football'
-      const range=football?132:this.compact?39:65
+      // Only the current relay participants need to see the opposite bank.
+      const range=football?132:race||this.relay?.players.includes(id)?92:this.compact?39:65
       const absent=row.mode===hiddenSport||d>range+(peer.admitted?4:0)||d<.38
       // Keep nearby shadow casters, both sports and hand-off sockets active.
       // A broad margin warms arrivals just before they cross the screen edge.
@@ -649,12 +662,14 @@ export class PeerView{
         if(!behind){
           if(!peer.body.root.parent)this.layer.add(peer.body.root)
           peer.body.root.visible=true
-          seatedHead=peer.body.update(m,row,nowMs,d,peer.slot,ridePose)
+          const reach=this.relay?discMotion(this.relay,id,m.p,this.relayTick):undefined
+          const stool=this.relay?.seating?perch(this.relay,id,this.relayTick):undefined
+          seatedHead=peer.body.update(m,row,nowMs,d,peer.slot,ridePose,reach,stool)
         }
       }
       if(!peer.admitted){spare=false;peer.admitted=true}
       if(peer.title)peer.title.sprite.visible=false
-      if(behind||row.id===localId||!row.name||d<1||d>=34)continue
+      if(behind||row.id===localId||!row.name||d<1||d>=34||this.hideLabels?.includes(row.id))continue
       if(football){
         if(d<2.4||d>29)continue
         // Let the team shirts do most of the work. Retain just the
