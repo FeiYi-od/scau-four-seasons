@@ -138,7 +138,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
         if(Object.hasOwn(windows,asset))dressWindows(root,asset,hash,windows,stream.windowLight,compact,grounds.noise)
         else authoredGlass(root,stream.windowLight,compact)
       }
-      gardenFoliage(root,weather,compact)
+      if(gardenFoliage(root,weather,compact))root.userData.gardenLeaves=true
     }
     // Source-indexed adaptations must see the unsplit primitive first.
     if(stream)connectStreets(root,asset,hash,commons,streetDecks,stream.streetMaterial)

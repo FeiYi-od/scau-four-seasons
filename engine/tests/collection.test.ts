@@ -13,7 +13,7 @@ import {World} from '../src/kernel/world'
 import {createAuthoring} from '../src/authoring/session'
 import {preParcel} from './fixtures/preGarage'
 import {plane} from '../src/kernel/math'
-import {bike,patrol,startCollection} from '../src/systems/collection'
+import {bike,patrol,releaseBin,startCollection} from '../src/systems/collection'
 import {installConvoy} from '../optional/convoy/install'
 import {fallenInReach} from '../optional/convoy/dispatch'
 import {driveLane,driver} from '../scripts/qa/cabin-lane'
@@ -161,6 +161,21 @@ test('eight bins tolerate sustained normal turns and a brief full deflection, bu
     assert(!w.state.collection!.spill)
   }finally{w.dispose()}
 })
+test('an upright bin is available again once it rests, and a queued pickup is protected',()=>{
+  const w=new World(campus,true),id='clean.bin0',p=w.physics
+  try{
+    const c=w.state.collection!
+    c.pending.push(id)
+    assert(!releaseBin(w,id))
+    c.pending.pop()
+    assert(releaseBin(w,id))
+    p.object(id).sleep()
+    w.step()
+    assert(!c.bins[id].free&&!p.looseBins.has(id))
+    assert(p.object(id).isKinematic())
+  }finally{w.dispose()}
+})
+
 test('an unhitched hollow bin tips when punched or kicked from the side',()=>{
   const w=new World(campus,true),id='clean.bin0'
   try{
@@ -719,6 +734,19 @@ test('a reversing train pushes a loose bin without attaching it, then stops agai
     w.run({type:'move',forward:1,right:0})
     w.advance(54)
     assert(w.state.vehicles[bike].speed>1)
+  }finally{w.dispose()}
+})
+
+test('a forward bump moves a parked bin with towing off and no prior melee hit',()=>{
+  const w=mount(false)
+  try{
+    const [x,,z]=w.position(bike),id='clean.bin0'
+    w.physics.warp(id,[x+2,.635,z],[0,0,0,1])
+    w.state.collection!.bins[id].yaw=0
+    w.run({type:'move',forward:1,right:0})
+    w.advance(120)
+    assert(w.position(id)[0]>x+2.3)
+    assert.deepEqual(w.state.collection!.train,[])
   }finally{w.dispose()}
 })
 

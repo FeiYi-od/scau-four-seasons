@@ -1,4 +1,5 @@
 import {ArcadeView} from './rhythm/arcade'
+import {StrikeImpact} from './strikeImpact'
 import {serviceRange} from '../systems/shuttleCall'
 import {services} from '../systems/shuttleLines'
 import {liftReachTicks,liftTicks} from '../systems/collection'
@@ -105,6 +106,20 @@ import {NearbyParts} from '../../scripts/inspection/huize/loader'
 declare const __VEHICLE_RIG__:boolean, __HAS_CAST__:boolean, __GLB__:boolean, __SPATIAL__:boolean
 type Binding={e:Entity;mesh:T.Object3D;cart?:ReturnType<typeof mountCart>;tool?:ReturnType<typeof bindTool>;shadow?:ReturnType<typeof contact>;front?:T.Object3D;rear?:T.Object3D;fork?:T.Object3D;axis?:T.Vector3;detail?:ReturnType<typeof detailDriver>;helmet?:T.Group;pedals?:{arm:T.Object3D;spindles:T.Object3D[]};stand?:ReturnType<typeof attachStand>;rig?:ReturnType<typeof mountRig>}
 const up=new T.Vector3(0,1,0)
+
+// Streamed sites and parked fleets are nested groups. Don't force the
+// transforms of every hidden cell just because its parent is on screen.
+// Meshes, skeletons, LODs and nodes with manual transforms keep Three's
+// normal subtree update, including children needed by a visible skin.
+function updateVisibleGroups(root:T.Object3D){
+  for(const child of root.children){
+    if(!child.visible&&!(child instanceof T.Bone))continue
+    if(child instanceof T.Group&&child.matrixAutoUpdate&&child.children.length){
+      child.updateWorldMatrix(false,false)
+      updateVisibleGroups(child)
+    }else child.updateMatrixWorld(true)
+  }
+}
 const vector=(p:Vec)=>new T.Vector3(...p)
 function prepare(group:T.Object3D){
   group.traverse(obj=>{
@@ -123,6 +138,7 @@ export class View{
   readonly arcade:ArcadeView
   camera=new T.PerspectiveCamera(54,1,.055,330)
   scene=new T.Scene()
+  private impact=new StrikeImpact()
   onCampusFrame?:(dt:number)=>void
   activityController?:(borrow:boolean)=>void
   activityVista?:number
@@ -308,6 +324,7 @@ export class View{
     const batch=new T.Group(),seen=new Set<T.Material|T.Material[]>()
     const [x,,z]=this.w.actor.p
     batch.traverse=batch.traverseVisible=visit=>{for(const mesh of batch.children)visit(mesh)}
+    batch.children.push(this.impact.mesh)
     this.scene.traverseVisible(o=>{
       if(!(o instanceof T.Mesh)||!o.layers.test(this.camera.layers)||o.geometry.drawRange.count===0||
         o instanceof T.InstancedMesh&&!o.count||seen.has(o.material)||this.renderer.properties.has(o.material))return
@@ -319,9 +336,36 @@ export class View{
     })
     if(batch.children.length)void this.warmPrograms(batch,false)
   }
+  // Some drivers defer the first use of a vertex layout until a draw,
+  // even when the linked program is ready. Exercise the side views once
+  // under the arrival cover using the normal offscreen world target.
+  private prepareTurns(){
+    if(!this.finish||this.software)return
+    const r=this.renderer,target=this.finish.target,previous=r.getRenderTarget()
+    const viewport=target.viewport.clone(),camera=this.camera.clone()
+    const shadows=r.shadowMap.autoUpdate,auto=this.scene.matrixWorldAutoUpdate
+    try{
+      this.scene.matrixWorldAutoUpdate=false
+      r.shadowMap.autoUpdate=false
+      target.viewport.set(0,0,8,8)
+      r.setRenderTarget(target)
+      camera.fov=116;camera.far=90;camera.updateProjectionMatrix()
+      for(const angle of [-2.03,2.03]){
+        camera.quaternion.copy(this.camera.quaternion)
+        camera.rotateY(angle)
+        r.render(this.scene,camera)
+      }
+    }finally{
+      target.viewport.copy(viewport)
+      r.setRenderTarget(previous)
+      r.shadowMap.autoUpdate=shadows
+      this.scene.matrixWorldAutoUpdate=auto
+    }
+  }
   // Start nearby performances behind the arrival screen. Club equipment
   // and the shared base skin need no external character assets.
   async warmApproach(cover:AbortSignal){
+    if(!cover.aborted)this.prepareTurns()
     const jobs:Promise<unknown>[]=[]
     if(this.shared)jobs.push(this.shared.prepareApproach(mesh=>this.warmPrograms(mesh,false)))
     // The chase camera sees water on boarding and fades the existing
@@ -343,7 +387,7 @@ export class View{
       if(meadow)prepare(meadow)
       if(crate)prepare(crate)
     }
-    this.shuttle.prepareApproach(prepare)
+    this.shuttle.prepareApproach(prepare,this.w.state,this.bindings)
     this.pitch.prepare(prepare,id=>this.bindings.get(id)?.mesh)
     // Use completed programs while the remaining links are still pending.
     await this.firstUse.opening(cover)
@@ -501,6 +545,11 @@ export class View{
     this.ragdolls=new RagdollManager(w)
     this.footing=new Footing(w)
     this.scene.add(this.player.root,this.shade)
+    this.scene.add(this.impact.mesh)
+    w.events.subscribe(events=>{
+      for(const e of events)if((e.type==='melee.hit'||e.type==='melee.blocked')&&
+        !(e.target&&w.state.social?.people[e.target]))this.impact.contact(e)
+    })
     this.player.root.add(...this.shoeShades)
     // A parked helmet and the wearable one share geometry and material. Only
     // one is visible per vehicle. Transfer ownership at the same transform.
@@ -1499,7 +1548,7 @@ export class View{
       // driving and on foot. The underwater pass owns its own scene draw.
       if(auto&&!this.water?.throughWater){
         this.scene.updateWorldMatrix(false,false)
-        for(const child of this.scene.children)if(child.visible)child.updateMatrixWorld(true)
+        updateVisibleGroups(this.scene)
         this.scene.matrixWorldAutoUpdate=false
       }
       if(!this.drawFrame&&this.landscape&&!this.software)this.warmOrbit()
@@ -1537,6 +1586,7 @@ export class View{
   movement?:(dt:number,fraction:number)=>void
   frame(dt:number,fraction=1){
     const w=this.w,s=this.presentation.at(fraction)
+    this.impact.draw(dt)
     const staging=this.journey.sample(w.actor.p,(at,cover)=>{
       const hall=this.layer?.enclosure?.(vector(at))
       const pitch=this.sharedRoom?.onPitch&&w.football.nearby()
