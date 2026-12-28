@@ -374,7 +374,17 @@ async function playCourt(kind){
     if(g.phase==='point')return false
     if(g.owner===l.id||bird&&g.phase==='live'){
       const key=bird&&g.phase==='live'?(kind==='bird'?'short':kind==='doubles'?'power':'primary'):'primary'
-      await strike(key)
+      try{
+        await strike(key)
+      }catch(error){
+        // A match point can land while Playwright is waiting for the shot
+        // button to settle. Only a confirmed result may retire that input.
+        if(!mobile||error.name!=='TimeoutError')throw error
+        const end=await read()
+        if(end.game?.phase!=='over'||!end.l?.finished)throw error
+        log(kind,'score',end.game.score.join('-'))
+        return true
+      }
       passes++
     }
     if(!capture&&g.phase==='live'&&(g.hits>1||!bird&&g.time<57)){
