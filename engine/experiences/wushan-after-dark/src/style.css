@@ -1,0 +1,132 @@
+body.cinema04 #hud,body.cinema04 #rhythm,#campus-signature{visibility:hidden!important}
+#night{--ink:#e6e5d8;--gold:#d2b284;--red:#c14232;position:fixed;inset:0;z-index:500;pointer-events:none;user-select:none;color:var(--ink);font-family:'Microsoft YaHei UI',sans-serif;font-size:clamp(14px,1.23vw,21px);text-align:left;overflow:hidden;letter-spacing:.075em;line-height:1.6;isolation:isolate}
+#night *{box-sizing:border-box}
+#night .nb,#night .scan,#night .pulse,#night:after,#night:before{position:absolute;inset:0;content:'';pointer-events:none}
+#night .nb{background:radial-gradient(ellipse at 50% 43%,transparent 25%,#06101636 62%,#00070ab5 104%),linear-gradient(to bottom,#070c136b,transparent 18%,transparent 63%,#0107078a);z-index:-2}
+#night:before{z-index:-3;background:linear-gradient(145deg,#294b4e26,#0615252b);}
+#night:after{opacity:var(--veil,0);background:#010406}
+#night .scan{opacity:.03;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='172' height='172'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23ccc' filter='url(%23a)' opacity='.98' d='M0 0h172v172H0z'/%3E%3C/svg%3E")}
+#night.fear:before{background:linear-gradient(90deg,#41060978,transparent 30%,transparent 72%,#41060978)}
+#night.fear .scan{opacity:.13}
+#night .pulse{opacity:0}
+#night .paper,#night .options{display:none}
+body.cinema04 #night{pointer-events:auto}
+body.cinema04 #night .paper{display:block;position:absolute;left:8%;top:51%;transform:translateY(-50%);width:min(40vw,34em)}
+body.cinema04 #night .nb{background:linear-gradient(90deg,#02080bf5 1%,#051014e6 23%,#050d1099 41%,transparent 72%),radial-gradient(ellipse at 63% 43%,transparent 21%,#01030751 66%,#010507ba)}
+body.cinema04 #night .options{display:flex;position:absolute;top:4.2%;right:4%;gap:1.45em}
+#night button{appearance:none;border:0;color:inherit;font:inherit;background:none;cursor:pointer;letter-spacing:inherit;text-align:left;padding:0;outline-offset:4px}
+#night .options button{color:#efeee3c7;font-size:.82em;text-shadow:0 1px 6px #000}
+#night .options button:hover{color:white}
+#night small{display:block;font:500 .79em/1.5 'Microsoft YaHei',sans-serif;color:var(--gold);letter-spacing:.22em}
+#night h1,#night p{padding:0;margin:0}
+#night h1{font:600 2.45em/1.24 'STSong','SimSun',serif;letter-spacing:.125em;margin:.5em 0;filter:drop-shadow(0 3px 12px #000);color:#f0ede0}
+#night.cover h1{font-size:min(6.62vw,12vh);letter-spacing:.06em;font-weight:700;margin:.32em 0 .43em}
+#night.cover h1:after{display:inline-block;content:'肆';font-size:.26em;letter-spacing:0;font-weight:500;border:1px solid #cb4936;box-shadow:0 0 0 2px #9e352b66 inset;color:#f07457;transform:rotate(4deg);padding:.13em .18em;vertical-align:top;margin:.3em 0 0 .38em}
+#night p{max-width:27em;font:400 1em/1.92 'Microsoft YaHei',sans-serif;color:#d0d4cc;letter-spacing:.06em;text-shadow:0 1px 3px black}
+#night p span{font:400 .82em/2.9 Consolas,'Microsoft YaHei',sans-serif;color:#e2cdad;letter-spacing:.23em}
+#night nav{margin-top:2em;width:min(23em,100%)}
+#night nav button{display:flex;align-items:center;width:100%;gap:1.1em;border-top:1px solid #d6d3c044;padding:.83em .9em;transition:background .18s,padding .18s}
+#night nav button:last-child{border-bottom:1px solid #d6d3c044}
+#night nav button:first-child{background:linear-gradient(90deg,#b538268a,#9e2d1914);box-shadow:inset 2px 0 #e05e3c}
+#night nav button:hover,#night nav button:focus-visible{background:linear-gradient(90deg,#9e3425,#8c301c47);padding-left:1.4em}
+#night nav i,#night nav em{font:normal .85em Consolas;color:#d2c9ad}
+#night nav em{margin-left:auto;font-size:1em}
+body.cinema04 #night.speak .paper,body.cinema04 #night.inspect .paper{left:auto;right:5%;width:31vw;top:55%}
+body.cinema04 #night.speak .nb,body.cinema04 #night.inspect .nb{background:linear-gradient(270deg,#020609f5 1%,#070c0de6 23%,#070c0dd9 31%,transparent 62%),radial-gradient(ellipse at 42% 44%,transparent 23%,#00020491)}
+#night.speak h1,#night.inspect h1{font-size:1.84em}
+#night.inspect .scan{opacity:.14;background:repeating-linear-gradient(transparent 0,transparent 2px,#000 2px,#000 4px)}
+#night .top,#night .tip,#night .pin{position:absolute;text-shadow:0 2px 5px #000}
+#night .top{left:50%;top:4%;padding:.36em 2em .5em;transform:translateX(-50%);text-align:center;background:linear-gradient(90deg,transparent,#040f14c7 24%,#040f14c7 76%,transparent)}
+#night .top b{font-weight:500;font-size:1.05em;letter-spacing:.12em}
+#night .tip{left:50%;bottom:13%;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#02070bea 14%,#02070bea 86%,transparent);padding:.56em 3em;text-align:center;white-space:nowrap}
+#night .tip:empty,#night .top:empty{display:none}
+#night .pin{background:#030c0dd6;border-bottom:1px solid var(--gold);font-size:.85em;padding:.27em .63em;transform:translate(-50%,-100%);color:#ffe5b5;white-space:nowrap}
+#night[data-phase=steal] .top{font-size:1.28em}
+#night[data-phase=steal] .tip u{display:block;height:3px;background:#d8422a;margin:0 0 1em}
+#night[data-phase=steal] .nb,#night[data-phase=check] .nb{box-shadow:inset 0 0 14vw #010204}
+#night.soft.fear:before{background:#0104071a}
+@media (max-height:570px),(max-width:920px){#night{font-size:clamp(11px,1.64vw,15px)}#night p{line-height:1.45}#night nav{margin-top:1em}#night nav button{padding:.57em .55em}#night .tip{bottom:17%}}
+@media (orientation:portrait){body.cinema04 #night .paper{width:85vw;top:auto;bottom:6%;left:7%;transform:none}body.cinema04 #night .nb{background:linear-gradient(transparent,#060a0be8 49%,#050608)}#night.cover h1{font-size:12vw}#night .top{width:84%;top:11%}#night .tip{width:98%;padding:1em;white-space:normal}}
+/* Keep the engine's real progress and failure handling. */
+#boot{background:radial-gradient(ellipse at 70% 28%,#132934,#03080a 74%)!important;--accent:#ed8f61}
+#boot .ws-film{filter:grayscale(.9) brightness(.28) saturate(.65);opacity:.67!important}
+#boot .ws-wind,#boot .ws-project,#boot .ws-road,#boot .ws-flash,#boot .ws-title img,#boot .ws-title small{display:none!important}
+#boot .ws-title:before{content:'五山怪谈　 /　夜班档案　04';display:block;font:400 clamp(12px,1vw,18px) 'Microsoft YaHei',sans-serif;color:#d1b995;letter-spacing:.23em;margin-bottom:1.15em}
+#boot .ws-title:after{content:'五山怪谈';font:600 clamp(32px,4.4vw,88px) 'SimSun',serif;letter-spacing:.14em;color:#efe8d6}
+#boot .ws-rail{transform:none;height:2px}
+#boot .ws-rail i{background:linear-gradient(90deg,#6f241e,#d15b47)}
+#boot:not(.failed) .ws-loading:before{content:'含突然近景与惊吓音效　·　H 减弱刺激';display:block;font-size:.86em;color:#cfbeb0;text-align:left;margin-bottom:1.2em;font-weight:400}
+body:has(#night:is([data-phase=haunt],[data-phase=steal],[data-phase=check],[data-phase=theft],[data-phase=pull],[data-phase=down])) #hud{visibility:hidden!important}
+#night[data-phase=haunt] .tip,#night[data-phase=haunt] .top{display:none!important}
+@media (orientation:portrait){body.cinema04 #night.speak .paper,body.cinema04 #night.inspect .paper{width:88vw;left:6%}}
+body:has(#night:is([data-phase=patrol],[data-phase=breach])) #hud:not(.paused){visibility:hidden!important}
+#night[data-phase=patrol] .pin{font-weight:500;border-bottom:2px solid #dc9e5a}
+#night[data-phase=breach] .top{color:#f0d6a4}
+#night:is([data-phase=chapters],[data-phase=archive],[data-phase=caseMenu]) .paper{max-height:82vh;overflow:auto;scrollbar-width:thin}
+#night[data-phase=chapters] nav{margin-top:1em}
+#night[data-phase=chapters] nav button{padding-block:.56em}
+#night[data-phase=chapters] h1{margin:.3em 0}
+#night[data-phase=caseMenu] b{color:#f2cf9e}
+#night .tools{display:none!important}
+body:has(#night:is([data-phase=instrument],[data-phase=approach],[data-phase=field],[data-phase=rift])) #hud:not(.paused){visibility:hidden!important}
+#night[data-phase=instrument] .tools{display:block!important;position:absolute!important;inset:52% auto auto 50%!important;transform:translate(-50%,-50%);width:min(88vw,137vh,1000px)!important;height:auto!important;aspect-ratio:960/510;box-shadow:0 2em 5em #030807aa;opacity:.98}
+#night[data-phase=instrument] .nb{background:#06121365}
+#night[data-phase=field] .tip,#night[data-phase=approach] .tip{bottom:8%;max-width:94vw;white-space:normal;width:max-content}
+#night:is([data-phase=episode],[data-phase=folio],[data-phase=finale],[data-phase=title]) .paper{max-height:84vh;width:min(44vw,38em);overflow-y:auto;scrollbar-color:#705e45 transparent;scrollbar-width:thin;pointer-events:auto}
+#night[data-phase=folio] h1{margin:.35em 0;font-size:2.15em}
+#night:is([data-phase=folio],[data-phase=title]) nav{margin-top:1.2em}
+#night[data-phase=folio] nav button{padding:.49em .75em}
+#night[data-phase=title] h1:after{content:'夜'}
+#night[data-volume="3"]{--gold:#9cdcd8}
+#night[data-volume="4"]{--gold:#ddc190}
+#night[data-volume="5"]{--gold:#f6b39c}
+#night[data-phase=finale] .nb{background:linear-gradient(110deg,#06110ffe 0%,#142122ec 36%,#1828246b 75%,#311b0f33)}
+#night[data-phase=finale] .scan{opacity:0}
+@media(max-height:700px){#night:is([data-phase=folio],[data-phase=title]){font-size:clamp(12px,2.05vh,16px)}}
+@media(max-width:810px){#night:is([data-phase=episode],[data-phase=folio],[data-phase=finale],[data-phase=title]) .paper{width:81vw;left:8%}}
+body:has(#night[data-phase=watch]) #hud{visibility:hidden!important}
+#night[data-phase=watch] .scan{opacity:.16;background:repeating-linear-gradient(transparent 0,transparent 2px,#000 3px,#000 4px)}
+#night[data-phase=watch] .top{font-family:Consolas,"Microsoft YaHei UI",sans-serif}
+#night[data-phase=watch] .nb{box-shadow:inset 0 0 13vw #040908}
+#night:is([data-phase=episode],[data-phase=folio],[data-phase=finale]) .paper nav{width:100%}
+#night[data-phase=folio] .paper nav button{padding-block:.46em}
+#night[data-phase=folio] .paper nav button:nth-child(6){border-color:#c3a9789e}
+
+
+/* Thermal receipt, source-labelled captions and optional directions. */
+#night .marginalia{display:none}
+#night[data-phase=field] .marginalia,#night[data-phase=rift] .marginalia{display:block}
+#night .marginalia .line{position:absolute;left:50%;bottom:20%;transform:translate(-50%,.4em);opacity:0;max-width:min(90vw,37em);width:max-content;background:linear-gradient(90deg,transparent,#03090dc9 9%,#03090dce 92%,transparent);text-align:center;padding:.55em 1.95em .7em;text-shadow:0 .1em .19em black;transition:opacity .23s,transform .23s;font:500 1.16em/1.65 "STSong","SimSun",serif;letter-spacing:.09em}
+#night .line.shown{opacity:1;transform:translate(-50%,0)}
+#night .line small{color:#d7c095;letter-spacing:.26em;font-size:.66em;margin-bottom:.29em}
+#night .slip{position:absolute;right:3.2%;top:17%;width:max-content;max-width:min(24vw,17em);padding:.88em 1.24em 1em;background:#0b1414ca;border-left:2px solid #b1d1bcad;font:400 .91em/1.87 Consolas,'Microsoft YaHei',sans-serif;color:#ede5cf;letter-spacing:.11em;box-shadow:.3em .5em 1em #05070629;font-variant-numeric:tabular-nums}
+#night .slip:empty{display:none}
+#night .slip small{padding-bottom:.53em;border-bottom:1px dashed #d4d1bd60;margin-bottom:.53em;color:#c9c6ad;letter-spacing:.25em}
+#night .slip b{color:#a6eddb;font-weight:500}
+#night .slip.urgent{border-color:#e3896a}
+#night .slip.urgent b{color:#ffb99f}
+#night .guide{position:absolute;right:3.2%;bottom:3.1%;font-size:.81em;text-shadow:0 1px 2px black,0 0 5px black;color:#ebebdef0;letter-spacing:.1em}
+#night[data-site] .top{width:max-content;max-width:94vw}
+#night[data-site] .paper{max-height:86vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#595d55 transparent}
+#night[data-site] .paper p{line-height:1.73}
+#night[data-site] .paper p span{line-height:1.6}
+#night[data-site] .paper nav{margin-top:1.15em}
+#night[data-phase=rift] .guide{display:none}
+#night[data-site] .top small{margin:0 0 .3em}
+#night.soft .marginalia .line{transition:none}
+@media(max-width:880px),(max-height:540px){#night .slip{font-size:.86em;max-width:30vw;top:20%}
+#night[data-site] .tip{bottom:7%;padding:.35em 1.1em}
+#night .marginalia .line{bottom:19%;padding:.35em 1em}#night[data-site] .paper{width:min(72vw,43em)}}
+@media(orientation:portrait){#night .slip{max-width:60vw;top:24%;font-size:.86em}#night[data-site] .paper{width:88vw;max-height:79vh}#night .marginalia .line{bottom:24%;width:96vw}}
+
+#night .focuser{position:absolute;inset:20% 24% 24%;box-shadow:0 0 0 120vmax #02080970;border:1px solid #d2e5d16e;pointer-events:none;z-index:-1}
+#night .focuser i,#night .focuser b{position:absolute;width:12vh;height:12vh;border-radius:100%;border:2px solid #e7dca6ad;top:calc(50% - 6vh);left:calc(50% - 6vh);box-shadow:0 1px 3px #102422ab}
+#night .focuser b{border-color:#b8e6e3}
+#night .focuser.locked b{border-color:#a4ffad;box-shadow:0 0 1em #92f5a384}
+#night .focuser small{position:absolute;bottom:3%;left:3%;font:500 1em Consolas;color:#dbedce;text-shadow:0 .1em 3px black}
+
+#night .attendance{display:none}
+#night[data-phase=album] .attendance{display:block;position:absolute;right:5vw;top:49%;width:min(44vw,73vh);padding:.72em .72em .85em;transform:translateY(-50%) rotate(1.3deg);color:#413629;background:#dad1b8;box-shadow:0 2em 4em #0009;font:600 .89em/1.7 "STSong","SimSun",serif;letter-spacing:.15em}
+#night .attendance canvas{position:relative!important;inset:auto!important;display:block!important;height:auto!important;width:100%!important;aspect-ratio:880/644;margin-bottom:.85em}
+#night .attendance div{padding-left:.6em}
+@media(orientation:portrait){#night[data-phase=album] .attendance{width:min(57vw,35vh);top:6%;right:21vw;transform:rotate(1.2deg)}#night[data-phase=album] .paper{max-height:56vh;overflow:auto}}
