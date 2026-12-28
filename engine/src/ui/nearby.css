@@ -15,9 +15,10 @@
 }
 #hud #modal.nearby #handset::before{height:auto;box-shadow:none;border-radius:0}
 @media(orientation:landscape),(min-width:841px){#hud #modal.nearby #handset::before{display:none}}
-#handset .activity-head{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:5px}
-#handset .near-back{height:44px;color:var(--quiet);white-space:nowrap;font-size:max(13px,.92em);gap:.5em}
-#handset .near-back svg{display:none;color:var(--accent)}
+#hud #modal.nearby #handset .activity-head{border:0;padding:0;display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:5px}
+#hud #modal.nearby #handset .activity-head button{width:auto;border-radius:0;padding:0}
+#hud #modal.nearby #handset .near-back{margin-left:auto;min-width:54px;justify-content:flex-end;height:44px;color:var(--quiet);white-space:nowrap;font-size:max(13px,.92em);gap:.5em}
+#hud #modal.nearby #handset .near-back svg{display:none;color:var(--accent)}
 #handset .near-back kbd{color:var(--paper);font:600 12px/1.75 system-ui;border:1px solid #fffcf4bc;border-radius:4px;padding:0 5px}
 #handset .near-list{position:relative;min-height:0;margin:clamp(10px,1.55vh,22px) 0 12px}
 #handset .near-list>i{
@@ -28,11 +29,11 @@
   margin:0;overscroll-behavior:contain;overflow:auto;
   overflow-anchor:none;touch-action:pan-y
 }
-#hud #modal.nearby .phone-body>section{
+#hud #modal.nearby .phone-body>.field-group{
   min-height:min(66vh,calc(var(--line)*3));margin:0;padding:0
 }
-#hud #modal.nearby .phone-body>section:first-child{min-height:0;margin-bottom:14px}
-#hud #modal.nearby #handset .phone-body[data-section="0"]{
+#hud #modal.nearby .phone-body>.field-group:first-child:has(.wl-prints,.activity-now){min-height:0;margin-bottom:14px}
+#hud #modal.nearby #handset[data-page=activities] .phone-body[data-section="0"]{
   max-height:var(--covers,140px)
 }
 #hud #modal.nearby #handset .wl-option{border:0;width:100%;color:inherit;transition:color .14s}
@@ -66,7 +67,7 @@
 #hud #modal.nearby button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media(pointer:coarse),(max-width:1000px){
   #handset .near-back kbd{display:none}
-  #handset .near-back svg{display:block;width:1.1em}
+  #hud #modal.nearby #handset .near-back svg{display:block;width:1.1em}
 }
 @media(orientation:portrait) and (max-width:840px){
   #hud #modal.nearby #handset{--rail:510px;margin:0 auto max(12px,env(safe-area-inset-bottom));--line:75px}

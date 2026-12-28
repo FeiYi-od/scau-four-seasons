@@ -10,10 +10,11 @@ export class Gallery{
   private visit=0
   private surface?:HTMLElement
   private active?:HTMLImageElement
-  constructor(private roll:CameraRoll){}
+  private origin?:{top:number;item:HTMLElement}
+  constructor(private roll:CameraRoll,private preview?:(open:boolean)=>void){}
   dispose(){
     ++this.visit
-    this.surface=undefined;this.active=undefined
+    this.surface=undefined;this.active=undefined;this.origin=undefined
     for(const u of this.urls)URL.revokeObjectURL(u)
     this.urls.length=0
   }
@@ -35,6 +36,13 @@ export class Gallery{
     this.surface.querySelector<HTMLElement>('.photo-detail')!.hidden=true
     if(!grid.hidden&&grid.childElementCount)return
     grid.hidden=false
+    if(this.origin){
+      const {top,item}=this.origin
+      this.origin=undefined
+      this.preview?.(false)
+      this.surface.parentElement!.scrollTop=top
+      item.focus({preventScroll:true})
+    }
     if(grid.childElementCount)return
     const count=this.roll.shots.length
     grid.innerHTML=count?'<header><b>'+count+' 张照片</b><small>'+(this.roll.volatile?'仅限本次游戏':'最近 24 张 · 仅本机')+'</small></header>':
@@ -53,7 +61,12 @@ export class Gallery{
     const item=this.roll.shots[n]
     if(!item)return
     const details=this.surface.querySelector<HTMLElement>('.photo-detail')!
-    this.surface.querySelector<HTMLElement>('.filmstrip')!.hidden=true;details.hidden=false
+    const grid=this.surface.querySelector<HTMLElement>('.filmstrip')!
+    const thumb=grid.querySelector<HTMLElement>('[data-action="inspect-shot:'+n+'"]')!
+    this.origin={top:this.surface.parentElement!.scrollTop,item:thumb}
+    grid.hidden=true;details.hidden=false
+    this.preview?.(true)
+    this.surface.parentElement!.scrollTop=0
     details.innerHTML='<header><button data-action="album-grid">'+ico('less')+'全部</button><span>'+esc(item.place)+' · '+clock(item.hour)+'</span></header>'+
       '<img alt="'+esc(item.place)+'"><footer><a download="五山-'+item.at+(item.blob.type==='image/png'?'.png':'.jpg')+'">'+
         ico('download')+'保存原图</a><button data-action="make-wall">'+ico('phone')+'设为壁纸</button></footer>'

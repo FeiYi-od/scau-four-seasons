@@ -269,9 +269,9 @@ export class HUD{
       const el=e.target as HTMLInputElement,f=el.files?.[0];el.value=''
       if(!f)return
       try{
-        if(f.size>4*1024*1024)throw Error('oversize')
-        this.restoreSave(JSON.parse(await f.text()))
-      }catch{this.notice('无法恢复，文件无效或世界版本不同','info')}
+        if(f.size>4*1024*1024){this.saveNotice('import','文件超过 4 MB，当前进度未变');return}
+        this.restoreSave(JSON.parse(await f.text()),'import')
+      }catch{this.saveNotice('import','无法读取这个文件，当前进度未变')}
     })
     w.events.subscribe(list=>list.forEach(e=>this.receive(e)))
     if(w.def.milestones?.length){
@@ -397,7 +397,7 @@ export class HUD{
   private bindTouch(cancelTaps:()=>void){
     const stick=this.cache.stick,c=this.controls
     const reset=()=>{
-      paintStick(stick,{x:0,y:0});c.releaseStick();stick.classList.remove('pressed');this.moveId=-1
+      paintStick(stick,{x:0,y:0});c.releaseStick();stick.classList.remove('pressed','field-grip','preview-grip');this.moveId=-1
     }
     const steer=(e:PointerEvent)=>{
       if(e.pointerId!==this.moveId)return
@@ -407,6 +407,10 @@ export class HUD{
     stick.addEventListener('pointerdown',e=>{
       if(!(c.active||c.phoneWalk)||this.moveId!==-1)return
       this.moveId=e.pointerId;stick.setPointerCapture(e.pointerId)
+      // Hold the initial thumb position even when another finger changes pages.
+      const sheet=c.phoneWalk&&this.cache.modal.classList.contains('field')
+      stick.classList.toggle('field-grip',sheet)
+      stick.classList.toggle('preview-grip',sheet&&this.cache.modal.classList.contains('preview'))
       stick.classList.add('pressed');steer(e)
     })
     stick.addEventListener('pointermove',steer)
@@ -599,7 +603,11 @@ export class HUD{
     else this.presence.fade()
     this.buttons()
   }
-  private restoreSave(input:Save,park=false){
+  private saveNotice(action:string,message:string,ok=false){
+    if(!this.phone.saveFeedback(action,message,ok))this.notice(message,ok?'check':'info')
+  }
+  private restoreSave(input:Save,source:'restore'|'import'|'parking'='restore'){
+    const park=source==='parking'
     if(this.mods?.inActivity)return
     try{
       if(park&&this.phone.recovery)this.w.resume(input,{recover:'parking',vehicle:this.phone.recovery.vehicle})
@@ -615,7 +623,7 @@ export class HUD{
         const withDriver=actor.riding===error.vehicle||actor.transition?.host===error.vehicle
         this.phone.recovery={input,vehicle:error.vehicle,withDriver}
         this.open('saves')
-      }else this.notice('无法恢复，文件无效或世界版本不同','info')
+      }else this.saveNotice(source,'文件无效或版本不匹配，当前进度未变')
       return
     }
     this.close();this.atlas.update(true)
@@ -626,7 +634,7 @@ export class HUD{
     try{
       localStorage.setItem(this.phone.slot,JSON.stringify({at:Date.now(),place:this.w.place,save:this.w.save()}))
       return true
-    }catch{this.notice('浏览器未允许本地保存，可以导出文件','info');return false}
+    }catch{this.saveNotice('save','本机保存失败，可到「文件」导出进度');return false}
   }
   private priorShot?:{muted:boolean;first:boolean}
   private showInterface(muted:boolean){
@@ -813,7 +821,7 @@ export class HUD{
         this.close(this.walkingPhone,false);c.mouse.suspend()
         this.finder.enter();this.cache.play.hidden=true;break
       case 'save':
-        if(this.save()){p.show('saves');this.notice('已保存到当前浏览器','check')}
+        if(this.save()){p.show('saves');this.saveNotice('save','已保存到当前浏览器',true)}
         break
       case 'restore':{
         const stored=p.saved()
@@ -830,12 +838,12 @@ export class HUD{
         }
         break
       case 'recover-vehicle':
-        if(p.page==='saves'&&p.recovery&&!p.recovery.failed)this.restoreSave(p.recovery.input,true)
+        if(p.page==='saves'&&p.recovery&&!p.recovery.failed)this.restoreSave(p.recovery.input,'parking')
         break
       case 'cancel-recovery':
         p.recovery=undefined;p.show('saves')
         break
-      case 'outdated':this.notice('请使用匹配的地图版本打开','info');break
+      case 'outdated':this.saveNotice('outdated','请使用匹配的地图版本打开，旧档已保留');break
       case 'export':fileJson('五山状态',w.save());break
       case 'record':fileJson('五山操作',w.recording);break
       case 'import':this.cache['restore-file'].click();break
@@ -1528,7 +1536,9 @@ export class HUD{
       const active=frame?frame.active||frame.speed!==undefined||!frame.boarding&&frame.actions.some(a=>a.id==='use'):
         w.state.training||w.state.football?.drill||w.state.football?.set||w.floorTransfer||
         w.courtPartner&&!this.showingSingles||w.state.badminton?.entry||w.state.badminton?.phase==='serve'
-      if(active)this.presence.wake()
+      // After restore the phone may finish lowering before the destination
+      // is visible. Never spend the touch controls' idle time behind it.
+      if(active||v.journey.pending||!c.modal.hidden)this.presence.wake()
     }
     this.presence.frame()
     this.atlas.update()

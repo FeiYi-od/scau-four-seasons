@@ -1,0 +1,149 @@
+/* SPDX-License-Identifier: MIT */
+/* Live models keep a dedicated gesture plane with the original case sizing
+ * contract. The stage blends into the same campus scrim as the room sheet. */
+#hud{--preview-height:min(67vh,590px)}
+#hud #modal.field.preview #handset{
+  --field-height:var(--preview-height);--wash:#ffffff18;--paint:var(--pale);
+  --dim:var(--quiet);--ink:var(--paper)
+}
+#hud #modal.field.preview #handset .phone-body{
+  height:var(--field-height);container:case / size;scroll-padding:0
+}
+#hud #modal.field.preview #handset .phone-body[data-section]{max-height:var(--field-height)}
+#modal.field #handset :is(.mannequin,.bike-scene,.bus-image){
+  border-radius:3px;box-shadow:none;
+  background:radial-gradient(ellipse at 50% 58%,#d1e2d652 0%,#70a6ab24 51%,transparent 72%)
+}
+#modal.field #handset :is(.bike-scene,.bus-image):before{background:radial-gradient(ellipse at 50% 88%,#effbd12e,transparent 60%)}
+#modal.field #handset .bike-scene:after{background:radial-gradient(ellipse,#05101580,transparent 67%)}
+#modal.field #handset :is(.studio-shortcuts,.mannequin .fitting-tools) button,
+#modal.field #handset .studio .mannequin .fitting-tools button{color:var(--paper);background:#0e222cb8;border:1px solid #ffffff36;box-shadow:none}
+#modal.field #handset :is(.studio,.studio .dresser,.studio .selection-title,.studio-powers,.mobility,.shuttle-app,.shuttle-plan){color:var(--paper)}
+#modal.field #handset :is(.look-filter,.ride-groups,.bike-tabs,.fleet-filter,.bus-line) button{
+  color:var(--quiet);box-shadow:none;background:none
+}
+#modal.field #handset :is(.look-filter,.ride-groups,.bike-tabs,.fleet-filter,.bus-line) button:is([aria-selected=true],[aria-pressed=true]){
+  color:var(--accent);font-weight:660
+}
+#modal.field #handset :is(.look-filter,.ride-groups,.bike-tabs) button:is([aria-selected=true],[aria-pressed=true]):after,
+#modal.field #handset .bike-pages i.on{background:var(--accent)}
+#modal.field #handset .studio .garments .swatches{padding:0;margin:0;scroll-padding:0}
+#modal.field #handset .studio :is(.garments,.equipment,.choice,.hood-style) button{
+  color:var(--paper);background:#173645af;box-shadow:none;border-radius:3px;border-color:var(--rule)
+}
+#modal.field #handset .studio .swatches button span{color:var(--paper)}
+#modal.field #handset .studio .hood-style:not(:empty){background:none;gap:5px;padding:0}
+#modal.field #handset .studio .equipment button i{background:#647982}
+#modal.field #handset .studio .equipment button[aria-checked=true] i{background:var(--accent)}
+#modal.field #handset .studio .equipment button[aria-checked=true] i:after{background:#132d34}
+#modal.field #handset .studio :is(.swatches,.garments,.hood-style) button[aria-pressed=true]{
+  color:var(--paper);
+  background:#34616a9e;box-shadow:inset 0 0 0 2px var(--accent)
+}
+#modal.field #handset .studio .garments .look-filter button{color:var(--quiet);background:none}
+#modal.field #handset .studio .garments .look-filter button[aria-pressed=true]{box-shadow:none;color:var(--accent)}
+#modal.field #handset .studio :is(.swatches .no-stars,small,.wardrobe-response,.selection-title small,.models-state){color:var(--quiet)}
+#modal.field #handset .studio :is(.wardrobe-response.error,.warn){color:#ffbca3}
+#modal.field #handset .studio :is(.import-body,.choice button,.equipment button){border-color:var(--rule);color:var(--paper)}
+#modal.field #handset .studio :is(.import-body,.choice button,.equipment button) svg{color:var(--pale)}
+#modal.field #handset .studio button.wear,#modal.field #handset :is(.bike-ops,.bus-tray) .solid{
+  color:#10222a;font-weight:640;background:linear-gradient(100deg,#ffdfa0,#ffd27b);border-radius:3px;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)
+}
+#modal.field #handset :is(.bike-picker,.bike-where button,.bike-ops .light,.bus-tray .light,.model-page){
+  border-radius:3px;color:var(--paper);background:var(--wash)
+}
+#modal.field #handset .bike-picker{color:var(--accent)}
+#modal.field #handset .fleet-rail{background:#0a222b63;border-radius:3px}
+#modal.field #handset .bike-tabs button{border-radius:3px}
+#modal.field #handset .bike-tabs button[aria-selected=true]{background:#ffffff17}
+#modal.field #handset :is(.bike-location,.bike-scene span,.bike-mileage div,.bike-mileage small,.bus-tray span,.shuttle-app header small){
+  color:var(--quiet);border-color:var(--rule)
+}
+#modal.field #handset .bike-mileage{border-color:var(--rule)}
+#modal.field #handset .bike-where small{color:#ade5cc}
+#modal.field #handset :is(.bike-telemetry,.bus-tray){background:none;padding:7px 0 0}
+#modal.field #handset .drive-tools .row{min-height:44px}
+#modal.field #handset .drive-tools .row b{font-size:var(--note)}
+#modal.field #handset .fleet-search{color:var(--quiet);background:#f8fbff17;border-radius:3px;margin:2px}
+#modal.field #handset .fleet-search:focus-within{box-shadow:0 0 0 1.5px var(--accent)}
+#modal.field #handset .fleet-search input{color:var(--paper)}
+#modal.field #handset .fleet-search input::placeholder{color:var(--quiet)}
+#modal.field #handset .fleet-filter{background:none;margin:0;padding:0}
+#modal.field #handset .fleet-filter button{min-height:44px;font-size:var(--note)}
+#modal.field #handset .fleet-filter button[aria-pressed=true]{background:none;box-shadow:inset 0 -2px var(--accent);border-radius:0}
+#modal.field #handset .fleet-summary{color:var(--quiet)}
+#modal.field #handset .fleet-results,#modal.field #handset .fleet-result{border-color:var(--rule)}
+#modal.field #handset .fleet-result{padding:6px;grid-template-columns:58px minmax(0,1fr) auto 16px}
+#modal.field #handset .fleet-result :is(small,em,svg){color:var(--quiet)}
+#modal.field #handset .fleet-result .fleet-model{border-radius:3px;background:#e6f2ed29;color:var(--pale)}
+#modal.field #handset .fleet-result[aria-current=true]{background:#ffdc791c;color:var(--accent)}
+#modal.field #handset .fleet-result[aria-current=true] em{color:var(--pale)}
+#modal.field #handset .shuttle-app header{margin:0}
+#modal.field #handset .shuttle-app header span{background:var(--accent);color:#10222a;border-radius:3px}
+#modal.field #handset .shuttle-app header em{background:none;color:var(--pale)}
+#modal.field #handset .shuttle-app .bus-line{margin:0;padding:0}
+#modal.field #handset .bus-line:before{background:#e1ece95e}
+#modal.field #handset .bus-line button i{background:#0a2630;border-color:var(--quiet)}
+#modal.field #handset .bus-line button.at i{background:#2cc188;border-color:#e1ffe7;box-shadow:none}
+#modal.field #handset .bus-line button.booked i{background:#ffe7be;border-color:var(--accent)}
+#modal.field #handset .bus-line button[aria-pressed=true] i{
+  background:var(--accent);border-color:#17303d;box-shadow:0 0 0 2px var(--accent),0 0 0 6px #ffcb6b27
+}
+#modal.field #handset .shuttle-plan p{margin:8px auto}
+#modal.field #handset .shuttle-cabin{background:#cfe4ff14;box-shadow:inset 0 0 0 1px var(--rule)}
+#modal.field #handset .shuttle-cabin small{color:var(--quiet)}
+#modal.field #handset .shuttle-cabin button{background:var(--accent);border-radius:7px;color:#10222a}
+#modal.field #handset .shuttle-cabin button:disabled{background:#ffffff17;color:#c6d8dc}
+@media(hover:hover){
+  #modal.field #handset :is(.fleet-result,.bike-tabs button,.model-page):hover{background:#ffffff18}
+}
+@media(orientation:portrait) and (max-width:840px){
+  #hud{--preview-height:min(54vh,498px)}
+  body.phone-walk #hud.touch:has(#stick.pressed:not(.field-grip)) #modal.preview #handset{
+    --field-height:min(var(--preview-height),calc(100vh - var(--grip) - 109px))
+  }
+}
+@media(orientation:landscape) and (max-height:635px){
+  #hud{--preview-height:calc(100vh - 98px)}
+  #modal.field #handset .fleet-search input{height:35px}
+  #modal.field #handset .fleet-filter button{min-height:38px}
+  #modal.field #handset .fleet-summary{padding:3px 0}
+  #modal.field #handset .fleet-result{padding-block:4px}
+  #modal.field #handset :is(.bike-telemetry,.bus-tray){padding-top:3px}
+}
+
+/* The old case hid the location, mileage and status below 464 px.
+ * A wider field rail has room for concise telemetry above the actions. */
+@container case (min-height:280px) and (max-height:550px){
+  #modal.field #handset .mobility .bike-mileage{display:flex;padding:5px 0 3px;margin:4px 0 0}
+  #modal.field #handset .bike-mileage div{display:flex;align-items:baseline;gap:4px}
+  #modal.field #handset .bike-mileage small{order:-1;font-size:12px;margin:0}
+  #modal.field #handset .bike-mileage strong{font-size:15px}
+  #modal.field #handset .bike-location{display:flex;font-size:12px}
+  #modal.field #handset .bike-where :is(b,small){display:block}
+}
+@container case (min-height:380px){
+  #modal.field #handset .bike-ops button,#modal.field #handset .bike-where button{min-height:44px}
+  #modal.field #handset .bike-tabs button,#modal.field #handset :is(.model-page,.bike-switch button){height:42px}
+  #modal.field #handset .studio .mannequin .fitting-tools button{width:42px;height:42px}
+  #modal.field #handset .studio .look-filter button{min-height:42px}
+}
+
+/* Put the cast beside the live figure when a short viewport would hide
+ * the confirmation. Leave the left thumb lane clear. */
+@media(orientation:landscape) and (max-height:380px) and (min-width:536px){
+  #hud #modal.field.preview:has([data-page=models]),
+  #hud #modal.field.preview #handset[data-page=models]{--rail:min(69vw,480px)}
+  #modal.field #handset[data-page=models] .studio{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(246px,62%);gap:12px;align-items:center;height:100%
+  }
+  #modal.field #handset[data-page=models] .studio .mannequin{height:100%;min-height:116px}
+  #modal.field #handset[data-page=models] .studio .fitting-tools{right:0}
+  #modal.field #handset[data-page=models] .model-stage{width:calc(100% - 20px)}
+}
+@container case (max-height:260px){
+  #modal.field #handset[data-page=models] .studio .mannequin{min-height:78px}
+  #modal.field #handset[data-page=closet] .studio{gap:0}
+  #modal.field #handset[data-page=closet] .studio .mannequin{min-height:100px}
+}

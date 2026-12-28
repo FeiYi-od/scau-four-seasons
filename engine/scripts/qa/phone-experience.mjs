@@ -97,12 +97,19 @@ async function check(touch){
           icon:!!icon,label:captions.map(e=>e.innerText.trim()).join(' '),name:b.getAttribute('aria-label')||b.innerText}
       })
       const clocks=Array.from(handset.querySelectorAll('.device-line time,.phone-clock time,.weather-now time'),e=>e.textContent.trim())
-      return {tiles,clocks,page:handset.dataset.page,bodyWidth:body.clientWidth,overflow:body.scrollWidth-body.clientWidth,
+      const minute=handset.dataset.page==='weather'?Math.round(wushan.data().state.hour*60)%1440:null
+      return {tiles,clocks,minute,page:handset.dataset.page,bodyWidth:body.clientWidth,overflow:body.scrollWidth-body.clientWidth,
         scroll:body.scrollHeight-body.clientHeight,onScreen:within(rect,{left:0,top:0,right:innerWidth,bottom:innerHeight})}
     })
     report.checks.push({device,width,height,image,...row})
     assert(row.onScreen&&row.overflow<=1,image+' overflow '+JSON.stringify(row))
-    if(screen==='home'||screen==='weather')assert(row.clocks.length>1&&new Set(row.clocks).size===1,image+' clocks '+row.clocks)
+    if(screen==='home')assert(row.clocks.length>1&&new Set(row.clocks).size===1,image+' clocks '+row.clocks)
+    if(screen==='weather'){
+      // One clock in the field view. Check its actual game time, including midnight.
+      assert.equal(row.clocks.length,1)
+      const [h,m]=row.clocks[0].split(':').map(Number)
+      assert((1440+row.minute-h*60-m)%1440<=1,image+' weather time '+row.clocks[0])
+    }
     if(screen==='home'){
       assert(row.scroll<=1,image+' clipped by '+row.scroll+'px')
       const byAction=new Map(row.tiles.map(t=>[t.action,t]))
@@ -152,6 +159,10 @@ async function check(touch){
         await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
         await session.detach()
       }
+      // The finger may lift over the world after the shorter sheet opens.
+      // Neither a dismissal nor the underlying action should fire.
+      await p.waitForTimeout(320)
+      assert.equal(await p.evaluate(()=>wushan.overlay()),'modInfo')
     }else await b.click({button:'right'})
     await inspect('manage','modInfo')
   }
