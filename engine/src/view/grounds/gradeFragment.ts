@@ -4,6 +4,7 @@ import {wsp as engineeringWsp} from '../../content/hs2Engineering'
 import {avenueWsp} from '../../content/huashanSetback'
 import {yardGlass} from '../../content/xiyuanYard'
 import {sportsWsp} from '../huashanSportsView'
+import {bedHuashanTurf} from './hs2Turf'
 import {capZhumingTurf} from './zhuming'
 import type {Fragment} from '../pageGeometry'
 
@@ -24,4 +25,5 @@ export function gradeFragment(west:WestGrade|undefined,part:Fragment,band:number
   avenueWsp(p,ink,x,y,z,q,material)
   if(west.court)engineeringWsp(p,ink,x,y,z,q,material)
   sportsWsp(west,p,ink,x,y,z,q,material,band)
+  if(west.court&&material===0&&band<=1&&ink instanceof Uint8Array)bedHuashanTurf(p,ink,x,y,z,q)
 }
