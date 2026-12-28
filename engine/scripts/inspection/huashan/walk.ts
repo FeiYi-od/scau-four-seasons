@@ -66,7 +66,17 @@ export function entrances(w:World){
       path.push([avg(0),y,avg(1)])
     }
     const a=path[0],b=path.at(-1)!
-    assert([2.15,1.45,1.1,2.95,4.6].some(range=>{
+    // Seven's west return joins the upper landing. Extending the lower
+    // tread axis would put the visitor on the transverse stair or rail.
+    const westReturn=key==='architecture-entry-2-693341424'
+    if(westReturn){
+      const spur=approaches.find(r=>r[0]==='hs.link.d07.2')
+      assert(spur&&spur[4].length>=5,key)
+      const landing=spur[4].slice(-5).map(point)
+      assert(plane(landing.at(-1)!,b)<.35&&landing.every(p=>Math.abs(p[1]-b[1])<.035),key)
+      assert(place(w,landing[0]),key)
+      for(let i=1;i<landing.length;i++)clear(w,spur[0],landing[i-1],landing[i])
+    }else assert([2.15,1.45,1.1,2.95,4.6].some(range=>{
       const d=range/Math.max(.01,plane(a,b))
       return place(w,point([a[0]+(a[0]-b[0])*d,a[2]+(a[2]-b[2])*d]))
     }),key)
@@ -77,8 +87,8 @@ export function entrances(w:World){
     }
     for(let j=1;j<path.length;j++)adjacent+=clear(w,key,path[j-1],path[j])
     for(const [name,,,,line]of approaches){
-      const x=point(line.at(-1)!)
-      if(plane(a,x)<1.55)links+=clear(w,name,x,a)
+      const x=point(line.at(-1)!),threshold=westReturn?b:a
+      if(plane(threshold,x)<1.55)links+=clear(w,name,x,threshold)
     }
   }
   return {entrances:stairs.size,treads,adjacent,links}

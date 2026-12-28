@@ -946,6 +946,10 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       for(const f of [t,v])
         m.pipe(polar(f,r+.012,top+.037),polar(f,lobby+.047,7.712),.023,frame,5)
       beam(t,v,r+.017,top+.037,.04,.05,bronze)
+      // f0696–99. The narrow clerestory catches the pale soffit,
+      // while the two hinged lights show a dark gap below the sash.
+      if(open)beam(t,v,lobby+.073,top+.012,.235,.021,0x604f40)
+      else face(t+.083,v-.09,r+.006,7.603,7.684,0xe7d6c4)
       if(i<4){
         // Paired doors flank the central stile. Tree and sky reflections
         // break at each stile but continue through both narrow transoms.
@@ -955,6 +959,10 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
         face(t+.724,v-.463,lobby+.024,6.164,6.388,0xb29d88)
         face(v-.731,v-.091,lobby+.024,4.265,6.051,i===1?0xe7dfc6:0x8a8873)
         for(const y of [6.065,6.46,7.291])beam(a,u,lobby+.081,y,.058,.053,bronze)
+        for(const edge of [t+.075,v-.075]){
+          m.pipe(polar(edge,lobby+.067,4.207),polar(edge,lobby+.067,6.061),.018,bronze,5)
+        }
+        beam(t,v,lobby+.065,4.255,.053,.101,0x756951)
         if(i===1||i===2){
           const pull=i===1?v-.225:t+.225
           for(const y of [4.887,5.68])
@@ -976,6 +984,12 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
         pane(4.204,4.72,.011,j%2?0x7f7061:0x9e9182)
         pane(4.72,top-.04,.011,[0xc9b8a2,0xd8c5ab,0xe1cbb7,0xdbc8b2][j%4])
         pane(4.72,5.665,.02,0xb2a47a)
+        // Pale hill silhouettes in the film behind the brick-red print.
+        const ridge=[5.76,5.86,6.01,6.08,6.19,6.106,6.21,6.106]
+        const hill=(f:number,h:number)=>polar(mix(t,v,f),lobby+.028,h)
+        const peak=.5*(ridge[j]+ridge[j+1])+(j%2?.035:-.028)
+        m.quad(hill(0,5.586),hill(.5,5.586),hill(.5,peak),hill(0,ridge[j]),0xb9b496)
+        m.quad(hill(.5,5.586),hill(1,5.586),hill(1,ridge[j+1]),hill(.5,peak),0xb9b496)
         pane(4.729,roof,.034,j===2||j===6?0x914546:0x963f41)
         pane(roof,roof+.059,.041,0x50765b)
         beam(a,u,lobby+.058,4.714,.046,.034,steel)
@@ -1021,7 +1035,13 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       const shade=wine?0x744d5b:blind?0xe6e6e4:sheer?0xbec7c7:
         id>=21&&id<=23?0x293035:[0x465255,0x525c59,0x646964,0x4d5555][id%4]
       face(t,v,18.91,start,start+2.84,shade)
-      if(wine||sheer){
+      if(blind){
+        // The white blinds hang behind the outer five-row glazing.
+        for(let n=1;n<28;n++){
+          const y=start+.099*n
+          face(t+.06,v-.06,18.934,y,y+.012,0xc5c5bf)
+        }
+      }else if(wine||sheer){
         for(let n=0;n<4;n++){
           const f=t+.09+.56*n
           face(f,f+.23,18.923,start+.05,start+2.74,wine?0x976f81:0xe9eeed)
@@ -1249,8 +1269,20 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     const h=eave-.63
     beam(a-1,a+1,23.01,(3.69+h)/2,.332,h-3.69,ivory)
     for(const t of [a-2.5,a+1]){
-      face(t,t+1.5,22.916,3.71,h,glass)
-      for(let i=0;i<6;i++)beam(t,t+1.5,22.952,mix(3.774,h-.074,i/5),.071,.067,steel)
+      // f0721–25. Three short lights above a tall pair of lavender
+      // curtains. The two casings cast separate shadows on the brick.
+      face(t,t+1.5,22.916,3.71,h,0x394347)
+      const sill=8.137
+      for(let i=0;i<9;i++){
+        const l=t+i/6,u=l+1/6
+        face(l,u,22.933,3.777,sill-.036,[0x887881,0x655b68,0x776e78,0x90858d][(i+j)%4])
+        face(l,l+.03,22.938,3.777,sill-.036,0x524e58)
+      }
+      for(const y of [3.774,4.721,sill,8.986,9.835,h-.074]){
+        beam(t,t+1.5,22.952,y,.071,.067,steel)
+        beam(t,t+1.5,22.973,y-.043,.054,.023,0x595a55)
+      }
+      m.pipe(polar(t+.75,22.954,4.72),polar(t+.75,22.954,sill),.023,steel,4)
       for(const s of [t,t+1.5])m.pipe(polar(s,22.952,3.71),polar(s,22.952,h),.035,steel,4)
     }
     if(j===2||j===4||j===8){
@@ -1307,7 +1339,8 @@ export function parking(s:SurfaceData):ParkedCar[]{
       const l=pts[i],r=pts[(i+1)%8]
       hull.push(...l,...r,...lift(r,h),...l,...lift(r,h),...lift(l,h))
     }
-    return {asset,x,y,z,color,yaw,tilt:Math.atan(slope),roll:Math.atan(cross),hull,width,length,axle,w}
+    return {asset,x,y,z,color,yaw,tilt:Math.atan(slope),roll:Math.atan(cross),hull,width,length,axle,w,
+      ...(asset==='wagon'&&x===-1254.24&&z===-152.38?{rearSpare:true}:{})}
   })
 }
 function rails(b:LotSurfaces,a:P,c:P,h:number,shared:'start'|'both'|'none'='none'){
@@ -1437,6 +1470,40 @@ function gallery(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       for(const l of [1,2])rim(verge(i,l),verge(i+1,l))
       const k=i===12?12:14
       rim(verge(k,1),verge(k,2))
+      // The little hedge stops at the stone edging of the tree well.
+      for(let u=0;u<5;u++)for(let v=0;v<6;v++){
+        const p=verge(i+(u+.5)/5,1+(v+.5)/6)
+        if(Math.hypot(p[0]+1275.44,p[2]+120.54)>.27)
+          m.plant(lift(p,-.036),.32+.097*Math.sin(1.2*u+.7*v+i),3)
+      }
+    }
+  }
+  // f0711–18. The low fork is on the building side of the existing
+  // whitewashed trunk. Keep the tree socket and the stair opening fixed.
+  if(m){
+    const x=-1275.44,z=-120.54,y=s.height(x,z)-.04
+    const p=(u:number,h:number,v:number):P=>[x+u,y+h,z+v]
+    const fork=[p(0,1.21,0),p(.02,2.14,-.19),p(.07,2.92,-.82),
+      p(-.11,3.44,-1.21),p(-.24,4.62,-1.58),p(-.56,6.18,-1.83)]
+    for(let i=1;i<fork.length;i++)m.pipe(fork[i-1],fork[i],[0,.157,.143,.126,.107,.074][i],0x48392d,8,true)
+    // Short leafy shoots grow from the two lower crotches, below the crown.
+    const leaf=(tip:P,q:number,r:number,h:number):P=>[tip[0]+r*Math.cos(q),tip[1]+h,tip[2]+r*Math.sin(q)]
+    for(const [i,u,h,v] of [[2,.64,3.68,-.49],[3,.17,4.13,-1.72],[3,-.91,4.39,-1.17],
+      [4,.58,5.66,-1.91],[4,-.32,5.29,-.94],[5,.12,6.86,-1.47],[5,-1.28,6.78,-1.14]]){
+      const a=fork[i],b=p(u,h,v)
+      m.pipe(a,b,.039,0x534335,6,true)
+      for(let j=0;j<7;j++){
+        const d=2.4*j+i,from=interpolate(a,b,.44+.087*j)
+        const tip=leaf(from,d,.34+.026*j,.22+.057*(j%3))
+        m.pipe(from,tip,.012,0x595335,4)
+        for(let k=0;k<6;k++){
+          const q=d+2.39*k,root=interpolate(from,tip,.39+.12*k)
+          const end=leaf(root,q,.212+.037*(k%3),.08-.033*k)
+          const mid=lift(interpolate(root,end,.54),.052)
+          m.quad(root,leaf(mid,q+1.57,.057,0),end,leaf(mid,q-1.57,.057,0),
+            [0x506834,0x435c2f,0x6a7e40,0x526a39][(k+j+i)%4],4)
+        }
+      }
     }
   }
   const slab=(l:number,r:number,a:number,c:number,y:number,col:number)=>{

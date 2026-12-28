@@ -3868,7 +3868,21 @@ function animal(s:SurfaceData,g:Site){
     m.rubble(firstBed+.002,50.464,(u,y,d)=>at(u,front(u)-d,pad(u,1)[1]+y),u=>L-pad(u,1)[1])
     m.finishKind=finish
     animalGlass(m)
-    labFacade(m,false,5.714,26.742,4)
+    labFacade(m,false,5.714,19.986,2)
+    // f0218–0219 and f0224–0226. Beyond the second wide window bay
+    // the brick return has four small square vents on each level.
+    const returnFace=(d:number):Plane=>(u,y)=>lab(u,d,L+y)
+    panel(m,returnFace(.558),19.986,26.742,-.438,41.662-L,0xad7771,89)
+    m.beam(lab(19.986,.412,L-.019),lab(26.742,.412,L-.019),.688,.324,0x615f54)
+    panel(m,returnFace(.61),20.03,20.465,-.04,36.49,porcelain)
+    for(let j=0;j<8;j++){
+      const h=3.594+j*4.257
+      panel(m,returnFace(.622),20.03,20.465,h-.022,h+.022,metal)
+      for(const u of [21.34,22.312,23.284,24.256]){
+        panel(m,returnFace(.596),u-.221,u+.221,h-.186,h+.186,sash)
+        panel(m,returnFace(.614),u-.158,u+.158,h-.128,h+.128,0x384442)
+      }
+    }
     labFacade(m,true,.651,38.352,6)
     // f0222–0224. The short glazed hood beside the stair tower has
     // its own pair of stays, separate from the larger two-door porch.
@@ -3883,29 +3897,42 @@ function animal(s:SurfaceData,g:Site){
     for(const v of [1.582,4.978])
       m.pipe(hood(v,.568,1.88),hood(v,2.531),.026,0xb6b7ae,6)
     const frame=(d:number):Plane=>(v,h)=>q(v,d,L+h)
-    panel(m,frame(.734),13.03,21.69,-.036,4.329,red,89)
-    // Frames 222–223 distinguish the narrow leaf beside a window from
-    // the wider paired leaves on the right of the landing.
-    panel(m,frame(.757),13.992,15.146,1.148,3.172,sash)
-    for(const u of [14.036,14.587]){
-      panel(m,frame(.77),u,u+.506,1.196,2.606,glass[1],6)
-      panel(m,frame(.77),u,u+.506,2.665,3.113,glass[3],6)
+    // The glass stair and the side door are not adjacent. The first
+    // landing carries a bank of low windows behind the outdoor units.
+    for(const a of [13.611,16.912]){
+      panel(m,frame(.598),a,a+2.869,.47,3.295,sash)
+      for(let j=0;j<4;j++){
+        const u=a+.066+j*.7
+        panel(m,frame(.621),u,u+.623,1.211,2.686,glass[1],6)
+        panel(m,frame(.621),u,u+.623,2.742,3.204,glass[3],6)
+      }
+      m.beam(q(a+.13,.977,L+.889),q(a+1.456,.977,L+.889),.641,.815,0xd7d7cc)
+      for(let j=0;j<8;j++)
+        panel(m,frame(1.304),a+.219,a+1.39,.58+j*.084,.609+j*.084,0x82908d)
     }
-    for(const [x,w,pair] of [[15.946,.41,0],[17.943,.605,1]]){
-      panel(m,frame(.775),x-w-.048,x+w+.048,.46,2.864,metal)
-      panel(m,frame(.798),x-w,x+w,.48,2.809,0xd1d2ca)
-      if(pair)panel(m,frame(.819),x-.009,x+.009,.48,2.809,0x9d9d91)
-      const u=pair?x-.058:x-w+.073
-      m.pipe(q(u,.827,L+1.324),q(u,.827,L+1.619),.028,metal,6,true)
-      m.beam(q(u,.84,L+1.529),q(u+.114,.84,L+1.529),.048,.039,metal)
+    // f0222–0223, single leaf and double leaf at the near end of the
+    // wing. Project both to the existing brick plane and terrace.
+    panel(m,frame(.634),30.785,38.348,-.026,3.379,red,89)
+    panel(m,frame(.654),31.211,32.211,.775,2.227,sash)
+    for(const u of [31.25,31.73]){
+      panel(m,frame(.668),u,u+.433,.824,1.886,glass[1],6)
+      panel(m,frame(.668),u,u+.433,1.931,2.18,glass[3],6)
     }
-    panel(m,frame(.752),18.79,18.918,1.369,1.776,metal)
-    // Suspended flat canopy; two stays continue back up to the brickwork.
-    const h=L+3.715
-    m.quad(q(13.5,.65,h),q(20.67,.65,h),q(20.67,3.347,h),q(13.5,3.347,h),0x92a7a5,6)
-    for(const v of [13.5,15.292,17.085,18.877,20.67])m.beam(q(v,.673,h),q(v,3.36,h),.092,.116,metal)
-    for(const d of [.64,1.973,3.342])m.beam(q(13.479,d,h),q(20.684,d,h),.097,.119,metal)
-    for(const v of [13.783,20.332])m.pipe(q(v,.519,h+2.216),q(v,3.271,h),.034,granite,6)
+    for(const [x,w,pair] of [[32.986,.376,0],[34.759,.582,1]]){
+      panel(m,frame(.656),x-w-.043,x+w+.043,.018,1.993,metal)
+      panel(m,frame(.674),x-w,x+w,.054,1.949,0xd1d2ca)
+      if(pair)panel(m,frame(.687),x-.009,x+.009,.056,1.947,0x888d89)
+      const u=pair?x-.06:x-w+.071
+      m.pipe(q(u,.707,L+.827),q(u,.707,L+1.102),.022,metal,6,true)
+      m.beam(q(u,.718,L+.988),q(u+.112,.718,L+.988),.041,.034,metal)
+    }
+    panel(m,frame(.655),35.63,35.735,.869,1.123,metal)
+    m.beam(q(30.873,.679,L+.042),q(36.19,.679,L+.042),.213,.084,0x7b8380)
+    const h=L+2.654
+    m.quad(q(31.862,.65,h),q(36.347,.65,h),q(36.347,2.435,h),q(31.862,2.435,h),0x92a7a5,6)
+    for(const v of [31.862,32.983,34.104,35.226,36.347])m.beam(q(v,.627,h),q(v,2.46,h),.078,.098,metal)
+    for(const d of [.649,1.542,2.435])m.beam(q(31.826,d,h),q(36.383,d,h),.086,.095,metal)
+    for(const v of [32.142,36.067])m.pipe(q(v,.562,h+1.812),q(v,2.416,h),.031,porcelain,6)
     const tap=(z:number,d=0)=>at(5.216+d,9.024,tapBase[1]+z)
     m.pipe(tap(0),tap(.643),.082,0x9e4d47,9,true)
     m.pipe(tap(.579),tap(.679),.103,0xad5147,9,true)
@@ -3959,9 +3986,11 @@ function labFacade(m:Lot,doors:boolean,a:number,b:number,bays:number){
   panel(m,plane(.558),a,b,L-.438,41.662,0xad7771,89)
   m.beam(p(a,L-.019,.412),p(b,L-.019,.412),.688,.324,0x615f54)
   for(let i=0;i<bays;i++){
-    const c=a+(i+.5)*pitch,l=c-pitch*.426,r=c+pitch*.426
+    const c=a+(i+.5)*pitch,l=c-pitch*.426,right=c+pitch*.426
+    const besidePorch=doors&&i===4
     for(let j=0;j<9;j++){
-      if(!j&&doors&&i===2)continue
+      if(!j&&doors&&(i===2||i===5))continue
+      const r=!j&&besidePorch?30.744:right
       const y=L+j*4.039
       panel(m,plane(.593),l,r,y+.255,y+3.414,sash)
       for(let k=0;k<5;k++){
@@ -3989,6 +4018,9 @@ function labFacade(m:Lot,doors:boolean,a:number,b:number,bays:number){
       }
       for(let k=0;k<5;k++)panel(m,plane(.637),c-.64,c+.64,y+.428+k*.083,y+.468+k*.083,0x93968b)
     }
-    if(i%2===0)m.pipe(p(r+.172,L,.744),p(r+.172,41.68,.744),.073,0xccc9be,7)
+    if(i%2===0){
+      const pipe=besidePorch?30.914:right+.172
+      m.pipe(p(pipe,L,.744),p(pipe,41.68,.744),.073,0xccc9be,7)
+    }
   }
 }

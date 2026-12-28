@@ -630,7 +630,15 @@ function thirdGallery(m:Lot|undefined,place?:Place){
     const rear=(k:number,h:number):P=>[chain[k+1][0],h,chain[k+1][1]]
     const l=rear(i,thirdDeck),r=rear(i+1,thirdDeck),f:P=[a,thirdDeck,b],g:P=[x,thirdDeck,z]
     if(m){
-      m.quad(l,g,f,r,0xb6b5a9,110)
+      // The foot of the rear wall receives much less sky than the
+      // outer flags. Keep every course on the original level slab.
+      const at=(a:P,b:P,t:number):P=>[a[0]+(b[0]-a[0])*t,thirdDeck,a[2]+(b[2]-a[2])*t]
+      let from=0
+      for(const [t,col] of [[.091,0x4c4840],[.137,0x605c54],[.253,0x6c6861],
+        [.452,0x76736b],[.618,0x807d75],[.754,0x939084],[.877,0xa5a395],[1,0xb6b5a9]]){
+        m.quad(at(l,g,from),at(l,g,t),at(r,f,t),at(r,f,from),col,110)
+        from=t
+      }
       m.quad(g,f,[a,y-.84,b],[x,y-.84,z],shade,106)
       if(!i)m.quad(l,g,[x,y-.84,z],rear(i,y-.84),shade)
       if(i===2)m.quad(r,f,[a,y-.84,b],rear(i+1,y-.84),shade)
@@ -651,10 +659,24 @@ function thirdGallery(m:Lot|undefined,place?:Place){
     const pier=(u:number,v:number,back:number,depth:number,tower=false)=>{
       const foot=y-.32,head=tower?thirdLevel+4*thirdPitch+.75:1.725
       if(m){
-        strip(m,p,u,v,foot,head,back,depth,tower?brick:ceramic)
-        panel(m,p,u,v,foot,-.75,depth+.006,0x787974)
+        const shadeEnd=i===0||i===1&&u===0
+        strip(m,p,u,v,foot,head,back,depth,tower?brick:shadeEnd?0x655f53:0xc9c0ac)
+        panel(m,p,u,v,foot,-.75,depth+.006,tower?0x666964:shadeEnd?0x53564e:0x72746e)
         for(const q of [u-.009,v+.009])
-          m.quad(p(q,foot,back),p(q,foot,depth),p(q,-.75,depth),p(q,-.75,back),0x757771)
+          m.quad(p(q,foot,back),p(q,foot,depth),p(q,-.75,depth),p(q,-.75,back),0x555855)
+        if(!tower){
+          // The end tile, return and darker plinth meet on the pier,
+          // whose visible foot is at thirdDeck rather than its footing.
+          const base=thirdDeck-thirdLift
+          panel(m,p,u,v,-.75,1.658,depth+.008,shadeEnd?0x928b77:0xebe5d5)
+          panel(m,p,u,v,base,base+.079,depth+.013,0x494b48)
+          panel(m,p,u,v,-.784,-.753,depth+.013,0x555753)
+          for(let j=1;j<8;j++){
+            const h=base+j*.158
+            panel(m,p,u,v,h,h+.009,depth+.014,0x646860)
+          }
+          for(const x of [u+.012,v-.021])panel(m,p,x,x+.009,-.75,1.632,depth+.012,shadeEnd?0xada48d:0xc4bdad)
+        }
         if(tower){
           panel(m,p,u,v,-.75,head,depth+.012,0xb4837d,106)
           // 11:11–11:12.5. The downpipes are in the re-entrant corner.
@@ -706,8 +728,8 @@ function thirdGallery(m:Lot|undefined,place?:Place){
       const u=breaks[k]
       pier(u,u+.282,-.827,-.491)
       if(!m)continue
-      m.beam(p(u+.141,1.554,-3.407),p(u+.141,1.554,-.255),.283,.217,0xc6c1b7)
-      m.pipe(p(u+.407,1.587,-1.974),p(u+.407,1.587,-.799),.039,0xadaaa3,5)
+      m.beam(p(u+.141,1.554,-3.407),p(u+.141,1.554,-.255),.283,.217,0x938979)
+      m.pipe(p(u+.407,1.587,-1.974),p(u+.407,1.587,-.799),.039,0x847e72,5)
       m.beam(p(u+.518,1.587,-.939),p(u+1.693,1.587,-.939),.118,.077,0xdad9d0)
     }
     if(i===2)pier(w-.294,w,-.827,-.491)
@@ -727,16 +749,21 @@ function thirdGallery(m:Lot|undefined,place?:Place){
 // entire walkway between the sills and the outer row of piers clear.
 function galleryWindows(m:Lot,p:Wall,breaks:number[],y:number,index:number){
   const d=-3.266,a=breaks[0],b=breaks[breaks.length-1]
-  panel(m,p,a,b,y,y+2.756,d-.069,0xbf9081,106)
-  panel(m,p,a,b,ends[2].level,y+.028,d-.018,0x73756f)
-  for(let k=0;k<breaks.length-1;k++){
-    const l=breaks[k],r=breaks[k+1],gap=r-l,clear=index===0?k===1:index===1&&k===0
-    if(index===2){
-      // Blind recess following the last two tall barred windows.
-      panel(m,p,l,r,y+.094,y+2.706,d-.037,0x925d50,106)
-      panel(m,p,l,r,ends[2].level,y+.039,d+.025,0x595958)
-      const c=l+.625
-      strip(m,p,c-.12,c+.12,ends[2].level,1.668,d-.119,d+.227,ceramic)
+  const floor=thirdDeck-thirdLift
+  panel(m,p,a,b,y,y+2.756,d-.069,index===0?0x714c43:0x94685b,106)
+  panel(m,p,a,b,floor,y+.028,d-.018,0x63625d)
+  panel(m,p,a,b,floor,floor+.109,d-.006,0x494941)
+  // F1344–48. The first two dark grilles are still visible behind
+  // the yucca. The glazed room starts farther east, beyond the bend.
+  // The final pair shares a bay with a short blind return.
+  const rooms=index===2?[a,b-1.741,b]:breaks
+  for(let k=0;k<rooms.length-1;k++){
+    const l=rooms[k],r=rooms[k+1],gap=r-l,clear=index===1&&k===1
+    if(index===2&&k===1){
+      panel(m,p,l,r,y+.094,y+2.706,d-.037,0x744b44,106)
+      panel(m,p,l,r,floor,y+.039,d+.025,0x555551)
+      const c=l+.166
+      strip(m,p,c-.12,c+.12,floor,1.668,d-.119,d+.227,0xb6ad9e)
       m.pipe(p(c+.228,ends[2].level,d+.165),p(c+.228,1.357,d+.165),.049,0xb4afa2,7)
       m.pipe(p(c+.228,1.357,d+.165),p(r,1.357,d+.165),.044,0xb4afa2,7)
       continue
@@ -745,24 +772,36 @@ function galleryWindows(m:Lot,p:Wall,breaks:number[],y:number,index:number){
     for(let j=0;j<panes;j++){
       const u=l+gap*j/panes,v=u+gap/panes
       const s=u+.255,t=v-.177,top=y+2.486
-      strip(m,p,u,u+.192,ends[2].level,y+2.758,d-.168,d+.188,ceramic)
-      panel(m,p,u,u+.192,ends[2].level,y+.028,d+.198,0x73756f)
+      strip(m,p,u,u+.192,floor,y+2.758,d-.168,d+.188,clear?0xe0d9c8:0x857e6f)
+      panel(m,p,u,u+.192,floor,y+.028,d+.198,clear?0xa4a398:0x5e6059)
       const sill=clear?.103:.021
-      const glass=clear?(index===0?0xa4a599:0x78786e):0x363737
-      panel(m,p,s,t,y+sill,top,d,glass)
-      const lights=clear?(index===0?3:5):2
+      // Recess the glass behind the jambs. The outer screen and its
+      // ties have separate edges even in the oblique view from the west.
+      const lights=clear?5:2,frame=clear?0xc9c5b6:0x726e61
+      const glass=clear?[0xa6a593,0xb4b4a4,0xc2bfac,0xbab9a7,0xaba997]:
+        j?[0x303533,0x222825]:[0x232726,0x30312c]
+      for(let i=0;i<lights;i++){
+        const a=s+(t-s)*i/lights,b=s+(t-s)*(i+1)/lights
+        panel(m,p,a,b,y+sill,y+1.89,d-.036,glass[i])
+        panel(m,p,a,b,y+1.89,top,d-.036,clear?0x686956:0x21201c)
+      }
+      for(const x of [s,t]){
+        m.quad(p(x,y+sill,d-.039),p(x,top,d-.039),p(x,top,d+.104),
+          p(x,y+sill,d+.104),clear?0xb3ac99:0x533e34)
+      }
+      m.quad(p(s,top,d-.039),p(t,top,d-.039),p(t,top,d+.112),p(s,top,d+.112),0x534940)
       for(let i=0;i<=lights;i++){
         const x=s+(t-s-.056)*i/lights
-        panel(m,p,x,x+.056,y+sill,top,d+.015,0xb3b0a2)
+        strip(m,p,x,x+.056,y+sill,top,d-.038,d+.015,frame)
       }
-      for(const h of [sill,1.87,2.461])panel(m,p,s,t,y+h,y+h+.053,d+.019,0xbebbac)
-      strip(m,p,s-.038,t+.048,y+sill-.041,y+sill+.01,d-.042,d+.152,0x9e9b8e)
-      if(clear&&index===0){
+      for(const h of [sill,1.87,2.461])strip(m,p,s,t,y+h,y+h+.053,d-.04,d+.034,frame)
+      strip(m,p,s-.038,t+.048,y+sill-.041,y+sill+.01,d-.042,d+.183,clear?0xc5bdab:0x898577)
+      if(clear){
         // F1345–48. Pale tiled skirting and a rectangular transom,
         // immediately beyond the shaded pair of security grilles.
-        panel(m,p,s,t,ends[2].level,y+sill-.043,d+.041,0xdcd8c8,106)
+        panel(m,p,s,t,floor,y+sill-.043,d+.041,0xdcd8c8,106)
         for(let n=1;n<4;n++){
-          const h=ends[2].level+n*.246
+          const h=floor+n*.246
           panel(m,p,s,t,h,h+.012,d+.046,0xaaa598)
         }
         strip(m,p,s-.012,t+.012,y+1.865,y+1.934,d+.022,d+.085,0xeee7d8)
@@ -770,9 +809,15 @@ function galleryWindows(m:Lot,p:Wall,breaks:number[],y:number,index:number){
         m.pipe(p(s+.093,top+.113,d+.638),p(t,top+.113,d+.638),.036,0xd7d0c2,6)
       }
       if(clear)continue
-      const pitch=index===0?.084:.108
-      for(let x=s;x<t;x+=pitch)panel(m,p,x,x+.017,y+.042,top+.119,d+.108,0x78756e)
-      for(const h of [.042,.56,1.193,1.492,2.052,2.564])panel(m,p,s,t,y+h,y+h+.022,d+.115,0x8c887f)
+      const bars=Math.ceil((t-s)/.087)
+      for(let q=0;q<=bars;q++){
+        const x=s+(t-s)*q/bars
+        m.pipe(p(x,y+.032,d+.134),p(x,top+.069,d+.134),.01,q%4?0x514e42:0x635d51,4)
+      }
+      for(const h of [.042,.784,1.296,2.052,2.546])
+        m.beam(p(s,y+h,d+.142),p(t,y+h,d+.142),.022,.026,0x777365)
+      for(const x of [s+.036,t-.036])for(const h of [.79,2.052])
+        m.beam(p(x,y+h,d+.031),p(x,y+h,d+.151),.032,.022,0x605f54)
     }
     m.pipe(p(l+.079,ends[2].level,d+.253),p(l+.079,y+2.572,d+.253),.049,0xc6c0ae,6)
     m.pipe(p(l+.079,y+2.572,d+.253),p(r-.032,y+2.572,d+.253),.04,0xc6c0ae,6)
@@ -829,7 +874,17 @@ function balcony(m:Lot,p:Wall,a:number,b:number,d:number,rise:number,back:number
         panel(m,front,u,v,k,k+.026,.007,0xc0beb4)
         panel(m,front,u,u+.021,k-.023*(j%4+1),k,.009,0xaba79e)
       }
-      m.quad(front(u,bottom),front(v,bottom),p(v,bottom,rear),p(u,bottom,rear),0xaba89f)
+      if(floor===1){
+        // Light reaches the curved nose of the slab. Return the
+        // underside into the darker reveals and the beam at the wall.
+        const under=(x:number,t:number)=>p(x,bottom,arc(x)*(1-t)+rear*t)
+        let start=0
+        for(const [end,col] of [[.096,0xbdb6aa],[.275,0x9d9486],[.514,0x817568],
+          [.83,0x716557],[1,0x5b534c]]){
+          m.quad(under(u,start),under(v,start),under(v,end),under(u,end),col)
+          start=end
+        }
+      }else m.quad(front(u,bottom),front(v,bottom),p(v,bottom,rear),p(u,bottom,rear),0xaba89f)
       m.quad(front(u,at+.052,-.128),front(v,at+.052,-.128),p(v,at+.052,rear),p(u,at+.052,rear),0xc4bdb0)
       panel(m,front,u,v,at+.046,top,-.128,ceramic)
       m.quad(front(u,top),front(v,top),front(v,top,-.128),front(u,top,-.128),white)
@@ -1005,7 +1060,9 @@ const moves=[
   [-1250.44,-293.49,-1260.04,-288.41,2.25,4.83,5,-.062],
   [-1225.4,-296.2,-1226.5,-274.99,5.29,9.43,1,.059],
   [-1196.58,-306.49,-1192.5,-284.74,4.34,10.34,1,-.059],
-  [-1167.7,-311.4,-1174.22,-306.04,2.5,4.1,5,-.052],
+  // F1335–38. A short cycad in the soil west of the stair cheek.
+  // The top stays below the first white course of the gable.
+  [-1167.7,-311.4,-1172.8,-307.63,1.047,1.924,5,-.052],
   [-1135.9,-307,-1165.76,-295.48,5.43,13.35,1,.401],
   [-1120.72,-301.19,-1173.75,-295.81,7.36,15.39,1,.402],
   [-1112.72,-298.59,-1097.5,-275.61,5.12,13.03,1,-.08],
@@ -1152,17 +1209,23 @@ function thirdWest(m:Lot|undefined,p:Wall,w:number,y:number,wall:number[]){
     // grille. The narrow pale band is continuous up to the roof.
     strip(m,p,start-.094,start+.169,y-.372,roof,-.149,1.494,white)
     panel(m,p,start,w,y-.344,y+.151,.036,0x797b76)
-    panel(m,p,mid-1.532,mid+1.532,.79-thirdLift,1.708,.059,0xa7736d,106)
-    for(const u of [mid-1.683,mid+1.514])
-      strip(m,p,u,u+.157,y-.32-thirdLift,1.665,.042,.262,0xe1dfd6)
+    panel(m,p,mid-1.532,mid+1.532,.79-thirdLift,1.708,.059,0x744c43,106)
+    for(const u of [mid-1.683,mid+1.514]){
+      strip(m,p,u,u+.157,y-.32-thirdLift,1.665,.042,.262,0xb6afa1)
+      panel(m,p,u,u+.157,y-.32-thirdLift,-.786,.271,0x64645e)
+      for(const h of [-1.819,-1.562,-1.305,-1.048])
+        panel(m,p,u,u+.157,h,h+.012,.277,0x52524d)
+    }
     // A continuous header hides the edge of the stairwell from the
     // approach. Keep a full-height passage to the inset door below it.
     const header:Wall=(u,h,d=0)=>p(u,h,1.228+.098*Math.abs(u-knee)+d)
     const jambs=[mid-1.694,knee,mid+1.694]
     for(let i=0;i<2;i++){
       const a=jambs[i],b=jambs[i+1]
-      panel(m,header,a,b,.683,1.671,0,0xa79b7c)
-      m.quad(header(a,.683),header(b,.683),p(b,.683,.422),p(a,.683,.422),0x827c69)
+      panel(m,header,a,b,.683,1.671,0,0x928869)
+      panel(m,header,a,b,.683,.714,.014,0x63594a)
+      m.quad(header(a,.683),header(b,.683),p(b,.683,.422),p(a,.683,.422),0x655b4f)
+      m.quad(p(a,.683,.422),p(b,.683,.422),p(b,.683,.062),p(a,.683,.062),0x4e4840)
       for(let j=0;j<9;j++){
         const x=a+(b-a)*j/9
         panel(m,header,x,x+.014,.683,1.668,.009,0xc2b699)
@@ -1181,11 +1244,14 @@ function thirdWest(m:Lot|undefined,p:Wall,w:number,y:number,wall:number[]){
     m.pipe(p(last+.353,y+.14,.243),p(last+.353,roof-.724,.243),.045,0xaaa293,6)
     // Recessed ground-floor window pairs either side of the signed doors.
     for(const [l,r] of [[start+.27,mid-1.71],[mid+1.71,last-.24]]){
-      panel(m,p,l,r,y+.562,1.384,.068,0xc18f82,106)
-      panel(m,p,l+.256,r-.294,y+.68,1.104,.089,0x353738)
+      panel(m,p,l,r,y+.562,1.384,.068,0x7f5148,106)
+      panel(m,p,l+.256,r-.294,y+.68,1.104,.089,0x212828)
+      for(const u of [l+.206,r-.294])
+        strip(m,p,u,u+.05,y+.625,1.131,.073,.178,0x877f72)
+      strip(m,p,l+.197,r-.226,y+.622,y+.683,.062,.218,0x7f766b)
       for(let i=1;i<4;i++){
         const u=l+(r-l)*i/4
-        panel(m,p,u,u+.042,y+.661,1.123,.099,0x96938a)
+        strip(m,p,u,u+.042,y+.661,1.123,.094,.142,0x716e63)
       }
       panel(m,p,l+.249,r-.254,.602,.655,.104,0x999285)
     }
@@ -1215,13 +1281,13 @@ function thirdWest(m:Lot|undefined,p:Wall,w:number,y:number,wall:number[]){
         }
         continue
       }
-      panel(m,q,l,r,.651,1.674,0,i%2?0xa99e80:0xada484)
-      panel(m,q,l,l+.014,.652,1.674,.011,0xbaaf92)
+      panel(m,q,l,r,.651,1.674,0,i%2?0x938767:0x9a8e70)
+      panel(m,q,l,l+.014,.652,1.674,.011,0xb0a787)
       panel(m,q,l,r,.646,.667,.008,0x8b826d)
       panel(m,low,l,r,y+.034,y+.094,.006,0x565552)
       for(let j=0;j<3;j++){
         const u=l+(r-l)*j/3
-        m.pipe(q(u,-.196,-.037),q(u,.655,-.037),.009,0xa6a299,4)
+        m.pipe(q(u,-.511,-.037),q(u,.655,-.037),.009,0x89847b,4)
       }
       for(const h of [.21,.538,.871,1.203,1.542,1.865,2.376]){
         const line=h<1.5?low:q

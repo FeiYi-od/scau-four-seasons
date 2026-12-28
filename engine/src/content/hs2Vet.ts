@@ -1236,6 +1236,23 @@ function hospitalFront(k:Strip,write?:Write){
   }
 }
 
+// F0113–115. The colour seams run diagonally between the two skirts.
+// Follow the existing road surface and its centre paint, without adding
+// a second driving surface to the bend.
+function clinicStripes(m:Lot,r:Road){
+  const point=(j:number,k:number):P=>{
+    const f=k/6
+    const t=j===-6?-3.52:j===7?3.52:-.061+.529*j-.519*f
+    const crown=.008*Math.sin(Math.PI*f)*limit((3.52-Math.abs(t))/.28)
+    return r.at(76.523+1.217*f+.099*t,t,.022+crown)
+  }
+  for(let j=-6;j<7;j++)for(let k=0;k<6;k++){
+    const shoulder=k===0||k===5
+    const ink=j%2?(shoulder?0xb79552:0xd8b769):(shoulder?0x363531:0x484640)
+    m.quad(point(j,k),point(j+1,k),point(j+1,k+1),point(j,k+1),ink,105)
+  }
+}
+
 function planter(s:SurfaceData,k:Strip,treeX:number,treeZ:number,y:number){
   const {m,wall,floor}=k
   const pool=wallFrame(treeX,treeZ,.97014,-.24256)
@@ -1277,6 +1294,32 @@ function planter(s:SurfaceData,k:Strip,treeX:number,treeZ:number,y:number){
       }
     }
     if(i%3!==0)m.plant(edge(i,.9),.4+.28*m.rand(),0)
+  }
+  if(!m)return
+  // F0125–128. Low foliage follows the front lip and trails over the
+  // concrete. The longer strands stop above the lower granite wall.
+  for(let i=0;i<23;i++){
+    const u=-2.32+i*.198
+    m.plant(pool(u,y-.03,.82+.32*m.rand()),.35+.29*m.rand(),i%3?3:2)
+    if(i%4===1)continue
+    const len=.16+.46*m.rand(),dx=.124*(m.rand()-.5)
+    const tip=(t:number)=>pool(u+dx*t,y+.064-len*t,1.437+.047*t)
+    m.pipe(pool(u,y+.054,1.02),tip(0),.014,0x647437,4)
+    m.pipe(tip(0),tip(1),.009,0x52612d,4)
+    for(let j=0;j<6;j++){
+      const t=j/6,p=tip(t),side=j%2?-1:1
+      const mid=pool(u+dx*t+.045*side,p[1]-.044,1.532+.035*t)
+      const end=pool(u+dx*t+.094*side,p[1]-.086,1.486+.04*t)
+      m.quad(p,mid,end,lift(p,-.059),j%3?0x51652c:0x73833f,4)
+    }
+  }
+  // The pale root collar divides into a fan of brown aerial roots.
+  for(let j=0;j<9;j++){
+    const t=.31+j*.35
+    const root=(d:number,h:number)=>pool(d*Math.cos(t),y+h,d*Math.sin(t))
+    const knuckle=root(.625,.87+.121*Math.sin(2*t))
+    m.pipe(root(.93,-.047),knuckle,.112,0xd6d2c2,6)
+    m.pipe(knuckle,root(.49,2.47),.083,0x675444,6)
   }
 }
 
@@ -1403,13 +1446,21 @@ function layBy(s:SurfaceData,r:Road,k:Strip){
     m.pipe(lift(a,-.028),lift(a,.942),.021,0x858786,6)
     for(const h of [.116,.529,.924])m.pipe(lift(a,h),lift(b,h),.018,0xb7b8b2,6)
   }
+  // F0149–150. One low stone post sits beyond the blue sign. Its
+  // footprint stays behind the island and east of the garage opening.
+  const stone=at(149.85,7.76)
+  const rim=(i:number):P=>[stone[0]+.14*Math.cos(i*Math.PI/5),stone[1],stone[2]+.14*Math.sin(i*Math.PI/5)]
+  for(let i=0;i<10;i++){
+    const a=rim(i),b=rim(i+1)
+    wall(lift(a,-.022),lift(b,-.022),lift(b,.437),lift(a,.437),-1)
+  }
   if(!m)return
   const stem=at(154.89,15.75)
   m.pipe(lift(stem,-.035),lift(stem,.732),.087,0x962e29,10,true)
   for(const h of [.082,.465,.717])m.pipe(lift(stem,h),lift(stem,h+.048),.117,0xad3d31,10,true)
   m.pipe(lift(stem,.765),lift(stem,.824),.068,0x8f322c,8,true)
   m.pipe(lift(at(154.702,15.75),.592),lift(at(155.078,15.75),.592),.06,0x882d27,8,true)
-  nib(m,at(148.42,7.24))
+  nib(m,stone)
   nib(m,at(210,7.32))
 }
 
@@ -2394,6 +2445,7 @@ export function build(s:SurfaceData,lot:Address,place?:Place,write?:Write){
   const fore=strip(121,-10,'hospital','动物医院 · 花岗岩步道、树池及上院坡口')
   const [eastLip]=northBank(s,r,fore,70.95,172.5)
   if(fore.m){
+    clinicStripes(fore.m,r)
     // The reverse of the plate faces the west approach. Two stainless
     // bands attach it to the existing lamp, above the stone coping.
     const plate=wallFrame(-1106.073,-575.916,-.278,.961)

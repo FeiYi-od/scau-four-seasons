@@ -24,15 +24,15 @@ test('tree kit / paint follows the two measured trunks and the rebuilt verge is 
   const {surface}=compileAtlas('content/campus/atlas.json')
   const painted=trunkPaint(surface)
   const second=surface.west?.court?treeSeats:[]
-  // The original 436 surveyed slots plus 35 additional stock
+  // The original 436 surveyed slots plus 36 additional stock
   // trees. The checkpoint's 328 has an explicit natural bark finish.
-  assert.equal(second.length,surface.west?.court?471:0)
+  assert.equal(second.length,surface.west?.court?472:0)
   // f0137–0139 show the pair of white collars beside the hospital ramp.
-  assert.equal(second.filter(row=>row[4]!==null).length,surface.west?.court?368:0)
-  assert.equal(second.filter(row=>row[4]!==null&&row[4]>0).length,surface.west?.court?367:0)
+  assert.equal(second.filter(row=>row[4]!==null).length,surface.west?.court?369:0)
+  assert.equal(second.filter(row=>row[4]!==null&&row[4]>0).length,surface.west?.court?368:0)
   assert.deepEqual([...unplantedStock.keys()],[323,327,4397])
-  assert.equal(second.filter(([id])=>!unplantedStock.has(id)).length,surface.west?.court?468:0)
-  assert.equal(second.filter(([id])=>!unplantedStock.has(id)&&id!==328&&id!==4441).length,surface.west?.court?466:0)
+  assert.equal(second.filter(([id])=>!unplantedStock.has(id)).length,surface.west?.court?469:0)
+  assert.equal(second.filter(([id])=>!unplantedStock.has(id)&&id!==328&&id!==4441).length,surface.west?.court?467:0)
   assert.equal(new Set(second.map(row=>row[0])).size,second.length,'duplicate tree in the second survey')
   for(const seat of second){
     checkTreeSeat(surface,seat)

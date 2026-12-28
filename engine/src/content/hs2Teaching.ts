@@ -404,7 +404,9 @@ export function contact(row:ContactPage,p:Float32Array){
 // WestGrade applies the change to the new surface once, after this pass.
 const looseLeaves=new Set([0x4e3822,0x714c24,0x533a18,0xb09b49,0x875b2a,0x967238,0x64682c,
   0x787368,0x56534a,0x3d3524,0x50412c,0x645644])
-const oldKerb=new Set([0x5c5954,0x938f87,0x88847d,0x98948c,0x96938d,0x9d9992,0xa39f96,0x9a9690,0xa09c94])
+const oldKerb=new Set([0x5c5954,0x938f87,0x88847d,0x98948c,0x96938d,0x9d9992,0xa39f96,0x9a9690,0xa09c94,
+  0x9d9890,0xc3beb4,0xb3aea4,0xbdb8ae])
+const northWalk=new Set([0x5a564b,0x87837f,0x97948d,0x9e9994,0x9b9690,0xa19c96,0xa49f99])
 function streetSkin(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
   const survey=s.west?.survey??s
   for(let k=0,j=0;k<p.length;k+=9,j+=12){
@@ -416,13 +418,15 @@ function streetSkin(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:numbe
     // cuts across the centre paint and the three transverse warnings.
     // Retain the surveyed outer edge. Start the two concrete returns
     // at the kerb instead of crossing the running surface beneath it.
-    // The east corners of the shared shoulder fans remain on the
-    // teaching side, even when the first corner is west of x=-1204.
-    // Lower these corners to the same depth as the engineering apron.
+    // f0668. The fan at the bend straddles x=-1188. Carry the apron
+    // datum past both ends of the fan, including its centre vertex.
     if(kind===0&&rgb===0xa39f93){
       for(let i=k;i<k+9;i+=3){
-        const x=ox+q*p[i],z=oz+q*p[i+2]
-        if(x< -1204||x>=-1188||Math.abs(z-cornerAxis(x))>5.21)continue
+        const x=ox+q*p[i],z=oz+q*p[i+2],d=z-cornerAxis(x)
+        // f0672–76. The side road has its own asphalt at the crossing.
+        // Include the two outer rows of the underlying concrete fan.
+        const turn=x>=-1205.9&&x<=-1196.3&&d>5.21&&d<10
+        if(!turn&&(x< -1204||x>=-1172||Math.abs(d)>5.21))continue
         p[i+1]=Math.min(p[i+1],Math.max(-32768,Math.round((s.height(x,z)-.085-oy)/q)))
       }
     }
@@ -458,13 +462,48 @@ function streetSkin(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:numbe
       continue
     }
     if(kind===0){
-      // The old coping continues diagonally into the lane at the west
-      // end. Only the stones replaced by the new sidewalk are recessed.
+      // Both LODs have a second coping and intermittent blocks below
+      // it. Follow the return into the grass, past the last walk slab.
       if(oldKerb.has(rgb)){
         for(let i=k;i<k+9;i+=3){
           const x=ox+q*p[i],z=oz+q*p[i+2],d=z-cornerAxis(x)
-          if(x>=-1196.29&&x< -1174.75&&d>3.34&&d<5.56&&oy+q*p[i+1]<3.38)
-            p[i+1]=Math.min(p[i+1],Math.max(-32768,Math.round((s.height(x,z)-.048-oy)/q)))
+          if(x>=-1197.78&&x< -1174.75&&d>3.34&&d<7.6&&oy+q*p[i+1]<3.38){
+            const top=lerp(s.height(x,z)-.048,oy+q*p[i+1],clamp((d-5.6)/2))
+            p[i+1]=Math.min(p[i+1],Math.max(-32768,Math.round((top-oy)/q)))
+          }
+        }
+        continue
+      }
+      // The north pavers run past westVerge to the first tree on the
+      // engineering approach. Keep that exposed end above the bed.
+      if(northWalk.has(rgb)){
+        for(let i=k;i<k+9;i+=3){
+          const x=ox+q*p[i],z=oz+q*p[i+2],d=cornerAxis(x)-z,y=oy+q*p[i+1]
+          if(x< -1207.22||x> -1175.68||d<3.54||d>4.45||y<2.76||y>3.07)continue
+          const top=s.height(x,z)+.038-.066*clamp((x+1197.32)/.72)
+          p[i+1]=Math.max(-32768,Math.round((top+Math.min(0,y-2.97)-oy)/q))
+        }
+        continue
+      }
+      // Seat the bin as a rigid object. The coarse poles start at the
+      // old soil line; only the near LOD includes their concrete feet.
+      if(rgb===0x454440||rgb===0x9b9a95||rgb===0x2a2928||rgb===0xb7b5af||
+        rgb===0xc6c5bf||rgb===0x989d94||rgb===0x868982||rgb===0x565e5f){
+        for(let i=k;i<k+9;i+=3){
+          const x=ox+q*p[i],z=oz+q*p[i+2],y=oy+q*p[i+1]
+          if(y>4.1||x< -1204.88||x> -1196.1)continue
+          const d=cornerAxis(x)-z
+          let shift=0
+          if(x>=-1203.23&&x<=-1202.51&&d>3.79&&d<4.29)
+            shift=s.height(-1202.87,cornerAxis(-1202.87)-4.04)+.038-2.974
+          else if(Math.abs(x+1204.757)<.12&&Math.abs(z+185.104)<.12)
+            shift=s.height(-1204.757,-185.104)-(band===2?2.85:3.03)
+          else if(Math.abs(x+1203.54)<.1&&Math.abs(z+185.82)<.1)
+            shift=s.height(-1203.54,-185.82)-(band===2?3.03:3.21)
+          else if((Math.abs(x+1197.578)<.15&&Math.abs(z+176.343)<.15)||
+            (Math.abs(x+1196.245)<.15&&Math.abs(z+186.023)<.15))
+            shift=band===2?(x< -1197?-.117:-.046):s.height(x,z)-y-.028
+          p[i+1]=Math.max(-32768,p[i+1]+Math.round(shift/q))
         }
         continue
       }
@@ -473,7 +512,8 @@ function streetSkin(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:numbe
       if(band!==2||!looseLeaves.has(rgb))continue
       for(let i=k;i<k+9;i+=3){
         const x=ox+q*p[i],y=oy+q*p[i+1],z=oz+q*p[i+2]
-        if(x>=-1204&&x< -1174&&Math.abs(z-cornerAxis(x))<3.72&&y>2.84&&y<3.04)
+        const d=z-cornerAxis(x)
+        if(x>=-1207.22&&x< -1174&&d> -4.48&&d<4.64&&y>2.84&&y<3.05)
           p[i+1]=Math.round((s.height(x,z)+.006+.061*(y-2.89)-oy)/q)
       }
       continue
@@ -522,7 +562,7 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
       for(let k=3;k<9;k++)p[i+k]=p[i+k%3]
     }
   }
-  if(ox+span> -1204&&ox-span< -1122&&oz+span> -187&&oz-span< -176)
+  if(ox+span> -1207.22&&ox-span< -1122&&oz+span> -188&&oz-span< -174)
     streetSkin(s,p,ink,ox,oy,oz,q,band)
   if(ox+span> -1163&&ox-span< -1037&&oz+span> -178&&oz-span< -173){
     for(let i=0,j=0;i<p.length;i+=9,j+=12){
@@ -655,15 +695,54 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
 // slab, the round hall and the north stair tower. In 04:51 there are
 // two window ranks above the portico. Keep the third storey's actual
 // roof slab and bring the capped parapet down by one floor pitch.
+// f0672–76. WSP 80/11: the asphalt fans over the side road are up to
+// 21 cm above the interpolated soil. Project paint onto those same
+// faces, using the surveyed offsets of the asphalt corners above grade.
+const turnCorners:P[]=[
+  [-1205.63,-.003,-176.147],[-1202.107,-.003,-176.89],[-1198.584,-.003,-177.632],
+  [-1201.632,-.003,-174.742],[-1204.681,.024,-171.851],[-1201.166,-.002,-172.629],
+  [-1197.652,.03,-173.406],[-1200.699,.001,-170.515],[-1203.732,.076,-167.556],
+  [-1196.718,.065,-169.18]
+]
+const turnFaces=[[4,3,0],[7,4,8],[4,5,3],[2,1,3],[5,4,7],[5,6,3],[1,0,3],[2,3,6],[7,9,6],[6,5,7]]
+function turnPaint(s:SurfaceData,x:number,z:number){
+  for(const [i,j,k] of turnFaces){
+    const a=turnCorners[i],b=turnCorners[j],c=turnCorners[k]
+    const u=b[0]-a[0],v=b[2]-a[2],r=c[0]-a[0],t=c[2]-a[2],det=u*t-v*r
+    const p=((x-a[0])*t-(z-a[2])*r)/det,q=((z-a[2])*u-(x-a[0])*v)/det
+    if(p<-.001||q<-.001||p+q>1.001)continue
+    const y=([x,h,z]:P)=>s.height(x,z)+h
+    return y(a)*(1-p-q)+y(b)*p+y(c)*q
+  }
+}
 // The painted line on the south side moves from lane to chem at the
 // first bend. Both fragments use identical lifts at their common edge.
 function linework(node:Mesh,s:SurfaceData){
   const g=node.geometry,p=g.getAttribute('position'),c=g.getAttribute('color')
   if(!p||!c)return
+  const porch=node.name==='hsporch-road_mesh-0'&&p.count===16510
+  const engineering=node.name==='hsengineering-road_mesh-0'&&p.count===6426
+  const chem=node.name==='hschem-road_mesh-0'&&p.count===2420
   let changed=false
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i),r=Math.round(c.getX(i)*255)
     if(r!==177&&r!==217)continue
+    // The north stripe meets the engineering wearing course at 16003.
+    // The last zebra bar and the east edge each span two GLBs.
+    if(porch&&i>=16003&&i<=16038){
+      p.setY(i,s.roadHeight(x,z)+.012)
+      changed=true
+      continue
+    }
+    if(engineering&&i>=5103&&i<=5292||chem&&(i>=1457&&i<=1472||i>=1893&&i<=1896)){
+      const top=turnPaint(s,x,z)
+      if(top!==undefined){
+        // The last yellow segment spans the crest between two faces.
+        p.setY(i,top+(r===177?.013:i>=5147?.023:.014))
+        changed=true
+      }
+      continue
+    }
     const nearBar=node.name==='hsactivity-road_mesh-0'&&x>=-933.39&&x<=-930.98&&Math.abs(offset(x,z))<.58
     if(!nearBar&&(x< -1204||x> -1122||Math.abs(z-cornerAxis(x))>3.74))continue
     const h=s.height(x,z)
@@ -744,11 +823,17 @@ export function meshes(root:Group,grade:WestGrade){
     // The source face ordinals are also used for inspection and picking.
     // Retire only the affected triangles without renumbering the others.
     let altered=false
-    if(!node.name.endsWith('-0'))for(let i=0;i<ix.count;i+=3){
+    const drum=node.name.endsWith('-0')
+    for(let i=0;i<ix.count;i+=3){
       const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2)
       const l=Math.min(p.getX(a),p.getX(b),p.getX(c)),r=Math.max(p.getX(a),p.getX(b),p.getX(c))
       const n=Math.min(p.getZ(a),p.getZ(b),p.getZ(c)),s=Math.max(p.getZ(a),p.getZ(b),p.getZ(c))
       const h=Math.max(p.getY(a),p.getY(b),p.getY(c)),y=Math.min(p.getY(a),p.getY(b),p.getY(c))
+      // f0581–0585. The rear facets of the old convex drum ran over
+      // the pedestrian exit. Keep its apron, roof and both abutments.
+      // The duplicate window jambs also occur in the fittings mesh.
+      const westOpening=l> -981.8&&r< -975.98&&n> -212.55&&s< -204.72&&h>2.62&&y<9.44
+      if(drum&&!westOpening)continue
       const through=r> -977.48&&l<jambX&&l> -978.29&&r< -967.97&&
         n> -218.225&&s< -205.47&&h>2.61&&h<=6.152&&y<5.713
       const glass=l> -977.4&&r< -969.15&&n> -206.35&&s< -205.27&&y>=2.41&&h<5.75
@@ -756,7 +841,7 @@ export function meshes(root:Group,grade:WestGrade){
       const elbow=l> -981.62&&r> -979.48&&r<=-975.36&&n> -212.62&&s< -209.21&&h>2.565&&y<5.612
       const fourth=l> -982&&((y>=13.71&&y<16.89&&h>13.79)||Math.abs(h-16.9125)<.001||
         node.name.endsWith('-1')&&y>17.29)
-      if(through||glass||gallery||elbow||fourth){
+      if(westOpening||through||glass||gallery||elbow||fourth){
         ix.setX(i+1,a);ix.setX(i+2,a);altered=true
       }
     }
@@ -2939,14 +3024,18 @@ function activity(s:SurfaceData,lot:Make,place?:Place,write?:Write){
   // view before the island does. The two shaft rays meet by the lane.
   const lampBase=point(-958.476,-165.02)
   if(m){
+    const finish=m.finishKind
+    m.finishKind=105
     const tip=up(lampBase,6.023),arm=up(tip,-.028)
     arm[2]+=1.136
-    m.pipe(up(lampBase,-.062),up(lampBase,.853),.095,0xddd8ca,12,true)
-    m.pipe(up(lampBase,.824),up(lampBase,1.171),.066,0xe6e2d4,12,true)
-    m.pipe(up(lampBase,1.149),tip,.061,0xeeeade,10,true)
+    m.pipe(up(lampBase,-.062),up(lampBase,.716),.095,0xe0dbce,12,true)
+    m.pipe(up(lampBase,.705),up(lampBase,.821),.084,0xd7d1c5,12,true)
+    m.pipe(up(lampBase,.813),tip,.061,0xeeeade,12,true)
+    for(const h of [1.168,2.074])m.pipe(up(lampBase,h),up(lampBase,h+.016),.064,0xa7a59b,12)
     m.pipe(tip,arm,.036,0xaaa99e,7,true)
     m.box(arm,.215,.112,.539,0xa4a49e)
     m.box(up(arm,-.067),.184,.051,.487,0xf4f2e6)
+    m.finishKind=finish
   }else for(let i=0;i<8;i++){
     const edge=(k:number):P=>[lampBase[0]+.095*Math.cos(k*Math.PI/4),lampBase[1]-.08,lampBase[2]+.095*Math.sin(k*Math.PI/4)]
     const a=edge(i),b=edge(i+1)
@@ -2996,21 +3085,32 @@ function activity(s:SurfaceData,lot:Make,place?:Place,write?:Write){
   // planted base and the upper display edge while lifting the fold.
   const lectern:Frame=(u,v,h)=>[desk[0]+.9225*u+.675*v,
     desk[1]+h+.082*clamp(h/.706)*clamp((1.409-h)/.703),desk[2]-.84375*u+.738*v]
-  const pole=point(-972.26,-175.756)
-  const lamp=(u:number,h:number):P=>[pole[0]+u,pole[1]+h,pole[2]+u*.534]
-  // f0580–0585 put the middle of the hanging glass at Y=4.670.
-  // Keep the foot on its paving and raise the entire arm together.
-  const stem=3.645
-  const head=(u:number,d:number)=>lamp(u,stem+d)
+  // Fit the elbow and glass separately. In f0582–85 the hanging
+  // head is well east of the post and the box overlaps the lectern.
+  // Keep the square foot just clear of the slanted rear panel.
+  const pole=point(-972.69,-175.785),stem=5.036-pole[1]
+  const head=(u:number,y:number):P=>[lerp(pole[0],-971.823,u),y,lerp(pole[2],-175.523,u)]
   if(m){
     mapLectern(m,lectern)
-    const iron=0x52463e
-    m.pipe(lamp(0,.085),lamp(0,stem),.044,iron,8,true)
-    m.pipe(lamp(0,.118),lamp(0,.414),.089,iron,7,true)
-    m.pipe(head(0,-.109),head(.437,-.109),.038,iron,7,true)
-    m.pipe(head(.437,-.075),head(.437,-.216),.023,iron,6)
-    for(const [a,b,r,k]of [[-.49,-.44,.091,iron],[-.44,-.263,.119,0xddd4c4],[-.263,-.216,.142,iron]])
-      m.pipe(head(.437,a),head(.437,b),r,k,8,true)
+    const iron=0x504b43
+    m.pipe(up(pole,.048),up(pole,stem),.044,iron,9,true)
+    m.pipe(up(pole,.053),up(pole,.414),.084,iron,9,true)
+    m.pipe(head(0,4.868),head(0,5.024),.071,0x423c32,10,true)
+    m.pipe(head(0,4.961),head(1,4.932),.035,iron,8,true)
+    m.pipe(head(1,4.957),head(1,4.821),.028,iron,8,true)
+    m.pipe(head(0,4.883),head(.161,4.956),.016,iron,6)
+    const bell=(j:number,h:number,r:number):P=>{
+      const [x,y,z]=head(1,h),a=j*Math.PI/6
+      return [x+r*Math.cos(a),y,z+r*Math.sin(a)]
+    }
+    const rim=[[4.493,.016],[4.512,.071],[4.566,.116],[4.655,.13],
+      [4.668,.151],[4.693,.15],[4.76,.128],[4.822,.075],[4.842,.03]]
+    for(let j=0;j<12;j++)for(let i=1;i<rim.length;i++){
+      const [a,r]=rim[i-1],[b,s]=rim[i]
+      m.quad(bell(j,a,r),bell(j+1,a,r),bell(j+1,b,s),bell(j,b,s),
+        i===4||i===5?0x272b28:i<4?0x69716a:j%2?0x545b52:0x5c645b,105)
+      if(j%3===0&&i>5)m.pipe(bell(j,a,r),bell(j,b,s),.006,iron,4)
+    }
   }else{
     const block=(p:P[],h:number)=>{
       for(let i=0;i<p.length;i++){
@@ -3185,11 +3285,12 @@ function hallShade(site:Site,point:(x:number,z:number)=>P,pole:P){
   }
   if(!m)return
   // A grey control box is strapped to the lamp, clear of the map.
-  const box=up(pole,2.39)
-  box[0]-=.136
-  m.box(box,.297,.476,.251,0x656561)
-  m.box(up(box,.249),.327,.033,.282,0x898983)
-  for(const h of [-.155,.156])m.box(up(box,h),.323,.037,.274,0x454844)
+  const box:P=[pole[0]-.114,3.742,pole[2]+.081]
+  m.box(box,.264,.407,.211,0x656866)
+  m.box(up(box,.207),.293,.026,.234,0x898983)
+  for(const h of [-.126,.128])m.box(up(box,h),.285,.026,.227,0x414542)
+  m.box([box[0]-.067,box[1],box[2]+.114],.128,.353,.016,0x78807c)
+  m.pipe(up(box,-.216),[pole[0],3.391,pole[2]],.012,0x474940,5)
 }
 
 // Pass through the covered ground storey, then turn toward the exterior
@@ -3440,12 +3541,20 @@ function activityArcade(site:Site,path:(x:number,z:number)=>P){
   // The bridge spans the clear opening, from the drum to the solid
   // stair cheek. Its east soffit corner is visible in f0582–0585.
   const a=-982.358,b=-976.641,w=b-a,u=(a+b)/2
-  m.box([u,9.811,-202.924],w,.346,3.422,0x8d7e73)
-  m.box([u,10.218,-201.226],w,.583,.193,0xbe9789)
-  m.box([u,10.529,-201.219],w,.085,.259,0xddd6c8)
-  m.box([u,9.741,-201.21],w,.168,.22,0xd7c8b6)
+  m.box([u,9.811,-202.924],w,.346,3.422,0x514942)
+  m.box([u,10.218,-201.226],w,.583,.193,0xd6d0c3)
+  m.box([u,10.529,-201.219],w,.085,.259,0xeee9de)
+  m.box([u,9.741,-201.21],w,.168,.22,0x92867a)
+  m.box([u,10.694,-201.255],w,.298,.189,0xac6b63)
+  // The recess between the two white tiled bands has a dark drip
+  // edge. Keep the upper slots and the courtyard below it open.
+  for(const y of [9.615,9.782])m.box([u,y,-201.123],w,.061,.098,0x473f3c)
+  for(let j=0;j<32;j++)
+    m.box([a+.08+.177*j,10.209,-201.123],.009,.551,.014,0xa8a195)
+  for(let j=0;j<3;j++)
+    m.box([u,10.073+.135*j,-201.121],w,.012,.017,0xb9b2a6)
   for(let i=0;i<7;i++)
-    m.box([u,9.538,-201.465-.481*i],w,.203,.181,0x4e4743)
+    m.box([u,9.538,-201.465-.481*i],w,.203,.181,0x393435)
   for(let i=0;i<19;i++)
     m.box([lerp(a+.058,b-.058,i/18),10.807,-201.221],.033,.571,.041,0x756e63)
   m.box([u,11.103,-201.221],w,.068,.088,0x8a7f73)
@@ -3454,6 +3563,22 @@ function activityArcade(site:Site,path:(x:number,z:number)=>P){
   m.box([-979.448,9.796,-206.486],5.783,.334,3.726,0x625750)
   for(let i=0;i<5;i++)
     m.box([-979.448,9.538,-204.884-.714*i],5.783,.202,.179,0x49403e)
+  // Reface the two short returns at the existing footprint. No sheet
+  // across the west opening or the stair at the back of the passage.
+  const cheek=(x:number,z:number,x1:number,z1:number)=>{
+    for(const [y,high,ink] of [[2.583,5.681,0x945c54],[5.681,6.18,0xb6aa9a],
+      [6.18,9.444,0x905b56]])m.beam([x,(y+high)/2,z],[x1,(y+high)/2,z1],.126,high-y,ink)
+  }
+  cheek(-981.691,-205.103,-981.187,-206.295)
+  cheek(-981.557,-212.423,-982.304,-213.111)
+  // The right-hand gallery has a deep pink reveal, stepped beam
+  // ends and a narrow inner rail in the opening (f0578–0583).
+  m.box([-976.319,10.895,-203.954],.116,7.204,4.491,0x965c55)
+  for(const y of [7.671,11.526]){
+    m.beam([-976.242,y,-202.189],[-972.864,y,-202.189],.192,.056,0xe2d8c9)
+    m.beam([-976.242,y+.173,-202.195],[-972.864,y+.173,-202.195],.035,.045,0x81766c)
+    for(const x of [-976.201,-974.577,-972.911])m.box([x,y+.08,-202.195],.03,.183,.038,0x85766a)
+  }
 }
 
 function activityDetails(m:Lot,write:Write|undefined){
@@ -3519,7 +3644,8 @@ function activityDetails(m:Lot,write:Write|undefined){
   for(let i=0;i<5;i++){
     const x=-970.835+i*3.91
     for(let j=0;j<=2;j++){
-      const y=[4.061,7.798,11.851][j],t=[5.625,9.737,13.739][j]
+      // The easternmost second-floor sill is raised in f0576–0580.
+      const y=j===1&&i===4?8.115:[4.061,7.798,11.851][j],t=[5.625,9.737,13.739][j]
       const d=j ? .035 : i<2 ? -.309 : -2.854
       const box=(a:number,b:number,l:number,h:number,z:number,depth:number,col:number)=>
         strip(x+a,x+b,y+l,y+h,d+z,depth,col)
@@ -3552,13 +3678,23 @@ function activityDetails(m:Lot,write:Write|undefined){
         box(1.182,2.731,.02,span-.035,.046,.238,0x756c61)
         for(let k=0;k<15;k++)box(1.185,2.726,.05+.121*k,.103+.121*k,.122,.094,0xd4cabe)
       }
-      if(j===1&&(i===0||i===3||i===4)||j===2&&(i===2||i===4)||!j&&!i){
-        const u=j?-.346:1.597,h=span+.389
-        box(u-.462,u+.462,h-.289,h+.287,.382,.474,0xe0ddd0)
-        m.pipe(p(x+u+.107,y+h,d+.391),p(x+u+.107,y+h,d+.418),.222,0x696c63,12,true)
-        for(let a=-2;a<=2;a++)box(u+.096+.076*a,u+.114+.076*a,h-.158,h+.158,.43,.021,0xb7b5a7)
-      }
     }
+  }
+  // Independent condenser centres above the two banks of windows.
+  // The lower one is wall mounted between windows, below the lintel.
+  for(const [x,y,z] of [[-972.55,10.019,.008],[-959.716,10.186,.018],[-957.868,10.367,.017],
+    [-964.083,14.231,.02],[-959.067,14.197,.019],[-969.237,4.997,-.312]]){
+    m.box(p(x,y,z+.217),.918,.591,.42,0xe2dfd5)
+    const cx=x+.106
+    m.pipe(p(cx,y,z+.423),p(cx,y,z+.456),.227,0x5d625f,16,true)
+    m.pipe(p(cx,y,z+.457),p(cx,y,z+.469),.048,0x9d9e92,8,true)
+    for(let a=-3;a<=3;a++){
+      const d=a*.059,h=Math.sqrt(.22*.22-d*d)
+      m.box(p(cx+d,y,z+.467),.014,2*h,.013,0xb6b5ab)
+    }
+    for(const sign of [-1,1])
+      m.box(p(x+.303*sign,y-.325,z+.167),.083,.061,.535,0x806c5d)
+    m.pipe(p(x-.398,y-.23,z+.068),p(x-.598,y-.475,z+.052),.025,0xa28e77,6)
   }
   for(const x of [-972.482,-969.026,-961.242,-953.555]){
     m.box(p(x,14.385,-.046),.354,1.132,.444,0xba847d)
@@ -3575,12 +3711,33 @@ function activityDetails(m:Lot,write:Write|undefined){
       m.quad(arc(u,radius,a),arc(v,radius,a),arc(v,radius,b),arc(u,radius,b),col,finish)
     }
   }
-  const l=-.12,r=2.08,ang=.948
+  const l=-.12,r=2.08,ang=1.041
   band(l,r,5.913,6.68,18.982,0xe1d9ca)
   band(l,r,6.675,10.795,18.925,0xbc8883)
   band(l,r,10.79,11.52,18.926,0xe1d9ca)
   band(l,r,11.51,12.39,18.927,0x64736b)
   band(l,r,12.385,12.998,18.98,0xd6d1c4)
+  // Narrow tile joints on the circular ribbon continue around the
+  // lettering and the shutter canopy. Leave the small windows clear.
+  for(const h of [6.035,6.163,6.291,6.418,6.545,10.924,11.071,11.221,11.369]){
+    const rad=h<7?19.001:18.952
+    band(l,r,h,h+.009,rad,0xbeb6a9,105)
+  }
+  for(let j=0;j<202;j++){
+    const t=l+j*.0109
+    band(t,t+.00065,5.926,6.667,19.003,0xbeb6aa,105)
+    band(t,t+.00065,10.799,11.508,18.953,0xbab2a4,105)
+  }
+  for(const t of [1.23,1.416,1.602,1.788]){
+    const b=t+.186
+    for(let i=0;i<5;i++){
+      const u=lerp(t,b,i/5),v=lerp(t,b,(i+1)/5)
+      m.quad(arc(u,17.65,5.902),arc(v,17.65,5.902),arc(v,19.146,5.902),arc(u,19.146,5.902),0x827a70,104)
+      m.beam(arc(u,19.164,5.959),arc(v,19.164,5.959),.051,.13,0xbab4a8)
+    }
+    m.box(arc(t,18.745,5.792),.327,.204,.216,0x6c665a)
+    m.box(arc(t,18.765,5.708),.292,.094,.181,0xe0ddca)
+  }
   for(let i=0;i<44;i++){
     const a=l+.05*i,b=l+.05*(i+1)
     for(const [y,rad]of [[5.913,18.938],[12.395,18.947],[12.998,18.947]])
@@ -3623,7 +3780,7 @@ function activityDetails(m:Lot,write:Write|undefined){
     m.pipe(arc(t-.017,18.974,2.411),arc(t-.017,18.974,12.968),.056,0xe5d9cd,7)
   }
   for(const [i,ch]of [...'华山学生活动中心'].entries())
-    write?.(m,ch,(u,v)=>arc(ang-.025*u,18.983,10.819-.613*i-.519*v),0x866437)
+    write?.(m,ch,(u,v)=>arc(ang-.031*u,19.014,10.504-.611*i-.519*v),0x805b2f)
 }
 
 function mapLectern(m:Lot,p:Frame){

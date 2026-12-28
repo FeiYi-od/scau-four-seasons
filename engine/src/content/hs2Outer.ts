@@ -239,6 +239,11 @@ export function paint(s:SurfaceData,heights:Map<number,number>){
   const a=s.trees
   for(const [id,,,x,z] of eastRow)
     if(Math.hypot(a[6*id]-x,a[6*id+2]-z)<.04)heights.set(id,1.18)
+  // F1021–25. The leaning trunk just beyond Seven's east flight
+  // has a limewashed foot. Retain its mapped root and collision.
+  const eastStairTree=8580
+  if(Math.hypot(a[6*eastStairTree]+1071.85,a[6*eastStairTree+2]+255.27)<.04)
+    heights.set(eastStairTree,1.064)
   for(let i=0;i<a.length;i+=6){
     const x=a[i],z=a[i+2]
     if(x< -1345||x> -1070||z< -260||z> -187||a[i+4]<5)continue

@@ -62,7 +62,7 @@ export type ParkedCar={
   asset:typeof stalls[number][0]|'cove'
   x:number;y:number;z:number;color:number;yaw:number;tilt:number;roll:number
   hull:number[];width:number;length:number;axle:number;w:number
-  slab?:boolean;atCourt?:boolean;crossover?:boolean
+  slab?:boolean;atCourt?:boolean;crossover?:boolean;silverEstate?:boolean;rearSpare?:boolean
 }
 export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32Array>):ParkedCar[]{
   const drive:Float32Array[]=[]

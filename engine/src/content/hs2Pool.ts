@@ -635,7 +635,32 @@ export function paint(s:SurfaceData,heights:Map<number,number>){
 // The low dark kerbs of the old engineering stair remain in two
 // detail bands. Bury just the three kerb stubs under the grass strip.
 const stub=(x:number,z:number)=>x> -1362.17&&x< -1361.62&&z> -127.68&&z< -120.91
+// F0774–78. The old one-storey glass frontage crosses both extractors.
+// Its long apron and coping share vertices with the east wing. Tuck
+// only the near end into the service room, keeping the east end fixed.
+function serviceFront(p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
+  const room=band===0&&q===.002&&(
+    ox===-1383&&oy===12&&oz===-73||ox===-1327&&oy===13&&oz===-76)
+  const trim=band===1&&q===.0005&&ox>=-1352&&ox<=-1335&&oz>=-72&&oz<=-55
+  if(!room&&!trim)return
+  for(let i=0,j=0;i<p.length;i+=3,j+=4){
+    const x=ox+p[i]*q,z=oz+p[i+2]*q
+    if(x< -1356.91||x> -1340.89||z< -64.51||z> -60.69)continue
+    const y=oy+p[i+1]*q,kind=ink[j+3],rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
+    if(y< -.27||y>7.38)continue
+    const wall=room&&(kind===11&&rgb===0xb05941||kind===2&&rgb===0xa39384)
+    const pane=room&&kind===6&&y>=3.89&&y<=5.87
+    const frame=kind===0&&(rgb===0xd8ceba&&y>=6.52||rgb===0x8d867a&&room||
+      y>=3.81&&y<5.95&&rgb===(trim?0xe2ddd0:0xb1bab7))
+    if(!wall&&!pane&&!frame)continue
+    const u=x< -1353.89?-1353.89+(x+1353.89)*.12:x
+    const v=-64.51+(z+64.51)*.453
+    p[i]=Math.round((u-ox)/q)
+    p[i+2]=Math.round((v-oz)/q)
+  }
+}
 export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
+  serviceFront(p,ink,ox,oy,oz,q,band)
   // F0914: the small monitoring post stands beside the cross drain.
   // Retire the obsolete oversized mast, including the old foot in both
   // adjoining tiles. Reseat its vertices below the footway in every LOD.
@@ -665,12 +690,23 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
     }
   }
   const extent=q*32768
-  if(band>2||ox+extent< -1364||ox-extent> -1360||oz+extent< -133||oz-extent> -67)return
+  if(band>2||ox+extent< -1367||ox-extent> -1360||oz+extent< -133||oz-extent> -67)return
   for(let i=0,j=0;i<p.length;i+=3,j+=4){
     const k=ink[j+3]
     const paving=k===0&&ink[j]===181&&ink[j+1]===173&&ink[j+2]===153
     if(k!==4&&k!==40&&k!==41&&!paving)continue
     const x=ox+p[i]*q,z=oz+p[i+2]*q
+    // F0788–94. Two short remnants of the former kerb run parallel
+    // to the new verge. Leave the stepped entrance and its drain alone.
+    const rail=x-.05*(z+70),y=oy+q*p[i+1]
+    if(band>0&&z> -79.53&&z< -68.03&&y>2.03&&y<2.34&&
+      (rail> -1366.53&&rail< -1366.20||rail> -1362.21&&rail< -1361.90)&&
+      (k===40&&ink[j]===153&&ink[j+1]===149&&ink[j+2]===138||
+        k===41&&ink[j]===126&&ink[j+1]===119&&ink[j+2]===106)){
+      const h=Math.round((s.height(x,z)-.095-oy)/q)
+      if(h>=-32768&&h<32768)p[i+1]=Math.min(p[i+1],h)
+      continue
+    }
     // At 06:39–06:43 the lane meets grass directly on the tree side.
     // Both the top and the foot of the discarded edge intrude into 345.
     if(x> -1363.58&&x< -1362.47&&z> -132.35&&z< -67.16&&
@@ -1287,11 +1323,11 @@ function trackWalk(s:SurfaceData,part:Strip){
 
 // Use the same clipped and bevelled rubble as the West Lake retaining
 // walls, following the local fall at the foot of the building.
-function stone(m:Lot,a:P,b:P,da:number,db:number){
+function stone(m:Lot,a:P,b:P,da:number,db:number,front=false){
   const at=frame(a,b),d=length(a,b),depth=(u:number)=>mix(da,db,u/d)
   const finish=m.finishKind
   m.finishKind=104
-  m.rubble(0,d,(u,h,v)=>at(u,h-depth(u),-v),depth)
+  m.rubble(0,d,(u,h,v)=>at(u,h-depth(u),front?v:-v),depth)
   m.finishKind=finish
 }
 function backWall(s:SurfaceData,part:Strip){
@@ -1408,8 +1444,16 @@ function switchRoom(s:SurfaceData,part:Strip){
     const a=lip[i-1],b=lip[i],da=a[1]-s.height(a[0],a[2])+.046,db=b[1]-s.height(b[0],b[2])+.046
     panel(part,a,b,up(b,-db),up(a,-da),0x706957)
     if(m){
-      stone(m,a,b,da,db)
-      m.beam(a,b,.264,.116,0x928878)
+      // The return faces west, the long face looks north. Their relief
+      // must sit outside the backing panel, including the sloping end.
+      if(i<3)stone(m,a,b,da,db,true)
+      else stone(m,b,a,db,da,true)
+      m.beam(a,b,.276,.143,0x8a8477)
+      const face=frame(a,b),span=length(a,b),n=Math.ceil(span/.672)
+      for(let k=0;k<n;k++){
+        const l=span*k/n+.006,r=span*(k+1)/n-.006
+        m.beam(face(l,.037),face(r,.037),.288,.143,k%3?0xb5ad9e:0xc1b9ab)
+      }
     }
   }
   const sign:P=[-1357.5,s.height(-1357.5,-58.08),-58.08]
@@ -1424,6 +1468,13 @@ function switchRoom(s:SurfaceData,part:Strip){
   m.box(at(2.105,9.82,-2.93),5.11,7.96,5.86,0xd5a99d)
   for(let i=0;i<94;i++)m.box(at(2.105,5.88+.084*i,.004),5.11,.006,.012,0xbe9287)
   m.box(at(2.105,9.89,.009),5.11,.173,.025,0xf3ede4)
+  // F0777. Pale soffit under the tiles and the two short return bands.
+  m.box(at(2.1,5.835,-.316),4.2,.043,.624,0xece1cd)
+  for(const y of [6.79,9.89]){
+    m.box(at(-.458,y,-2.911),.018,.166,5.82,0xf1e9db)
+    m.box(at(-.224,y,.009),.451,.166,.024,0xeee3d4)
+    m.box(at(-.213,y-.237,.014),.254,.105,.037,0x533c39)
+  }
   for(const x of [-.225,4.43])m.box(at(x,3.57,-2.92),x<0?.45:.46,4.54,5.84,0xc58d82)
   m.box(at(2.1,3.56,-3.23),4.2,4.56,5.15,0xb27a70)
   for(let j=0;j<46;j++)m.box(at(2.1,2+.083*j,-.648),4.2,.006,.009,0x955f58)
@@ -1517,6 +1568,16 @@ function courtCorner(part:Strip,s:SurfaceData){
   const edge=(x:number,z:number):P=>[x,s.height(x,z)+.582,z]
   const back=([x,y,z]:P):P=>[x-2.19,y,z+.884]
   const net=([,y,z]:P)=>mix(2.69,5.481-y,Math.max(0,(z+57.24)/10.62))
+  // F0788–0802. The narrow concrete strip terminates at the asphalt
+  // edge. Follow the existing verge and keep the finish below the road.
+  const gutter=([x,,z]:P,t:number):P=>{
+    let i=1
+    while(i<5&&z<borders[i+1].z+borders[i+1].dz)i++
+    const a=borders[i],b=borders[i+1]
+    const kerb=mix(a.x+a.dx,b.x+b.dx,(z-a.z-a.dz)/(b.z+b.dz-a.z-a.dz))
+    const u=mix(x+.054,kerb-.012,t)
+    return [u,s.height(u,z)+.028,z]
+  }
   for(let j=1;j<outline.length;j++){
     const [x,z]=outline[j-1],[X,Z]=outline[j],n=Math.ceil(Math.hypot(X-x,Z-z)/3.19)
     const p=(k:number)=>edge(mix(x,X,k/n),mix(z,Z,k/n))
@@ -1530,12 +1591,23 @@ function courtCorner(part:Strip,s:SurfaceData){
       if(!m)continue
       if(j===1&&!k)m.pipe(up(a,-.628),up(a,net(a)+.079),.056,0x665047,8,true)
       const at=frame(a,b),span=length(a,b)
+      // The tile skirt flares out below a light cap. The fine joints
+      // follow the top of the existing planter around the corner.
+      const face=(u:number,h:number)=>at(u,h,.016-.196*h)
+      m.quad(face(0,0),face(0,-.601),face(span,-.601),face(span,0),0x837f75,104)
       for(let i=0;i<6;i++){
         const l=i*span/6,r=l+span/6-.008
+        m.beam(at(l,-.006,.026),at(r,-.006,.026),.149,.043,0xccc7bb)
         for(let t=0;t<3;t++){
-          const h=-.178*t
-          m.quad(at(l,h,.009),at(r,h,.009),at(r,h-.17,.009),at(l,h-.17,.009),
-            (t+i+k)%3?0xb5b09e:0xc6bda8)
+          const h=-.186*t-.029
+          const tile=(u:number,v:number)=>at(u,v,.024-.196*v)
+          m.quad(tile(l,h),tile(l,h-.18),tile(r,h-.18),tile(r,h),
+            (t+i+k)%3?0xc4c0b6:0xb7b2a7,104)
+        }
+        if(j>=3&&j<=7){
+          const start=at(l),end=at(r+.008)
+          for(const v of [0,.5])m.quad(gutter(start,v),gutter(start,v+.5),
+            gutter(end,v+.5),gutter(end,v),0xaaa79e,107)
         }
         for(let t=0;t<3;t++)m.plant(at(l+(r-l)*m.rand(),.018,-.11-m.rand()*.79),.20+.137*m.rand(),t===1?2:3)
       }
@@ -1551,11 +1623,12 @@ function courtCorner(part:Strip,s:SurfaceData){
   m.pipe(up(foot,-.053),centre,.034,0x66503c,8)
   const disc=(d:number):P=>[centre[0]+d,centre[1],centre[2]+.12*d]
   m.pipe(disc(-.071),disc(.035),.44,0xb47855,24,true)
-  m.pipe(disc(.035),disc(.051),.406,0xbfc3b3,24,true)
+  m.pipe(disc(.035),disc(.051),.406,0xe8e6d9,24,true)
+  m.pipe(disc(.051),disc(.059),.386,0xf5f2e3,24,true)
   for(let i=0;i<12;i++){
-    const point=(j:number):P=>[centre[0]+.062-.048*Math.cos(j*Math.PI/12),
-      centre[1]+.398*Math.sin(j*Math.PI/12),centre[2]+.398*Math.cos(j*Math.PI/12)]
-    m.tri(disc(.066),point(i),point(i+1),i<5?0x667253:0x36412e)
+    const point=(j:number):P=>[centre[0]+.073-.045*Math.cos(j*Math.PI/12),
+      centre[1]+.381*Math.sin(j*Math.PI/12),centre[2]+.381*Math.cos(j*Math.PI/12)]
+    m.tri(disc(.097),point(i+1),point(i),i<5?0x677252:0x36412e)
   }
 }
 

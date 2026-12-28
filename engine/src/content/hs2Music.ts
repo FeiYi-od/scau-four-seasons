@@ -354,15 +354,18 @@ function windows(m:Lot,p:Face,w:number,count:number,first:boolean){
 // Deep green curtains are divided by fine aluminium rails. Vary the curtain
 // widths so the tall downstairs windows do not look like one blue sheet.
 function bay(m:Lot,p:Face,a:number,b:number,n:number,k:number){
-  const lo=k<0?Math.max(base+.27,.424-.054*a):base+.27,hi=sill-.327
+  // Two sill heights on the downslope frontage. Keep all the horizontal
+  // glazing bars level within each run, independently of the lawn.
+  const lo=k<0?(k>=-2?.078:-.571):base+.27,hi=sill-(k<0?.421:.327)
   panel(m,p,a-.064,b+.064,lo-.06,hi+.084,.038,0x454d4f)
   for(let j=0;j<n;j++){
     const l=lerp(a,b,j/n),r=lerp(a,b,(j+1)/n)
-    panel(m,p,l,r,lo,hi,.055,k<0?0x414d46:(j+k)%3===1?0x55837b:0x406c68,6)
+    const draw=k<0&&((j-k)%4===2||k===-4)
+    panel(m,p,l,r,lo,hi,.055,k<0?(draw?0x62776c:0x35433e):(j+k)%3===1?0x55837b:0x406c68,6)
     for(let i=0;i<9;i++){
       const t=lerp(l,r,(i+.33)/9)
-      if((i+j+k)%4!==1)panel(m,p,t,t+.053,lo+.057,hi-.017,.064,
-        k<0?((i+j)%3?0x344640:0x66766b):((i+j)%3?0x345854:0x708f85),6)
+      if((i+j+k)%4!==1)panel(m,p,t,t+.053,lo+.057,hi-(k<0?.697:.017),.064,
+        k<0?((i+j)%3?0x344640:draw?0x87978d:0x516359):((i+j)%3?0x345854:0x708f85),6)
     }
     panel(m,p,l,l+.048,lo,hi,.095,sash)
     panel(m,p,r-.036,r,lo,hi,.095,sash)
@@ -372,23 +375,21 @@ function bay(m:Lot,p:Face,a:number,b:number,n:number,k:number){
 }
 function elevation(m:Lot,p:Face,w:number,side:number){
   if(side===0){
-    // W02P, f0323–0332. Narrow single and double lights, then three
-    // glazed rooms. The awning light after them is held part-open.
-    // The first light wraps the southwest radius. Follow the existing
-    // round brick shell, and keep the other bays on the straight wall.
-    const bent:Face=(t,y,d=0)=>{
-      const u=t-.947
-      return p(u,y,d+Math.sqrt(2.57**2-u*u)-2.55)
-    }
-    bay(m,bent,0,.914,1,-1)
-    const groups=[[.924,2.545,2],[3.557,8.067,5],[8.955,13.495,5],[14.611,18.741,5],
-      [20.183,21.888,2],[22.768,23.701,1],[25.226,26.274,1],[28.843,30.485,2]]
+    // W02P f0323–0333. The first light and first fin wrap the southwest
+    // radius. The two pairs between the large rooms are separate openings.
+    const bent:Face=(u,y,d=0)=>p(u,y,u<0?d+Math.sqrt(2.57**2-u*u)-2.54:d)
+    bay(m,bent,-.947,-.033,1,-1)
+    const groups=[[.886,2.513,2],[3.731,8.162,5],[9.148,10.831,2],[11.903,13.596,2],
+      [14.657,19.106,5],[20.091,21.746,2],[22.768,23.641,1],[25.176,26.172,1]]
     for(const [i,[a,b,n]] of groups.entries())bay(m,p,a,b,n,-2-i)
-    const u=22.784,v=23.682
-    m.quad(p(u,1.693,.112),p(v,1.693,.112),p(v,-.139,.436),p(u,-.139,.436),0x48565a,6)
-    for(const t of [u,v])m.beam(p(t,1.693,.112),p(t,-.139,.436),.047,.047,steel)
-    m.beam(p(u,-.139,.436),p(v,-.139,.436),.057,.062,steel)
-    windows(m,p,w,33,true)
+    // Short exposed downpipe and the outward hinged light in f0327–0332.
+    m.pipe(p(8.661,1.859,.094),p(8.661,3.065,.094),.059,0x514c42)
+    m.pipe(p(8.661,3.065,.094),p(8.661,3.162,.313),.059,0x514c42)
+    const u=22.784,v=23.625
+    m.quad(p(u,2.115,.112),p(v,2.115,.112),p(v,.182,.436),p(u,.182,.436),0x48565a,6)
+    for(const t of [u,v])m.beam(p(t,2.115,.112),p(t,.182,.436),.047,.047,steel)
+    m.beam(p(u,.182,.436),p(v,.182,.436),.057,.062,steel)
+    windows(m,(u,y,d)=>bent(u-1.236,y,d),w+1.236,34,true)
   }else if(side===1){
     for(const [a,b,n] of [[.119,1.773,2],[9.919,11.662,2],[20.173,22.007,2],[23.71,25.11,1]])bay(m,p,a,b,n,1)
     windows(m,p,w,14,false)

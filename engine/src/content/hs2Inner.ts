@@ -693,7 +693,7 @@ export function parking(_s:SurfaceData):ParkedCar[]{
     const l=ring[j],r=ring[(j+1)%ring.length]
     hull.push(...l,...r,...up(r,1.708),...l,...up(r,1.708),...up(l,1.708))
   }
-  return [{asset:'wagon',x,y,z,color:0xd2d4d4,yaw,tilt:Math.atan(.002*dx+.006*dz),
+  return [{asset:'wagon',x,y,z,color:0xe1e0dd,silverEstate:true,yaw,tilt:Math.atan(.002*dx+.006*dz),
     roll:Math.atan(.006*dx-.002*dz),hull,width,length,axle,w}]
 }
 

@@ -56,6 +56,9 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
   // Only these signed rows gained new planting beds in the second survey.
   // Retain the original survey check, measured seats and tolerance below.
   const beds=new Set([
+    // Pool and dormitory beds have a measured deck or soil offset.
+    // checkTreeSeat validates both signed XZ and the live support below.
+    147,8313,8447,8314,8519,11790,8315,4431,8475,
     222,307,328,365,374,420,545,4278,4330,4332,4381,4397,4441,4443,4482,4545,4662,4672,8476,
     8530,8627,8633,8988,11912,11964,12012,12013,12014,12015,12018,12075,12076,12141,12272,12275,15967
   ])

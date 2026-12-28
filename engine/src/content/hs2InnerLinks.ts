@@ -88,6 +88,25 @@ export function linkInner(s:SurfaceData){
       if(z>=step)for(const side of [-1,1])changes.set(k+side,0)
     }
   }
+  // The old grid closes both returns of the lower arcade at Three
+  // and two treads at the east door. The west turn shares a cell with
+  // the upper parking edge. Probe the walk on the lower slab instead
+  // of its metre-grid centre, keeping the original driving cost bits.
+  if(g.walk){
+    const steps=g.walk.stairs??=new Map()
+    for(const [x,z,deck] of [
+      [-1168,-311.46,'link8'],[-1167,-311.40,'door1'],
+      [-1151,-306.63,'door1'],[-1151,-306.48,'door1'],
+      [-1104.2,-292.40,'door2'],[-1103.36,-293.44,'door2']
+    ] as const){
+      const k=g.cell(x,z),y=s.roadHeight(x,z)
+      if(k<0||steps.has(k)||g.bridge(x,z)||s.isWet(x,z)||!s.levels(x,z).some(q=>
+        q.id.startsWith('surface.hs2-inner-'+deck+'-deck')&&Math.abs(q.y-y)<.01))continue
+      steps.set(k,[x,y,z])
+      changes.set(k,g.cost[k]|128)
+      if(!(g.cost[k]&63))g.walk.cells.set(k,15)
+    }
+  }
   updateCosts(g,changes)
   if(g.walk)g.walk.portals=updateCosts(g,g.walk.cells,true)
 }
