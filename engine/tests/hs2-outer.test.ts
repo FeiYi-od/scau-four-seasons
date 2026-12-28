@@ -96,7 +96,7 @@ test('Huashan 7 / both opposing flights climb from the same court to the first g
 
 test('Huashan 4–7 / both wheels of each parked two-wheeler stay below the footway',()=>{
   const wheels:number[][]=[]
-  // Collect the bottom edge of each ten-sided tread from the visual
+  // Collect the bottom edge of each closed tread from the visual
   // mesh independently of the contact triangles generated above.
   class Probe extends Lot{
     override tri(){}
@@ -106,7 +106,11 @@ test('Huashan 4–7 / both wheels of each parked two-wheeler stay below the foot
     override quad(a:Point,b:Point,c:Point,d:Point,ink:number){
       if(ink!==0x252628||a[1]!==b[1]||c[1]!==d[1])return
       this.tread.push([(a[0]+b[0])/2,a[1],(a[2]+b[2])/2])
-      if(this.tread.length===10){
+      // Close a complete loop before measuring either the 10-facet
+      // scooter tyre or the 18-facet foreground bicycle tyre.
+      const [x,y,z]=this.tread[0]
+      if(Math.hypot((c[0]+d[0])/2-x,c[1]-y,(c[2]+d[2])/2-z)<1e-6){
+        assert([10,18].includes(this.tread.length),'unexpected tyre profile')
         wheels.push(this.tread.reduce((l,r)=>l[1]<r[1]?l:r))
         this.tread=[]
       }

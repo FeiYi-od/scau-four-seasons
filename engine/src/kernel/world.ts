@@ -246,6 +246,37 @@ export class World{
       this.anchors[i]=live
       this.defs.set(e.id,live)
     }
+    // The shared entrance to the four Teaching II bays follows the
+    // lower Engineering road and then climbs back to the parking apron.
+    // Keep the authored turns and the original signed vehicle catalogue.
+    const street=this.physics.stream?.data
+    if(west&&street&&street.levels(-1216,-180).some(q=>q.id.startsWith('surface.hs2-engineering-road-'))){
+      const aisle=([x,,z]:Vec):Vec=>{
+        const road=street.levels(x,z).find(q=>q.id.startsWith('surface.hs2-engineering-road-'))
+        return [x,road?.y??street.height(x,z),z]
+      }
+      for(const [i,e] of this.rides.entries()){
+        const ride=e.ride,access=ride?.access
+        if(!e.id.startsWith('fleet.street.teaching-')||!ride?.cabin||!access?.trail?.length)continue
+        const trail=access.trail.map(aisle)
+        // The apron falls across the back wheels of the hatch and
+        // sedan. Seat each axle at the midpoint of its two contacts.
+        const yaw=e.yaw??0,oldPitch=ride.parkPitch??0
+        const foot=vehicleFoot(e.p,ride,yaw,oldPitch),half=ride.cabin.track/2
+        const axle=(z:number)=>{
+          const wheel=(x:number)=>aisle(vadd(foot,toVehicle([x,0,z],yaw,oldPitch)))[1]
+          return (wheel(-half)+wheel(half))/2
+        }
+        const front=ride.frontHub![2],back=ride.rearHub![2],yf=axle(front),yb=axle(back)
+        const pitch=Math.asin((yf-yb)/(back-front))
+        foot[1]=yf+front*Math.sin(pitch)
+        const p=vehicleBody(foot,ride,yaw,pitch)
+        const live:Entity={...e,p,ride:{...ride,parkPitch:pitch,access:{...access,trail,entry:trail[trail.length-1]}}}
+        this.physics.warp(e.id,p,vehicleQ(yaw,pitch))
+        this.rides[i]=live
+        this.defs.set(e.id,live)
+      }
+    }
     this.resident=residentTransfers(this.physics)
     this.locality=new Locality(def,this.physics.stream?.data.roads)
     this.seats=new SeatIndex(ents,this.physics)
