@@ -171,6 +171,9 @@ const grassy = /*glsl*/`
 // per-cell slope are locked to the survey, even when pages arrive out of order.
 // The game already carries an understorey pass outside authored building sites.
 function verges(view,P,land,uniforms){
+  // Current hosts already place grass using the live paving and court masks.
+  // A second root pass would seed the survey lawn underneath the tennis deck.
+  if(land.meadow||view.software)return ()=>{};
   const roads=land.contacts?.roads;
   if(!roads||!land.loaded||!uniforms.treeShade)return ()=>{};
   const software=view.software,limit=software?1600:3400,cell=software?.38:.30;
