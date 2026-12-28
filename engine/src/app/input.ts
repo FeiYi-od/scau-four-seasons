@@ -14,6 +14,7 @@ import {screenDelta} from './display'
 import {FootballKeys,footballActions,type BallAction} from './footballKeys'
 import {MouseLook} from './mouseLook'
 import {CloseCombat} from './closeCombat'
+import {wokeControls} from '../ui/presence'
 import {OnFoot} from '../vendor/leonida/OnFoot'
 import {FlightLook} from './flightLook'
 import {releaseInputs} from '../systems/actor'
@@ -237,7 +238,7 @@ export class Controls{
       // scene can strike. The joystick and handset never enter this path.
       // Entering or resuming free look is not a punch. A second click
       // works with either Pointer Lock or the in-window fallback.
-      if(bare&&e.button===0&&this.drag===null&&(!mouse||wasLooking)){
+      if(bare&&e.button===0&&this.drag===null&&(!mouse||wasLooking)&&!wokeControls(e)){
         if(mouse&&wasLocked)this.onAction('melee:attack')
         else this.meleeTap={id:e.pointerId,x:e.clientX,y:e.clientY,button:e.button,down:e.timeStamp,touch:!mouse}
       }

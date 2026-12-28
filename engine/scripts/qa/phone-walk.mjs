@@ -48,6 +48,12 @@ async function visit(name,[width,height]){
     if(live)await enterWorld(p,touch)
     else await settleCapture(p)
     await frame(38,'before')
+    if(name==='landscape'){
+      // Exercise the first touch after a real HUD timeout even on fast runs.
+      await p.waitForTimeout(3300)
+      await frame(1,'idle')
+      assert.equal(await p.locator('#hud.resting').count(),1)
+    }
     await wakeControls(p,touch)
     if(live){
       await keys.down('w')
