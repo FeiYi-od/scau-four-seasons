@@ -122,7 +122,19 @@ const downhill=[
 ]
 // Fit the shallow changes of bearing to both kerbs. The terminal
 // section belongs to 871201138.0 and is normal to that road.
-const sweep=roadFillets(downhill,[3.8,4.76,3.71,3.57,4.88,3.64,3.71])
+const centreSweep=roadFillets(downhill,[3.8,4.76,3.71,3.57,4.88,3.64,3.71])
+// f0730–34: the east edge peels away from the 4.6 m lane after
+// the lamp. The camera sees the far wall through a paved bellmouth.
+// Keep the west edge, lamp base and both cross-street joins fixed.
+function eastApron(x:number,z:number){
+  if(z<=-98.32||z>=-73.82||x<=-1285.64)return x
+  const side=limit((x+1285.64)/2.12)
+  return x+6.42*side*ease((z+98.32)/9.12)*ease((-73.82-z)/9.72)
+}
+function sweep(x:number,z:number):[number,number]{
+  const [u,v]=centreSweep(x,z)
+  return [eastApron(u,v),v]
+}
 const legs=downhill.slice(1).map(([x,z],i)=>{
   const dx=x-downhill[i][0],dz=z-downhill[i][1],l=Math.hypot(dx,dz)
   return {dx:dx/l,dz:dz/l,l}
@@ -206,7 +218,8 @@ function roads(s:SurfaceData,lot:Factory,place?:Place){
     ribbon(i?exit:undefined,18,(t,d)=>{
       const w=i?2.28+1.25*ease(t*2):2.25
       const u=i?-dz*w:mix(a.u,-dz*w,ease(t*3)),v=i?dx*w:mix(a.v,dx*w,ease(t*3))
-      const x=a.x+10*t*dx+d*u,z=a.z+10*t*dz+d*v
+      const z=a.z+10*t*dz+d*v,base=a.x+10*t*dx+d*u
+      const x=i===7?eastApron(base,z):base
       const y=s.height(x,z)+(.068-(i?.003*ease(t*10)*ease((.45-t)/.17):0))*ease((1-t)*2)
       return [x,y,z]
     },0x545759)
@@ -399,6 +412,12 @@ export function meshes(root:Group,west?:WestGrade){
         }
         if(x< -1298.08||x> -1248||z< -172||z> -58)continue
         if(west&&driveZone(x,z)&&z> -168.3){
+          // The old zebra ran over both fork arms. f0735–42 show
+          // unbroken asphalt here and the thin longitudinal stripe.
+          if(r===177&&z> -79.3&&z< -75&&x> -1291.35&&x< -1279.35){
+            p.setY(i,west.surface.height(x,z)-.24)
+            continue
+          }
           const [u,v]=sweep(x,z)
           const y=west.surface.height(u,v)+.068
           const inside=x> -1255.6&&z< -156.78&&(z< -162.1||Math.hypot(x+1246,z+159.4)<8.82)
@@ -1470,7 +1489,7 @@ function gallery(s:SurfaceData,b:LotSurfaces,write?:Lettering){
 // 06:07–06:10. A vertical carved boulder and a hydrant mark the
 // turn. The long horizontal marker belongs to the next building.
 function bend(s:SurfaceData,b:LotSurfaces,write?:Lettering){
-  const m=b.m,X=-1290.69,Z=-84.63,Y=s.height(X,Z)
+  const m=b.m,X=-1292.99,Z=-77.22,Y=s.height(X,Z)
   const q=(u:number,v:number,d:number):P=>[X-.793*u+.609*d,Y+v,Z-.609*u-.793*d]
   const edge=[[-1.28,-.09],[-1.21,1.15],[-.95,2.54],[-.59,3.15],[-.21,3.36],
     [.41,3.29],[.68,2.91],[1.32,2.49],[1.47,1.04],[1.33,-.31],[.29,-.7],[-1.06,-.58]]
@@ -1497,7 +1516,7 @@ function bend(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     const h=2.68-v*.429
     return q(-.13+u*.464,h,.723-.089*h)
   },0x872e30,true)
-  const x=-1293.7,z=-78.2,h=s.height(x,z),red=0xa93932
+  const x=-1296.07,z=-69.27,h=s.height(x,z),red=0xa93932
   if(m){
     const tap=(y:number,u=0):P=>[x+u,h+y,z]
     m.pipe(tap(-.08),tap(.83),.114,red,9,true)
@@ -1505,29 +1524,45 @@ function bend(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     m.pipe(tap(.45,-.19),tap(.45,.296),.086,red,8,true)
     m.pipe(tap(.45,.291),tap(.45,.325),.117,red,8,true)
   }else b.post([x,h,z],.83,.245,red)
-  // Short masonry screen opposite the stone. Model the fan lights
-  // through the wall, so they reveal the lower garden behind it.
-  const wall=(z:number,h:number,d=0):P=>[-1280.89+d,s.height(-1280.89,z)+h,z]
-  const panel=(z:number,t:number,lo:number,hi:number)=>{
-    const a=wall(z,lo),c=wall(t,lo),l=wall(z,hi),r=wall(t,hi)
-    if(!m){b.quad(a,c,r,l,brick,11,'wall');return}
-    for(const d of [0,.221])m.quad(wall(z,lo,d),wall(t,lo,d),wall(t,hi,d),wall(z,hi,d),0x9f624d,11)
+  // Across Huaihe West Road, f0730–0734. Six fan openings, with the
+  // last two visible together only as the phone pans left. Follow the
+  // far shoulder outside both arms of the Y, clear of the tree sockets.
+  const pitch=5.4,depth=.255,cap=1.52,extent=5*pitch+3.21
+  const wall=(u:number,h:number,d=0):P=>{
+    const x=-1282+u,z=-61.11-.091*u-.6*limit(u/pitch)
+    return [x,s.height(x,z)+h,z+d]
   }
-  for(let i=0;i<3;i++){
-    const z=-95.55+i*4.26,a=z+1.48,c=z+2.78,t=z+4.26
-    panel(z,t,-.167,.61);panel(z,t,1.035,1.49)
-    panel(z,a,.61,1.035);panel(c,t,.61,1.035)
+  const strip=(a:number,c:number,lo:number,hi:number)=>{
+    const p=wall(a,lo),q=wall(c,lo),r=wall(c,hi),t=wall(a,hi)
+    b.quad(t,r,q,p,brick,11,'wall')
+    if(m)m.quad(wall(a,lo,depth),wall(c,lo,depth),wall(c,hi,depth),wall(a,hi,depth),brick,11)
+  }
+  const jamb=(u:number,v:number,lo:number,hi:number,color:number)=>{
+    b.quad(wall(u,lo),wall(u,lo,depth),wall(v,hi,depth),wall(v,hi),color,11,'wall')
+  }
+  jamb(0,0,-.21,cap,brick)
+  jamb(extent,extent,-.21,cap,brick)
+  for(let i=0;i<6;i++){
+    const u=i*pitch,t=Math.min(extent,u+pitch),centre=u+.8
+    const a=centre-.53,c=centre+.53,lip=.106,lo=.634,hi=1.074
+    strip(u,t,-.21,lo)
+    strip(u,t,hi,cap)
+    strip(u,a,lo,hi)
+    strip(c,t,lo,hi)
+    jamb(a+lip,a,lo,hi,concrete)
+    jamb(c-lip,c,lo,hi,concrete)
     if(!m)continue
     for(const [p,sign] of [[a,1],[c,-1]]){
-      const foot=wall(p+.084*sign,.61,.09),top=wall(p,1.035,.09)
-      m.pipe(foot,top,.046,concrete,4)
-      m.tri(wall(p,.61),wall(p+.084*sign,.61),wall(p,1.035),0x9f624d,11)
+      const foot=wall(p+lip*sign,lo,.12),top=wall(p,hi,.12)
+      m.beam(foot,top,.056,.295,concrete)
+      for(const d of [0,depth])m.tri(wall(p,lo,d),wall(p+lip*sign,lo,d),wall(p,hi,d),brick,11)
     }
-    for(const y of [.61,1.035])m.beam(wall(a,y,.09),wall(c,y,.09),.32,.046,concrete)
-    m.beam(wall(z,1.47,.106),wall(t,1.47,.106),.44,.105,0x324d43)
-    for(let j=0;j<15;j++){
-      const v=z+.284*j
-      m.pipe(wall(v,1.54,-.14),wall(v,1.54,.39),.064,0x3b5848,6,true)
+    for(const y of [lo,hi])m.beam(wall(a,y,.12),wall(c,y,.12),.315,.054,concrete)
+    m.beam(wall(u,cap,.124),wall(t,cap,.124),.48,.124,0x324d43)
+    const tiles=Math.ceil((t-u)/.27)
+    for(let j=0;j<tiles;j++){
+      const v=u+(t-u)*(j+.5)/tiles
+      m.pipe(wall(v,cap+.074,-.127),wall(v,cap+.074,.38),.067,0x3b5848,6,true)
     }
   }
 }
@@ -1828,7 +1863,7 @@ export function build(s:SurfaceData,lot:Factory,place?:Place,write?:Lettering){
   island(s,rotunda)
   const stairs=zone([-1304,6,-107],'工程学院 · 台阶与架空连廊')
   gallery(s,stairs,write)
-  bend(s,stairs,write)
+  bend(s,zone([-1279,1,-70],'淮河西路 · 花窗墙与工程学院题名石'),write)
   farmWing(s,zone([-1340,2,-36],'农业工程楼 · 北入口与题名石'),write)
   if(deck.length)place?.('hs2-engineering-deck',deck,true)
   if(walls.length)place?.('hs2-engineering-wall',walls)

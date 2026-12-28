@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import R from '@dimforge/rapier3d-compat'
 import {compile} from '../src/content/compiler'
+import {build as buildEngineering} from '../src/content/hs2Engineering'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import type {Vec} from '../src/content/schema'
@@ -250,5 +251,45 @@ test('West gate / the shallow apron feeds a cycle channel and two open walks bes
       assert.match(hit.reason?.id??'',/^surface\.hs2-checkpoint-wall/)
     }
     assert(Math.abs(w.position('district.westgate.inside')[1]-point(16,0)[1])<.015)
+  }finally{w.dispose()}
+})
+
+test('Engineering / six open fanlights face across Huaihe West Road and leave both branches clear',()=>{
+  const w=new World(def,true)
+  try{
+    const start=at(-1286,-81),end=at(-1296.8,-62.4)
+    w.physics.refresh(start)
+    w.physics.ensure(start)
+    for(const target of [end,at(-1280,-68)]){
+      w.physics.ensure(target)
+      for(const [a,b] of [[start,target],[target,start]]){
+        exactWalk(w,a,b,1.65)
+      }
+    }
+    for(const [x,z] of [[-1279.6,-91.8],[-1278.4,-89.6],[-1278.1,-87.6],[-1279,-84]]){
+      const surface=s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-engineering-road'))
+      assert(surface,'missing east shoulder at '+z)
+      assert(Math.abs(surface.y-s.height(x,z)-.068)<.047,'verge height at '+z)
+    }
+    let faces:number[]=[]
+    buildEngineering(s,()=>undefined,(id,pts)=>{if(id==='hs2-engineering-wall')faces=pts})
+    const hits=(x:number,y:number,z:number)=>{
+      for(let i=0;i<faces.length;i+=9){
+        const a=faces[i],b=faces[i+1],c=faces[i+2]
+        const dx=faces[i+3]-a,dy=faces[i+4]-b,ex=faces[i+6]-a,ey=faces[i+7]-b
+        const det=dx*ey-dy*ex
+        if(Math.abs(det)<1e-8)continue
+        const u=((x-a)*ey-(y-b)*ex)/det,v=((y-b)*dx-(x-a)*dy)/det
+        if(u>=0&&v>=0&&u+v<=1&&Math.abs(c+u*(faces[i+5]-c)+v*(faces[i+8]-c)-z)<.52)return true
+      }
+      return false
+    }
+    for(const [x,z] of [[-1281.2,-61.27],[-1275.8,-62.27],[-1270.4,-62.77],
+       [-1265,-63.26],[-1259.6,-63.75],[-1254.2,-64.24]]){
+      const y=s.height(x,z)
+      assert(hits(x,y+.33,z)&&hits(x,y+1.32,z),'missing masonry at '+x)
+      assert(!hits(x,y+.84,z),'opening filled at '+x)
+      assert(hits(x+1,y+.84,z),'missing pier at '+x)
+    }
   }finally{w.dispose()}
 })
