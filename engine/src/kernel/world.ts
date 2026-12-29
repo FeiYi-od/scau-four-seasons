@@ -7,6 +7,7 @@ import {envelope} from '../content/lathe'
 import {strokeAt} from '../systems/swimming'
 import {onCoping} from './copingFoot'
 import {onCourtEdge} from './courtFoot'
+import {huashanCourtFooting} from './huashanCourtRecovery'
 import {yuquanShoulder} from './yuquanUpgrade'
 import {playerSensorPoint} from './zones'
 import {History,matches,type Fact,type Origin} from './events'
@@ -1063,7 +1064,9 @@ export class World{
     physics.ensure(dest.p)
     const float=physics.waterAt(dest.p),off=a.device?.offhand
     if(!physics.canStand(dest.p,a.held??undefined,0,off?[off.id]:[]))return 'landing-blocked'
-    if(!physics.support(dest.p,.28,.34)&&!(float&&float.depth>=1.035)){
+    const support=physics.support(dest.p,.28,.34)
+    if(huashanCourtFooting(support))return 'landing-blocked'
+    if(!support&&!(float&&float.depth>=1.035)){
       // Only a previously recorded stance can be supported by the
       // narrow stone edge. A shared visit still requires a floor.
       if(dest!==a.returnPoint&&dest!==s.lastSafe)return 'landing-blocked'

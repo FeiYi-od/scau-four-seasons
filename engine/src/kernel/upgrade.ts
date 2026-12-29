@@ -16,6 +16,7 @@ import {seatingFoot} from './seatingUpgrade'
 import {entryKerb} from '../content/entryKerb'
 import {onCoping} from './copingFoot'
 import {onCourtEdge} from './courtFoot'
+import {huashanCourtFoot} from './huashanCourtRecovery'
 import {archFoot,archShoulder} from './archUpgrade'
 import {yuquanFloor,yuquanFoot,yuquanTyres,yuquanBall,yuquanShoulder} from './yuquanUpgrade'
 import {zhiyuanFoot} from './zhiyuanUpgrade'
@@ -730,30 +731,39 @@ function recoverRider(w:World,s:SurfaceData,id:string){
 /** An older campus save may be standing on grass under a formerly
  * hollow apron. Recover on player resume, keeping exact replay and
  * transaction loads unchanged. */
-export function recoverApron(w:World){
+export function recoverApron(w:World,prior?:Save){
   const p=w.physics,s=p.stream?.data,a=w.actor
   if(!s||!a.grounded||a.seated||a.transition||a.water||a.tether||a.flight||
-    a.stance||a.reach||a.righting||a.loading||a.dribble)return
-  if(a.riding)return recoverRider(w,s,a.riding)
-  const [x,y,z]=a.p
-  const levels=s.levels(x,z)
-  const corner=levels.length===2&&levels.some(h=>h.id.startsWith('surface.ground.'))&&
-    levels.find(h=>h.id.startsWith('surface.hs2-east-labcorner-deck.'))
-  const revised=revisedSupport(s,a.p,levels)
-  const deck=corner||revised||levels.find(h=>h.id.startsWith('surface.eastlab-'))
-  if(!deck||!corner&&!revised&&(deck.y<=y+.025||Math.abs(y-s.height(x,z))>.25))return
+    a.reach||a.righting||a.loading||a.dribble)return
+  if(a.riding)return prior||a.stance?undefined:recoverRider(w,s,a.riding)
   const held=[a.held,a.device?.offhand?.id].filter((id):id is string=>!!id)
-  const top:Vec=[x,deck.y+.015,z]
-  const foot=corner?cornerFoot(w,s,deck.id,top,held):top
+  const court=huashanCourtFoot(w,held)
+  let foot=court
+  if(!foot){
+    // The crouched web player can be stranded on the same buried shell.
+    // Do not relax the ordinary apron or rider checks for other stances.
+    if(prior||a.stance)return
+    const [x,y,z]=a.p
+    const levels=s.levels(x,z)
+    const corner=levels.length===2&&levels.some(h=>h.id.startsWith('surface.ground.'))&&
+      levels.find(h=>h.id.startsWith('surface.hs2-east-labcorner-deck.'))
+    const revised=revisedSupport(s,a.p,levels)
+    const deck=corner||revised||levels.find(h=>h.id.startsWith('surface.eastlab-'))
+    if(!deck||!corner&&!revised&&(deck.y<=y+.025||Math.abs(y-s.height(x,z))>.25))return
+    const top:Vec=[x,deck.y+.015,z]
+    foot=corner?cornerFoot(w,s,deck.id,top,held):top
+  }
   if(!foot||!p.canStand(foot,undefined,0,held))return
   const shift=delta(foot,a.p)
-  const copy=w.save(),moved=new Map<string,Vec>([['player',playerSensorPoint(foot)]])
+  const copy=prior?structuredClone(prior):w.save(),moved=new Map<string,Vec>([['player',playerSensorPoint(foot)]])
   for(const id of held){
     const o=copy.objects[id],target=vadd(o.p,shift)
     if(p.blocked(target,p.object(id).collider(0).shape,['player',...held],o.q))return
     o.p=target;moved.set(id,target)
   }
   if(dist(a.p,copy.state.lastSafe.p)<.03)copy.state.lastSafe.p=[...foot]
+  const back=copy.state.actor.returnPoint
+  if(court&&back&&dist(a.p,back.p)<.03)back.p=[...foot]
   copy.state.actor.p=foot
   refreshZones(w,copy.state,moved)
   return copy
@@ -1200,6 +1210,10 @@ function parcelFooting(w:World,data:Save,g:Extract<GroundChange,{floors:string[]
 }
 
 function verifyRestore(sandbox:World,data:Save,rule:CheckpointUpgrade){
+  // A new room slab can intersect the old west landing. Move only a
+  // proven buried court foot before the ordinary clearance checks.
+  const court=recoverApron(sandbox,data)
+  if(court){data=court;sandbox.load(data)}
   const {onGroundChange:ground,relief:terrain,terracesOnly}=rule
   if(!terrain&&(rule.bankOnly||terracesOnly||rule.entriesOnly))throw Error('invalid-checkpoint-mode')
   if(ground?.some(c=>'layer' in c?c.refitTyres:c.regrade))regradeVehicles(sandbox,data,ground)

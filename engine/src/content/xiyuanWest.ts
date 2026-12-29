@@ -13,6 +13,7 @@ import {formerShore} from './huashanToe'
 import {cutBack12,hallContact,hallLamp,posts,poleLevel,quayPostContact} from './huashanTwelve'
 import type {StreetPost} from './streetFixtures'
 import {serviceWalls} from './huashanServiceReturn'
+import {basement13Contacts,basement13Fit} from './huashanThirteen'
 import {cycleBay,bayContacts,liftCourt,type Rise} from './huashanCycleBay'
 import {standWalls,innerLampContact} from './huashanCycleStands'
 import {kitchenSideContact,westStoneLift} from './xiyuanService'
@@ -370,6 +371,7 @@ export class WestGrade{
     place('xiyuan-sill',endWalls(this.court?cutBack12:0))
     if(this.court){
       serviceWalls(data,this.edges,place)
+      basement13Contacts(place)
       this.cycleRise=cycleBay(data)
       quayPostContact(place)
       bayContacts(data,place)
@@ -533,6 +535,7 @@ export class WestGrade{
     }
     if(this.court){
       hallContact(row.key,p)
+      basement13Fit(row.key,p)
       liftCourt(row.key,p,this.cycleRise)
       innerLampContact(row.key,p)
     }
