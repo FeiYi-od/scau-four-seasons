@@ -15,9 +15,9 @@
   "plots": 574,
   "coverage": {
     "bindingScope": {
-      "exterior-model": 218,
+      "exterior-model": 217,
       "model-corridor": 2,
-      "indoor-model": 4,
+      "indoor-model": 5,
       "playable-slice": 1
     },
     "pending": {
@@ -759,12 +759,19 @@
             "map": "campus",
             "entity": "campus.plot.383469181",
             "outline": "383469181",
-            "entries": [],
+            "entries": [
+              "district.house15.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/78",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.five.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "house15",
+            "pack": "campus.five",
+            "scope": "四层外观、屋顶、两侧门阶及顺坡散水，门扇闭合。"
           }
         },
         "LS-016": {
@@ -4959,12 +4966,19 @@
             "map": "campus",
             "entity": "campus.plot.205491391",
             "outline": "205491391",
-            "entries": [],
-            "status": "exterior-model",
+            "entries": [
+              "district.heyuan77.arrival"
+            ],
+            "status": "indoor-model",
             "evidence": [
               "content/campus/plots.json#/518",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.five.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "heyuan77",
+            "pack": "campus.five",
+            "scope": "临街入口、中庭和餐厅按原模型复建，按两侧道路高差接坡。"
           }
         },
         "QN-007": {

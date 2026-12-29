@@ -14,7 +14,7 @@ import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {dist} from '../src/kernel/math'
 import {checkTreeSeat,treeSeats} from './fixtures/hs2-trees'
-import {buildingParents} from './fixtures/preArt'
+import {beforeFive,buildingParents} from './fixtures/preArt'
 import {witnesses} from '../scripts/inspection/buildings/witness'
 
 await ready()
@@ -22,7 +22,7 @@ const source=loadSources('campus'),d=compile(source,'campus'),s=surfaceFor(d)!
 const groups=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.asset==='buildings'&&!r.district.entrance)
 const sites=JSON.parse(readFileSync('content/authoring/districts/index.json','utf8')).sites as
   {id:string;buildingGroup?:string;asset:string;owner:string;name:string;codes:string[];parcel:string;anchors:string[]}[]
-const fresh=sites.filter(r=>r.buildingGroup)
+const fresh=sites.filter(r=>r.buildingGroup&&r.buildingGroup!=='five')
 const entities=new Map(d.entities.map(e=>[e.id,e]))
 const named:Record<string,string[]>={
   hs029:['一号楼','1号楼'],hs030:['七号楼','人文与法学学院'],
@@ -36,7 +36,7 @@ const named:Record<string,string[]>={
 test('installed parcels / one host, one mesh and a signed path with distinct destination',()=>{
   const stack=d.atlas!.layers!
   assert.equal(stack.filter(f=>f.path==='campus/buildings.bin.gz').length,1)
-  assert.equal(stack.at(-2)!.path,'campus/buildings.bin.gz')
+  assert.deepEqual(stack.slice(-3).map(r=>r.path),['campus/buildings.bin.gz','campus/five.bin.gz','campus/relief.bin.gz'])
   assert.deepEqual(new Set(fresh.map(v=>v.asset)),new Set(groups.flatMap(r=>r.district!.members!)))
   assert.deepEqual(new Set(fresh.map(v=>v.asset)),new Set(Object.keys(named)))
   assert.equal(new Set(fresh.map(v=>v.parcel)).size,fresh.length)
@@ -140,7 +140,10 @@ test('installed parcels / exact predecessor, previous ground sets, no unsigned c
   const fixtures=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.fixturesOnly)
   const refits=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.entrance)
   assert.deepEqual([...groups,...fixtures,...refits].flatMap(g=>g.from),buildingParents)
-  let current=d
+  const five=source.find(p=>p.atlas)!.upgrades!.find(r=>r.district?.asset==='five')!
+  assert.equal(d.compatibility,five.to)
+  assert.deepEqual(five.from,[beforeFive])
+  let current=priorDistrict(d,five.district!,beforeFive).parent
   for(const g of [...refits].reverse()){
     const row=g.district!,key=g.from[0]
     assert.equal(current.compatibility,g.to)

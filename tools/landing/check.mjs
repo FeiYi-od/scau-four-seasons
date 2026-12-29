@@ -105,7 +105,7 @@ try{
     await press('#empty button')
     assert.equal(await page.locator('#find').inputValue(),'')
     await press('#tabs button:text-is("历史建筑区")')
-    for(const id of ['district.twelve.entry','district.thirteen.entry','district.house14.arrival','district.art24.entry']){
+    for(const id of ['district.twelve.entry','district.thirteen.entry','district.house14.arrival','district.house15.arrival','district.art24.entry']){
       assert.equal(await page.locator('#places img[data-id="'+id+'"]').count(),1)
     }
     await press('#tabs button:text-is("全部")')
@@ -178,9 +178,37 @@ try{
       }
       if(shot)await frame(shot)
     }
+    // Verify what the search actually selects before the user touches a result.
+    // The older dormitory, market and two gates must keep their own shortcuts.
+    for(const [query,id,title,area] of [
+      ['飘香路北门','district.piaoxiang73.arrival','飘香路 · 北门管控口','泰山'],
+      ['荷园食堂','district.heyuan77.arrival','荷园饭堂','启林南'],
+      ['15 号楼','district.house15.arrival','十五号楼','历史建筑区'],
+      ['三角市木屋','district.sanjiao89.arrival','三角市便民服务站','嵩山'],
+      ['黑山十二栋','district.heishan90.arrival','黑山 12 栋南巷','南区']
+    ]){
+      await page.fill('#find',query)
+      const point=new URL(await page.locator('#play').getAttribute('href'),home)
+      assert.equal(point.hash,'#'+id,query)
+      assert.equal(point.searchParams.get('quality'),'clear')
+      assert.equal(point.searchParams.get('v'),build||null)
+      assert.equal(await page.locator('#title').textContent(),title)
+      assert.equal(await page.locator('#region span').textContent(),area)
+      await page.waitForFunction(id=>{
+        const photo=document.querySelector('#photo')
+        const thumb=document.querySelector('#places [aria-current=true] img')
+        return photo?.dataset.id===id&&thumb?.dataset.id===id&&photo.naturalWidth>thumb.naturalWidth&&thumb.naturalWidth>0
+      },id)
+    }
     // Choosing the right building alone is insufficient: check the actual
     // play target before any manual click on a door, vehicle or bridge bank.
     for(const [query,id] of [
+      ['泰山宿舍北门','district.tsnorth.entry'],['北门管控口','district.piaoxiang73.arrival'],
+      ['荷园','district.heyuan77.arrival'],['QN-006','district.heyuan77.arrival'],
+      ['三十五号楼','district.hs042.arrival'],['十五号楼','district.house15.arrival'],
+      ['华山15栋','campus.hs.d15.court'],['LS-013','district.house15.arrival'],
+      ['三角市维修铺','district.sanjiao89.arrival'],['三角市','district.ss001.entry'],
+      ['黑山 12 栋','district.heishan90.arrival'],['华山12栋','district.hs17.open'],
       ['东区篮球场','district.northfield.court'],['单杠','district.northfield.fitness'],['东区记分牌','district.northfield.board'],
       ['十二号楼','district.twelve.entry'],['LS-011','district.thirteen.entry'],
       ['24 号楼','district.art24.entry'],['二十四号楼','district.art24.entry'],

@@ -18,7 +18,7 @@ const models=(body:object={})=>{
 }
 test('integrated Blender, original survey, additional sites and current engine bindings',()=>{
   const r=models()
-  assert.deepEqual(r.totals,{survey:372,bound:225,dedicated:41,sites:55,places:46,plots:574,additional:102})
+  assert.deepEqual(r.totals,{survey:372,bound:225,dedicated:41,sites:60,places:48,plots:574,additional:102})
   assert.notEqual(r.revisions.atlas,r.revisions.study)
   for(const [layer,count] of [['survey',372],['additional',102],['plots',574]])assert.equal(models({layer}).total,count)
   assert.equal(models({query:'田家炳'}).items[0].id,'center-tianjiabing')
@@ -60,6 +60,9 @@ test('the original work register remains distinct when district assets are not i
 // Independent world-space vertical rays. Moving an owner together with its
 // registration bounds must not let a misplaced or empty building pass.
 const samples:Record<string,[x:number,y:number,z:number,role:string]>={
+  house15:[-730,12.4535,89,'roof'],heyuan77:[968,-.16,-352,'other'],
+  heishan90:[-252.6,1.84703,486,'plant'],sanjiao89:[-285.1,4.00302,94.1,'roof'],
+  piaoxiang73:[1393,-19.72166,343,'floor'],
   hs031:[-840.7658,22.46,-186.7257,'roof'],hs042:[-1158.8622,10.13,-166.0902,'roof'],
   hs032:[-756.004,21.081,-254.935,'roof'],ls017:[-634.5829,15.22,30.5194,'roof'],
   qb020:[1310.928,5.26,-358.9599,'roof'],ss003:[155.4985,17.17,-193.0099,'roof'],
@@ -102,8 +105,8 @@ function checkFace(mesh:T.Mesh,source:string,faceIndex:number,instanceId?:number
 test('district assets / every real GLB and source range resolves through the game picker',async()=>{
   const loader=new GLTFLoader().register(()=>({name:'no_browser_images',loadTexture:async()=>new T.Texture()}))
   const all=models({limit:100})
-  assert.equal(all.total,55)
-  assert.equal(districts.sites.length,55)
+  assert.equal(all.total,60)
+  assert.equal(districts.sites.length,60)
   const anchors=new Set<string>()
   let faces=0,objects=0,instances=0,uniqueFaces=0
   for(const site of districts.sites){
@@ -180,7 +183,7 @@ test('district assets / every real GLB and source range resolves through the gam
   }
   // Shared prototypes are stored once. Each source placement references
   // the full prototype, even when the renderer streams only a subset.
-  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[135,31447,24309,10562666,116605330])
+  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[140,36165,27781,11469558,117787677])
 })
 test('holes, second wing and independent world',()=>{
   const outline:Parameters<typeof footprintDistance>[0]=[[[[0,0],[10,0],[10,10],[0,10]],[[3,3],[7,3],[7,7],[3,7]]],

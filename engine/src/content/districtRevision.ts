@@ -11,6 +11,10 @@ export type DistrictRevision={pack:string;asset:string;previousRelief:string
   aisle?:[x:number,z:number,before:number,after:number][]
   entrance?:{site:string;target:Vec;points:Vec[]}}
 
+// This first installation shares one contact layer. Each model owns a
+// separate arrival, so the ordered receipt cannot stand in for a subset.
+const fiveSites=['piaoxiang73','heyuan77','house15','sanjiao89','heishan90']
+
 // Each published Jiaosan approach shares all six destinations, the installed
 // models and the terrain. Rebuild only the changed prefix of each route.
 // The second survey separates the north portal from its uphill junction and
@@ -170,8 +174,8 @@ export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,
     layer.path!=='campus/'+row.asset+'.bin.gz'||
     !hash(row.previousRelief)||tail.sha256===row.previousRelief||
     Object.keys(row).some(k=>!['pack','asset','previousRelief','members','previousLayer'].includes(k)))throw invalid()
-  const group=row.asset==='buildings'
-  if(group!==Array.isArray(row.members)||!group&&row.pack!=='campus.'+row.asset||
+  const group=row.asset==='buildings',five=row.asset==='five'
+  if((group||five)!==Array.isArray(row.members)||!group&&row.pack!=='campus.'+row.asset||
      row.previousLayer!==undefined&&(!group||!hash(row.previousLayer)||row.previousLayer===layer.sha256))throw invalid()
   const assets=row.members??[row.asset]
   if(!assets.length||assets.length>128||new Set(assets).size!==assets.length||
@@ -179,6 +183,16 @@ export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,
   // A site adds scenery, named arrivals, fixed seats and their approach
   // paths. A new game rule, moving body or vehicle needs its own migration.
   const site=out.entities.filter(owns),paths=out.paths.filter(owns)
+  if(five){
+    if(assets.length!==fiveSites.length||site.length!==2*assets.length||paths.length!==assets.length||
+       files.at(-3)?.path!=='campus/buildings.bin.gz')throw invalid()
+    for(const [i,key] of fiveSites.entries()){
+      const owner='district.'+key,arrival=owner+'.arrival'
+      const route=paths.find(p=>p.site===key)
+      if(assets[i]!==key||!site.some(e=>e.id===owner&&e.view?.asset===key)||
+         route?.id!=='walk.'+arrival||route.destination!==arrival||route.rideOnly)throw invalid()
+    }
+  }
   const models=site.flatMap(e=>e.view?.kind==='model'?[e.view.asset]:[])
   if(models.length!==assets.length||assets.some(k=>!models.includes(k)||!paths.some(p=>p.site===k))||
     site.some(e=>e.ride||e.body&&e.body.mode!=='fixed')||

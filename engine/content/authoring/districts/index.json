@@ -331,6 +331,43 @@
       "note": "FeiYi-od · PR 30。沿用西、东入口的场地版。北坎和照片推定纵坡另存研究稿。"
     },
     {
+      "id": "history-house15",
+      "name": "十五号楼",
+      "area": "history",
+      "codes": [
+        "LS-013"
+      ],
+      "collection": "十五号楼",
+      "asset": "house15",
+      "owner": "district.house15",
+      "anchors": [
+        "district.house15.arrival"
+      ],
+      "source": "engine/scripts/inspection/five/house15/site.json / models/house15",
+      "sha256": "e78070af6e68d9a2195b373298fdaafa0279cb53f889c11c081da9b5167c8c6f",
+      "glbSHA256": "e17dd9c17bf4e50b092d65b5041467760dbee5590d502a3eca9cbdd787b19780",
+      "digest": "f5b89ec138cf46944561daee8fc64a928156e80aeb547b9b9b937aa6d8c4b2ed",
+      "bytes": 8683,
+      "objects": 201,
+      "status": "installed",
+      "bounds": [
+        [
+          -750.21356,
+          -5.03,
+          81.32631
+        ],
+        [
+          -710.45391,
+          13.0905,
+          96.08513
+        ]
+      ],
+      "parcel": "383469181",
+      "note": "四层外观、屋顶、两侧门阶及顺坡散水，门扇闭合。",
+      "buildingGroup": "five",
+      "occupancy": "exterior-model"
+    },
+    {
       "id": "history-ls017",
       "name": "十七号楼（公共管理学院）",
       "area": "history",
@@ -1125,6 +1162,76 @@
       "note": "复用原作坡地台基与西山墙门牌，保留 37 栋半圆连廊的开敞端头。"
     },
     {
+      "id": "qilin-south-heyuan77",
+      "name": "荷园饭堂",
+      "area": "qilin_south",
+      "codes": [
+        "QN-006"
+      ],
+      "collection": "荷园饭堂",
+      "asset": "heyuan77",
+      "owner": "district.heyuan77",
+      "anchors": [
+        "district.heyuan77.arrival"
+      ],
+      "source": "engine/scripts/inspection/five/heyuan77/site.json / engine/scripts/inspection/heyuan",
+      "sha256": "fc8e82a6e3fc6a17e1af1b46f7ca6d1a16d72380c235bcd88c17c32e42063244",
+      "glbSHA256": "101a991701b954c643ac1071d9ebdb62bfb0a3366ba69e92e944358c8048565d",
+      "digest": "cd0a2c397987b12d616b090efaced4945c92da7c75e58881a99d09dc345cf0ed",
+      "bytes": 68826,
+      "objects": 1489,
+      "status": "installed",
+      "bounds": [
+        [
+          911.09745,
+          -19.84,
+          -404.06483
+        ],
+        [
+          1000.43675,
+          3.31,
+          -317.44663
+        ]
+      ],
+      "parcel": "205491391",
+      "note": "临街入口、中庭和餐厅按原模型复建，按两侧道路高差接坡。",
+      "buildingGroup": "five",
+      "occupancy": "indoor-model"
+    },
+    {
+      "id": "songshan-sanjiao89",
+      "name": "三角市便民服务站",
+      "area": "songshan",
+      "codes": [],
+      "collection": "三角市便民服务站",
+      "asset": "sanjiao89",
+      "owner": "district.sanjiao89",
+      "anchors": [
+        "district.sanjiao89.arrival"
+      ],
+      "source": "engine/scripts/inspection/five/sanjiao89/site.json / models/sanjiao_service",
+      "sha256": "a8cb938f2cd82abc5e9a22e950a12a0bef16c2ddfdb7eab5ac339600cb28f435",
+      "glbSHA256": "cca840392ec4d0ba574fbd4b041cdcd8067c544aec7f480b422648899a89bf0f",
+      "digest": "da0c9102d0940e7862587cb8d72029970ecc2aa1e3eab7dc61d7dced171235f7",
+      "bytes": 1131,
+      "objects": 16,
+      "status": "installed",
+      "bounds": [
+        [
+          -290.16398,
+          -0.0766,
+          88.99
+        ],
+        [
+          -282.56478,
+          4.278,
+          99.4059
+        ]
+      ],
+      "parcel": null,
+      "note": "广场东端木屋、维修铺及作业坪，保留原综合楼。"
+    },
+    {
       "id": "songshan-ss003",
       "name": "生命科学学院大楼",
       "area": "songshan",
@@ -1229,6 +1336,39 @@
       ],
       "parcel": "853584769",
       "note": "新接坡与植被按原模和现场地形衔接，非实地测绘。"
+    },
+    {
+      "id": "south-heishan90",
+      "name": "黑山 12 栋南巷",
+      "area": "south",
+      "codes": [],
+      "collection": "黑山 12 栋南巷",
+      "asset": "heishan90",
+      "owner": "district.heishan90",
+      "anchors": [
+        "district.heishan90.arrival"
+      ],
+      "source": "engine/scripts/inspection/five/heishan90/site.json / models/heishan_lane",
+      "sha256": "93dfda419b5c3ea6acd88101c7c580637506720be18e655ccd77200090c18a95",
+      "glbSHA256": "f60397cc0b2d1d78674493298c14ce86acda35cb00f88a523ecf8ac7ce6ccd1b",
+      "digest": "211d679016a7257670cf0e386444ebc0e084ceee171253dec0bce221af683872",
+      "bytes": 97006,
+      "objects": 2783,
+      "status": "installed",
+      "bounds": [
+        [
+          -288.42949,
+          -5.9055,
+          475.20188
+        ],
+        [
+          -204.35276,
+          11.291,
+          508.84268
+        ]
+      ],
+      "parcel": null,
+      "note": "原宿舍南侧步道、车位与沿坡铺装，保留原门廊及楼梯。"
     },
     {
       "id": "south-huarui",
@@ -1716,6 +1856,39 @@
       ],
       "parcel": null,
       "note": "沿用原作伸缩门收拢姿态，入口中间保留通行净空。"
+    },
+    {
+      "id": "taishan-piaoxiang73",
+      "name": "飘香路 · 北门管控口",
+      "area": "taishan",
+      "codes": [],
+      "collection": "飘香路 · 北门管控口",
+      "asset": "piaoxiang73",
+      "owner": "district.piaoxiang73",
+      "anchors": [
+        "district.piaoxiang73.arrival"
+      ],
+      "source": "engine/scripts/inspection/five/piaoxiang73/site.json / src/districts/taishan/piaoxiang_north_gate",
+      "sha256": "07cddab2d6697a7e86bba796a85959efbc2a25c504ff11d0474a74a90f052dac",
+      "glbSHA256": "133b2a9244fa84650cb57177acd849210ea1d4e629f0d7fbc4897047b29e1e02",
+      "digest": "d5414e9cb91f65f1dfc17947dc81a57159fc2fc9829cfafe723b2c91267cdd90",
+      "bytes": 13515,
+      "objects": 229,
+      "status": "installed",
+      "bounds": [
+        [
+          1370.50537,
+          -21.7555,
+          302.84695
+        ],
+        [
+          1420.927,
+          -14.3244,
+          383.40488
+        ]
+      ],
+      "parcel": null,
+      "note": "沿现役车道接入岗亭与围挡，保留原行车通道。"
     },
     {
       "id": "taishan-weststand",

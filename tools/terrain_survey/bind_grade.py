@@ -27,6 +27,7 @@ from gym_grade import seat as seat_gym
 from gym_slope import pigment, seat as seat_slope
 from gym_lawn_side import append as append_gym_side
 from parcel_lawns import seat as seat_parcels
+from five_verges import append as append_five
 from paved_walks import split
 from review_plantings import inside_box, overlap
 from street_clearance import constraints
@@ -572,6 +573,7 @@ def assemble(args, work):
     seat_parcels(client, changes, splits, sweep)
     result = packet(client, changes, splits)
     append_gym_side(client, result, packet)
+    append_five(client, result, packet, sweep)
     print(
         json.dumps(
             {

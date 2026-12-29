@@ -446,3 +446,33 @@ test('Fitted terrain / camera and surface survey agree on the exposed walk edges
     assert(Math.min(...upper)-Math.max(...lower)>=.0079,'turf crossing '+label)
   }
 })
+
+test('Fitted terrain / exposed LS-013 and QN-006 lawns stay under the paving after the old shells retire',()=>{
+  const vertices=new Map<string,number>()
+  for(const [page,chunk,count] of [
+    ['63af8dde86fdf726',3,190],['63af8dde86fdf726',5,625],
+    ['73e8664357098cde',10,150],['ee361a7a7d8d44b5',7,6],
+  ] as const){
+    const block=stream(page,true)[chunk]!
+    const row=joins.rows.find(r=>r.page===page&&r.chunk===chunk)!
+    assert.equal(row.corners.length,count)
+    for(const [i,,x,y,z,paint] of row.corners){
+      // The inspection callback is after settleGrade. Recover the original
+      // vertex from its signed address, not the already fitted stream.
+      const before=[x,y,z].map((v,j)=>Math.round(2000*(block.part[j+1]+v*block.part[4])))
+      const after=block.xyz(i)
+      assert.equal(paint,0x99b76104)
+      assert.equal(before[0],after[0])
+      assert.equal(before[2],after[2])
+      assert(before[1]>after[1]&&before[1]-after[1]<=360)
+      const key=before.join(',')
+      if(vertices.has(key))assert.equal(vertices.get(key),after[1])
+      vertices.set(key,after[1])
+    }
+    if(page==='ee361a7a7d8d44b5'){
+      for(const i of [1532*3+2,1533*3+1])
+        assert.deepEqual(block.xyz(i),[1834572,-34872,-794000])
+    }
+  }
+  assert.equal(vertices.size,176)
+})

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {strict as assert} from 'node:assert'
 import {compile} from '../src/content/compiler'
-import {beforeArt,buildingParents,beforeRelief as surveyParent} from './fixtures/preArt'
+import {beforeArt,beforeFive,buildingParents,beforeRelief as surveyParent} from './fixtures/preArt'
 import {loadSources} from '../src/content/load'
 import type {Vec} from '../src/content/schema'
 import {World} from '../src/kernel/world'
@@ -300,7 +300,7 @@ const beforeResurvey='36a715e9d7f9430d5971a453803c51c486bb1ddfff381e50bc84d239a1
 const beforeEntries='2a3de9de61b2b36ef992ba6a3b558e9588110d349c4d8cfe07c77c63409d8903'
 // Moving the Xiyuan entrance changes the unmounted map hash, never a parking bay.
 const beforeDoorApproach='d58d4fda65f70aea354ed79f8255bd5293be50d35ab351a13cc1a2fbfc58adc7'
-const alreadyParked=[...buildingParents,beforeArt,beforeDoorApproach,beforeNorthField,'909770c39132b360c3b230f53824b2b86be44b943013943b8ac4d5fb21f3b05f',
+const alreadyParked=[beforeFive,...buildingParents,beforeArt,beforeDoorApproach,beforeNorthField,'909770c39132b360c3b230f53824b2b86be44b943013943b8ac4d5fb21f3b05f',
   '469da498af1f8ce138239bbc5286c9e916f636bab4904b0a9e991c17e8e78643',beforePoolJoin,beforeBankJoin,firstCabinet,secondCabinet,beforeCollection,
   'd37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832',
   '08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780',

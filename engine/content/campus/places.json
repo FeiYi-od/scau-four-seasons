@@ -3,9 +3,9 @@
   "ref": "d6991615be2ba2b407329827e34f15ae2f6de513",
   "coverage": {
     "bindingScope": {
-      "exterior-model": 218,
+      "exterior-model": 217,
       "model-corridor": 2,
-      "indoor-model": 4,
+      "indoor-model": 5,
       "playable-slice": 1
     },
     "pending": {

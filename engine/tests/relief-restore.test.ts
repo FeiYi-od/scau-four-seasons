@@ -48,6 +48,7 @@ function unmounted(){
   try{
     const file='content/campus/atlas.json',atlas=JSON.parse(readFileSync(file,'utf8'))
     assert.equal(atlas.layers.pop().path,'campus/relief.bin.gz')
+    assert.equal(atlas.layers.pop().path,'campus/five.bin.gz')
     assert.equal(atlas.layers.pop().path,'campus/buildings.bin.gz')
     assert.equal(atlas.layers.pop().path,'campus/art24.bin.gz')
     mkdirSync(join(dir,'content/campus'),{recursive:true})
@@ -101,7 +102,7 @@ test('relief / only the exact parent and its approved older saves are admitted',
   assert.deepEqual(currentSurvey,patch.entries?[{from:[beforeEntries],onGroundChange:local,relief:patch.file.sha256,entriesOnly:true,
     arrivals:[{id:'campus.xy.stairdoor',p:[-1112.3108,2.39734,-453.1434],target:[-1115.7495,3.707,-456.6591]}]}]:[])
   assert.equal(Object.keys(previousWorld[0].repark!).length,16)
-  assert.equal(now.upgrades!.flatMap(r=>r.from).length,approvals.length+5+buildingParents.length+playable.length+previousWorld.length+currentSurvey.length)
+  assert.equal(now.upgrades!.flatMap(r=>r.from).length,approvals.length+6+buildingParents.length+playable.length+previousWorld.length+currentSurvey.length)
   for(const hash of [...approvals,parent.compatibility!]){
     const rules=now.upgrades!.filter(r=>r.from.includes(hash))
     assert.equal(rules.length,1)

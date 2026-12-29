@@ -1094,6 +1094,71 @@
         }
       ],
       "main": "district.ss001.entry"
+    },
+    {
+      "area": "taishan",
+      "name": "飘香路 · 北门管控口",
+      "alias": "飘香路北端 泰山北大门 北大门管控口",
+      "description": "站在两块蓝色告示牌前，左边是岗亭和车道，右边的雨棚下有人行闸。",
+      "points": [
+        {
+          "id": "district.piaoxiang73.arrival",
+          "label": "双蓝牌前"
+        }
+      ],
+      "main": "district.piaoxiang73.arrival"
+    },
+    {
+      "area": "qilin_south",
+      "name": "荷园饭堂",
+      "alias": "荷园餐厅 启林南食堂 荷园金字门 思创二街 QN-006",
+      "description": "沿思创二街走到南门，抬头就能看见「荷园」两个金字。进门后，顺着中庭楼梯上三楼。",
+      "points": [
+        {
+          "id": "district.heyuan77.arrival",
+          "label": "南门外"
+        }
+      ],
+      "main": "district.heyuan77.arrival"
+    },
+    {
+      "area": "history",
+      "name": "十五号楼",
+      "alias": "15号楼西门 LS-013",
+      "description": "西门的红砖墙上，蓝色圆楼牌紧挨着镂空花窗。绕过楼角，顺着长长一排窗格往东走。",
+      "points": [
+        {
+          "id": "district.house15.arrival",
+          "label": "西门外"
+        }
+      ],
+      "main": "district.house15.arrival"
+    },
+    {
+      "area": "songshan",
+      "name": "三角市便民服务站",
+      "alias": "便民服务站 便民小木屋 三角市修车铺",
+      "description": "广场东头的橙色木屋挂着蓝底白字的招牌。走上台阶，能看见雨篷下成排的车胎。",
+      "points": [
+        {
+          "id": "district.sanjiao89.arrival",
+          "label": "木屋前"
+        }
+      ],
+      "main": "district.sanjiao89.arrival"
+    },
+    {
+      "area": "south",
+      "name": "黑山 12 栋南巷",
+      "alias": "黑山十二栋南巷 黑山12栋背巷 黑山宿舍 NQ-007",
+      "description": "沿绿篱之间的小巷走，宿舍外墙一排弧形阳台向前伸展。另一边的树荫下停着电单车。",
+      "points": [
+        {
+          "id": "district.heishan90.arrival",
+          "label": "宿舍南侧"
+        }
+      ],
+      "main": "district.heishan90.arrival"
     }
   ],
   "photos": {
@@ -1640,6 +1705,26 @@
     "district.ss002.hall": [
       "./explore/05f1469dea64979f9247e8ef.webp",
       "./explore/55bb17711c888bf161c49363.webp"
+    ],
+    "district.piaoxiang73.arrival": [
+      "./explore/51823894dd4e820ca5af968a.webp",
+      "./explore/3f3d54ee5cbc74cc1582c4a9.webp"
+    ],
+    "district.heyuan77.arrival": [
+      "./explore/1d86ad54bf134c2d54bc62fa.webp",
+      "./explore/19aa6a3cd7e011829a75c9f3.webp"
+    ],
+    "district.house15.arrival": [
+      "./explore/2eaae1384d876541a02ca370.webp",
+      "./explore/6f3de501d849dac8eab394d1.webp"
+    ],
+    "district.sanjiao89.arrival": [
+      "./explore/dcad19c2adf4a55f9e95544c.webp",
+      "./explore/a371d9b9010dc262c534daa3.webp"
+    ],
+    "district.heishan90.arrival": [
+      "./explore/0ba3e37cd8b6e651959dd052.webp",
+      "./explore/ccdf81239f095f21ea0ef0be.webp"
     ]
   },
   "game": "play.html",

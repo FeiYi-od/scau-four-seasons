@@ -3391,5 +3391,100 @@
         ]
       }
     }
+  },
+  {
+    "from": [
+      "7b5273b54cb47df028a8797a706c917e67925c75cc8f7c5d9b56ddf9e2020428"
+    ],
+    "to": "de9cbcf7df9ae36eaecab88f462c4127733306681c526ec9763ce508a95710a5",
+    "district": {
+      "pack": "campus.five",
+      "asset": "five",
+      "previousRelief": "4ff8c0731c245ffa447b145fbb38c08d0e38a071452f63f4a93de4991c6e03a3",
+      "members": [
+        "piaoxiang73",
+        "heyuan77",
+        "house15",
+        "sanjiao89",
+        "heishan90"
+      ]
+    },
+    "onGroundChange": [
+      {
+        "bounds": [
+          [
+            1370.005,
+            -23.756,
+            302.347
+          ],
+          [
+            1421.427,
+            -12.324,
+            383.905
+          ]
+        ],
+        "fallback": "district.piaoxiang73.arrival"
+      },
+      {
+        "bounds": [
+          [
+            910.597,
+            -22.5,
+            -404.565
+          ],
+          [
+            1000.937,
+            5.31,
+            -316.262
+          ]
+        ],
+        "fallback": "district.heyuan77.arrival"
+      },
+      {
+        "bounds": [
+          [
+            -757.056,
+            -7.2,
+            80.826
+          ],
+          [
+            -709.954,
+            19.0,
+            96.585
+          ]
+        ],
+        "fallback": "district.house15.arrival"
+      },
+      {
+        "bounds": [
+          [
+            -297.1,
+            -2.423,
+            88.49
+          ],
+          [
+            -282.065,
+            6.278,
+            100.5
+          ]
+        ],
+        "fallback": "district.sanjiao89.arrival"
+      },
+      {
+        "bounds": [
+          [
+            -288.929,
+            -7.906,
+            474.702
+          ],
+          [
+            -203.853,
+            13.291,
+            509.343
+          ]
+        ],
+        "fallback": "district.heishan90.arrival"
+      }
+    ]
   }
 ]

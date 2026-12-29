@@ -82,6 +82,9 @@ export function readPacks(inputs:Input[]){
 // forward. Recompute that exact parent from the current simulation first:
 // a new road, rule, entity or another layer must not inherit this route.
 const siteReceipt=Symbol('site receipt')
+// Bound each authored change set separately. A signed district history
+// can carry more regions than any individual release.
+const groundBatchLimit=64,groundHistoryLimit=128
 type ApprovedCheckpoint=NonNullable<Input['upgrades']>[number]&{terracesOnly?:true;entriesOnly?:true;arrivals?:import('./schema').CheckpointUpgrade['arrivals'];[siteReceipt]?:true}
 function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,source?:SourceAccess,
     layer:Pick<Relief,'file'|'spec'>|undefined=surfaceFor(out)?.layers?.relief):ApprovedCheckpoint[]{
@@ -1064,6 +1067,11 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
   const seen=new Set<string>()
   let layers:Map<string,Set<string>>|undefined
   const obstacles=new Map<string,Set<string>>()
+  for(const pack of active)for(const row of byId.get(pack.id)!.src.upgrades??[]){
+    const ground=row.onGroundChange
+    if(ground!==undefined&&(!Array.isArray(ground)||!ground.length||ground.length>groundBatchLimit))
+      throw Error('invalid-checkpoint-ground')
+  }
   for(const pack of active)for(const item of checkpointInputs(out,byId.get(pack.id)!.src.upgrades??[],sourceAccess)){
     if(item.to!==out.compatibility)continue
     for(const digest of item.from){
@@ -1137,7 +1145,7 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
       }
     }
     if(ground!==undefined){
-      if(!Array.isArray(ground)||!ground.length||ground.length>64)throw Error('invalid-checkpoint-ground')
+      if(!Array.isArray(ground)||!ground.length||ground.length>groundHistoryLimit)throw Error('invalid-checkpoint-ground')
       for(const g of ground){
         if(!Array.isArray(g?.bounds)||g.bounds.length!==2||
            !g.bounds.every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))||

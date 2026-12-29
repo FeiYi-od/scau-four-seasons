@@ -24,7 +24,7 @@ export const worldPoint=({pose:[x,y,z,degrees]}:Spec)=>{
 export function witnesses(w:World,only:string[]=[]){
   const {sites}=JSON.parse(readFileSync('content/authoring/districts/index.json','utf8')) as {
     sites:{asset:string;buildingGroup?:string}[]}
-  const specs=sites.filter(r=>r.buildingGroup).map(({asset:k})=>{
+  const specs=sites.filter(r=>r.buildingGroup&&r.buildingGroup!=='five').map(({asset:k})=>{
     const id=k.slice(0,2).toUpperCase()+'-'+k.slice(2)
     const spec=JSON.parse(readFileSync(new URL('sites/'+id+'.json',import.meta.url),'utf8')) as Spec & {portalSurvey?:Partial<Spec>}
     if(spec.id!==id||spec.asset!==k)throw Error('Wrong parcel '+id)

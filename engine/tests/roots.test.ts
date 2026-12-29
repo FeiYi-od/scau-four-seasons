@@ -25,6 +25,10 @@ test('survey and planter trunks meet their own ground and block at shin height',
     beds.set(13462,'surface.central-zhuyuan-floor.')
     beds.set(7504,'surface.tsexpress-bed.')
     beds.set(15335,'surface.tsexpress-tent.')
+    // Only the five B05 pit centres sit above the underlying terrain.
+    // The sixth north-gate tree (15694) stays on soil east of the road.
+    const northPits=[3819,7880,7881,11389,15695]
+    for(const id of northPits)beds.set(id,'surface.five-piaoxiang73-floor.')
     const east=[2969,2970,2991,2992,3033,7034,7059,7060,7061,7089,14677,14714,14715,14716,
       14717,14718,14748,14750,14815,14816,14817,14818,14862,14863,14864]
     for(const id of east)beds.set(id,'surface.eastapproach-bank.')
@@ -39,6 +43,7 @@ test('survey and planter trunks meet their own ground and block at shin height',
       tianjiabing:[6048,9810],zhuyuan:[13462],
       qilin31:[7374,10972],qilin32:[10971,10974],qilin35:[3346,10978],
       qilin36:[3288,10849,15045],qilin37:[10801,10805],qilin40:[15055],
+      piaoxiang73:[3819,7880,7881,11389,15694,15695],heyuan77:[7380,7466],heishan90:[9600,13379],
     }
     const sites=s.layers!.cuts!.sites
     for(const [owner,ids] of Object.entries(expected)){

@@ -17,6 +17,7 @@ import {entryKerb} from '../content/entryKerb'
 import {onCoping} from './copingFoot'
 import {onCourtEdge} from './courtFoot'
 import {huashanCourtFoot} from './huashanCourtRecovery'
+import {enclosedArrival,revisedRoof} from './fiveRecovery'
 import {archFoot,archShoulder} from './archUpgrade'
 import {yuquanFloor,yuquanFoot,yuquanTyres,yuquanBall,yuquanShoulder} from './yuquanUpgrade'
 import {zhiyuanFoot} from './zhiyuanUpgrade'
@@ -739,7 +740,15 @@ export function recoverApron(w:World,prior?:Save){
   if(a.riding)return prior||a.stance?undefined:recoverRider(w,s,a.riding)
   const held=[a.held,a.device?.offhand?.id].filter((id):id is string=>!!id)
   const court=huashanCourtFoot(w,held)
+  const ignore=['player',...held]
+  const hit=!court&&w.defs.has('district.house15')&&p.support(a.p,.06,.09,ignore)
+  const site=hit&&Math.abs(hit.y-a.p[1])<.05&&enclosedArrival(w,a.p,hit)
   let foot=court
+  if(site){
+    const at=w.landing(site).p
+    p.ensure(at)
+    if(!p.waterAt(at)&&!p.standBlocker(at,ignore)&&p.support(at,.06,.09,ignore))foot=at
+  }
   if(!foot){
     // The crouched web player can be stranded on the same buried shell.
     // Do not relax the ordinary apron or rider checks for other stances.
@@ -764,7 +773,7 @@ export function recoverApron(w:World,prior?:Save){
   }
   if(dist(a.p,copy.state.lastSafe.p)<.03)copy.state.lastSafe.p=[...foot]
   const back=copy.state.actor.returnPoint
-  if(court&&back&&dist(a.p,back.p)<.03)back.p=[...foot]
+  if((court||site)&&back&&dist(a.p,back.p)<.03)back.p=[...foot]
   copy.state.actor.p=foot
   refreshZones(w,copy.state,moved)
   return copy
@@ -1247,6 +1256,7 @@ function verifyRestore(sandbox:World,data:Save,rule:CheckpointUpgrade){
     // collision at head height. Only invalidate retired ground in the
     // signed upgrade area. Keep the real first floor under upper rooms.
     const foot=p.support(a.p,.32,.52,ignore)
+    if(enclosedArrival(sandbox,a.p,foot))throw Error('changed-support')
     if(foot?.id.startsWith('surface.ground.')&&p.stream?.data.levels(a.p[0],a.p[2])
       .some(q=>q.y>foot.y+.005&&songshanFoundation(q.id)))throw Error('changed-support')
     // A saved pose tolerates small differences at the sole and shoulders.
@@ -1273,7 +1283,7 @@ function verifyRestore(sandbox:World,data:Save,rule:CheckpointUpgrade){
     }else if(nearby)at=nearby
     else if('fallback' in change){
       if(typeof change.fallback==='string'){
-        at=sandbox.landing(sandbox.defs.get(change.fallback)!).p
+        at=revisedRoof(sandbox,change.fallback,a.p,ignore)??sandbox.landing(sandbox.defs.get(change.fallback)!).p
         const r=change.regrade
         if(r){
           // A lowered yard may contain a roof or an upper footbridge.

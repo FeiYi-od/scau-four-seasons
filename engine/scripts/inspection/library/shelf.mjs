@@ -82,6 +82,8 @@ function sample(row){
     item.size=fit.palette.size
     item.data=item.spec.channel?Buffer.from(fit.palette.data).toString('base64'):''
   }else if(!['tree','cover'].includes(kind))return
+  // The Sanjiao service counter faces west. Keep the awning and shop sign in view.
+  if(id==='model.sanjiao89')item.view={turn:-2.16}
   return item
 }
 const browser=await launch()

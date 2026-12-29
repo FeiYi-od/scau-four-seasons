@@ -8,6 +8,9 @@ import type {Pack} from '../../src/content/schema'
 // predecessor layer is supplied by each historical atlas fixture.
 export const beforeArt='5929d25abc816a3d94b20406a5d61c9b39fe432388a1fc78418dbabf5a0d73d7'
 export const beforeRelief='d9d95c55b42964ad2d440b2eabb057e72a4d8f4489c63d8019f50066ed96ac47'
+// Last campus simulation with the two north teaching-hall route fixes
+// but without the five new site models, contacts and arrivals.
+export const beforeFive='7b5273b54cb47df028a8797a706c917e67925c75cc8f7c5d9b56ddf9e2020428'
 export const buildingParents=[
   '0ddbcfc4e0cf0b9ab89f85beb98f1e15e4f5e630ac8933e417ad5c5fd29efbad',
   '7c0157538c6269b850f4c02459ceac2e802d2cb0892c6bb61b5f778b53830b89',
@@ -29,7 +32,7 @@ export function beforeArtSources(){
       if(old)v[1]=old[2]
     }
   }
-  const packs=new Set(['campus.art24'])
+  const packs=new Set(['campus.art24','campus.five'])
   const world=source.data as Pack
   for(const rule of [...source.upgrades!].reverse()){
     const entrance=rule.district?.entrance
