@@ -77,3 +77,34 @@ test('road links / replay the two approaches without projecting a bridge frame o
     assert(turn.first?.nearest.every(v=>v!==null&&v<.3))
   }
 })
+
+test('Huashan / shifted junctions still connect the dorm walks in both directions',async()=>{
+  // The old contact coordinates no longer overlap the new ones. Dorm 8
+  // now reaches the opposite spur via two staggered turns on the same
+  // street. Its 18.93 m connecting strip is sampled in hs2-hall.test.ts.
+  // The seventh changed contact (dorm 7) has its own parked-bike test.
+  const expected=new Map([
+    ['1207094779.0|871201139.0#0',2],
+    ['693383718.0|871201139.0#0',2],
+    ['614119191.0|865860590.0#0',2],
+    ['614119191.0|hs.path.d02-03#0',2],
+    ['871201137.0|hs.path.d17-court#0',4],
+    ['871201137.0|hs.path.d17-s#0',4]
+  ])
+  const game=compile(loadSources('campus'),'campus')
+  const ids=['871201139.0','614119191.0','871201137.0']
+  const {links}=roadLinks(new RoadPlanner(surfaceFor(game)!,game.entities),roadSources(),{ids})
+  const chosen=links.filter(r=>expected.has(r.key))
+  assert.deepEqual(new Set(chosen.map(r=>r.key)),new Set(expected.keys()))
+  for(const row of await replayLinks(game,chosen)){
+    assert.equal(row.state,'shared',row.key)
+    assert.equal(row.turns?.length,expected.get(row.key),row.key)
+    for(const {first} of row.turns!){
+      assert(first,row.key)
+      assert.equal(first.stage,'complete',row.key)
+      assert.equal(first.air,0,row.key)
+      assert(first.forward.reachable&&first.reverse.reachable,row.key)
+      assert(first.nearest.length&&first.nearest.every(m=>m!==null&&m<.3),row.key)
+    }
+  }
+})
