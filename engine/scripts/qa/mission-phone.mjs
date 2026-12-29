@@ -17,7 +17,7 @@ try{
   const page=await b.newPage({viewport:{width:sizes[0][0],height:sizes[0][1]},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,locale:'zh-CN'})
   page.setDefaultTimeout(11000)
   page.on('pageerror',err=>errors.push(err.message))
-  page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text().slice(0,190))})
+  page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text().slice(0,190)+' '+msg.location().url.slice(0,180))})
   const step=(n=8)=>page.evaluate(n=>window.wushan.renderSteps(n).tick,n)
   async function wait(n=10){for(let i=0;i<n;i++)await step(8)}
   const command=async cmd=>{await page.evaluate(c=>window.wushan.command(c),cmd);await step(4)}
@@ -28,6 +28,7 @@ try{
     const overlap=!!(r&&r.width&&o.width&&r.right>o.left&&r.left<o.right&&r.top<o.bottom&&r.bottom>o.top)
     return {tick:s.tick,items:m.items.map(i=>[i.id,i.stage,i.goal]),target:m.target,tracked:m.tracking,personal:m.personal,
       chosen:a.destination,held:a.held,at:a.p,overlay:w.overlay(),width:o.width,height:o.height,
+      field:!!q.closest('#modal.field'),onscreen:o.left>=0&&o.top>=0&&o.right<=innerWidth+1&&o.bottom<=innerHeight+1,
       overlap,overflow:p?p.scrollWidth-p.clientWidth:0,guide:document.querySelector('#guide')?.innerText}
   })
   const shot=async name=>{
@@ -80,7 +81,9 @@ try{
     await wait(3)
     const tasks=await shot(width+'-tasks')
     assert.equal(tasks.overlay,'missions');assert.equal(home.overlay,'home')
-    assert.equal(home.width,tasks.width);assert.equal(home.height,tasks.height)
+    assert(!home.field&&tasks.field&&tasks.onscreen)
+    assert(tasks.width>0&&tasks.height>0&&tasks.height<height*.94)
+    assert(tasks.width<=width-24&&tasks.width<=(width>height?width*.55:width))
     assert.equal(await page.locator('#handset .current').innerText(),tasks.items[0][2])
     await click('home')
   }

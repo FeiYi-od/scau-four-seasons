@@ -3,12 +3,26 @@ import type {World} from '../kernel/world'
 import {dist} from '../kernel/math'
 import type {Mission} from '../systems/objectives'
 import {esc,ico,distance,type Icon} from './icons'
+import {printArt,type Print} from '../online/partyArt'
 import {row} from './controls'
 import type {RouteTracker} from './navigation'
 
 const types:Record<Mission['kind'],[Icon,string]>={
   deliver:['box','取送'],photo:['camera','摄影'],story:['person','故事'],guide:['route','探索'],
   challenge:['flag','挑战'],basketball:['ball','篮球'],scrimmage:['game','社团'],badminton:['game','羽毛球']
+}
+
+const prints:Record<Mission['kind'],Print>={
+  deliver:'takeaway',photo:'bloom',story:'crew',guide:'open',challenge:'still',
+  basketball:'ball',scrimmage:'ball',badminton:'bird'
+}
+
+/** A snapshot of the live world, never a guess about the saved slot. */
+export function progressPrint(m?:Mission){
+  const count=m?.progress
+  const caption=m?'<span class="save-goal">'+ico('flag')+'<span>'+esc(m.title)+'</span>'+
+    (count?'<small>'+count.current+' / '+count.total+'</small>':'')+'</span>':''
+  return {art:printArt(m?prints[m.kind]:'open'),caption}
 }
 
 function place(w:World,m:Mission){
@@ -51,10 +65,21 @@ function task(w:World,m:Mission){
     '<h2>'+esc(m.title)+metric+'</h2>'+timeline+info+destination+guide+'</article>'
 }
 
-export function taskPage(tracker:RouteTracker){
+export function taskPage(tracker:RouteTracker,field=false){
   const rows=tracker.missions(),w=tracker.w,id=w.state.mission
   const list=rows.slice().sort((a,b)=>Number(b.id===id)-Number(a.id===id))
   const leads=w.society.stories.leads()
+  if(field&&!list.length&&!leads.length){
+    // Offer real, available campus encounters. Do not create a task, reveal
+    // hidden story topics or replace a personal route just by looking.
+    const picks=w.def.actions.filter(a=>!a.story?.topic&&(a.story||a.errand)&&w.actionAvailable(a)&&
+      (a.story?w.society.stories.describe(a.id)?.stage==='new':!w.society.errands.describe(a.id))).slice(0,2)
+    return '<div class="task-discover"><p>暂时没有任务'+(picks.length?'，可以去帮个忙':'。和路上的同学聊聊吧。')+'</p>'+
+      picks.map(a=>'<button type="button" class="row encounter" data-action="start:'+esc(a.id)+'">'+
+        printArt(a.story?'crew':a.errand?.kind==='sketch'?'bloom':'takeaway')+'<span><b>'+esc(a.title)+'</b><small>'+
+        esc(w.society.stories.describe(a.id)?.label??a.description)+'</small></span>'+ico('more')+'</button>').join('')+
+      row('activities','game','查看活动')+'</div>'
+  }
   if(!list.length&&!leads.length)return '<div class="journal-empty">'+ico('flag')+
     '<h2>暂时没有任务</h2><p>和路上的同学聊聊，或去看看附近的活动。</p>'+
     '<button data-action="activities" class="task-button">查看活动'+ico('more')+'</button></div>'

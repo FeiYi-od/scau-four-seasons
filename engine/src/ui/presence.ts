@@ -4,6 +4,11 @@
 // the controls, without a modal tutorial or any permanent help text.
 const key='wushan.controls.guide'
 const radarKey='wushan.controls.minimap'
+// The HUD wakes in capture, before the canvas sees the press. Remember
+// that press only, so another finger or a fast second tap still works.
+const wakeTouches=new WeakSet<PointerEvent>()
+export const wokeControls=(event:PointerEvent)=>wakeTouches.has(event)
+
 export class Presence{
   private pointers=new Set<number>()
   private last=performance.now()
@@ -21,6 +26,7 @@ export class Presence{
     }
     window.addEventListener('pointerdown',event=>{
       if(this.compact||event.pointerType==='touch'){
+        if(this.asleep&&event.pointerType==='touch')wakeTouches.add(event)
         this.pointers.add(event.pointerId);this.wake()
       }else if(!(event.target instanceof HTMLCanvasElement))this.wake()
       else this.fade()

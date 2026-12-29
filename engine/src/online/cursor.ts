@@ -11,54 +11,55 @@ function focus(el?:HTMLElement){
   el?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 
+export function bindSelection(root:HTMLElement){
+  const select=(e:Event)=>{
+    const el=(e.target as Element).closest<HTMLButtonElement>('button:is(.wl-option,.row):enabled')
+    if(!el)return
+    if(e.type==='pointermove'){
+      if(el!==document.activeElement)el.focus({preventScroll:true})
+      return
+    }
+    for(const option of root.querySelectorAll('.wl-option,.row'))option.classList.toggle('current',el===option)
+  }
+  root.addEventListener('focusin',select)
+  root.addEventListener('pointermove',e=>{
+    if(e.pointerType==='mouse'&&(e.movementX||e.movementY))select(e)
+  })
+}
+
 /** Use the actual position of controls, including the rotated phone viewport.
  * Left/right always reaches every option. Up/down stays in the current column. */
+export function moveSelection(root:HTMLElement,key:string,back=false,pad=false){
+  const list=stops(root).filter(el=>!pad||!el.matches('input'))
+  if(!list.length)return
+  const i=list.indexOf(document.activeElement as HTMLElement)
+  if(i<0){focus(list[0]);return}
+  const down=key==='ArrowDown'
+  const forward=key==='Tab'?!back:down||key==='ArrowRight'
+  let next=(i+(forward?1:-1)+list.length)%list.length
+  const strip=list[i]?.closest('.wl-prints')
+  // Up / down remain usable for one-handed navigation of a single strip.
+  const sibling=strip&&list[next]?.closest('.wl-prints')===strip
+  if((down||key==='ArrowUp')&&!sibling){
+    const cells=list.map(el=>{
+      const r=screenBox(el)
+      return {top:r.top,bottom:r.bottom,x:r.left+r.width/2}
+    })
+    const at=padRow(cells,i,down)
+    if(at>=0)next=at
+  }
+  focus(list[next])
+}
+
 export class RoomCursor{
   private direction=''
   private repeatAt=0
-  constructor(private root:HTMLElement){
-    const select=(e:Event)=>{
-      const el=(e.target as Element).closest<HTMLButtonElement>('button.wl-option:enabled')
-      if(!el)return
-      if(e.type==='pointermove'){
-        if(el!==document.activeElement)el.focus({preventScroll:true})
-        return
-      }
-      for(const option of this.root.querySelectorAll('.wl-option'))option.classList.toggle('current',el===option)
-    }
-    root.addEventListener('focusin',select)
-    // CSS transitions under a stationary mouse also generate pointerover.
-    // Only a real movement should transfer focus away from keys or a pad.
-    root.addEventListener('pointermove',e=>{
-      if(e.pointerType==='mouse'&&(e.movementX||e.movementY))select(e)
-    })
-  }
+  constructor(private root:HTMLElement){bindSelection(root)}
   start(key?:string){
     this.direction=''
     const preferred=key?this.root.querySelector<HTMLElement>('[data-wl="'+key+'"]:enabled'):undefined
     const first=preferred?.getClientRects().length?preferred:stops(this.root).find(el=>!el.matches('input,[data-wl="student"]'))
     first?.focus({preventScroll:true})
-  }
-  private step(key:string,back=false,pad=false){
-    const list=stops(this.root).filter(el=>!pad||!el.matches('input'))
-    if(!list.length)return
-    const i=list.indexOf(document.activeElement as HTMLElement)
-    if(i<0){focus(list[0]);return}
-    const down=key==='ArrowDown'
-    const forward=key==='Tab'?!back:down||key==='ArrowRight'
-    let next=(i+(forward?1:-1)+list.length)%list.length
-    const strip=list[i]?.closest('.wl-prints')
-    // Up / down remain usable for one-handed navigation of a single strip.
-    const sibling=strip&&list[next]?.closest('.wl-prints')===strip
-    if((down||key==='ArrowUp')&&!sibling){
-      const cells=list.map(el=>{
-        const r=screenBox(el)
-        return {top:r.top,bottom:r.bottom,x:r.left+r.width/2}
-      })
-      const at=padRow(cells,i,down)
-      if(at>=0)next=at
-    }
-    focus(list[next])
   }
   keyboard(e:KeyboardEvent,back:()=>void,submit:(key:string)=>void){
     if(e.type!=='keydown')return
@@ -66,7 +67,7 @@ export class RoomCursor{
     if(e.code==='Escape'){
       e.preventDefault();if(!e.repeat)back()
     }else if(e.code==='Tab'||(!el.matches?.('input')&&e.code.startsWith('Arrow'))){
-      e.preventDefault();this.step(e.code,e.shiftKey)
+      e.preventDefault();moveSelection(this.root,e.code,e.shiftKey)
     }else if(e.code==='Enter'||e.code==='NumpadEnter'){
       e.preventDefault()
       if(e.repeat)return
@@ -82,7 +83,7 @@ export class RoomCursor{
     const direction=state.navigation??'',now=performance.now()
     if(direction&&(state.directionHit||direction!==this.direction||now>=this.repeatAt)){
       this.repeatAt=now+(direction===this.direction?150:380)
-      this.step(direction,false,true)
+      moveSelection(this.root,direction,false,true)
     }
     this.direction=direction
     const el=document.activeElement

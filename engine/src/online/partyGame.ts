@@ -33,6 +33,20 @@ export class PartyGame{
     this.state={key:++this.serial,kind,...(course!==undefined&&{course}),phase:'offer',players,ready:[],at:tick,until:tick+65*RATE,
       stage:0,score:players.map(()=>0),seed:Math.floor(Math.random()*65536)}
   }
+  /** An offline heat already has its roster. Use the same start boxes,
+   * countdown, inputs and scoring without going through invitations. */
+  startLocal(kind:Party['kind'],tick:number,course?:number,rematch?:Party){
+    const players=[...this.people.keys()]
+    if(!players.some(id=>this.people.get(id)?.bot))throw Error('缺少校内同伴')
+    this.open(kind,players,tick,course)
+    const s=this.state!
+    this.phase(s,'gather',tick,32)
+    if(rematch){
+      s.key=this.serial=rematch.key+1
+      if(isCircuit(kind))s.seed=(s.seed&65534)|((rematch.seed&1)^1)
+    }
+    return s
+  }
   private end(message=''){
     this.race=undefined
     this.state=undefined;this.previous.clear();this.feet=[];this.pauseFeet=undefined;this.contacts.clear()

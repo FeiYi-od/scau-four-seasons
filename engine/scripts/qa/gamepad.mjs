@@ -166,9 +166,16 @@ async function grids(mobile=false){
     await choose('settings');await overlay('settings')
     await choose('wallpapers');await overlay('wallpapers');await focus('wall:daybreak')
     await tap('right');await focus('wall:delta')
-    await tap('down');await focus('wall:eclipse')
+    await tap('down');await focus('wall:courtyard')
+    await tap('left');await focus('wall:eclipse')
+    await tap('up');await focus('wall:daybreak')
     await tap('b');await overlay('settings')
     await tap('b');await overlay('home')
+    await choose('github');await overlay('github')
+    await p.waitForFunction(()=>document.activeElement?.matches('.project-app a:first-of-type'))
+    await tap('down')
+    await p.waitForFunction(()=>document.activeElement?.matches('.project-app a:nth-of-type(2)'))
+    await tap('b');await overlay('home');await focus('github')
     await choose('activities');await overlay('activities')
     await p.waitForFunction(()=>!!document.activeElement?.closest('.phone-body'))
     const original=await p.evaluate(()=>document.activeElement.dataset.action)
@@ -181,7 +188,7 @@ async function grids(mobile=false){
       return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}))
     await tap('b');await focus('activities')
     await tap('b');await overlay(null)
-    console.log(mobile?'touch':'desktop','weather 4/3/4 columns, wallpaper 2 columns, right-stick reveal, launcher restore')
+    console.log(mobile?'touch':'desktop','weather 4/3/4 columns, wallpaper 3 columns, GitHub links, right-stick reveal, launcher restore')
   }finally{await p.close()}
 }
 async function touchGrids(){await grids(true)}

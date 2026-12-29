@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+import {mealAction,mealLabels} from './soloSheet'
+import {stops} from './venues'
 import {Vector3} from 'three'
 import {screenWidth,screenHeight} from '../app/display'
 import type {Vec} from '../content/schema'
@@ -17,7 +19,7 @@ import {courseOf,nextMark} from './courses'
 import {festivalKind,heat,hot} from './festival'
 import type {RaceCue} from './circuitHUD'
 import {festivalCue,goals} from './festivalHUD'
-import {RATE,type RoomFrame} from './types'
+import {RATE,roundParty,localRound,type RoomFrame} from './types'
 
 const discArrow='<svg class="disc-arrow" aria-hidden="true" viewBox="0 0 28 28"><path d="M6 3l8 11-8 11 15-11Z" fill="currentColor"/></svg>'
 const tones={go:'绿灯 · 跑',slow:'黄灯 · 收脚',stop:'红灯 · 停'}
@@ -29,7 +31,7 @@ type Way=ReturnType<typeof way>
  * to this room. One highlighted bearing and no history/tracking outside it. */
 export function bearings(f:RoomFrame,id:string,track?:string):Bearings|undefined{
   if(f.game||f.missing?.includes(id))return
-  const s=f.lobby?.party
+  const s=roundParty(f)
   const seat=s?.players.indexOf(id)??-1
   const active=seat>=0&&s?.phase==='live'?s:undefined
   const result:Bearings={points:[]},dots=result.points
@@ -37,7 +39,7 @@ export function bearings(f:RoomFrame,id:string,track?:string):Bearings|undefined
   const berry=active?.kind==='fruit'?active.players[active.carrier!]:undefined
   if(active)result.span=active.kind==='disc'?84:active.kind==='still'?48:active.kind==='fruit'?34:26
   for(const a of f.actors){
-    if(a.bot||a.team!=null||a.id===id||f.missing?.includes(a.id))continue
+    if(a.bot&&!f[localRound]||a.team!=null||a.id===id||f.missing?.includes(a.id))continue
     if(active&&!active.players.includes(a.id))continue
     if(a.id===berry)notes(a.p,'#ff6550',true)
     else if(!active&&a.id===track)notes(a.p,'#ffda78',true)
@@ -121,7 +123,7 @@ export class TrailHUD{
     for(let j=all.length;j<this.slots.length;j++)this.slots[j].hidden=true
   }
   draw(f:RoomFrame,id:string,tracked:string|undefined,now:number,visible:boolean,retry:boolean,race?:RaceCue){
-    const s=f.lobby?.party,seat=s?.players.indexOf(id)??-1,me=this.view.w.actor.p
+    const s=roundParty(f),seat=s?.players.indexOf(id)??-1,me=this.view.w.actor.p
     if(this.sign&&this.sign.until<=now)this.sign=undefined
     if(!s||seat<0||s.phase!=='live')this.art.clear()
     if(f.tick!==this.tick){this.tick=f.tick;this.sampled=now}
@@ -140,7 +142,8 @@ export class TrailHUD{
       this.art.render(s,seat,undefined,now,me,tick,undefined,undefined,this.palm)
     // A sheet hides UI hints, but a live hand-off or a seated classmate
     // remains visible through the glass. Never leave a frozen throw in midair.
-    if(!visible||seat<0&&!tracked&&!this.sign){
+    const meal=f[localRound]?.kind==='parcel'&&f.parcel&&!f.parcel.delivered
+    if(!visible||!meal&&seat<0&&!tracked&&!this.sign){
       if(!this.root.hidden){this.root.hidden=true;this.revision=''}
       if(retry||s?.paused!==undefined)this.art.hide()
       return
@@ -149,6 +152,23 @@ export class TrailHUD{
     if(key===this.revision&&now-this.drawn<30)return
     this.revision=key;this.drawn=now
     this.root.hidden=false
+    if(meal){
+      const action=mealAction(f,me)
+      // On touch, hand the physical exchange to the campus action under
+      // the right thumb. The optional journey remains beside the minimap.
+      const travel=action==='steps'||action==='west'
+      const to=f.parcel!.accepted?stops.steps:stops.west
+      const point=f.actors.find(a=>a.id===f.parcel!.first)!.p
+      const heading=to===stops.west?'在西园接饭':'把饭捎给阿禾'
+      const target=to===stops.west?point:to.point
+      this.markers(this.offscreen(target)||horizontal(target,me)>4?[way(target,ico('flag'),to.name,2)]:[])
+      this.strip.removeAttribute('data-hot')
+      this.strip.dataset.tone=''
+      fill(this.strip,btn('menu','<span>'+ico('flag')+'</span><span><strong>'+heading+'</strong><small>'+to.name+
+        '</small></span>','hike-now','本局详情')+(action&&(travel||!this.view.compact)?btn('party-signal',ico(travel?'go':'hand')+
+        mealLabels[action]+'<kbd>↵</kbd>','hike-signal'):''))
+      return
+    }
     if(!s||seat<0){
       const peer=tracked??this.sign?.id
       const a=f.actors.find(a=>a.id===peer&&a.team==null&&!f.missing?.includes(a.id))

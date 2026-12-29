@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /* Shared chrome. In the world only actual actions should catch a tap. */
-#wushan-link{
+#wushan-link,#modal.nearby{
   --ink:#101b20;--accent:#ffcf72;--pale:#ffe6b2;--paper:#fffcf4;--quiet:#d2d9dc;
   --rule:#f1f1e63a;--ease:cubic-bezier(.18,.76,.24,1);--hold:clamp(16px,2.4vw,42px);
   --x1:max(var(--hold),env(safe-area-inset-left));--x2:max(var(--hold),env(safe-area-inset-right));

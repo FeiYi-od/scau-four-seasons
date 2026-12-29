@@ -41,8 +41,8 @@ const pages:Record<Page,string>={
     '<div id="wl-dining" class="wl-prints" hidden>'+gameOption('info-milk','milk','送华农酸奶','酸奶文化馆')+
     gameOption('info-cook','cook','西园开饭','西园正门')+'</div></div>',
   rules:'<section id="wl-brief" aria-label="玩法"></section>',
-  bird:'<div class="wl-nav">'+row('bird','person','单打','1 对 1')+row('doubles','friends','双打','缺人可补位')+row('spar','target','陪练','和阿澄练球')+'</div>',
-  ball:'<div class="wl-nav">'+row('pair','friends','同队')+row('duel','ball','对阵')+row('drill','target','练习','单人')+'</div>',
+  bird:'<div id="wl-bird" class="wl-nav"></div>',
+  ball:'<div id="wl-ball" class="wl-nav"></div>',
   share:'<div id="wl-share-view"><div id="wl-qr" role="img" aria-label="好友房邀请二维码"></div><div class="wl-form">'+
     '<strong id="wl-share-name"></strong><p id="wl-share-help"></p>'+
     '<div id="wl-local" hidden>'+btn('second',ico('desktop')+'另开窗口加入','wl-primary')+'</div>'+
@@ -59,7 +59,7 @@ function menu(){
  return '<div id="wl-glass" hidden><section id="wl-panel" role="dialog" aria-modal="true" aria-label="五山同行">'+
    '<div class="wl-shade"></div>'+
    '<header class="wl-head">'+
-    '<span id="wl-state" role="status"></span>'+studentButton+btn('leave',ico('leave')+'退出房间','wl-text')+'</header>'+
+    '<span id="wl-state" role="status"></span>'+btn('solo',ico('person')+'一个人玩','wl-text')+studentButton+btn('leave',ico('leave')+'退出房间','wl-text')+'</header>'+
    '<div class="wl-games-head"><h2 id="wl-title"></h2>'+btn('room-info',ico('friends')+'房间','wl-text','打开房间，邀请和管理同伴')+
     '<div id="wl-shelves" role="group" aria-label="一起玩，切换类别" hidden>'+
     btn('shelf-party','派对')+btn('shelf-campus','校园')+btn('shelf-cup','竞速')+btn('shelf-dining','饭点')+'</div></div>'+

@@ -1,8 +1,29 @@
 # 五山同行 · 一起玩
 
+## 一个人玩
+
+手机「活动」与「同行」共用选项插画、键盘方向、手柄选中态和返回操作。打开「一个人玩」后，每类展示三张插画，变体在对应的玩法里选择。所有玩法都可以不用麦克风。
+
+| 类别 | 玩法与变体 | 一个人怎么玩 |
+| --- | --- | --- |
+| 派对 | 湖畔飞盘、湖畔寻花 | 和阿扬轮流抛盘、跑位接盘。点「换湖畔寻花」可轮流传讯，两人必须进同一花圈 |
+| 派对 | 烫手荔枝 | 和三名同学追逐，铃响时尽量把荔枝传给别人 |
+| 派对 | 一二三木头人 | 和两名同学比赛。点地名切换东区直道、西北短道、六一旗门 |
+| 运动 | 羽毛球单打、双打、陪练 | 单打对阿澄，双打和阿扬搭档。陪练让你连续回三拍。每局先到 5 分获胜 |
+| 运动 | 足球同队、对阵、练习 | 同队踢友谊赛，对阵挑战强队。练习时长 60 秒，队友会传接、抢断、射门 |
+| 运动 | 抢板凳 | 四人抢三个发亮的座位。每轮重回起跑线，五轮累计计分 |
+| 竞速 | 五山方程式、六一跨栏、五山两项 | 与两名对手同场。方程式跑三圈，跨栏跑两圈，两项先开车再跨栏 |
+| 竞速 | 双人奶车 | 从方程式换到奶车。和阿扬同乘，过线交换驾驶和递送，合送至少六瓶。再来一局互换起始分工 |
+| 饭点 | 送华农酸奶、西园开饭 | 与阿扬在金圈交接六棒，或分头取两份菜，亲手翻锅做完三道菜 |
+| 饭点 | 顺路捎个饭 | 在西园接过阿扬的饭袋，可步行或直达体育馆，亲手把饭交给阿禾 |
+
+[本地行程](../src/online/soloTrip.ts)等角色实际到场才开始。打开本局菜单暂停，结算后可重玩或离场。进入前需结束手头活动或导航、下车、放下物件。进入房间、启动独占 Mod 和本局共用现有的互斥检查，任一入口都不会替玩家退出另一项。
+
+[本局](../src/online/solo.ts)复用场地、固定步长和判分。[同学](../src/online/soloCrew.ts)只选择动作，按现有规则跑位、接力或驾驶。足球和羽毛球沿用球场模拟。参赛状态只保留在内存，离场时释放。正常进校、移动、到访仍遵循校园规则。房间服务没有新增协议，单人的局内数据用本地 Symbol 标记，读取 `wushan.room().solo` 可查看类型、场次和进度。未连接时没有线上玩家 ID。
+
 ## 在校园开局
 
-进入校园后按 F2，或在手机点「同行」。首层只管创建、加入和公共大厅。进房后打开「一起玩」，在「派对」传飞盘、追荔枝、玩木头人，在「运动」约球或抢板凳，在「竞速」开车或跨栏，在「饭点」送酸奶、烧饭或捎饭。每类一排三张插画。左右键或手柄方向键选玩法，点开后再看派对的时长和规则。返回时保留刚选的项目。只有点了参加的人会集合，其他人可以继续在原地逛。两人就能开局，人数上限依房间容量而定，最多六人。详情见[开房速查](room-quickstart.md)。
+进入校园后按 F2，或在手机点「同行」。首层三张插画分别进入创建、加入和公共大厅。进房后打开「一起玩」，在「派对」传飞盘、追荔枝、玩木头人，在「运动」约球或抢板凳，在「竞速」开车或跨栏，在「饭点」送酸奶、烧饭或捎饭。每类一排三张插画。左右键或手柄方向键选玩法，点开后再看派对的时长和规则。返回时保留刚选的项目。只有点了参加的人会集合，其他人可以继续在原地逛。两人就能开局，人数上限依房间容量而定，最多六人。详情见[开房速查](room-quickstart.md)。
 
 | 位置 | 怎么配合或交手 | 可观察的结果 |
 | --- | --- | --- |
@@ -41,7 +62,7 @@
 
 ```sh
 npm run typecheck
-node --import tsx --test tests/room-{party,protocol,directory,circuit,circuit-assets}.test.ts
+node --import tsx --test tests/room-{solo,party,protocol,directory,circuit,circuit-assets}.test.ts
 QA_GAME="$PWD/local/playable" QA_MODE=circuit QA_PORT=4455 QA_OUT="$WUSHAN_SCRATCH/circuit" node --import tsx scripts/qa/rooms.mjs
 QA_GAME="$PWD/local/playable" QA_MODE=party QA_PORT=4436 QA_OUT="$WUSHAN_SCRATCH/party" node --import tsx scripts/qa/rooms.mjs
 QA_GAME="$PWD/local/playable" QA_MODE=lake QA_PORT=4438 QA_OUT="$WUSHAN_SCRATCH/lake" node --import tsx scripts/qa/rooms.mjs
@@ -49,4 +70,14 @@ QA_GAME="$PWD/local/playable" QA_MODE=festival QA_PORT=4437 QA_OUT="$WUSHAN_SCRA
 QA_GAME="$PWD/local/playable" QA_MODE=courses QA_PORT=4439 QA_OUT="$WUSHAN_SCRATCH/courses" node --import tsx scripts/qa/rooms.mjs
 ```
 
-浏览器检查通过两个独立上下文入房，键盘和触屏摇杆实走，检查横竖屏单行布局、分类切换、返回焦点、应约、换手、飞盘漏接和六次传接、重玩、传递、断线续座、红灯犯规、冲线和退出。`lake` 在两端以外增加四个 WebSocket 席位，逐人传接一圈，检查六人结算和手机旋屏。`circuit` 用两个独立玩家实测竞速、双人换手、退出和重新开球，额外设置 `QA_GUIDED=1` 验证打开操作引导的状态。`festival` 实走全部接力、做完三道菜和抢完五轮板凳。`courses` 在两端换场并通过两道旗门。服务测试覆盖旧客户端、新旧房间能力、错误操作、计时、多人离开、旧局信号和资源释放。调试可只读 `window.wushan.room()?.frame?.lobby?.party`。不要记录或转发邀请及个人续座票。
+单人验收用同版本的本机站点，替换为自己的回环端口。可通过 `QA_PICKS` 选择部分项目。另设 `QA_BASE` 指向前一版本的本机站点，可以实测旧档导入。`room-switch.mjs` 需要当前本机站点带回环房间服务，其余单人检查会断言没有建立 WebSocket 或发出跨站请求。
+
+```sh
+export QA_URL=http://127.0.0.1:4432/play.html
+QA_OUT="$WUSHAN_SCRATCH/nearby" node --import tsx scripts/qa/nearby.mjs
+QA_OUT="$WUSHAN_SCRATCH/solo" node --import tsx scripts/qa/room-solo.mjs
+QA_TOUCH=1 QA_PICKS=tandem,milk,parcel,cook QA_OUT="$WUSHAN_SCRATCH/thumb" node --import tsx scripts/qa/room-solo.mjs
+QA_OUT="$WUSHAN_SCRATCH/switch" node --import tsx scripts/qa/room-switch.mjs
+```
+
+多人浏览器检查通过两个独立上下文入房，键盘和触屏摇杆实走，检查横竖屏单行布局、分类切换、返回焦点、应约、换手、飞盘漏接和六次传接、重玩、传递、断线续座、红灯犯规、冲线和退出。`lake` 在两端以外增加四个 WebSocket 席位，逐人传接一圈，检查六人结算和手机旋屏。`circuit` 用两个独立玩家实测竞速、双人换手、退出和重新开球，额外设置 `QA_GUIDED=1` 验证打开操作引导的状态。`festival` 实走全部接力、做完三道菜和抢完五轮板凳。`courses` 在两端换场并通过两道旗门。服务测试覆盖旧客户端、新旧房间能力、错误操作、计时、多人离开、旧局信号和资源释放。调试可只读 `window.wushan.room()?.frame?.lobby?.party`。不要记录或转发邀请及个人续座票。

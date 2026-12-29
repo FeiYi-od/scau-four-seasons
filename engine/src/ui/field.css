@@ -1,0 +1,148 @@
+/* SPDX-License-Identifier: MIT */
+/* The same in-world rail as Activities and the room. Respect the existing
+ * thumb area when an on-foot page is open, even while holding the stick. */
+#hud #modal.field #handset{
+  --line:clamp(57px,7.5vh,74px);--field-height:min(60vh,calc(var(--line)*5));
+  --paper:inherit;--sheet:transparent;--ink:var(--paper);--leaf:var(--accent);
+  --task-ink:var(--paper);--task-detail:var(--quiet);--surface:transparent;
+  --badge:34px;--corner:0px;--rhythm:10px;--note:clamp(13px,.95vw,16px);
+  --text:clamp(15px,1.18vw,20px);--inset:10px;--pad:0px
+}
+#hud #modal.field #handset .near-list{container:field / inline-size}
+#hud #modal.field #handset .phone-body{max-height:var(--field-height);scroll-padding:0;color:var(--paper);background:none}
+#hud #modal.field #handset .phone-head{background:none;color:var(--paper)}
+#hud #modal.field #handset .phone-foot{height:24px;margin:-7px auto -5px;max-width:180px;opacity:.7}
+#hud #modal.field #handset .phone-foot i{height:3px;width:40%}
+#hud #modal.field #handset .activity-head .mod-contribute{margin-left:auto;min-width:44px;color:var(--paper)}
+#hud #modal.field #handset .activity-head .mod-contribute+.near-back{margin-left:.65em}
+#hud #modal.field #handset .guide-name{
+  font-size:clamp(20px,1.85vw,30px);font-weight:670;position:relative;min-height:44px;letter-spacing:.06em;
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#modal.field .guide-name:after{
+  content:"";position:absolute;inset:auto auto 0 0;height:3px;width:1.95em;background:var(--accent);transform:skew(-22deg)
+}
+#hud #modal.field .phone-body>.field-group{min-height:var(--field-height)}
+#hud #modal.field .phone-body>.field-group+.field-group{margin-top:16px}
+#hud #modal.field #handset .phone-body h3{
+  margin:0 0 8px;letter-spacing:.04em;font-size:var(--text);font-weight:610;color:var(--pale)
+}
+#hud #modal.field .phone-body p{color:var(--quiet);font-size:var(--note);line-height:1.6;margin:5px 0 12px}
+#hud #modal.field .phone-body :is(.system-options,.project-app,.tips,.app-directory){background:none;overflow:visible}
+#hud #modal.field #handset .row::before,#hud #modal.field .project-app a::before{content:none}
+#hud #modal.field #handset .row:is(button,a):not(.current) svg:last-child{color:var(--quiet)}
+#hud #modal.field #handset .row small{color:var(--font-muted);font-size:var(--note);line-height:1.4}
+#hud #modal.field #handset .row b{font-size:var(--text);line-height:1.38;overflow-wrap:anywhere}
+#hud #modal.field #handset .row.current :is(em,svg,small){color:inherit}
+#hud #modal.field #handset .row:active{filter:brightness(.94)}
+#hud #modal.field #handset :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#hud #modal.field #handset .row.current:focus-visible{outline-color:#fff4ce}
+#hud #modal.field .phone-body a:focus{outline:2px solid var(--accent);outline-offset:-2px}
+#hud #modal.field .near-list>i{right:-8px}
+#hud #modal.field .phone-body .tips>div{margin:0;padding:10px 0;color:var(--quiet);border-color:var(--rule);line-height:1.52}
+#hud #modal.field .phone-body .tips b{color:var(--pale);font-size:var(--text)}
+#hud #modal.field .phone-body .tips span{font-size:var(--text);color:var(--paper)}
+#hud #modal.field #handset[data-page=help] .tips>div{grid-template-columns:minmax(70px,27%) minmax(0,1fr);gap:1em}
+#hud #modal.field #handset[data-page=help] .tips b{font-size:var(--note)}
+#hud #modal.field #handset[data-page=help] .phone-body:focus{outline:none}
+#hud #modal.field #handset .time .app-tile{
+  border-radius:3px;color:var(--paper);background:#173743a6;gap:5px;font-size:var(--note)
+}
+#hud #modal.field #handset .time .app-tile svg{color:var(--daylight)}
+#hud #modal.field #handset .time .app-tile:first-child svg{color:#ffdc89}
+#hud #modal.field #handset .time .app-tile:last-child svg{color:#a5c3ff}
+#hud #modal.field #handset .time>div{margin-bottom:8px}
+#hud #modal.field #handset .phone-body .row[aria-pressed=true]:not(.current) em{color:var(--accent)}
+#hud #modal.field #handset .project-app header{
+  grid-template-columns:auto minmax(0,1fr);justify-items:start;column-gap:14px;row-gap:4px;
+  padding:4px 0 14px;background:none
+}
+#hud #modal.field #handset .project-app header:before{content:none}
+#hud #modal.field #handset .project-app header .code{grid-row:span 2;--tile:48px}
+#hud #modal.field #handset .project-app header small{font-size:var(--note);white-space:normal;overflow-wrap:anywhere}
+#hud #modal.field #handset .project-app a{color:var(--paper);text-decoration:none}
+/* The project links are native anchors. Preserve their link behavior. */
+#hud #modal.field #handset .project-app a:focus{
+  background:linear-gradient(100deg,#ffdfa0,#ffd27b);color:#10222a;--font-muted:#304448
+}
+#hud #modal.field #handset .project-app a:focus svg{color:inherit}
+/* Destination, distance and tracking stay together as the player walks. */
+#hud #modal.field .phone-body .task-discover p{margin:0 0 12px;font-size:var(--text)}
+#hud #modal.field #handset .encounter.row{padding:6px 8px;min-height:calc(var(--line) + 12px)}
+#hud #modal.field #handset .encounter.row>.outing-print{
+  width:26%;height:auto;aspect-ratio:1.75;border-radius:3px;stroke:none;flex:none;overflow:hidden
+}
+#hud #modal.field #handset .encounter.row small{display:block;overflow:visible}
+#hud #modal.field .task-list article{border-color:var(--rule);padding:12px 0}
+#hud #modal.field .task-list article:first-child{padding-top:0}
+#hud #modal.field .task-list article header{font-size:var(--note)}
+#hud #modal.field .task-list article header b{color:var(--accent)}
+#hud #modal.field .task-list h2{font-size:clamp(19px,1.65vw,27px);margin:4px 0 10px}
+#hud #modal.field .task-list ol{gap:7px;margin-bottom:6px}
+#hud #modal.field .task-list li{font-size:var(--note)}
+#hud #modal.field .task-list li:after{background:var(--rule)}
+#hud #modal.field .task-list li.current{font-size:var(--text);color:var(--pale)}
+#hud #modal.field .task-list .done svg{color:#9bded0}
+#hud #modal.field .task-list article:not(.task-lead) p{margin-left:24px}
+#hud #modal.field .task-list :is(.task-target,.task-button,.task-extra,.task-place){
+  font-size:var(--text);min-height:46px;color:var(--paper);border-color:var(--rule);border-radius:2px
+}
+#hud #modal.field .task-list :is(.task-target,.task-extra,.task-place)>svg:first-child{color:var(--accent)}
+#hud #modal.field .task-target small{font-size:var(--note);color:var(--pale)}
+#hud #modal.field .task-list .task-button{color:#10222a;background:var(--accent);font-weight:630}
+#hud #modal.field .task-list .task-button.stop{color:var(--paper);background:#ffffff17}
+#hud #modal.field .task-list .task-extra{color:var(--quiet)}
+/* The first tab is deliberately as short as the local save slot. */
+#hud #modal.field #handset[data-page=saves] .field-group:first-child{min-height:0}
+#hud #modal.field #handset[data-page=saves] .phone-body[data-section="0"]{max-height:min(var(--covers),var(--field-height))}
+#hud #modal.field #handset .row .stored{color:#ade6c0}
+#hud #modal.field #handset .row .file-error{color:#ffbca3}
+#hud #modal.field #handset .row.current .stored{color:#164531}
+#hud #modal.field #handset .row.current .file-error{color:#782811}
+#modal.field .save-place{display:flex;gap:1em;align-items:center;padding:0 0 clamp(10px,2vh,22px)}
+#modal.field .save-place .outing-print{width:34%;height:auto;aspect-ratio:2;flex:none;border-radius:4px;stroke:none}
+#modal.field .save-place b{font-size:clamp(19px,1.7vw,28px);line-height:1.35;display:block}
+#modal.field .save-place>div{min-width:0;flex:auto}
+#modal.field .save-place>div>span{color:var(--quiet);font-size:var(--note);display:flex;align-items:center;gap:.4em;margin-top:4px}
+#modal.field .save-place span svg{color:var(--accent);width:1.26em;height:1.26em;flex:none}
+#modal.field .save-place>div>.save-goal{color:var(--pale)}
+#modal.field .save-goal span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal.field .save-goal small{font-size:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(hover:hover){
+  #hud #modal.field #handset :is(.time button,.task-target,.task-extra,.project-app a):hover{background-color:#fbf8ef20}
+  #modal.field .near-back:hover{color:var(--accent)}
+}
+@media(orientation:portrait) and (max-width:840px){
+  #hud #modal.field #handset{--line:59px;--field-height:min(47vh,340px)}
+  #hud.touch{--reading-line:clamp(52px,6.7vh,62px);--reading-height:min(38vh,calc(var(--reading-line)*5))}
+  #hud.touch #modal.field #handset{--line:var(--reading-line);--field-height:var(--reading-height)}
+  /* Only a resting stick can change its place. Reserve the space over the
+   * whole sheet so live changes and scrolling never move a pressed stick. */
+  #hud.touch:has(#modal.field.preview:not(.stowing)):not(:has(#stick.field-grip)),
+  #hud.touch:has(#stick.preview-grip){--reading-height:var(--preview-height)}
+  body.phone-walk #hud.touch:has(#stick.field-grip:not(.preview-grip)) #modal.preview #handset{--field-height:var(--reading-height)}
+  body.phone-walk #hud.touch:has(#modal.field:not(.stowing)) #stick:not(.pressed),
+  #hud.touch #stick.field-grip{bottom:calc(var(--reading-height) + 96px + max(12px,env(safe-area-inset-bottom)))}
+  body.phone-walk #hud.touch:has(#stick.pressed:not(.field-grip)) #modal.field #handset{
+    --grip:calc(var(--bottom) + min(clamp(113px,22vmin,144px),max(94px,29vw)) + 8px);
+    margin-bottom:var(--grip)
+  }
+  body.phone-walk #hud.touch:has(#stick.pressed:not(.field-grip)) #modal.field #handset:before{
+    bottom:calc(0px - var(--grip) - 2px);
+    background:linear-gradient(180deg,transparent,#09243238 calc(.36 * var(--fade)),
+      #071d29ce var(--fade),#061924ee calc(var(--fade) + 7em),#051c29c2)
+  }
+}
+@media(orientation:landscape),(min-width:841px){
+  body.phone-walk #hud.touch #modal.field{justify-content:flex-end}
+  body.phone-walk #hud.touch #modal.field:before{left:auto;right:0;transform:scaleX(-1)}
+  body.phone-walk #hud.touch #modal.field #handset{margin:0 max(var(--rail-gap),env(safe-area-inset-right)) 0 0}
+}
+@media(orientation:landscape) and (max-height:515px){
+  #hud #modal.field #handset{--line:52px;--field-height:calc(100vh - 96px);--rail:clamp(270px,40vw,394px)}
+  #hud #modal.field #handset .time .app-tile{min-height:44px;gap:2px;padding:5px 0}
+  #hud #modal.field #handset .time .app-tile svg{width:19px;height:19px}
+  #hud #modal.field .phone-body .task-discover p{margin-bottom:6px}
+  #hud #modal.field #handset .encounter.row{min-height:55px}
+  #hud #modal.field #handset .encounter.row>.outing-print{width:24%}
+}
