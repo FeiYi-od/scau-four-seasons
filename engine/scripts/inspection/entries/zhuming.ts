@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Rebuild with node --import tsx scripts/inspection/entries/zhuming.ts
-// from the engine directory. Read signed WSP and the active support grid.
+// from the engine directory. Use the same survey grid as soilFans.
 import {pathToFileURL} from 'node:url'
 import {compileAtlas} from '../../../src/content/compileAtlas'
 import type {SurfaceData} from '../../../src/content/surface'
@@ -39,7 +39,10 @@ export function spanErrors(s:SurfaceData,points:Vec[],take:(weights:Vec,error:nu
   return Math.abs(det)*.5
 }
 
-export function fitLawn(s:SurfaceData,pages:SpatialPages){
+export function fitLawn(surface:SurfaceData,pages:SpatialPages){
+  // Solve before WestGrade moves the ground. The rendered crossings
+  // are checked separately against the final support grid.
+  const s=surface.west?.survey??surface
   const corners=new Map<number,Knot>(),demands:Demand[]=[]
   let faces=0,before=-Infinity
   const empty=new Map<number,number>()

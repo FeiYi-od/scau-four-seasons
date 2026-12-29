@@ -6,7 +6,7 @@ import type {Point as P,WestGrade} from './xiyuanWest'
 import type {Place} from './huashanGate'
 import type {Lot} from '../view/xiyuanWest'
 import type * as T from 'three'
-import {onRoad} from './huashanAvenue'
+import {avenueFrame,onRoad} from './huashanAvenue'
 
 const ux=.981533,uz=-.191293,X=-1065.24,Z=-435.68,W=45.56
 const sat=(q:number)=>Math.min(1,Math.max(0,q))
@@ -218,6 +218,17 @@ export function hall14Meshes(root:T.Group,g:WestGrade){
     let changed=false
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+      // Only the eleven old zebra bars in this court mesh overlap the
+      // crossing rebuilt in huashanMain. Preserve the adjoining kerbs.
+      if(o.name==='hsnorth-court-mesh'&&ink&&Math.round(ink.getX(i)*255)===194&&
+         Math.round(ink.getY(i)*255)===188&&Math.round(ink.getZ(i)*255)===171){
+        const [s,t]=avenueFrame(x,z)
+        if(s>131.86&&s<134.95&&t> -2.29&&t<5.52){
+          p.setY(i,Math.min(y,d.height(x,z)-.15))
+          changed=true
+          continue
+        }
+      }
       if(!near(x,z))continue
       const [u,n]=local(x,z)
       if(paving){

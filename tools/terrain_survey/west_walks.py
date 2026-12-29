@@ -233,6 +233,25 @@ def occlusion(draw, root, fixed, folder, manifest, cells, equations):
     return surfaces(sh.difference(peels, water, grid_size=1.0e-6)), dict(cover.count)
 
 
+def inner_walks(folder):
+    """The active Phase II door slabs replace the buried GLB entry fans.
+
+    These physical triangles and the visible tile batch are emitted together
+    by hs2Inner.rearWalk. A single slab can cross a 32 m page boundary.
+    """
+    raw = np.memmap(folder / "active.bin", mode="r", dtype="<f4").reshape(-1, 3, 3)
+    names = ("hs2-inner-door0-deck", "hs2-inner-door1-deck", "hs2-inner-door2-deck")
+    start, blocks = 0, [[], [], []]
+    for key, n, kind, solid in read(folder / "active.json"):
+        if kind.startswith("hs2-inner-door") and solid:
+            (i,) = [i for i, name in enumerate(names) if kind == name or kind.startswith(name + "-")]
+            need(key.startswith("surface." + kind + ".") and n > 0, "unknown rear walk")
+            blocks[i].append(raw[start : start + n])
+        start += n
+    need(start == len(raw) and all(blocks), "missing rear walk contacts")
+    return [np.vstack(pages).astype(float) for pages in blocks]
+
+
 def asset_decks(work, manifest, item):
     result = []
     for phase in ("survey", "client"):
@@ -243,7 +262,11 @@ def asset_decks(work, manifest, item):
             "different GLB pass",
         )
         result.append(np.fromfile(path, "<f4").reshape(src["faces"], 3, 3).astype(float))
-    return *result, src["baseFace"]
+    # The verified GLB index can have a cut in the middle, not just a
+    # trimmed prefix. Retain original face numbers on both sides.
+    faces = np.arange(len(result[1]))
+    faces[faces >= src["first"]] += src["removed"]
+    return *result, faces
 
 
 def regions(args, work, client, survey, manifest, fixed):
@@ -258,7 +281,7 @@ def regions(args, work, client, survey, manifest, fixed):
     local, ground = survey.soil(rows), client.soil(rows)
     for r, src, now in zip(rows, local, ground, strict=True):
         lo, hi = np.array(r["bounds"]).reshape(2, 3)
-        old, deck, offset = asset_decks(work, manifest, r)
+        old, deck, source = asset_decks(work, manifest, r)
         ids = np.flatnonzero(inside_box(deck, lo, hi))
         prior = np.flatnonzero(inside_box(old, lo, hi))
         lawn = client.v["p"][now].astype(float)
@@ -277,7 +300,7 @@ def regions(args, work, client, survey, manifest, fixed):
         if r["node"] in d11["parts"]:
             need(
                 r.get("retired", {}).get("by") == d11["retiredBy"]
-                and np.array_equal(ids + offset, prior)
+                and np.array_equal(source[ids], prior)
                 and np.array_equal(old[prior], deck[ids])
                 and finish["status"] == control["status"] == ("disjoint" if len(ids) else "missing-geometry"),
                 "changed replacement tiles",
@@ -286,7 +309,7 @@ def regions(args, work, client, survey, manifest, fixed):
             continue
         need(control["status"] == "checked" and control["highestM"] < 0, "survey was not clear")
         need(
-            finish["status"] == "checked" and np.array_equal(prior, ids + offset),
+            finish["status"] == "checked" and np.array_equal(prior, source[ids]),
             "new deck extent, verify face mapping",
         )
         data = intrusion(lawn, deck[ids], sh.box(*lo[::2], *hi[::2]))
@@ -295,7 +318,7 @@ def regions(args, work, client, survey, manifest, fixed):
             continue
         i, j, cells, soil, stone = data
         need(abs(sh.union_all(cells).area - finish["aboveM2"]) < 1.0e-6, "coverage mismatch")
-        batch.append((row, now[i], ids[j], cells, soil, stone, old, deck, offset))
+        batch.append((row, now[i], ids[j], cells, soil, stone, old, deck, source))
     return results, batch
 
 
@@ -380,7 +403,7 @@ def analyze(args, work):
         np.concatenate([b[4] for b in batch]),
     )
     cursor = 0
-    for row, slots0, ids, cells, earth, paved, before, deck, offset in batch:
+    for row, slots0, ids, cells, earth, paved, before, deck, source in batch:
         visible = exposed[cursor : cursor + len(cells)]
         cursor += len(cells)
         diff = earth - paved
@@ -396,13 +419,13 @@ def analyze(args, work):
         else:
             row.update(visibleM2=0, over4mmM2=0, peakM=None)
         for k, (wall, j) in enumerate(zip(slots0, ids, strict=True)):
-            key = row["node"], int(j) + offset
+            key = row["node"], int(source[j])
             if key not in plates:
                 plates[key] = {
                     "node": key[0],
                     "face": key[1],
                     "renderedFace": int(j),
-                    "survey": before[j + offset].tolist(),
+                    "survey": before[source[j]].tolist(),
                     "client": deck[j].tolist(),
                 }
             # Keep covered pairs for diagnosis too. A deck hidden beneath a

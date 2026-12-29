@@ -16,6 +16,7 @@ import {soilFans} from '../view/grounds/soilFans'
 import {plantingFor} from './sitePlantings'
 import {seatTurf} from '../view/grounds/xiyuanTurf'
 import {gradeFragment} from '../view/grounds/gradeFragment'
+import {bedJiaosanTurf} from '../view/grounds/hs2Turf'
 import {settleGrade} from '../view/grounds/gradeJoins'
 import {seatInlays} from '../view/grounds/inlays'
 import {channelBanks} from '../view/grounds/channel'
@@ -73,6 +74,7 @@ export function groundProjection(atlas:Atlas,s:SurfaceData,box:Page,trial?:Retur
     gradeFragment(s.west,part,band,position,ink)
     const seated=settleGrade(atlas,s,key,chunk,fragment,part,position,ink,parents)
     if(seated){position=seated.position;ink=seated.ink;parents=seated.parents}
+    if(s.west?.court)bedJiaosanTurf(key,chunk,fragment,part,position,ink,band)
     return {position,ink,parents,backdrop,source}
   }
 }

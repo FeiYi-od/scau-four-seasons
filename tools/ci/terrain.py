@@ -351,6 +351,9 @@ def geometry():
     sitefit = ENGINE / "scripts/inspection/sitefit"
     groups = [
         (ROOT / "tools/terrain_survey", "test_*.py"),
+        # The district runner has only the standard library. Exercise the
+        # camera registration and triangulation here with the survey stack.
+        (ROOT / "src/districts/huashan/film_routes", "test_*.py"),
         (ENGINE / "tests", "test_architecture.py"),
         (ENGINE / "tests", "test_map_*.py"),
         (ENGINE / "tests", "test_terrain_*.py"),

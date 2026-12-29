@@ -26,8 +26,9 @@ export function witnesses(w:World,only:string[]=[]){
     sites:{asset:string;buildingGroup?:string}[]}
   const specs=sites.filter(r=>r.buildingGroup).map(({asset:k})=>{
     const id=k.slice(0,2).toUpperCase()+'-'+k.slice(2)
-    const spec=JSON.parse(readFileSync(new URL('sites/'+id+'.json',import.meta.url),'utf8')) as Spec
+    const spec=JSON.parse(readFileSync(new URL('sites/'+id+'.json',import.meta.url),'utf8')) as Spec & {portalSurvey?:Partial<Spec>}
     if(spec.id!==id||spec.asset!==k)throw Error('Wrong parcel '+id)
+    if(spec.portalSurvey)Object.assign(spec,spec.portalSurvey)
     return spec
   }).filter(q=>!only.length||only.includes(q.id))
   if(!specs.length||only.some(id=>!specs.some(q=>q.id===id)))throw Error('Missing source')
@@ -56,7 +57,12 @@ export function witnesses(w:World,only:string[]=[]){
     })
     const stops=spec.stops.map(q=>inspect(place(q)))
     const roof=spec.roofChecks.map(q=>inspect(place(q)))
-    const road=w.def.paths.find(p=>p.destination===id)!
+    // Exercise the corridor the live navigator actually uses. A graded
+    // outdoor apron may add stations before the unchanged indoor door.
+    const original=w.def.paths.find(p=>p.destination===id)!
+    const road=w.space.navigation.corridors.get(id)
+    if(!road||road.id!==original.id||dist(road.points.at(-1)!,original.points.at(-1)!)>.001)
+      throw Error('Missing or disconnected approach '+id)
     plans.set(spec.id+'/street',road.points)
     const extra=spec.tracks??{front:[[x,y,z]]}
     for(const [name,line]of Object.entries(extra))plans.set(spec.id+'/'+name,[dest,...line.map(place)])

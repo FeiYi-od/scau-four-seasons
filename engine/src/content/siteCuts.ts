@@ -269,6 +269,24 @@ export class SiteCuts{
       for(const [i,,,width,height]of s.treeSizes??[])trees.set([width*.01,height*.01],6*i+3)
     }
   }
+  // SiteFit settles the signed roots first. A later surveyed road may
+  // relocate the same tree again. Keep the original source XYZ and the
+  // soil splits intact, and expose the final target on the runtime copy.
+  relocateRoadRoots(ids:Set<number>,forest:Float32Array){
+    if(!ids.size)return
+    for(const [i,site] of this.sites.entries()){
+      // Only replacement sites that retain the predecessor's soil splits
+      // publish the inherited root. Base survey rows stay in survey space.
+      if(!site.retainRootSplits||!site.trees?.some(([id])=>ids.has(id)))continue
+      const trees=site.trees.map((row):RootMove=>{
+        const [id,x,y,z]=row
+        if(!ids.has(id))return row
+        const k=id*6,cm=(j:number)=>Math.round(forest[k+j]*100)
+        return [id,x,y,z,cm(0),cm(1),cm(2)]
+      })
+      this.all[i]=this.sites[i]={...site,trees}
+    }
+  }
   settleRoots(roots:Edit[]){
     if(!roots.length)return
     const moves=new Map(roots.map(row=>[row[0],row]))

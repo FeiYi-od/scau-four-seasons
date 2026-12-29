@@ -12,6 +12,17 @@ module.exports=(async()=>{
  const surface=surfaceFor(def),planner=new RoadPlanner(surface,def.entities)
  const anchors=[...linePoints,...layout.points,...gates.flat(),...layout.spawns.flat()]
  const [a,b]=linePoints[0]
+ // The Huashan objective must stay on the surveyed Huashan Road approach.
+ // A connected cell alone could be in a narrow yard behind the junction.
+ const approach=surface.roads.meta.roads.find(r=>r[0]==='1062376768.0')
+ assert.ok(approach,'missing Huashan approach')
+ const centre=approach[4]
+ assert.ok(centre.slice(1).some(([x,z],i)=>{
+  const [u,v]=centre[i],dx=x-u,dz=z-v,len=dx*dx+dz*dz
+  if(!len)return false
+  const t=Math.min(1,Math.max(0,((a-u)*dx+(b-v)*dz)/len))
+  return Math.hypot(a-u-t*dx,b-v-t*dz)<=approach[2]/2
+ }),'Huashan objective left its named carriageway')
  for(const [x,z] of [...anchors,[-1445,-368]]){
   assert.ok(Math.abs(P.height(x,z)-planner.surfaceAt(x,z))<=.005001,'grade '+x+','+z)
  }

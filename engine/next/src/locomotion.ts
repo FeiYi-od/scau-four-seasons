@@ -43,7 +43,7 @@ export function gaitAt(v:number){
 // Body yaw and centre of mass have independent rates. On sharp reversals
 // brake on the loaded foot and let the gaze lead the turn. Don't send a
 // stationary runner backwards while the pose still faces forward.
-export function steer(a:Person,b:Intent,dt:number){
+export function steer(a:Person,b:Intent,dt:number,drag=0){
  const walking=Math.hypot(b.vx,b.vz)>.04
  const target=b.yaw??(walking?Math.atan2(b.vx,b.vz):a.yaw)
  const error=delta(target-a.yaw)
@@ -56,7 +56,7 @@ export function steer(a:Person,b:Intent,dt:number){
  if(Math.abs(error)<.008&&Math.abs(a.turn)<.38)a.turn=0
  a.look=clamp(delta((b.look??target)-a.yaw),-1,1)
  const alignment=evading||b.yaw!==undefined?1:ease(clamp((Math.cos(delta(target-a.yaw))+.23)/1.01))
- const factor=a.kick||a.pause>0?0:alignment
+ const factor=a.kick||a.pause>0?0:alignment*(1-drag)
  const dx=b.vx*factor-a.vx,dz=b.vz*factor-a.vz
  const braking=dx*a.vx+dz*a.vz<-.012
  const rate=!a.grounded?3.4:evading?17:braking?16.2:a.low?5.3:12.8

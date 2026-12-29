@@ -1039,7 +1039,8 @@ test('entries / sloping roofs above the rebuilt entrances stay at the actual rou
 test('entries / distinguish the new Huashan stone apron from an already surveyed shoreline',()=>{
   const spec=next.layers?.relief?.spec
   if(!spec?.entries)return
-  const page=next.pages.get(next.cell(-1165,-307))?.find(r=>r.key===huashanPath.id)
+  const signed=surfaceFor(survey.now)!
+  const page=signed.pages.get(signed.cell(-1165,-307))?.find(r=>r.key===huashanPath.id)
   assert.equal(entryKerb(spec,'surface.relief-kerb.-34.-10'),false)
   assert.equal(entryKerb({...spec,entries:{...spec.entries,previous:'a'.repeat(64)}},huashanPath.id),false)
   assert.equal(entryKerb({...spec,verges:[]},huashanPath.id),false)
@@ -1048,17 +1049,25 @@ test('entries / distinguish the new Huashan stone apron from an already surveyed
   assert.equal(page.length,132)
   const samples=[[-1167,-307,-1.3328421],[-1165,-307,-1.368634],[-1163,-307,-1.4846461]]
   for(const [x,z,y] of samples){
-    const levels=next.levels(x,z)
+    const levels=signed.levels(x,z)
     assert.equal(levels.length,1)
     assert.equal(levels[0].id,huashanPath.id)
     assert.ok(Math.abs(levels[0].y-y)<.0001)
-    assert.ok(levels[0].y>next.height(x,z)&&levels[0].y-next.height(x,z)<.1)
+    assert.ok(levels[0].y>signed.height(x,z)&&levels[0].y-signed.height(x,z)<.1)
+    const walk=next.levels(x,z)
+    assert.deepEqual(walk.map(q=>q.id),['surface.hs2-inner-door1-deck-0.-37.-10'])
+    assert.ok(walk[0].y<y-.8&&walk[0].y>next.height(x,z))
+    assert.notEqual(next.roadEdge(x,z)?.id,huashanPath.id)
   }
 })
 
 test('entries / retain a moving held ball when it meets a column first or the new stone incline flattens',()=>{
   const spec=next.layers?.relief?.spec
   if(!spec?.entries)return
+  for(const {parent,now} of [survey,live])checkHeldApron(parent,now)
+})
+function checkHeldApron(parent:typeof live.parent,now:typeof live.now){
+  const old=surfaceFor(parent)!,spec=surfaceFor(now)!.layers!.relief!.spec
   const w=new World(parent,true),target=new World(now,true),blank=w.save()
   try{
     const samples=[[-1013.43,81.08015]]
@@ -1080,7 +1089,7 @@ test('entries / retain a moving held ball when it meets a column first or the ne
       const q=target.actor.p,o=target.save().objects[id],ignore=['player',id]
       if(x===-1013.43)assert.ok(plane(before,q)>.1&&plane(before,q)<=RADIUS)
       else assert.equal(plane(before,q),0)
-      if(z===-306.09){
+      if(z===-306.09&&!old.west){
         // The centre ray now finds stone, but the actual ball of the
         // foot still touches the same uphill soil as it did before.
         assert.deepEqual(q,before)
@@ -1101,8 +1110,7 @@ test('entries / retain a moving held ball when it meets a column first or the ne
       assert.ok(target.actor.grounded&&target.actor.held===id)
     }
   }finally{w.dispose();target.dispose()}
-})
-
+}
 
 test('entries / East Court, library and market initial and restored bikes agree without moving a recalled cycle',()=>{
   if(!courtBikes.length)return
@@ -1361,8 +1369,15 @@ test('entries / a retained wall, stair or east walk carries the round sole above
   // Before the west ramp refit this shoe rests on a removed side.
   // The live ramp already carries it on land in both maps (no fit).
   restoreSoles(survey,[[-1195.9013626236635,-424.4820977722837,.095465,'land.-38.-14']])
+  // The old wall toe is now just outside the widened pool drive. The
+  // centre ray hits the verge but the round sole catches the slab edge.
+  // Check the same cross-section on the road and on exposed ground.
+  const toe=-1361.9410759,z=-126.3116959,slab='hs2-pool-drive-deck-4.-43.-4'
+  restoreSoles(survey,[[toe,z,0,'wall-ground.-43.-4']])
   restoreSoles(live,[
-    [-1361.9410759,-126.3116959,0,'wall-ground.-43.-4'],
+    [toe,z,null,slab,'hs2-pool-2-deck.'],
+    [-1362.45,z,null,slab,slab],
+    [-1361.5,z,null,'ground.-43.-4','ground.-43.-4'],
     [-1278.040116,-237.9340981,0,'architecture-steps-way-865860588-0.'],
     [-1130.444,-268.096,0,'architecture-steps-way-865860590-0.'],
     [-654.2292856,-364.0317853,0,'wall-ground.-21.-12'],
@@ -1374,20 +1389,20 @@ test('entries / a retained wall, stair or east walk carries the round sole above
     [618.66,474.358,0,'eastapproach-']
   ])
 })
-function restoreSoles({parent,now}:typeof live,samples:[number,number,number|null,string][]){
+function restoreSoles({parent,now}:typeof live,samples:[number,number,number|null,string,string?][]){
   const next=surfaceFor(now)!
   const w=new World(parent,true),target=new World(now,true),blank=w.save()
   try{
     // Actual public-world visits. The two east returns straddle the
     // original outer lip, so the wall and walk both remain load-bearing.
-    for(const [x,z,expected,face] of samples){
+    for(const [x,z,expected,face,centre] of samples){
       w.load(blank)
       // Keep the parent survey's five-radius search. Starting lower
       // picks a different millimetre on a shallow, projected edge.
       const prior=standByCourse(w,x,z,0,5)
       const original=w.save(),q=original.state.actor.p,[u,y,v]=q
       const fit=landingFoot(target,q,[],0)
-      if(!next.west)assert.equal(prior,'surface.wall-ground.-38.-14')
+      if(!next.west&&face==='land.-38.-14')assert.equal(prior,'surface.wall-ground.-38.-14')
       if(expected===null){
         assert.equal(prior,'surface.'+face)
         assert.equal(fit,undefined)
@@ -1397,6 +1412,11 @@ function restoreSoles({parent,now}:typeof live,samples:[number,number,number|nul
       const floor:Vec=[u,next.height(u,v),v],top=floor[1]+3*RADIUS
       const hit=target.physics.cast([u,top,v],floor,RADIUS,['player'],true)
       assert.ok(hit&&hit.id.startsWith('surface.'+face),face+' hit '+hit?.id)
+      if(centre){
+        const ray=target.physics.support(floor,.3,.35,['player'])
+        assert.ok(ray&&ray.id.startsWith('surface.'+centre),centre+' centre hit '+ray?.id)
+        if(centre!==face)assert.ok(top-hit.distance-RADIUS>ray.y+.005,'sole missed the edge of '+face)
+      }
       if(expected){
         assert.ok(Math.abs(y-goal[1]-expected)<.0005,face+' drop '+(y-goal[1]))
         assert.ok(Math.abs(top-hit.distance-RADIUS+.013-goal[1])<.0001)

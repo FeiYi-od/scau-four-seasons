@@ -12,6 +12,13 @@ _APPROVED = {
         257, 1633, [[321, 1], [584, 1], [1551, 82]],
         "yanshan-ys002", "ys002", "400487949",
     ),
+    # HS-042 street seam. Its seven corners retain parents 104..121,
+    # well clear of the replacement school's original faces 589..721.
+    ("16fbef7d65fbf877", 0): (
+        "4ace1956a3af376cf7496bb8ccfd841323d0a5b3bf45fa34889c6b545cdf4621",
+        0, 722, [[589, 133]],
+        "huashan-hs042", "hs042", "362332924",
+    ),
     ("1fa6dc21c4c90c4f", 7): (
         "5bac4e6d3f22a30f4842800cc4e6ed7497ab37ac91c3f3c7f8bc829b64a19776",
         2667, 1389, [[282, 88], [1084, 305]],

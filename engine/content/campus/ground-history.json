@@ -90,11 +90,11 @@
     {
       "bounds": [[-614.85, -1.95, -265.65], [-607.4, 2.25, -260.65]],
       "fallback": "district.art24.entry",
-      "regrade": {"layer": "art24", "cover": ["art24-court", "art24-street"], "band": [-0.1, 1.9]}
+      "regrade": {"layer": "art24", "cover": ["art24-court", "art24-street"], "band": [-1.42, 0.56]}
     },
     {
       "bounds": [[-632, -1.95, -284], [-609, 3.7, -222]],
-      "fallback": "district.art24.entry",
+      "fallback": "district.art24.gallery",
       "regrade": {"layer": "art24", "cover": ["art24-court", "art24-stairs", "art24-floor", "art24-street"], "band": [0.87, 2.82]}
     },
     {

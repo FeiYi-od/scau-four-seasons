@@ -4,6 +4,7 @@ import {test} from 'node:test'
 import {geometryReader} from '../src/adapters/mapGeometry'
 import {SpatialPages} from '../src/adapters/mapGeometryPages'
 import {GeometryPlacements} from '../src/adapters/mapGeometryPlacement'
+import {groundProjection} from '../src/adapters/mapGroundProjection'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
@@ -37,17 +38,23 @@ test('R41 / the merged WSP retains every source face, level and original swatch'
   assert.deepEqual(zhumingPages,new Set(Object.keys(counts)))
   const read=geometryReader(world),edits=new GeometryPlacements(surface,atlas)
   const bands=[0,0],heights=new Map<number,number>()
-  let peak=-Infinity
+  const survey=surface.west?.survey??surface
+  let peak=-Infinity,surveyPeak=-Infinity
   for(const [page,n] of Object.entries(counts)){
     let changed=0
-    for(const block of blocks(page)){
+    const ref=pages.locate({page,chunk:0,sourceFace:0})
+    const project=groundProjection(atlas,surface,ref.bounds)
+    for(const block of pages.blocks(ref)){
       const {part,position,ink,chunk}=block
       if(!(ink instanceof Uint8Array))continue
+      const mounted=part[5]===0?project(chunk,block.fragment,part,position.slice(),ink.slice()):undefined
       const before=position.slice(),colours=ink.slice()
       const skin=zhumingTurf(surface,page,part,position,ink)
       assert.deepEqual(position,before)
       assert.deepEqual(ink,colours)
       if(!skin)continue
+      const original=zhumingTurf(survey,page,part,position,ink)
+      assert(mounted&&original)
       assert.equal(zhumingTurf(surface,page,part,skin.position,skin.ink),undefined)
       const [count,x,y,z,q]=part
       for(let i=0;i<count;i++){
@@ -58,6 +65,10 @@ test('R41 / the merged WSP retains every source face, level and original swatch'
         }
         const corners=(v:Int16Array)=>[9*i,9*i+3,9*i+6].map((j):Vec=>[x+q*v[j],y+q*v[j+1],z+q*v[j+2]])
         const raw=corners(position),fitted=corners(skin.position)
+        // A generic grass drape follows the survey fit. Check every
+        // final face, including those crossing the raised boulevard.
+        assert.deepEqual(corners(mounted.position),fitted,`${page}/${chunk}/${i}`)
+        assert(spanErrors(survey,corners(original.position),(_,mm)=>surveyPeak=Math.max(surveyPeak,mm))>0)
         const edit=edits.edit(block,i)
         assert.equal(edit?.placement.recipe,'zhuming')
         assert.deepEqual(corners(edit!.position!),fitted)
@@ -86,6 +97,7 @@ test('R41 / the merged WSP retains every source face, level and original swatch'
   }
   assert.deepEqual(bands,[1834,165])
   assert.equal(heights.size,1032)
+  assert(surveyPeak>39&&surveyPeak<=40.00001)
   assert(peak>39&&peak<=40.00001)
 })
 

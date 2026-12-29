@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {avenueFrame} from './huashanAvenue'
+import {atEntry} from './hs2Survey'
+import type {SurfaceData} from './surface'
 import {hall16Area,hall16Ground,hall16Road} from './huashanSixteen'
 import type {WestGrade} from './xiyuanWest'
 const ease=(k:number)=>k<=0?0:k>=1?1:k*k*(3-2*k)
@@ -67,34 +69,66 @@ const den=Math.hypot(104.1,93.66),a=104.1/den,b=93.66/den
 function move(x:number,y:number,z:number,ds:number,dt:number,dy:number):[number,number,number]{
   return [x+a*ds-b*dt,y+dy,z+b*ds+a*dt]
 }
-export function avenueLamp(x:number,y:number,z:number,urban=false){
+// F0000–0013. Use the fitted kerb and the two surveyed GLB bases
+// after the avenue pass. The third post is part of the WSP tile.
+export const entryLamps=[
+  {key:'surface.hsreal-lamp.-37.-16',tile:[-1159.12,-511.74],x:-1154.124,z:-508.577,y:1.720,seat:atEntry(26.63,3.26,.135)},
+  // Allow for the diagonal of the 25 cm base at the narrower kerb.
+  {key:'surface.hsreal-lamp.-36.-16',tile:[-1136.09,-490.96],x:-1172.55,z:-525.41,y:1.611,seat:atEntry(51.53,3.21,.135)}
+]
+const entryPost=atEntry(58.8,3.75,.135)
+
+export function indexAvenueLamps(s:SurfaceData){
+  for(const {key,tile:[u,v],seat:[x,,z]} of entryLamps){
+    const row=s.pages.get(s.cell(u,v))?.find(p=>p.key===key)
+    if(!row)continue
+    for(const dx of [-.2,.2])for(const dz of [-.2,.2]){
+      const cell=s.cell(x+dx,z+dz),pages=s.pages.get(cell)
+      if(!pages)s.pages.set(cell,[row])
+      else if(!pages.includes(row))pages.push(row)
+    }
+  }
+}
+
+export function avenueLamp(x:number,y:number,z:number,urban=false,fitted=false){
   if(x< -1187||x> -1105||z< -532||z> -466)return
   const [s,t]=avenueFrame(x,z)
+  const seat=(i:number,p:[number,number,number])=>{
+    if(fitted){
+      const lamp=entryLamps[i]
+      p[0]=lamp.seat[0]+p[0]-lamp.x
+      p[1]=lamp.seat[1]+p[1]-lamp.y
+      p[2]=lamp.seat[2]+p[2]-lamp.z
+    }
+    return p
+  }
   if(urban){
     // WSP post and its eight wall-urban_near contacts. Clear the
     // dotted centre line while keeping the whole source light.
-    if(s>4.69&&s<6.13&&t>2.69&&t<3.79&&y>.93&&y<7.39)
-      return move(x,y,z,0,-6.496,.212)
+    if(s>4.69&&s<6.13&&t>2.69&&t<3.79&&y>.93&&y<7.39){
+      if(!fitted)return move(x,y,z,0,-6.496,.212)
+      return [entryPost[0]+(x+1183.475),entryPost[1]+(y-1.16),entryPost[2]+(z+525.30)] as [number,number,number]
+    }
     return
   }
   if(t< -3.68||t> -1.04)return
-  if(Math.abs(s-33.019)<.55)return move(x,y,z,5.83,-.99,.161)
-  if(Math.abs(s-64.042)<.55)return move(x,y,z,-50.146,-1.224,-.512)
+  if(Math.abs(s-33.019)<.55)return seat(0,move(x,y,z,5.83,-.99,.161))
+  if(Math.abs(s-64.042)<.55)return seat(1,move(x,y,z,-50.146,-1.224,-.512))
   if(Math.abs(s-95.036)<.55)return move(x,y,z,19.54,-1.32,.072)
 }
-export function avenuePosts(kind:string,p:Float32Array){
+export function avenuePosts(kind:string,p:Float32Array,fitted=false){
   if(kind!=='hsreal-lamp'&&kind!=='wall-urban_near')return
   for(let i=0;i<p.length;i+=3){
-    const pt=avenueLamp(p[i],p[i+1],p[i+2],kind==='wall-urban_near')
+    const pt=avenueLamp(p[i],p[i+1],p[i+2],kind==='wall-urban_near',fitted)
     if(pt){p[i]=pt[0];p[i+1]=pt[1];p[i+2]=pt[2]}
   }
 }
-export function avenuePole(p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,step:number){
+export function avenuePole(p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,step:number,fitted=false){
   if(Math.abs(ox+1183.47)>32768*step+2||Math.abs(oz+525.30)>32768*step+2)return
   for(let i=0,j=0;i<p.length;i+=3,j+=4){
     const color=ink[j]*65536+ink[j+1]*256+ink[j+2]
     if(color!==0x565e5f&&color!==0x868982&&color!==0xa9afad&&color!==0xf3f1e8)continue
-    const pt=avenueLamp(ox+p[i]*step,oy+p[i+1]*step,oz+p[i+2]*step,true)
+    const pt=avenueLamp(ox+p[i]*step,oy+p[i+1]*step,oz+p[i+2]*step,true,fitted)
     if(!pt)continue
     const a=Math.round((pt[0]-ox)/step),b=Math.round((pt[1]-oy)/step),c=Math.round((pt[2]-oz)/step)
     if(Math.min(a,b,c)< -32768||Math.max(a,b,c)>32767)continue

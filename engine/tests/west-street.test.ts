@@ -110,10 +110,33 @@ test('street / the depot lamp clears the footway and remains one solid, pickable
     // Probe both the former obstructed path and the new base at chest height.
     const at:Vec=[-963.36,5.97,-313.27]
     p.refresh(at);p.ensure(at)
-    assert(Math.abs(s.height(at[0],at[2])-4.777)<.001)
-    assert.equal(p.cast([-965.3,5.97,-311.7],[-963.7,5.97,-311.7],.28,['player'],true),null)
+    // The laboratory approach raised the verge beneath this fixed post.
+    // Keep the survey datum and check the finished grade independently.
+    assert(Math.abs(s.west!.survey.height(at[0],at[2])-4.777)<.001)
+    assert(Math.abs(s.height(at[0],at[2])-4.81535)<.001)
+    // Probe the four actual corners of the rotated plinth in the GLB.
+    // Its lower edge must be buried and its upper face clear of the soil.
+    const corners=new Map<string,Vec>()
+    let cap=Infinity
+    for(let i=360;i<720;i++){
+      const x=now.getX(i),y=now.getY(i),z=now.getZ(i)
+      if(Math.abs(y-4.627)<.001)corners.set(x+','+z,[x,y,z])
+      else cap=Math.min(cap,y)
+    }
+    assert.equal(corners.size,4)
+    assert(Math.abs(cap-5.007)<.001)
+    const seats=[...corners.values()].sort((a,b)=>a[0]-b[0])
+    const heights=[4.827,4.821,4.810,4.804]
+    for(const [i,[x,y,z]] of seats.entries()){
+      const h=s.height(x,z)
+      assert(Math.abs(h-heights[i])<.001&&y<h&&h<cap,'lamp footing corner '+i)
+    }
+    for(const z of [-311.98,-311.7,-311.42])
+      assert.equal(p.cast([-965.3,5.97,z],[-963.7,5.97,z],.28,['player'],true),null)
     const hit=p.cast([-964.36,5.97,-313.27],[-962.36,5.97,-313.27],.05,['player'],true)
     assert(hit?.id===contact.page&&Math.abs(hit.distance-.82)<.02)
+    const across=p.cast([-963.36,5.97,-312.27],[-963.36,5.97,-314.27],.05,['player'],true)
+    assert(across?.id===contact.page&&Math.abs(across.distance-.82)<.02)
   }finally{w.dispose()}
 })
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {onPaving} from './southwestFootway.mjs'
 import type {ContactLayers} from '../../content/contactLayers'
 import {yanshanApron} from '../../content/yanshanFootings'
 import {songshanCorners} from '../../content/songshanCorners'
@@ -85,6 +86,7 @@ export function pathRoots(layer?:Layer):Mask|undefined{
     stencil([-63200,-102200],[2257,-2411,-588,310,2688,-383,4084,-1718],[0,1,2,0,2,3])
   }
   const contains=(x:number,z:number)=>{
+    if(onPaving(x,z,pathInset))return true
     const faces=tiles.get(cell(x)*65536+cell(z))
     if(!faces)return false
     for(let i=0;i<faces.length;i+=6){
