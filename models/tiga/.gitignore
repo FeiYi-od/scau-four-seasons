@@ -1,0 +1,12 @@
+/preview/
+/assets/
+/试玩候选/
+/target/track.json
+/render/*-tiles/
+/render/*.hdr
+/render/*.png
+/render/*.jpg
+/render/*.json
+/render/*.blend*
+/render/node_modules/
+__pycache__/
