@@ -51,6 +51,7 @@ import type {Precipitation} from './precipitation'
 import {ApronStream} from './aprons'
 import {lamp as roundaboutLamp} from '../content/hs2East'
 import {gradeFragment} from './grounds/gradeFragment'
+import {bedJiaosanTurf} from './grounds/hs2Turf'
 import {fitSongshan,songshanReserve} from './grounds/songshan'
 import {settleGrade,gradeReserve} from './grounds/gradeJoins'
 import {gradeFurnishings,stairSteel,westFrontages,westTrees} from './xiyuanWest'
@@ -444,12 +445,13 @@ export class Landscape{
       // Consume signed seam coordinates before applying a local grade.
       const turf=seatTurf(this.atlas,this.planting,e.row[11],chunks.length,part,position,ink)
       if(turf)turfIndices.set(chunks.length,turf)
-      gradeFragment(this.contacts.west,part,e.row[0],position,ink,true,e.row[11],chunks.length,n)
+      gradeFragment(this.contacts.west,part,e.row[0],position,ink)
       const joined=settleGrade(this.atlas,this.contacts,e.row[11],chunks.length,n,part,position,ink,split)
       if(joined){
         position=joined.position;ink=joined.ink;split=joined.parents
         extra+=joined.extra;added+=joined.extra
       }
+      if(this.contacts.west?.court)bedJiaosanTurf(e.row[11],chunks.length,n,part,position,ink,e.row[0])
       if(material===0&&ink instanceof Uint8Array){
         const seated=fitSongshan(this.atlas,this.contacts,e.row[11],chunks.length,part,position,ink,split)
         if(seated){

@@ -7,13 +7,20 @@ import type {Fragment} from '../pageGeometry'
 // Huashan bake. Match the original XYZ on the signed fragment, including
 // every copy of each shared lawn corner. Never lower an adjacent finish.
 // See scripts/inspection/sitefit/bake_jiaosan_turf.py.
-const northLimits=new Map(north.limits.map(row=>[row[0]*65536+row[2],row]))
-export function bedJiaosanTurf(page:string|undefined,chunk:number|undefined,fragment:number|undefined,
-                               part:Fragment,p:Int16Array,ink:Uint8Array){
-  if(page!==north.page||chunk!==north.chunk||fragment!==north.fragment||north.frame.some((v,i)=>v!==part[i]))return
+const northLimits=[north,north.fan].map(source=>({
+  source,rows:new Map(source.limits.map(row=>[row[0]*65536+row[2],row] as const))
+}))
+export function bedJiaosanTurf(page:string,chunk:number,fragment:number,
+                               part:Fragment,p:Int16Array,ink:Uint8Array|Float32Array,band=0){
+  // Two finer survey faces fill the 114 mm slit across the main tile.
+  // Run after settleGrade, which emits the fine fan's terminal vertices.
+  const table=northLimits[band]
+  if(!table||part[5]!==0||!(ink instanceof Uint8Array))return
+  const {source,rows}=table
+  if(page!==source.page||chunk!==source.chunk||fragment!==source.fragment||source.frame.some((v,i)=>v!==part[i]))return
   for(let i=0,j=0;i<p.length;i+=3,j+=4){
     if(ink[j+3]!==4||ink[j]!==153||ink[j+1]!==183||ink[j+2]!==97)continue
-    const row=northLimits.get(p[i]*65536+p[i+2])
+    const row=rows.get(p[i]*65536+p[i+2])
     if(row&&p[i+1]===row[1])p[i+1]=row[3]
   }
 }

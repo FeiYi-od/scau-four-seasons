@@ -4,7 +4,7 @@ import {wsp as engineeringWsp} from '../../content/hs2Engineering'
 import {avenueWsp} from '../../content/huashanSetback'
 import {yardGlass} from '../../content/xiyuanYard'
 import {sportsWsp} from '../huashanSportsView'
-import {alignCourtLawn,bedHuashanTurf,bedJiaosanTurf} from './hs2Turf'
+import {alignCourtLawn,bedHuashanTurf} from './hs2Turf'
 import {capZhumingTurf} from './zhuming'
 import type {Fragment} from '../pageGeometry'
 
@@ -12,8 +12,7 @@ import type {Fragment} from '../pageGeometry'
 // All signed cuts, soil fans, edge welds and inlays use the survey frame.
 // Moving a page before those would apply the local grade a second time.
 export function gradeFragment(west:WestGrade|undefined,part:Fragment,band:number,
-                              p:Int16Array,ink:Uint8Array|Float32Array,fitHuashanTurf=true,
-                              page?:string,chunk?:number,fragment?:number){
+                              p:Int16Array,ink:Uint8Array|Float32Array,fitHuashanTurf=true){
   if(!west)return
   const [,x,y,z,q,material]=part
   if(ink instanceof Uint8Array){
@@ -31,6 +30,5 @@ export function gradeFragment(west:WestGrade|undefined,part:Fragment,band:number
     // the Y limits are disabled when recapturing the unbedded lawn.
     if(band===0&&x===-1174&&y===6&&z===-307&&q===.001&&part[0]===697)alignCourtLawn(p,ink)
     if(fitHuashanTurf)bedHuashanTurf(p,ink,x,y,z,q)
-    if(fitHuashanTurf&&band===0)bedJiaosanTurf(page,chunk,fragment,part,p,ink)
   }
 }

@@ -312,7 +312,11 @@ function street(s:SurfaceData,g:G,u:number,v:number){
       return [px,mix(y,footY(s),flat),z]
     }
     const bay=mid< -614.65&&mid> -673.84||mid< -694.3&&mid> -712
-    for(let j=0;j<(opening?2:5);j++){
+    // Across the north entrance the original red forecourt already covers
+    // the entire outer strip (checked in bake_jiaosan_turf.py). Keep the
+    // support, tree beds and both bike bays. Draw just the brick here.
+    const forecourt=g.m&&mid>=-694.3&&mid< -673.84
+    for(let j=0;j<(forecourt?0:opening?2:5);j++){
       const a=j/5,b=(j+1)/5
       g.floor(outer(x,a),outer(r,a),outer(r,b),outer(x,b),bay?0xb89b86:0x878d59,bay?106:4)
     }
