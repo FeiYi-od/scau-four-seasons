@@ -21,6 +21,7 @@ import {yuquanFloor,yuquanFoot,yuquanTyres,yuquanBall,yuquanShoulder} from './yu
 import {zhiyuanFoot} from './zhiyuanUpgrade'
 import {courtyardCabin} from './gradedCabin'
 import {landingFoot} from './landingUpgrade'
+import {jiaosanFoot} from './jiaosanUpgrade'
 import {poyangFoot} from './poyangUpgrade'
 import {yanshanApron} from '../content/yanshanFootings'
 import {looseRadius} from '../content/basket'
@@ -1059,7 +1060,11 @@ function fitStreet(w:World,data:Save,held:string[],ground?:GroundChange[],which:
     if(at&&c&&(!groundAt([c],at)||Math.abs(at[1]-foot[1])>c.maxShift))return
     return at
   }
-  const at=clear()
+  return fitWalk(w,data,held,clear)
+}
+
+function fitWalk(w:World,data:Save,held:string[],clear:(marker?:Vec)=>Vec|undefined){
+  const a=data.state.actor,at=clear()
   for(const mark of [data.state.lastSafe,a.returnPoint]){
     if(!mark)continue
     if(at&&dist(mark.p,a.p)<.05)mark.p=[...at]
@@ -1208,6 +1213,12 @@ function verifyRestore(sandbox:World,data:Save,rule:CheckpointUpgrade){
   const held=[a.held,a.device?.offhand?.id].filter((v):v is string=>!!v)
   if((!terrain||terracesOnly)&&ground&&p.stream?.data.layers?.relief){
     const at=fitStreet(sandbox,data,held,ground)
+    if(at){fitted=at;sandbox.load(data)}
+  }
+  if(!fitted&&a.grounded&&!a.riding&&!a.seated&&!a.transition&&!a.tether&&!a.flight&&!a.water&&!a.stance&&
+     !a.loading&&!a.righting&&!a.reach&&(!a.dribble||a.dribble.mode==='hold')&&
+     rule.from.length===1&&rule.from[0]==='388683afc63dbc0aa259e7cc69dfb10887067ce881fbc8d5e1e155cd2e003111'){
+    const at=fitWalk(sandbox,data,held,marker=>jiaosanFoot(sandbox,marker??a.p,marker?[]:held))
     if(at){fitted=at;sandbox.load(data)}
   }
   if(!ground||!a.grounded||a.riding||a.seated||a.transition||a.tether||a.flight||a.water||a.stance||

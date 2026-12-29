@@ -146,3 +146,62 @@ test('site survey / apply relief once to the old parent and never again to a pla
     }
   }finally{copy.dispose();w.dispose()}
 })
+
+test('Jiaosan north / restore only the published ground and walk away on all four bearings',()=>{
+  const w=new World(current),id='campus.js.north'
+  try{
+    w.run({type:'travel',id});w.advance(54)
+    const now=w.save(),old=w.save()
+    // Measured on 062da711: travel, settle for 54 frames, then save.
+    // The four probes below were saved mid-stride and at the road edge.
+    old.version='2b1522d856d39957b03cc43d6ac168788ed1ac590b13da3dfba8b712f23a3f96'
+    old.compatibility='388683afc63dbc0aa259e7cc69dfb10887067ce881fbc8d5e1e155cd2e003111'
+    const start:typeof w.actor.p=[-685.025085,3.799835,-122.405502]
+    old.state.actor.p=[...start]
+    old.state.lastSafe.p=[...start]
+    const keep=structuredClone(old)
+    assert.equal(w.resume(old),'upgrade')
+    assert.deepEqual(old,keep)
+    assert.equal(plane(w.actor.p,start),0)
+    assert.deepEqual(w.state.lastSafe.p,w.actor.p)
+    assert(dist(w.actor.p,now.state.actor.p)<.01)
+    const settled=w.save()
+    assert.equal(w.resume(settled),'exact')
+    assert.deepEqual(w.actor.p,settled.state.actor.p)
+    for(const [forward,right] of [[1,0],[-1,0],[0,-1],[0,1]]){
+      w.load(settled)
+      w.request({type:'move',forward,right})
+      for(let i=0;i<60;i++){
+        for(const ev of w.step())
+          assert(!['command.rejected','actor.recovered','actor.travelled','actor.blocked'].includes(ev.type))
+        assert(w.actor.grounded)
+      }
+      assert(plane(w.actor.p,start)>1.35)
+    }
+    for(const [x,y,z,sole] of [
+      [-685.045288,3.819304,-121.124535,3.32303],
+      [-684.969482,3.792420,-126.622826,1.62168],
+      [-682.285034,3.816953,-122.367393,2.29962],
+      [-686.308289,3.786780,-122.425392,2.99600]
+    ]){
+      const moved=structuredClone(old)
+      moved.state.actor.p=[x,y,z]
+      assert.equal(w.resume(moved),'upgrade')
+      assert.equal(plane(w.actor.p,moved.state.actor.p),0)
+      assert(Math.abs(w.actor.p[1]-sole)<.006)
+      assert(dist(w.state.lastSafe.p,settled.state.actor.p)<.001)
+      assert.equal(w.physics.standBlocker(w.actor.p,['player']),null)
+    }
+    const before=w.save()
+    for(const dy of [-.08,.08,1.2]){
+      const bad=structuredClone(old)
+      bad.state.actor.p[1]+=dy
+      bad.state.lastSafe.p[1]+=dy
+      assert.throws(()=>w.resume(bad),/changed-support/)
+      assert.deepEqual(w.save(),before)
+    }
+    const wrong={...old,compatibility:'8bbf9a6d0869131101baed133010d30173a64445ed5bfbf353384b1b130ddea7'}
+    assert.throws(()=>w.resume(wrong),/changed-support/)
+    assert.deepEqual(w.save(),before)
+  }finally{w.dispose()}
+})
