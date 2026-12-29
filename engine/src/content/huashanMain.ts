@@ -5,6 +5,7 @@ import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import type {SurfaceData} from './surface'
 import {approach,local,roadLevel} from './hs2Survey'
+import {apronBack,apronEdge,apronFoot,apronPoint} from './hs2Apron'
 import {roadPoint} from './huashanAvenue'
 import {entranceSill,entranceContacts} from './xiyuanPortal'
 import {hall16Walk} from './huashanSixteen'
@@ -53,6 +54,7 @@ function withinBank(a:P,b:P,c:P,d:P){
   const x=(a[0]+b[0]+c[0]+d[0])*.25,z=(a[2]+b[2]+c[2]+d[2])*.25
   const [k,t]=approach(x,z)
   return k>=-15&&k<=76.3&&(roadLevel(x,z)!==undefined||
+    k>=-12.3&&k<13.66&&t>=4.12&&t<apronEdge||
     t>=-10.35&&t<4.12&&k<=51.49||t>=-5.9&&t<4.12&&k<=72.95)
 }
 const pink=0xb68973
@@ -154,7 +156,12 @@ function kioskPoint(data:SurfaceData,s:number,e:number,k:number):P{
 }
 function dormPad(data:SurfaceData,s:number,k:number):P{
   const l=edges(s)[0]-1.076
-  const t=lerp(l,-15.282,k),p=roadPoint(data,s,t)
+  if(surveyed(data)){
+    const p=roadPoint(data,s,apronBack)
+    p[1]=s>75?lerp(3.46,marketSection(data,77,false).point(l-apronBack)[1],blend((s-75)/2)):3.46
+    return apronPoint(s,k,p)
+  }
+  const t=lerp(l,apronBack,k),p=roadPoint(data,s,t)
   const road=roadPoint(data,s,l,.124)[1]
   // B143: the level bike apron continues back under the shelter.
   // The only rise is on the open approach, before the parked wheels.
@@ -166,8 +173,8 @@ function dormPad(data:SurfaceData,s:number,k:number):P{
 }
 function parkingSeat(data:SurfaceData,s:number,t:number){
   const right=t>0
-  const e=edges(s)[right?2:0]-(right?0:1.076)
-  const max=right?kioskWidth(s):-15.282
+  const e=right?edges(s)[2]:surveyed(data)?apronFoot(s).t:edges(s)[0]-1.076
+  const max=right?kioskWidth(s):apronBack
   const f=(t-e)/(max-e),n=right?6:12,k=Math.floor(f*n)
   const section=(i:number)=>right?kioskPoint(data,s,e,i/n):dormPad(data,s,i/n)
   return [roadPoint(data,s,t)[0],lerp(section(k)[1],section(k+1)[1],f*n-k),roadPoint(data,s,t)[2]] as P
@@ -255,11 +262,19 @@ function lines(m:Lot){
     }
   }
 }
+// B143–145. Re-seat the row along the back of the low walk. Keep the
+// scooter aisle open and the existing white boxes at the gable end.
+function apronBox(s:number){
+  if(s<58||s>74)return
+  const foot=apronFoot(s)
+  return {t:foot.t+.32,h:foot.height-.022}
+}
 function planters(m:Lot){
   const p=paver(m.grade.surface)
-  for(const [s,t] of addedBoxes){
-    if(m.grade.court&&s<79.66)continue
-    const h0=p(s,t)[1]+(t<0?.092:0)
+  for(const [s,offset] of addedBoxes){
+    const box=m.grade.court?apronBox(s):undefined
+    if(m.grade.court&&s<79.66&&!box)continue
+    const t=box?.t??offset,h0=box?.h??(p(s,t)[1]+(t<0?.092:0))
     const q=(i:number,j:number,h:number):P=>{
       const [x,,z]=p(s+i,t+j);return [x,h0+h,z]
     }
@@ -451,7 +466,8 @@ function square(data:SurfaceData,quad:Quad,wall:Quad,contacts=false){
     return [x,y,z]
   }
   forecourt(data,quad,wall,contacts)
-  hall16Walk(data,s=>dormPad(data,s,1),quad,wall)
+  const fitted=surveyed(data)
+  hall16Walk(data,s=>dormPad(data,s,1),quad,wall,fitted?s=>apronFoot(s).t-.002:undefined)
   // The verge in front of the west end of the bike deck is banked
   // to a low brick edge. Share its crest and toe with the two pavements.
   const grass=(s:number,f:number):P=>{
@@ -462,7 +478,8 @@ function square(data:SurfaceData,quad:Quad,wall:Quad,contacts=false){
     const h=lerp(roadPoint(data,s,t-.82,-.024)[1],3.46,w)
     return q(s,lerp(t,back,f),lerp(bottom,h,f)+.08*w*f*(1-f))
   }
-  for(let i=0;i<20;i++){
+  // The surveyed brick bank replaces this entire old, skewed wedge.
+  if(!fitted)for(let i=0;i<20;i++){
     const s=44+i*.5
     for(let j=0;j<8;j++){
       const a=j/8,b=(j+1)/8
@@ -481,7 +498,13 @@ function square(data:SurfaceData,quad:Quad,wall:Quad,contacts=false){
       const k=j/12,h=(j+1)/12
       quad(point(a,k),point(a,h),point(b,h),point(b,k),j%5===0?0xc5baaa:0xd2c8b9,106)
     }
-    if(i===0)for(let j=0;j<4;j++){
+    if(surveyed(data)&&(i===0||i===45)){
+      const edge=i===0?a:b,level=i===0?3.46:3.32
+      for(let j=0;j<12;j++){
+        const p=point(edge,j/12),q=point(edge,(j+1)/12)
+        wall(up(p,-.13),up(q,-.13),up(q,level-q[1]),up(p,level-p[1]),pink,106)
+      }
+    }else if(i===0)for(let j=0;j<4;j++){
       const p=point(a,j/15),q=point(a,(j+1)/15)
       wall(p,q,up(q,-1.62),up(p,-1.62),pink,106)
     }
@@ -749,8 +772,8 @@ export function alignAvenueLanes(data:SurfaceData){
   out.splice(1,out.length-2,...a.map(s=>lane(s,1)))
   back.splice(1,0,...b.map(s=>lane(s,0)))
   if(!surveyed(data))return
-  // Maintain the old graph endpoints. At the three intermediate entrances
-  // extend the branch to the new wheel track through its old connection.
+  // Keep the side street attached. linkDormWalks fits the two No. 17
+  // entrances after the final stair and bike-court sections are installed.
   const mid=(k:number,t:number):[number,number]=>{
     const [x,,z]=local(k,t,0)
     return [x,z]
@@ -760,7 +783,7 @@ export function alignAvenueLanes(data:SurfaceData){
   for(let j=0;j<hub.length;j++){
     const [x,z]=hub[j]
     for(const way of ways){
-      if(!['hs.path.d17-s','1062376770.0','hs.path.d17-court'].includes(way[0]))continue
+      if(way[0]!=='1062376770.0')continue
       const path=way[4]
       if(eq(path[0],x,z))path.unshift(joins[j].slice() as [number,number])
       else if(eq(path[path.length-1],x,z))path.push(joins[j].slice() as [number,number])
@@ -784,18 +807,24 @@ export function avenueWorksContacts(data:SurfaceData,place:Place){
     if(!latest||!withinBank(a,b,c,d))p.push(...a,...b,...c,...a,...c,...d)
   }
   const wall=put(panels),floor=put(decks)
-  for(const [s,t]of addedBoxes){
-    if(latest&&s<79.66)continue
-    const h=roadPoint(data,s,t)[1]
+  const boxes:number[]=[]
+  for(const [s,offset]of addedBoxes){
+    const box=latest?apronBox(s):undefined
+    if(latest&&s<79.66&&!box)continue
+    const t=box?.t??offset,h=box?.h??roadPoint(data,s,t)[1]
     const corner=(i:number,y:number):P=>{
       const [x,,z]=roadPoint(data,s+(i<2?-.441:.441),t+(i===0||i===3?-.222:.222))
       return [x,h+y,z]
     }
     for(let i=0;i<4;i++){
       const j=(i+1)%4
-      wall(corner(i,-.059),corner(j,-.059),corner(j,.626),corner(i,.626),0)
+      if(box){
+        const a=corner(i,-.04),b=corner(j,-.04),c=corner(j,.479),d=corner(i,.479)
+        boxes.push(...a,...b,...c,...a,...c,...d)
+      }else wall(corner(i,-.059),corner(j,-.059),corner(j,.626),corner(i,.626),0)
     }
   }
+  if(boxes.length)place('hs2-bike-planters',boxes)
   for(let k=0;k<shop.length;k++){
     const {at:p,size:w}=shopWall(data,k)
     wall(p(0,1.75,.109),p(w,1.75,.109),p(w,6.26,.109),p(0,6.26,.109),0)

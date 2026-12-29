@@ -29,7 +29,7 @@ import {avenueContacts} from './huashanAvenue'
 import {walkContacts} from './huashanLakeWalk'
 import {spurContacts} from './huashanSpur'
 import {parcelGrade} from './huashanParcelGrade'
-import {avenueArea,avenueGrade,benchWeight,avenuePosts,avenuePole,avenueTree,avenueTurf} from './huashanBench'
+import {avenueArea,avenueGrade,benchWeight,avenuePosts,avenuePole,avenueTree,avenueTurf,indexAvenueLamps} from './huashanBench'
 import {quayContacts,quaySurface} from './huashanQuay'
 import {dormitoryContacts} from './huashanBalconies'
 import {replaceOldFlight} from './huashanGarden'
@@ -390,6 +390,7 @@ export class WestGrade{
     yardContacts(this,place)
     rampBayContacts(this.surface,place)
     indexRampPost(this.surface)
+    if(this.court)indexAvenueLamps(data)
     linkStreets(data)
     returnContacts(data,place)
     // The source lamp moves across the -1152 tile boundary. Index the
@@ -488,7 +489,7 @@ export class WestGrade{
   contacts(row:ContactPage,p:Float32Array){
     if(this.court)for(const part of sections)part.contact?.(row,p,this.surface)
     hall14Contact(row,p)
-    avenuePosts(row.kind,p)
+    avenuePosts(row.kind,p,this.court)
     eastContact(row,p)
     avenueRetrofit(row,p)
     if((row.kind==='building'||row.kind==='floor'||row.kind==='footing'||row.kind==='retaining'||
@@ -620,7 +621,7 @@ export class WestGrade{
   drape(p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
     if(this.court)for(const part of sections)part.drape?.(this.surface,p,ink,ox,oy,oz,q,band)
     eastDrape(this.surface,p,ink,ox,oy,oz,q,band)
-    avenuePole(p,ink,ox,oy,oz,q)
+    avenuePole(p,ink,ox,oy,oz,q,this.court)
     hall14Drape(this.surface,p,ink,ox,oy,oz,q)
     front14Drape(p,ink,ox,oy,oz,q)
     drape19(p,ink,ox,oy,oz,q,this.surface)

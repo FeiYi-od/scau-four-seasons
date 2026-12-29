@@ -46,6 +46,17 @@ test('Huashan 8 / the concrete strip meets both streets without a lip or a cross
   }
 })
 
+test('Huashan 8 / the two offset mouths each meet the through street at their own level',()=>{
+  // f1092–1130: preserve the run past the garden stone between turns.
+  const west=road('693383718.0').at(-1)!,east=road('1207094779.0')[0]
+  const street=road('871201139.0')
+  const index=([x,z]:number[])=>street.findIndex(([a,b])=>x===a&&z===b)
+  const a=index(west),b=index(east)
+  assert(a>=0&&b>a)
+  assert(Math.abs(Math.hypot(east[0]-west[0],east[1]-west[1])-18.93)<.1)
+  scan(street.slice(a,b+1),.02)
+})
+
 test('Huashan 8 / the low walk, hall passage and original door approaches have no unplanned step',()=>{
   scan([[-1047,-243.91],[-1037.68,-240.63],[-1014.5,-240.63],[-1001,-240.11]],.019)
   scan(road('693294866.0'),.012)

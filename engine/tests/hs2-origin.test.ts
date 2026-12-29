@@ -11,6 +11,7 @@ import {look} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {parkingPose} from '../src/systems/chassis'
+import {traverse} from '../scripts/inspection/entries/replay'
 
 const def=compile(loadSources('campus'),'campus')
 const s=surfaceFor(def)!
@@ -32,6 +33,73 @@ test('Huashan Road / both carriageways stay on the joined paving across the bank
       assert(Math.abs(y-(height(a-.265)+height(a+.265))*.5)<.012,'vertical seam at '+[a,t,x,z])
     }
   }
+})
+
+test('Huashan 17 / retain both lane crossings and walk the live directions through the court and scooter row',async()=>{
+  const axis=(id:string)=>s.roads!.meta.roads.find(q=>q[0]===id)![4]
+  const court=axis('hs.path.d17-court'),south=axis('hs.path.d17-s')
+  for(const line of [court,south])for(const lane of ['1062376769.0','871201137.0']){
+    const street=axis(lane)
+    const hits=line.filter(([a,b])=>street.some(([x,z])=>a===x&&b===z))
+    assert.equal(hits.length,1,'missing or duplicate crossing on '+lane)
+  }
+  await ready()
+  const w=new World(def,true)
+  const foot=([x,z]:number[]):Vec=>[x,s.roadHeight(x,z),z]
+  try{
+    for(const line of [court,south]){
+      const a=foot(line[0]),b=foot(line.at(-1)!)
+      for(const [from,to] of [[a,b],[b,a]]){
+        w.physics.refresh(from)
+        w.physics.ensure(from)
+        w.physics.ensure(to)
+        const plan=w.space.route({point:to},'walk',from)
+        assert(plan.reachable)
+        // A reachable grid plan alone could cut across the glazed wall
+        // or a parked bike. Walk its actual turns, then retrace them.
+        const trip=traverse(w,from,to,false,plan.points.slice(1,-1))
+        assert.equal(trip.stage,'complete',trip.error)
+        assert.equal(trip.air,0)
+      }
+    }
+  }finally{w.dispose()}
+})
+
+test('Huashan 17 / the lowered pavement continues under the bike ramp without a hanging lip',()=>{
+  for(const k of [-11,-8,-4,-2.6,0,4,8]){
+    let last=entryY(k)
+    for(let i=0;i<=65;i++){
+      const [x,,z]=atEntry(k,entryT(k,1)+.03+.1*i)
+      const y=s.roadHeight(x,z)
+      assert(y>s.height(x,z)+.012,'exposed soil at '+k+'/'+i)
+      assert(Math.abs(y-last)<.06,'step at '+k+'/'+i)
+      last=y
+    }
+    assert(last>entryY(k)+.4)
+  }
+})
+
+test('Huashan 17 / relocated lamps and the forecourt palm keep their contacts outside the lane',()=>{
+  for(const k of [25.828,50.785,58.824]){
+    const [x,,z]=atEntry(k,entryT(k,1)+.54)
+    const rows=s.pages.get(s.cell(x,z))!
+    const heads=rows.filter(r=>r.kind===(k>55?'wall-urban_near':'hsreal-lamp'))
+    let count=0
+    for(const row of heads){
+      const p=s.triangles(row)
+      for(let j=0;j<p.length;j+=3){
+        const [u,t]=approach(p[j],p[j+2])
+        if(Math.abs(u-k)>.23||Math.abs(t)>9)continue
+        assert(t>entryT(u,1)+.28,'pole intrudes on the lane at '+k)
+        count++
+      }
+    }
+    assert(count>=24,'missing lamp contacts at '+k)
+  }
+  const [x,,z]=s.trees.subarray(4492*6,4492*6+3)
+  const [u,t]=approach(x,z)
+  assert(t>entryT(u,1)+.5)
+  assert(s.forest.get(s.cell(x,z))?.includes(4492*6))
 })
 
 test('Xiyuan and Ziwei West / remove the old flared entrances from the wheel paths',()=>{

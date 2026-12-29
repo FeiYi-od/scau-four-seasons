@@ -23,6 +23,17 @@ function stream(key:string){
   })
 }
 
+test('Fitted terrain / the lawn and path below the twin stairs stay welded under the Huashan kerb',()=>{
+  const blocks=stream('3b1e156dbffcd536')
+  const points=[...[0,162,252,286,834,856].map(i=>blocks[18]!.xyz(i)),
+    ...[118,149,181].map(i=>blocks[22]!.xyz(i))]
+  for(const p of points)assert.deepEqual(p,points[0])
+  const [x,y,z]=points[0].map(q=>q/2000)
+  assert.equal(x,-1169)
+  assert.equal(z,-528.3)
+  assert(y<s.roadHeight(x,z)-.05)
+})
+
 test('Fitted terrain / both sides of the west dining court share the final world lattice',()=>{
   const a=stream('71e29a91ebbbfa2b')[43]!,b=stream('eae1f3c59df19bc3')[19]!
   assert.deepEqual([a.part[4],b.part[4]],[.0005,.002])
