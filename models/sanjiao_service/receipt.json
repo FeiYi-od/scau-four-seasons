@@ -1,0 +1,123 @@
+{
+  "name": "三角市便民服务站",
+  "blender": "5.2.2 LTS",
+  "installed": false,
+  "scope": "原件按稳定 ID 原样提取与审计，候选在独立文件生成与复开。未完成整校装配或巡游验收。",
+  "originalAudit": {
+    "SS-087": {
+      "schema": 1,
+      "site": "SS-087",
+      "source": {
+        "file": "Wushan-R74.4.blend",
+        "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+        "bytes": 3756618205
+      },
+      "edited": {
+        "file": "site.blend",
+        "sha256": "f3025e4c81cbfb4241de04805b6d84e4a925770c6101e6ea0c5215b15270cbdb",
+        "bytes": 16257793
+      },
+      "manifestSha256": "d9835406f5db5bc86e5febcecf684dba2302301d0198e84f36c5db1b37e206af",
+      "issues": [],
+      "changes": [],
+      "ok": true,
+      "summary": {
+        "editable": 1,
+        "references": 79,
+        "dependencies": 0,
+        "changed": 0,
+        "info": 0,
+        "warning": 0,
+        "error": 0
+      },
+      "margin_m": 26.0
+    }
+  },
+  "builds": [
+    {
+      "scene": "Scene",
+      "frame": "local",
+      "objects": 4593,
+      "meshes": 4200,
+      "cameras": [
+        "Awning",
+        "Match",
+        "Side"
+      ],
+      "materials": 62,
+      "sign": "便民服务站",
+      "frontNormalXY": [
+        0.0,
+        -1.0
+      ]
+    },
+    {
+      "scene": "Scene",
+      "frame": "R74.4 reference",
+      "objects": 4593,
+      "meshes": 4200,
+      "cameras": [
+        "Awning",
+        "Match",
+        "Side"
+      ],
+      "materials": 62,
+      "sign": "便民服务站",
+      "frontNormalXY": [
+        -0.99961,
+        -0.02785
+      ]
+    }
+  ],
+  "previews": {
+    "engine": "Cycles OptiX",
+    "resolution": [
+      1600,
+      900
+    ],
+    "samples": 12,
+    "views": [
+      "Match",
+      "Side",
+      "Awning"
+    ]
+  },
+  "surface": {
+    "source": "R74.4 terrain74/checked/bed.npy",
+    "units": "m",
+    "samplesLocalXYAndCampusZ": [
+      [
+        -4.92,
+        0,
+        6.69255
+      ],
+      [
+        4.92,
+        0,
+        6.409631
+      ],
+      [
+        -4.92,
+        3.04,
+        6.928892
+      ],
+      [
+        4.92,
+        3.04,
+        6.633972
+      ]
+    ],
+    "maxDifference": 0.519261
+  },
+  "clearanceEstimate": {
+    "source": "R74.4 珠江路 852603764",
+    "toRoadAxisM": 14.65,
+    "assumedRoadWidthM": 7.2,
+    "toRoadEdgeM": 11.05
+  },
+  "pending": [
+    "校准店面实际落点与尺度",
+    "处理台基地坪高差，检查树冠和檐口",
+    "SS-087 走向不一致，保留原件待核"
+  ]
+}
