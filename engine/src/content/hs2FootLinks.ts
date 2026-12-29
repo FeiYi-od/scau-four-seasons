@@ -9,7 +9,7 @@ import {linkTeaching} from './hs2Teaching'
 import {linkBoulevard} from './hs2BoulevardLinks'
 import {linkInner,lowerApproach} from './hs2InnerLinks'
 import {sevenApproach} from './hs2SevenAccess'
-import {gatePoint,gateStation,gateT,gateY} from './hs2Survey'
+import {approach,gatePoint,gateStation,gateT,gateY,local} from './hs2Survey'
 
 export function linkFootways(s:SurfaceData){
   if(!s.roads)return
@@ -22,10 +22,53 @@ export function linkFootways(s:SurfaceData){
   linkEight(s)
   linkEastWalk(s)
   const west=westPassage(s),east=eastPassage(s),rise=risePassage(s)
-  const seven=sevenApproach(s)
+  const seven=sevenApproach(s),dorm=dormPassage(s)
   const passage=lowerApproach(s),lab=labPassage(s)
-  if(!east&&!rise&&!seven&&!passage&&!lab)return west
-  return (from:Vec,to:Vec)=>passage?.(from,to)??seven?.(from,to)??rise?.(from,to)??west?.(from,to)??east?.(from,to)??lab?.(from,to)
+  if(!east&&!rise&&!seven&&!dorm&&!passage&&!lab)return west
+  return (from:Vec,to:Vec)=>passage?.(from,to)??seven?.(from,to)??dorm?.(from,to)??
+    rise?.(from,to)??west?.(from,to)??east?.(from,to)??lab?.(from,to)
+}
+
+// At No. 17 the metre grid cuts through the glass corner or a parked
+// scooter. Use the fitted walk's bends in both directions. The live
+// pedestrian sweep still checks every leg, including the approach.
+function dormPassage(s:SurfaceData){
+  const line=(name:string)=>s.roads?.meta.roads.find(q=>q[0]==='hs.path.d17-'+name)?.[4]
+  const south=line('s'),court=line('court')
+  if(!s.west?.court||!south||!court||court.length<16)return
+  const foot=([x,z]:number[]):Vec=>[x,s.roadHeight(x,z),z]
+  const gap=(a:Vec,b:Vec)=>Math.hypot(a[0]-b[0],a[2]-b[2])
+  const bay=south.slice(-4).map(foot),stairs=court.slice(-5).map(foot)
+  const guide=(low:Vec,high:Vec)=>{
+    const [x,y,z]=low
+    if(x< -1176||x> -1110||z< -534||z> -481||high[1]<y+.75)return
+    const [k,t]=approach(x,z)
+    if(t< -6.19||t>5.22||Math.abs(s.roadHeight(x,z)-y)>.2)return
+    const turn=(u:number,v:number)=>{
+      const [a,,b]=local(u,v,0)
+      return foot([a,b])
+    }
+    const nearby=(p:Vec)=>gap(p,high)<1.4&&Math.abs(p[1]-high[1])<.4
+    if(k>30&&k<52&&t<4.1){
+      const end=stairs.findIndex(nearby)
+      if(end<0)return
+      const points=stairs.slice(0,end)
+      if(Math.abs(k-38.5)>.34)points.unshift(turn(38.5,t>2.9?3.5:1.81))
+      return points
+    }
+    if(k> -9&&k<8){
+      const end=bay.findIndex(nearby)
+      if(end<0)return
+      const [u]=approach(bay[0][0],bay[0][2])
+      const points=bay.slice(0,end)
+      if(Math.abs(k-u)>.4)points.unshift(turn(u,t>2.9?3.44:2.27))
+      return points
+    }
+  }
+  return (from:Vec,to:Vec)=>{
+    const up=from[1]<to[1],points=up?guide(from,to):guide(to,from)?.reverse()
+    if(points)return {points:points.filter(p=>gap(p,from)>.09&&gap(p,to)>.09),preferred:true}
+  }
 }
 
 // No. 45 north stair, 12:18–12:23. Keep the turns on the level stones.

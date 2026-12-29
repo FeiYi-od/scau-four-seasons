@@ -18,7 +18,7 @@ import {look,plane} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {parkingPose} from '../src/systems/chassis'
-import {driver} from '../scripts/qa/path-driver'
+import {traverse} from '../scripts/inspection/entries/replay'
 
 const def=compile(loadSources('campus'),'campus')
 const s=surfaceFor(def)!
@@ -34,7 +34,7 @@ test('Huashan Road / both approach lamps and their collision boxes stand on the 
   const lamps=scene.getObjectByName('hsnorth-lamp-0')
   assert(lamps instanceof Mesh)
   const p=lamps.geometry.getAttribute('position')
-  for(const [station,side] of [[26.63,3.26],[51.53,3.11]]){
+  for(const [station,side] of [[26.63,3.26],[51.53,3.21]]){
     const [x,y,z]=atEntry(station,side,.135)
     const row=s.pages.get(s.cell(x,z))?.find(row=>{
       if(row.kind!=='hsreal-lamp')return false
@@ -133,6 +133,87 @@ test('Ziwei West / the fork has one low rubber strip across both wheel paths',()
       if(offset===0)assert(s.levels(x,z).some(p=>p.id.startsWith('surface.hs2-origin-hump')&&Math.abs(y-p.y)<.001))
     }
   }
+})
+
+test('Huashan 17 / retain both lane crossings and walk the live directions through the court and scooter row',async()=>{
+  const axis=(id:string)=>s.roads!.meta.roads.find(q=>q[0]===id)![4]
+  const court=axis('hs.path.d17-court'),south=axis('hs.path.d17-s')
+  // Both entrances need room for a standing start on the return leg.
+  assert.deepEqual(court.at(-1),[-1153.787,-528.999])
+  assert.deepEqual(south.at(-1),[-1118.122,-509.24])
+  assert.deepEqual(south.at(-1),axis('hs.walk.d17-18.3')[0])
+  for(const line of [court,south])for(const lane of ['1062376769.0','871201137.0']){
+    const street=axis(lane)
+    const hits=line.filter(([a,b])=>street.some(([x,z])=>a===x&&b===z))
+    assert.equal(hits.length,1,'missing or duplicate crossing on '+lane)
+  }
+  await ready()
+  const w=new World(def,true)
+  const foot=([x,z]:number[]):Vec=>[x,s.roadHeight(x,z),z]
+  try{
+    for(const line of [court,south]){
+      const a=foot(line[0]),b=foot(line.at(-1)!)
+      const [x,y,z]=b,start:Vec=[x,y+.018,z]
+      w.physics.refresh(start)
+      w.physics.ensure(start)
+      assert(!w.physics.standBlocker(start,['player']),'blocked return at '+start)
+      const events=w.run({type:'visit',p:start,yaw:look(b,a)})
+      assert(!events.some(e=>e.type==='command.rejected'),'rejected return at '+start)
+      for(const [from,to] of [[a,b],[b,a]]){
+        w.physics.refresh(from)
+        w.physics.ensure(from)
+        w.physics.ensure(to)
+        const plan=w.space.route({point:to},'walk',from)
+        assert(plan.reachable)
+        // A reachable grid plan alone could cut across the glazed wall
+        // or a parked bike. Walk its actual turns, then retrace them.
+        const trip=traverse(w,from,to,false,plan.points.slice(1,-1))
+        assert.equal(trip.stage,'complete',trip.error)
+        assert.equal(trip.air,0)
+        assert(trip.landing&&plane(trip.landing.p,to)<.17&&Math.abs(trip.landing.p[1]-to[1])<.07)
+        assert(plane(trip.end.p,from)<.17&&Math.abs(trip.end.p[1]-from[1])<.07)
+      }
+    }
+  }finally{w.dispose()}
+})
+
+test('Huashan 17 / the lowered pavement continues under the bike ramp without a hanging lip',()=>{
+  for(const k of [-11,-8,-4,-2.6,0,4,8]){
+    let last=entryY(k)
+    for(let i=0;i<=65;i++){
+      const [x,,z]=atEntry(k,entryT(k,1)+.03+.1*i)
+      const y=s.roadHeight(x,z)
+      assert(y>s.height(x,z)+.012,'exposed soil at '+k+'/'+i)
+      assert(Math.abs(y-last)<.06,'step at '+k+'/'+i)
+      last=y
+    }
+    assert(last>entryY(k)+.4)
+  }
+})
+
+test('Huashan 17 / relocated lamps and the forecourt palm keep their contacts outside the lane',()=>{
+  for(const [k,side] of [[26.63,3.26],[51.53,3.21],[58.8,3.75]]){
+    const [x,,z]=atEntry(k,side)
+    const rows=s.pages.get(s.cell(x,z))!
+    const heads=rows.filter(r=>r.kind===(k>55?'wall-urban_near':'hsreal-lamp'))
+    let count=0
+    for(const row of heads){
+      const p=s.triangles(row)
+      for(let j=0;j<p.length;j+=3){
+        const [u,t]=approach(p[j],p[j+2])
+        if(Math.abs(u-k)>.23||Math.abs(t)>9)continue
+        assert(t>entryT(u,1)+.28,'pole intrudes on the lane at '+k)
+        // The 250 mm square base reaches 177 mm at its corners.
+        assert(Math.hypot(p[j]-x,p[j+2]-z)<(k>55 ? .1 : .18),'off-centre contact at '+k)
+        count++
+      }
+    }
+    assert(count>=24,'missing lamp contacts at '+k)
+  }
+  const [x,,z]=s.trees.subarray(4492*6,4492*6+3)
+  const [u,t]=approach(x,z)
+  assert(t>entryT(u,1)+.5)
+  assert(s.forest.get(s.cell(x,z))?.includes(4492*6))
 })
 
 test('Xiyuan and Ziwei West / remove the old flared entrances from the wheel paths',()=>{
@@ -282,39 +363,5 @@ test('Ziwei West / asphalt emerges flush with the end of the fork',()=>{
       if(depth>.38)assert.equal(raw[1],0,'raised a buried face')
       else assert(gap>.005&&gap<.013,'low asphalt at '+[x,z,gap])
     }
-  }
-})
-
-// Follow the full spur, including the tread above the upper parking bay.
-test('Huashan 17 / both walks have clear return points and the south apron carries both directions',async()=>{
-  await ready()
-  const line=(id:string)=>s.roads!.meta.roads.find(r=>r[0]===id)![4]
-  const lane=line('hs.path.d17-s')
-  assert.deepEqual(lane.at(-1),line('hs.walk.d17-18.3')[0])
-  const path=lane.map(([x,z])=>surface([x,0,z]))
-  assert(path.at(-1)![1]-path[0][1]>1.4)
-  for(const route of [path,path.slice().reverse()]){
-    const w=new World(def,true)
-    try{
-      const [x,y,z]=route[0],goal=route.at(-1)!
-      const [u,v]=line('hs.path.d17-court').at(-1)!
-      assert(!w.physics.standBlocker([u,s.roadHeight(u,v)+.018,v],['player']))
-      const events=w.run({type:'visit',p:[x,y+.018,z],yaw:look(route[0],route[1])})
-      assert(!events.some(e=>e.type==='command.rejected'))
-      w.advance(15)
-      let crossed=false
-      driver(w,'',(cmd,ticks)=>{
-        w.request(cmd,'agent')
-        for(let i=0;i<ticks;i++){
-          for(const e of w.step())
-            assert(!['actor.blocked','actor.jumped','actor.recovered','actor.travelled','command.rejected'].includes(e.type),e.type+' '+e.target)
-          assert(w.actor.grounded,'air over the apron at '+w.actor.p)
-          const [a,,b]=w.actor.p
-          if(Math.hypot(a+1132,b+494.5)<.25)crossed=true
-        }
-      }).walk(route)
-      assert(crossed,'missed the parking apron seam')
-      assert(plane(w.actor.p,goal)<.17&&Math.abs(w.actor.p[1]-goal[1])<.07)
-    }finally{w.dispose()}
   }
 })

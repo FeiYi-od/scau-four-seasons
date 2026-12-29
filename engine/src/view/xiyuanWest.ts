@@ -132,7 +132,7 @@ export function gradeFurnishings(root:T.Group,grade:WestGrade){
           changed=true
           continue
         }
-        const q=(o.name==='hslake-lamp-0'?rampLamp(grade.surface,x,p.getY(k),z):undefined)??avenueLamp(x,p.getY(k),z)
+        const q=(o.name==='hslake-lamp-0'?rampLamp(grade.surface,x,p.getY(k),z):undefined)??avenueLamp(x,p.getY(k),z,false,grade.court)
         if(q){
           p.setXYZ(k,q[0],q[1],q[2])
           if(c)c.setXYZ(k,.785,.786,.761)

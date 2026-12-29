@@ -145,7 +145,8 @@ test('survey and planter trunks meet their own ground and block at shin height',
     ]
     const expectedMoves=new Map(original.map(row=>[row[0],row]))
     if(s.west?.court){
-      expectedMoves.set(4492,[4492,-112732,207,-48708])
+      // B144: palm beside the shop-side end of the No. 17 bike apron.
+      expectedMoves.set(4492,[4492,-112203,218,-48582])
       expectedMoves.set(8846,[8846,-80125,88,-15743])
       // Compare the independent second-survey positions to the signed
       // source, not to the deployed forest we are testing.

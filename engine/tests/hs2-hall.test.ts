@@ -37,6 +37,9 @@ test('Huashan 8 / the concrete strip meets both streets without a lip or a cross
   assert.deepEqual(street[1],path.at(-1))
   assert.deepEqual(street[2],opposite[0])
   assert.deepEqual(opposite[0],[-910.54,-218.25])
+  const [x0,z0]=street[1],[x1,z1]=street[2]
+  assert(Math.abs(Math.hypot(x0-x1,z0-z1)-18.93)<.1)
+  scan(street.slice(1,3),.02)
   const lane=[...road('693294865.0'),...path.slice(1)]
   for(const d of [-.74,-.58,0,.58,.74])scan(lane,.011,d)
   // The short curve bends north of the original stair approach.

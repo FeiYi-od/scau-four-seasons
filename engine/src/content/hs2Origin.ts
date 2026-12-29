@@ -6,6 +6,8 @@ import {avenueFrame,onRoad,roadPoint} from './huashanAvenue'
 import {approach,atEntry,brickCourses,eastBase,entryEdges,entryT,entryY,forestTrees,gateY,
   inApproach,interpolate,local,roadLevel,seatTrees,sheets,streetTrees,turn} from './hs2Survey'
 import {scooter} from './hs2Outer'
+import {entryLamps} from './huashanBench'
+import {apronEdge,apronFoot,apronRise} from './hs2Apron'
 import {gateSetback} from './hs2GateDatum'
 import type {ContactPage,SurfaceData} from './surface'
 import type {Point as P,WestGrade} from './xiyuanWest'
@@ -56,6 +58,9 @@ function subgrade(x:number,z:number){
     const cross=-.869122*(x+1258.885)+.494598*(z+664.865),s=u-65.031
     if(cross< -.8&&cross>eastBase(s)-2.66)return gateY(s)-.142
   }
+  // Continue the buried bed below the parking entrance. The coarse
+  // hillside otherwise rises through the dropped walk beside the shop.
+  if(k< -1.5&&t>4.7&&t<9.4)return entryY(k)-.135+.155*Math.max(0,t-apronEdge)
   if(k>=-1.5&&k<=75.2&&t> -11.7&&t<13.9&&t<crest(k)+8.77){
     // Extend the sheet beneath both walks and the pair of stair flights,
     // leaving the adjacent residential apron unchanged behind the bank.
@@ -134,6 +139,12 @@ export function crowns(_s:SurfaceData,trees:Tree[]){
 // The two uphill locations are whitewashed broadleaf trunks in the
 // reverse view. Reuse the two original records, including their feet.
 export function tree(x:number,z:number):[number,number,number,number,number,number]|undefined{
+  // B144–145: keep the palm at the shop-side end of the planter row,
+  // clear of the resurveyed lane and the scooter access.
+  if(Math.hypot(x+1127.2,z+487.4)<.05){
+    const [a,,b]=local(-13.18,3.82,0)
+    return [a,b,2.15,14.92,5,-.08]
+  }
   if(x< -1167||x> -1158||z< -555||z> -552)return
   if(Math.hypot(x+1166.9,z+552.8)<.021)return [x,z,4.33,13.51,0,-.052]
   if(Math.hypot(x+1158.3,z+554.3)<.021)return [x,z,5.16,14.28,0,-.055]
@@ -266,6 +277,11 @@ function paving(at:At,m:Lot|undefined,deck:number[],walls:number[]){
 export function pavement(s:SurfaceData,x:number,z:number){
   if(inApproach(x,z)){
     const [k,t]=approach(x,z)
+    if(k>=-12.5&&k<13.66&&t>entryT(k,1)-.001&&t<=apronEdge+.43){
+      const walk=s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-bike-walk.')||
+        q.id.startsWith('surface.hs2-origin-deck-'))
+      if(walk)return walk.y
+    }
     if(k>=0&&k<=52.6&&t<entryT(k,-1)&&t>=-10.35){
       const walk=s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-origin-deck'))
       if(walk)return walk.y
@@ -309,12 +325,6 @@ export function pavement(s:SurfaceData,x:number,z:number){
   }
 }
 
-// The two white poles in f0000–0011 stand behind the right kerb. These
-// are the centres of the existing bases after the avenue pass, in metres.
-const entryLamps=[
-  {key:'surface.hsreal-lamp.-37.-16',tile:[-1159.12,-511.74],x:-1154.124,z:-508.577,y:1.720,seat:atEntry(26.63,3.26,.135)},
-  {key:'surface.hsreal-lamp.-36.-16',tile:[-1136.09,-490.96],x:-1172.55,z:-525.41,y:1.611,seat:atEntry(51.53,3.11,.135)}
-]
 export function contact(row:ContactPage,p:Float32Array){
   if(row.kind!=='hsreal-lamp'||row.length!==12)return
   const lamp=entryLamps.find(l=>l.key===row.key)
@@ -333,26 +343,11 @@ export function contact(row:ContactPage,p:Float32Array){
 const aligned=new WeakSet<BufferGeometry>()
 export function meshes(root:Group,grade:WestGrade){
   root.traverse(obj=>{
-    const lamps=obj.name==='hsnorth-lamp-0'
-    if(!lamps&&obj.name!=='hsnorth-road_mesh-0')return
+    if(obj.name!=='hsnorth-road_mesh-0')return
     const g=(obj as Mesh).geometry
     if(!g||aligned.has(g))return
     const p=g.getAttribute('position'),ink=g.getAttribute('color')
     if(!p)return
-    if(lamps){
-      for(let i=0;i<p.count;i++){
-        const x=p.getX(i),z=p.getZ(i)
-        const lamp=entryLamps.find(l=>Math.abs(x-l.x)<2&&Math.abs(z-l.z)<2)
-        if(!lamp)continue
-        const [a,b,c]=lamp.seat
-        p.setXYZ(i,a+x-lamp.x,b+p.getY(i)-lamp.y,c+z-lamp.z)
-      }
-      p.needsUpdate=true
-      g.computeBoundingBox()
-      g.computeBoundingSphere()
-      aligned.add(g)
-      return
-    }
     if(!ink)return
     // Bring the three GLB edge lines round the existing bend.
     const at=shoulder(grade.surface)
@@ -412,11 +407,13 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,x:number,y:numbe
       const t=-.869122*(a+1258.885)+.494598*(b+664.865)
       const verge=u>1.1&&u<59&&t>eastBase(u-65.031)-.87&&t<8.45+gateSetback(u)
       let h=verge?gateY(u-65.031):roadLevel(a,b,.06)
-      // At the double stair the old lawn spans the kerb in single
-      // triangles. Seat their outer corners under the new walk too.
-      if(kind===4&&rgb===0x99b761){
+      // At the twin stairs the old lawn and path share corners
+      // behind the kerb. Both fans extend across the new asphalt.
+      if(kind===4||rgb===0xaeaa99){
         const [k,side]=approach(a,b)
-        if(k>30&&k<53&&side>0&&side<crest(k)+1.12)h=entryY(k)
+        const lawn=kind===4&&rgb===0x99b761&&k>30&&k<53&&side>0&&side<crest(k)+1.12
+        const rear=h===undefined&&k>=47.1&&k<=53.12&&side>entryT(k,1)&&side<crest(k)
+        if(lawn||rear)h=entryY(k)
       }
       if(h===undefined||y+q*p[i+1]>h+1.48)continue
       // Paint is held at its own elevation by the original WSP
@@ -861,7 +858,7 @@ function bikes(s:SurfaceData,m:Lot|undefined,walls:number[]){
     [20.86,9.898,-.136,0x303435],[21.844,9.22,.086,0x563732],[22.811,8.813,.233,0x384143],
     [23.938,8.362,.21,0xcdc8bf],
     // Three silhouettes under the open end of the No.17 bike deck.
-    [49.571,-8.965,.61,0x383938],[50.137,-9.644,.674,0x4f5151],[50.686,-10.352,.51,0x25282b]
+    [51.35,-11.38,.42,0x383938],[52.19,-11.45,.37,0x4f5151],[53.03,-11.48,.42,0x25282b]
   ].entries()){
     const c=Math.cos(yaw),d=Math.sin(yaw)
     const ground=(v:number)=>seat(s,u+d*v,t+c*v)[1]
@@ -1036,9 +1033,12 @@ function bankWorks(m:Lot|undefined,deck:number[],walls:number[]){
   const curb=(k:number,side:number)=>{
     const crossing=smooth((k-28.35)/.91)*smooth((33.65-k)/.91)
     const t=entryT(k,side),h=.135-(side>0?.122*(1-smooth((k-13.65)/1.67)):.128*crossing)
-    let outer=side<0?-10.35:mix(9.15,crest(k),smooth((k-10)/3.66))
+    // The old strip ran through the rising parking ramp and underneath
+    // the upper court. Stop exactly at the foot of the new sections.
+    const blend=smooth((k-12.72)/.94)
+    let outer=side<0?-10.35:mix(apronEdge,crest(k),blend)
     if(side>0&&k>=72.95)outer=interpolate([[72.95,5.81],[74.6,5.98],[76.3,6.36]],k,1)
-    return [atEntry(k,t,h),atEntry(k,t+.181*side,h),atEntry(k,outer,.135)]
+    return [atEntry(k,t,h),atEntry(k,t+.181*side,h),atEntry(k,outer,side<0?.135:mix(apronRise(k),.135,blend))]
   }
   for(const side of [-1,1]){
     const end=side<0?51.49:76.3
@@ -1047,6 +1047,13 @@ function bankWorks(m:Lot|undefined,deck:number[],walls:number[]){
       const [a,b,c]=curb(k,side),[d,e,f]=curb(l,side)
       strip(a,b,e,d,0xbbb8ac,104)
       strip(b,c,f,e,0xc9c6bb)
+      // Fill the short taper right up to the level gable wall.
+      if(side>0&&l>12.72&&k<13.66){
+        const rear=(s:number,h:number)=>local(s,apronEdge,h)
+        if(k>12.72)strip(c,f,rear(l,f[1]),rear(k,c[1]),0xc9c6bb)
+        else if(m)m.tri(c,rear(l,f[1]),f,0xc9c6bb,107)
+        else deck.push(...c,...rear(l,f[1]),...f)
+      }
       if(m){
         m.quad(a,d,up(d,-.23),up(a,-.23),0x888b85,104)
         m.beam(up(b,.001),up(c,.001),.008,.004,0xafada7)
@@ -1073,6 +1080,14 @@ function bankWorks(m:Lot|undefined,deck:number[],walls:number[]){
         const u=seq[i-1],v=seq[i]
         strip(grass(k,u),grass(l,u),grass(l,v),grass(k,v),0x798752,4)
       }
+      // The planted return beside the glazed room ended 26 cm above the
+      // exposed ground. Feather the back edge into the existing hillside.
+      if(k>=28.15&&l<=35.5){
+        // A single profile runs into the ground behind the landing.
+        // Fitting each corner to a different soil triangle leaves ridges.
+        const back=(u:number)=>local(u,13.85,turfY(u,5.8)+.26)
+        strip(grass(k,5.8),grass(l,5.8),back(l),back(k),0x798752,4)
+      }
     })
   }
   // Two separate stairways share the planted spine and their foot levels.
@@ -1095,6 +1110,30 @@ function bankWorks(m:Lot|undefined,deck:number[],walls:number[]){
     strip(c,d,bendWalk(i-1,1.63),bendWalk(i,1.63),0xc6c1b6)
     m?.quad(a,b,up(b,-.205),up(a,-.205),0x949388,104)
   }
+}
+
+// The revised entry sheet begins before station zero. Continue the
+// footway to the shop end of the parking court, including the 13 mm lip.
+function bikeWalk(m:Lot|undefined,place?:Place){
+  const start=apronFoot(77).k,deck:number[]=[]
+  const stations=[start,-10,-5,0]
+  for(let i=1;i<stations.length;i++){
+    const l=stations[i-1],r=stations[i],n=Math.ceil((r-l)/.48)
+    for(let j=0;j<n;j++){
+      const row=(a:number)=>{
+        const k=mix(l,r,a/n),t=entryT(k,1)
+        return [atEntry(k,t,.013),atEntry(k,t+.181,.013),atEntry(k,apronEdge,apronRise(k))]
+      }
+      const a=row(j),b=row(j+1)
+      for(let t=0;t<2;t++){
+        const p=a[t],q=a[t+1],v=b[t+1],w=b[t]
+        if(m)m.quad(p,q,v,w,t?0xc9c6bb:0xbbb8ac,t?107:104)
+        else deck.push(...p,...q,...v,...p,...v,...w)
+      }
+      m?.quad(a[0],b[0],up(b[0],-.205),up(a[0],-.205),0x888b85,104)
+    }
+  }
+  if(deck.length)place?.('hs2-bike-walk',deck,true)
 }
 
 function markedRoad(s:SurfaceData,lot:Lots,place?:Place){
@@ -1138,17 +1177,12 @@ function markedRoad(s:SurfaceData,lot:Lots,place?:Place){
 
 export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Label){
   const walls:number[]=[],deck:number[]=[]
-  if(place)for(const {key,tile:[u,v],seat:[x,,z]} of entryLamps){
-    // The replacement walk crosses a tile boundary on both lamps.
-    const lamp=s.pages.get(s.cell(u,v))?.find(p=>p.key===key)
-    const cells=s.pages.get(s.cell(x,z))
-    if(lamp&&cells&&!cells.includes(lamp))cells.push(lamp)
-  }
   const street=lot([-1156,2,-512],'西园旧窗和华山路树池')
   if(street)street.finishKind=105
   garden(s,street,walls)
   if(place)setForest(s)
   bankWorks(street,deck,walls)
+  bikeWalk(street,place)
   kitchen(s,street)
   bikes(s,street,walls)
   porch(street,walls)
