@@ -48,15 +48,15 @@ test('Jiaosan / the north walk, both wings and the road cover the original lawn 
   const points=[
     [-685.052872,-120.340189,3.6146],[-685,-120.70,3.4444],[-684.901,-120.376,3.5734],
     // The narrow strip on the player's left belongs to a second page.
-    [-684.7,-120.65,3.4391],[-684.77,-120.72,3.4116],[-684.699,-121.04,3.2808],
-    [-684.7,-125.95,1.612],[-678.79,-125.832,1.6132],[-694.83,-126.15,1.5948],
+    [-684.7,-120.65,3.4391,0,445],[-684.77,-120.72,3.4116,0,445],[-684.699,-121.04,3.2808,0,442],
+    [-684.7,-125.95,1.612,0,59],[-678.79,-125.832,1.6132,0,2],[-694.83,-126.15,1.5948,0,26],
     [-681.802,-121.8,2.3585],[-683.068,-121.988,2.5636],
     // Test both sides of the raised planting edge. Its exact X rounds
     // from -690.080299 to -690.080 in the packed 2 mm render mesh.
     [-690.10,-124.14,2.1461,0x889150],[-690.06,-124.14,2.0467,0xb49b8c],
     [-681.036,-123.968,1.7176,0xb49b8c],[-680.996,-123.968,1.7787,0x889150],
     [-690.5,-122.4,3.0181],[-690.5,-126.4,1.5961],[-690.5,-126.23,1.5953]
-  ].map(([x,z,y,color])=>({x,z,y,color,ray:new T.Raycaster(new T.Vector3(x,y+.2,z),new T.Vector3(0,-1,0)),soil:-Infinity}))
+  ].map(([x,z,y,color,face])=>({x,z,y,color,face,ray:new T.Raycaster(new T.Vector3(x,y+.2,z),new T.Vector3(0,-1,0)),soil:-Infinity}))
   const apron=[[-685,-118.4,3.898],[-687,-118.7,3.8814],[-689,-118.9,3.857],[-683,-118.04,3.9135]]
     .map(([x,z,y])=>({x,z,y,ray:new T.Raycaster(new T.Vector3(x,y+.2,z),new T.Vector3(0,-1,0)),brick:-Infinity}))
   const hit=new T.Vector3()
@@ -101,9 +101,19 @@ test('Jiaosan / the north walk, both wings and the road cover the original lawn 
     assert(!ray.intersectObject(walk,true).some(t=>t.object instanceof T.Mesh&&t.face&&
       t.object.geometry.getAttribute('ink').array[t.face.a*4+3]===4),'lawn over brick '+[x,z])
   }
-  for(const {x,z,y,color,ray,soil} of points){
+  for(const {x,z,y,color,face,ray,soil} of points){
     const id=z< -125.8?'surface.hs2-boulevard-deck':'surface.hs2-third-walk1-deck'
-    const support=s.levels(x,z).find(t=>t.id.startsWith(id))
+    let support=s.levels(x,z).find(t=>t.id.startsWith(id))
+    // levels() merges ground and deck within 5 mm. For the fine seam
+    // and street edge check the signed triangle itself at this XZ.
+    if(face!==undefined){
+      const key=id+(z> -125.8?'-0.-22.-4':x< -679.05?'-2-5.-22.-5':'-3-1.-22.-5')
+      const row=s.pages.get(s.cell(x,z))?.find(r=>r.key===key)
+      assert(row?.support,key)
+      const p=s.triangles(row),v=(n:number)=>new T.Vector3().fromArray(p,face*9+n*3)
+      assert(ray.ray.intersectTriangle(v(0),v(1),v(2),false,hit),key+' face '+face)
+      support={id:key,y:hit.y}
+    }
     const tile=ray.intersectObject(walk,true).find(t=>Math.abs(t.point.y-y)<.001)
     const detail=JSON.stringify({x,z,y,soil,support,tile:tile?.point.y})
     assert(support&&tile&&Math.abs(tile.point.y-support.y)<.001,detail)
