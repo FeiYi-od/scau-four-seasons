@@ -36,12 +36,12 @@ type Transplant=[number,number,number,number,number,number?]
 export interface Section{
   build:(s:SurfaceData,lot:Lots,place?:Place,write?:Mark)=>void
   parcel?:(p:number[],row:{key:string;base:number;shape:number[][][][];floorsHint?:string})=>void
-  grade?:(x:number,z:number,h:number)=>number
+  grade?:(x:number,z:number,h:number,s:SurfaceData)=>number
   tree?:(x:number,z:number)=>Transplant|undefined
   paint?:(s:SurfaceData,heights:Map<number,number>)=>void
   crowns?:(s:SurfaceData,trees:{p:Point;radius:number;h:number;code:number;white:number}[])=>void
   meshes?:(root:Group,grade:WestGrade)=>void
-  contact?:(row:ContactPage,p:Float32Array)=>void
+  contact?:(row:ContactPage,p:Float32Array,s:SurfaceData)=>void
   drape?:(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number)=>void
   pavement?:(s:SurfaceData,x:number,z:number)=>number|undefined
   parking?:(s:SurfaceData)=>ParkedCar[]
@@ -83,8 +83,8 @@ export function routeCorrection(x:number,z:number){
   if(engineering.engArea(x,z))return engineering.engFine
   if(teaching.teachArea(x,z))return teaching.teachFine
 }
-export function routeLevel(x:number,z:number,h:number){
-  for(const f of changes)h=f(x,z,h)
+export function routeLevel(x:number,z:number,h:number,s:SurfaceData){
+  for(const f of changes)h=f(x,z,h,s)
   return h
 }
 export function routeTree(x:number,z:number){

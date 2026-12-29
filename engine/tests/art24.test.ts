@@ -49,6 +49,12 @@ test('LS-027 / one replacement, four playable arrivals, source register and real
   assert.equal(cut.trees!.length,1)
   assert.equal(cut.trees![0][0],12694)
   assert.deepEqual([...s.trees.slice(12694*6,12694*6+3)].map(v=>Math.round(v*100)),cut.trees![0].slice(4))
+  // The older film reconstruction had a second court 337 mm above
+  // this landing. Check the entire approach even below the signed deck.
+  for(let x=-600;x>=-638;x-=.5){
+    const levels=s.levels(x,-263.15)
+    assert(!levels.some(l=>l.id.startsWith('surface.hs2-east-art-')),JSON.stringify({x,levels}))
+  }
   // The closed parts must not leak fake lobby or basement supports.
   for(const [x,z] of [[-644.8,-271.24],[-645,-241],[-626.8,-275.06],[-619.6,-271.24]]){
     const levels=s.levels(x,z)

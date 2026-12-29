@@ -1,5 +1,5 @@
 {
-  "pair": "47c8fa406f9d933c0de71cf257f47772de6ceb16e19bf68040a44a7ec2344e06",
+  "pair": "7e3968bf11d5bff8c5a6ef9b4eea65cc5940a3113dbaa58ea72a0dd60a4d99d6",
   "schema": 1,
   "source": {
     "box": [
@@ -21,13 +21,13 @@
     "contact": "ace3d87bafe448da4038c346078cdb255c5dc60791b66d6b9aea1290c7592236",
     "geometry": "e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2",
     "inputs": {
-      "fixed.json": "ca5163fac344fd9821254b67c9cf957fe12f43ec5d14649a8162f9433e22ae83",
-      "scene/capture.json": "d8381fd46cd0c127474490dffc8ba8f8fbce20b603628958fcfa8a1e55ab8a91",
-      "scene/forest.f32": "1d966e6f5889fa2ab973a2046f69a444c8cef9c0020e6ac0851e7d3990379842",
+      "fixed.json": "c29efd9dd102bd99e795996aeea106e2458cfcd62080c27a4648bbe11419eb16",
+      "scene/capture.json": "2ef032f73f062a13bbbfcd09fcfb456f46d0d6a4d0f4b6f54ae86345a5017b7d",
+      "scene/forest.f32": "b455c638f3210ac6b4ce8e06b66b032f76cc1a50e87c4219c4562b181abdb325",
       "scene/fronts.bin": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
       "scene/plantings.f32": "6e022168a3f77d6de7ddfbb16a800ff06cd4477280e7e49adb14f785aeb15925",
-      "scene/survey.i16": "619e346612c2c2db713a838d9d2bb72d2df4da8d0d32d1cc875b74f74583dc27",
-      "scene/visible.bin": "536811042d3fc0839dd473b8d1bea4a8847fc615a0ccbcfe72863418c3eda458",
+      "scene/survey.i16": "ef491f1ae40f426ad0cb9aae488f62820b5b138eefc3d8f010c9ba73232f5cc5",
+      "scene/visible.bin": "971d7455537efba0312b8a9605eebb2ce81e599dea0319d99a448f505d74ef40",
       "scene/water.u8": "6713b01491d773d3ea392458a2f334c04191f943fd0c51bcc739b612b6741ac5"
     },
     "layers": {
@@ -173,7 +173,7 @@
       "dingyingRoof": "c578d26afce900eb671dbd7e74c03f6a99a92ce0b884eec7270d46926aeb7491",
       "fronts": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
       "gate": "cf9b16e00fa51b2cb5b70433f7b16a151c04a75e077b81ff2335d1d846e9fa16",
-      "gradeJoins": "f6f53929980cce54cf441fcd726d68b9a087c6d0662e7fac8bc1c10a8de70cb7",
+      "gradeJoins": "e6a764d49d6532d3c8384de50dab619ba30c49fd30ca0f6b3950f5d809475d99",
       "historyHall": "751a07c17b5a016493fb67cd0ba56834b1dab063637d399b780ec598e97980f3",
       "huijingPits": "080f5584cda5fd9958ac1d5a4b39825ae5259624017690bb551dbc194f6e28a9",
       "infoLouvers": "4ea0b680b1a29f271cf99ec97dade4deb5428c6bbf9308f7289307712c494483",
@@ -499,7 +499,7 @@
         -568,
         24
       ],
-      "bytes": 861816,
+      "bytes": 862193,
       "file": "sector--908--272.bin.gz",
       "places": [
         "campus.js.hall",
@@ -511,7 +511,7 @@
         "campus.teach1",
         "district.hs037.arrival"
       ],
-      "sha256": "ae16d438cc20a0480bf9922f29aa358454ea7b853defd05296198f6f4d2fca1f"
+      "sha256": "f30059ebc794eae6e914945f9f282abfb27dbfbdb26d9d954f27f8670502d94f"
     },
     {
       "box": [
@@ -663,7 +663,7 @@
         -512,
         -140
       ],
-      "bytes": 400647,
+      "bytes": 400989,
       "file": "sector--740--368.bin.gz",
       "places": [
         "district.art24.court",
@@ -671,7 +671,7 @@
         "district.art24.gallery",
         "district.art24.terrace"
       ],
-      "sha256": "07e5717c6a6160d4ee377c1edfe8a28bbbcaf753d2c7bc5e2d40185712ad3e83"
+      "sha256": "25ef4c8606078503ad325b5bb4dfdc2124c403bedcc636e0cfe53d88582bb69b"
     },
     {
       "box": [
@@ -977,12 +977,12 @@
         -416,
         -196
       ],
-      "bytes": 312871,
+      "bytes": 313350,
       "file": "sector--624--404.bin.gz",
       "places": [
         "campus.ningyin"
       ],
-      "sha256": "e82cde0af35fdfdb6b7e478975633ac896edc8be59d9700ded4893e3e01f56e5"
+      "sha256": "e7b3bf7fd48813b58e08837573762802cb0b15e91d9982e1648d99dc7a3fa8bd"
     },
     {
       "box": [

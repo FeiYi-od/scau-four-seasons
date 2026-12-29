@@ -11,6 +11,7 @@ import {groundProjection,originalFace} from '../src/adapters/mapGroundProjection
 import streets from '../src/adapters/streetDecks.json'
 import {compile} from '../src/content/compiler'
 import {build as innerWalks} from '../src/content/hs2Inner'
+import {build as poolWalks} from '../src/content/hs2Pool'
 import {lakesideMeshes} from '../src/content/huashanLakeside'
 import {sportsRise} from '../src/content/huashanSports'
 import {loadSources} from '../src/content/load'
@@ -78,6 +79,37 @@ test('Huashan / the pool bend and entrance retain their own pavement and root cl
         const rise=name==='hspool-921932536-0'?sportsRise:live.height(x,z)-west.survey.height(x,z)
         assert(p.getX(i)===x&&p.getZ(i)===z&&Math.abs(p.getY(i)-prior.getY(i)-rise)<.00001,name+' #'+i)
       }
+    }
+  }
+
+  // The last concrete panel at the track crosses an older, oblique GLB
+  // carriageway. Compare both rendered faces and the actual walking bed.
+  {
+    const model=def.models.hsporch,raw=gunzipSync(readFileSync('public/'+model.path))
+    const {scene}=await loader.parseAsync(Uint8Array.from(raw).buffer,'')
+    gradeParts(scene,'hsporch',model.sha256,live.layers!.relief!.spec.graded??[])
+    assert(connectStreets(scene,'hsporch',model.sha256,commons,streets,new T.ShaderMaterial())>0)
+    gradeFurnishings(scene,west)
+    scene.updateMatrixWorld(true)
+    const old=scene.getObjectByName('hsporch-road_mesh-0')
+    assert(old instanceof T.Mesh)
+    const lots:Lot[]=[],lane=new T.Group()
+    poolWalks(live,p=>{
+      if(Math.hypot(p[0]+1336,p[2]+239)>40)return
+      const lot=new Lot(west,p,0)
+      lots.push(lot)
+      return lot
+    })
+    for(const lot of lots)lane.add(assembleApron(lot.finish('lane','lane'),new T.ShaderMaterial(),false))
+    lane.updateMatrixWorld(true)
+    for(const z of [-239.08,-238.82,-238.56])for(const d of [-1.26,-.63,0,.63,1.26]){
+      const x=-1339.84-.41*(z+230)+d
+      ray.set(new T.Vector3(x,live.height(x,z)+.3,z),new T.Vector3(0,-1,0))
+      const slab=ray.intersectObject(lane,true)[0],asphalt=ray.intersectObject(old,true)[0]
+      const bed=live.levels(x,z).find(q=>/^surface\.hs2-pool-drive-deck(?:-\d+)?\./.test(q.id))
+      assert(slab&&asphalt&&bed,'missing track section '+[x,z])
+      assert(slab.point.y>asphalt.point.y+.008,'exposed asphalt '+[x,z])
+      assert(Math.abs(slab.point.y-bed.y)<.008,'track support '+[x,z])
     }
   }
 

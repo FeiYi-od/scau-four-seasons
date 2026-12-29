@@ -28,7 +28,16 @@ export function softStems(meta:Atlas,surface:SurfaceData){
      if(!thin)continue
      const x=(xyz[0]+xyz[3]+xyz[6])/3,z=(xyz[2]+xyz[5]+xyz[8])/3
      const h=top-surface.height(x,z)
-     if(h<-.05||h>1.36)continue
+     if(h<-.05)continue
+     if(h>1.36){
+       // Lowering the Huashan verge did not move the original hedge.
+       // A twig that was low in the survey can still cross the driving
+       // envelope. Require the same wood and crown matches below.
+       const survey=surface.west?.survey
+       if(!survey||h-height>1.36)continue
+       const old=top-survey.height(x,z)
+       if(old<-.05||old>1.36)continue
+     }
      const k=key(x,z),bucket=buckets.get(k)??[]
      bucket.push({id:row.key,face:j/9,xyz,x,y:top,z,branch:false,green:0})
      buckets.set(k,bucket)

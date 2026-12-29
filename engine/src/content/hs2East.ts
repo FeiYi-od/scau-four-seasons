@@ -110,6 +110,9 @@ const courtMouth=7.314,stairHalf=2.476,courtToe=-424.54
 const courtRun=8.16,courtBack=-413.24,courtRear=-411.44
 const courtPitch=2.675,courtBands=10
 const hallZ=-263.15,hallFloor=-.246,hallToe=hallFloor-.75
+// LS-027 supplies its own street ramp, court, walls and transplanted tree.
+// The film reconstruction is only for maps with the survey shell.
+const artMounted=(s:SurfaceData)=>s.layers?.cuts?.sites.find(c=>c.asset==='art24')
 const avenueEdge=(z:number)=>-595.91+(z+266.52)*.24/41.9-3.686
 const lakeAxis=(z:number)=>-596.3+(z+335.44)*(z< -335.44?.52/93.1:.23/40.27)
 const palmAxis=(z:number)=>-600.91+(z+168.46)*(z< -168.46?-4.96/19.75:.60/25.74)
@@ -125,7 +128,7 @@ const abutment=[
   [-149,-149,-149,-149,-150]
 ]
 // Preserve the bridge, wet cells and the slopes beyond retaining faces.
-export function grade(x:number,z:number,old:number){
+export function grade(x:number,z:number,old:number,surface:SurfaceData){
   if(x> -880&&x< -840&&z> -558&&z< -516){
     const [s,t]=labFrame(x,z)
     const w=ease((s-55.47)/2.5)*ease((97.354-s)/3.76)*ease((t-4.019)/1.17)*ease((14.275-t)/2.916)
@@ -177,7 +180,7 @@ export function grade(x:number,z:number,old:number){
     const w=ease((17.4-r)/4.27)*ease((d-1.61)/2.52)*ease((-409.2-z)/3.28)
     return lerp(old,Math.min(old,courtLevel-.29),w)
   }
-  if(x> -641&&x< -599&&z> -288&&z< -219){
+  if(x> -641&&x< -599&&z> -288&&z< -219&&!artMounted(surface)){
     const d=avenueEdge(z)-x
     const wing=ease((z+287)/4)*ease((-219-z)/5)
     const inHall=ease((12.74-Math.abs(z-hallZ))/3.61)
@@ -244,9 +247,9 @@ const moves=[
   [-732.9,-449.6,-738.62,-450.67,5.19,12.34,1],
   [-724.6,-447.1,-712.42,-442.31,5.08,12.26,1],
   [-716.3,-444.6,-715.657,-443.254,4.56,11.24,1],
-  // The art parcel transplants the same stock before the film pass.
+  // The signed art24 parcel already moves this tree away from the doors.
+  // Only the original, untransplanted position belongs to this pass.
   [-613.9,-258.5,-607.22,-281.47,5.34,12.29,1],
-  [-610.6,-256.55,-607.22,-281.47,5.34,12.29,1],
   [-603.9,-260.4,-602.81,-274.43,5.03,12.43,1],
   [-604,-269.1,-602.63,-246.92,5.42,13.71,1],
   [-603.9,-251.7,-604.03,-229.73,4.38,11.36,1],
@@ -286,7 +289,13 @@ export function tree(x:number,z:number):[number,number,number,number,number]|und
 export function paint(s:SurfaceData,heights:Map<number,number>){
   const old=s.west?.survey.trees,t=s.trees
   if(!old)return
+  // Keep the LS-027 trunk in the original paint order without moving it.
+  const courtTree=artMounted(s)?.trees?.find(([id])=>id===12694)?.[0]
   for(let i=0;i<old.length;i+=6){
+    if(i/6===courtTree){
+      heights.set(i/6,.947+.053*Math.sin(t[i+2]))
+      continue
+    }
     const a=tree(old[i],old[i+2])
     if(!a||Math.abs(a[0]-t[i])>.03||Math.abs(a[1]-t[i+2])>.03)continue
     const z=t[i+2]
@@ -321,8 +330,9 @@ export function lamp(p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q
     if(rgb===0x565e5f){ink[j]=201;ink[j+1]=202;ink[j+2]=195}
   }
 }
-export function contact(row:ContactPage,p:Float32Array){
+export function contact(row:ContactPage,p:Float32Array,s:SurfaceData){
   if(row.kind==='architecture-roof-613986253'){
+    if(artMounted(s))return
     for(let i=0;i<p.length;i+=9)skyCut(p,i,0,0,0,1)
     return
   }
@@ -342,6 +352,7 @@ export function contact(row:ContactPage,p:Float32Array){
     return
   }
   if(row.key==='surface.wall-ground.-20.-9'||row.key==='surface.wall-walls.-20.-9'){
+    if(artMounted(s))return
     for(let i=0;i<p.length;i+=9)openHall(p,i,0,0,0,1)
     return
   }
@@ -701,13 +712,15 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
       recessCourt(p,i,ox,oy,oz,q,ink[j]*65536+ink[j+1]*256+ink[j+2])
     }
   }
-  if(ox+span> -653&&ox-span< -618&&oz+span> -284&&oz-span< -230)artDrape(p,ink,ox,oy,oz,q)
+  const mounted=ox+span> -653&&ox-span< -599&&oz+span> -288&&oz-span< -219&&artMounted(s)
+  if(!mounted&&ox+span> -653&&ox-span< -618&&oz+span> -284&&oz-span< -230)artDrape(p,ink,ox,oy,oz,q)
   // A handful of coarse meadow triangles span the recessed stone stair.
   // Limit the old fan inside the paving even when its centre is outside
   // a cut grid cell. Keep the timber, door and original tiled roof fixed.
   if(!band&&ox+span> -743&&ox-span< -599&&oz+span> -448&&oz-span< -222){
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
       const x=ox+q*p[i],z=oz+q*p[i+2]
+      if(mounted&&x> -641&&x< -599&&z> -288&&z< -219)continue
       const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
       if(x> -620.1&&x< -609&&z> -283.02&&z< -222&&rgb===0xc2ad94){
         ink[j]=168;ink[j+1]=114;ink[j+2]=104;ink[j+3]=89
@@ -755,7 +768,7 @@ export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Write){
   if(place&&s.pages)indexSetbacks(s)
   bridgeWalk(s,site(lot([-596,-1,-356],'粤汉路 · 石拱桥与林荫步道'),'bridge',place),write)
   island(s,site(lot([cx,-1,cz],'粤汉路 · 路口花坛与斑马线'),'island',place))
-  art(s,site(lot([-614,1,hallZ],'粤汉路 · 弧楼与双柱门厅'),'art',place),write)
+  if(!artMounted(s))art(s,site(lot([-614,1,hallZ],'粤汉路 · 弧楼与双柱门厅'),'art',place),write)
   courtyard(s,site(lot([courtX,4,-438],'紫薇西路 · 玻璃中庭与红阶'),'court',place),write)
   animal(s,site(lot([-891,5,-560],'紫薇西路 · 动科楼玻璃梯塔与石墙'),'animal',place))
   if(s.roads){

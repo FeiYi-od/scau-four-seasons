@@ -185,7 +185,7 @@ export class WestGrade{
       const from=data.grid[k],old=from*.01
       const base=original?sportsGrade(x,z,old,x<=-1346?old:approachGround(x,z,design(x,z,old))):old
       const datum=original?Math.round(100*base):from
-      const y=this.court?Math.round(100*routeLevel(x,z,datum*.01)):datum
+      const y=this.court?Math.round(100*routeLevel(x,z,datum*.01,data)):datum
       if(y===from||data.wet[k>>3]&(1<<(k&7))||data.roads?.bridge(x,z))continue
       if(y!==datum){
         const cell=cols*j+i
@@ -486,7 +486,7 @@ export class WestGrade{
     return streetY(this.surface,x,z)-.003
   }
   contacts(row:ContactPage,p:Float32Array){
-    if(this.court)for(const part of sections)part.contact?.(row,p)
+    if(this.court)for(const part of sections)part.contact?.(row,p,this.surface)
     hall14Contact(row,p)
     avenuePosts(row.kind,p)
     eastContact(row,p)

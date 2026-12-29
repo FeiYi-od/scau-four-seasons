@@ -187,7 +187,9 @@ function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
         // Do not lift the planted slope, landing or existing track.
         const join=smooth((v+240)/1.2)*smooth((-235.5-v)/1.2)
         const bed=mix(s.height(u,v),s.height(Math.max(-1338,u),v),join)
-        return [u,bed+coat(v,u)+.012*w,v] as P
+        // The southern pour ends at a transverse cut. Fade the alignment,
+        // but keep the wearing course above the old asphalt to the edge.
+        return [u,bed+coat(v,u)+.012*trackLift(cz),v] as P
       }
       return [x,s.height(x,z)+coat(z,x),z] as P
     })
@@ -273,8 +275,9 @@ function trackSection(z:number,c:number){
   const l=(b[c]-u[c])/(b[0]-u[0]),r=(v[c]-a[c])/(v[0]-a[0])
   return mix(a[c],b[c],smooth(t))+d*t*(1-t)*((1-t)*l-t*r)
 }
+const trackLift=(z:number)=>smooth((-205.74-z)/3.4)
 function trackBlend(z:number){
-  return smooth((z+239.61)/3.6)*smooth((-205.74-z)/3.4)
+  return smooth((z+239.61)/3.6)*trackLift(z)
 }
 
 // The old 2 m bank cut through road 865860596.0 at the pool walk.
