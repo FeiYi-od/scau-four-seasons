@@ -69,6 +69,7 @@ test('survey and planter trunks meet their own ground and block at shin height',
       [15976,-110330,-157,-38500,-109878,-243,-37782])
     const cm=(v:number)=>Math.round(100*v)
     const second=new Map((s.west?.court?treeSeats:[]).map(row=>[row[0],row]))
+    assert.equal(second.size,s.west?.court?treeSeats.length:0)
     for(const row of second.values())checkTreeSeat(s,row)
     for(const site of sites)for(const [id,,,,x,y,z] of site.trees??[]){
       if(handed.get(id)===site.site)continue // exact intermediate state checked above
@@ -235,6 +236,16 @@ test('survey and planter trunks meet their own ground and block at shin height',
         const wall=id===4480?'surface.hs2-canopy-fork-wall.':'surface.wall-ground.'
         assert.ok(hit?.id.startsWith(wall)&&hit.distance<.45,JSON.stringify({id,hit}))
         hit=p.cast([x+(id===4480?.24:.48),ground+.54,z],[x-.23,ground+.54,z],.026,[],true)
+      }
+      if(id===8531&&second.has(id)){
+        // The revised No. 5 walk now clears the west shin sweep. Check
+        // both approaches and the exposed trunk above the new slab.
+        const deck=s.levels(x,z).find(l=>l.id.startsWith('surface.hs2-inner-walk5-deck-1.'))
+        assert.ok(deck&&Math.abs(deck.y-y-.154)<.006)
+        assert.ok(hit?.id.startsWith('surface.trunk.')&&hit.distance<.45)
+        const above=p.cast([x-.48,deck.y+.54,z],[x+.23,deck.y+.54,z],.026,[],true)
+        assert.ok(above?.id.startsWith('surface.trunk.')&&above.distance<.45)
+        hit=p.cast([x+.48,ground+.54,z],[x-.23,ground+.54,z],.026,[],true)
       }
       if(id===16266){
         // At the east door the wall is nearer from the west. Confirm

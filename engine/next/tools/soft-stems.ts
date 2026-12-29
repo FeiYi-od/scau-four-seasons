@@ -33,6 +33,9 @@ export function softStems(meta:Atlas,surface:SurfaceData){
      const x=(xyz[0]+xyz[3]+xyz[6])/3,z=(xyz[2]+xyz[5]+xyz[8])/3
      const h=top-survey.height(x,z)
      if(h<-.05||h>1.36)continue
+     // A lowered verge can leave a surveyed twig entirely above the
+     // driving envelope. Test its lower tip against the live grade.
+     if(survey!==surface&&top-height-surface.height(x,z)>1.36)continue
      const k=key(x,z),bucket=buckets.get(k)??[]
      bucket.push({id:row.key,face:j/9,xyz,x,y:top,z,branch:false,green:0})
      buckets.set(k,bucket)

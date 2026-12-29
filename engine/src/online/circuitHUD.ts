@@ -5,7 +5,7 @@ import {bottles,bump,carLeg,circuits,cleared,delivery,deliveryGoal,driverAt,isCi
 import {festivalIcon} from './festivalArt'
 import type {CampusLink} from './link'
 import type {Party} from './party'
-import {RATE,type RoomFrame} from './types'
+import {RATE,roundParty,type RoomFrame} from './types'
 
 type Race=Party&{kind:Circuit;runs:NonNullable<Party['runs']>}
 export function racing(s:Party|undefined,id:string):s is Race{
@@ -33,9 +33,11 @@ export class CircuitHUD{
   private seenJump=false
   private seenBoost=false
   get active(){return !!this.s}
-  constructor(private link:CampusLink,private menu:()=>void){}
+  constructor(private link:CampusLink,private menu:()=>void,
+    private local?:()=>{id:string;drive:(v:Extract<import('./party').PartyInput,{act:'drive'}>)=>boolean}|undefined){}
+  private get id(){return this.local?.()?.id??this.link.id}
   update(f:RoomFrame,now:number){
-    const s=f.lobby?.party,id=this.link.id
+    const s=roundParty(f),id=this.id
     if(!racing(s,id)){if(this.s)this.clear();return}
     if(s.key!==this.s?.key){
       this.clear()
@@ -62,7 +64,7 @@ export class CircuitHUD{
   private note(text:string,now:number,ms=1650){this.notice=text;this.noticeEnd=now+ms}
   private get passenger(){
     const s=this.s
-    return s?.kind==='tandem'&&driverAt(s.runs[0][0]/100)!==s.players.indexOf(this.link.id)
+    return s?.kind==='tandem'&&driverAt(s.runs[0][0]/100)!==s.players.indexOf(this.id)
   }
   private start(pulse:boolean){
     if(!this.s||this.blocked)return
@@ -82,12 +84,14 @@ export class CircuitHUD{
   }
   press(){this.start(true)}
   private push(now:number){
-    if(!this.s||this.link.state!=='online')return
+    const local=this.local?.()
+    if(!this.s||!local&&this.link.state!=='online')return
     const held=(k:string,a:string)=>Number(this.keys.has(k)||this.keys.has(a))
     const turn=this.go&&!this.passenger?Math.sign(held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+this.thumb+this.stick):0
     const changed=this.sentGo!==this.go||this.sentTurn!==turn||this.tap
     if(now-this.last<42||!changed&&(!this.go||now-this.last<190))return
-    if(this.link.send({op:'party',act:'drive',key:this.s.key,go:this.go,turn,pulse:this.tap})){
+    const input={op:'party',act:'drive',key:this.s.key,go:this.go,turn,pulse:this.tap} as const
+    if(local?local.drive(input):this.link.send(input)){
       this.last=now;this.sentTurn=turn;this.sentGo=this.go;this.tap=false
     }
   }
@@ -122,10 +126,10 @@ export class CircuitHUD{
   cue(now:number,covered:boolean,pad:boolean,touch:boolean,guided:boolean):RaceCue|undefined{
     const s=this.s
     if(!s)return
-    const retry=this.link.state!=='online',paused=retry||s.paused!==undefined
+    const retry=!this.local?.()&&this.link.state!=='online',paused=retry||s.paused!==undefined
     if((covered||paused)&&this.go)this.release()
     this.push(now)
-    const i=s.players.indexOf(this.link.id),r=s.runs[i],a=circuits[s.kind]
+    const i=s.players.indexOf(this.id),r=s.runs[i],a=circuits[s.kind]
     const dist=r[0]/100,lap=Math.min(a.laps,1+Math.floor(dist/a.loop)),car=carLeg(s.kind,dist)
     const counting=s.phase==='count',left=Math.max(1,Math.ceil((s.until-(s.paused??this.tick))/RATE)),done=!!r[8]
     const mode=s.kind==='duo'?(car?'赛车':'跨栏'):lap+' / '+a.laps+' 圈'

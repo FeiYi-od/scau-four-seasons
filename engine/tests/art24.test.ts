@@ -54,7 +54,18 @@ test('LS-027 / one replacement, four playable arrivals, source register and real
   assert.equal(cut.retainRootSplits,true)
   assert.equal(cut.trees!.length,1)
   assert.equal(cut.trees![0][0],12694)
-  assert.deepEqual([...s.trees.slice(12694*6,12694*6+3)].map(v=>Math.round(v*100)),cut.trees![0].slice(4))
+  // The survey snapshot retains the earlier transplant on what is now
+  // the level forecourt. The current site and live forest agree on the verge.
+  const id=12694,k=id*6,cm=(v:number)=>Math.round(v*100)
+  const survey=s.west!.survey
+  assert.deepEqual([...survey.trees.slice(k,k+3)].map(cm),[-61060,33,-25655])
+  const [u,,v]=survey.trees.subarray(k,k+3),[x,y,z]=s.trees.subarray(k,k+3)
+  assert.deepEqual([x,y,z].map(cm),cut.trees![0].slice(4))
+  assert.deepEqual([x,y,z].map(cm),[-60722,-98,-28147])
+  assert(Math.abs(y-s.height(x,z))<.001)
+  assert(!s.forest.get(s.cell(u,v))?.includes(k))
+  assert.equal(s.forest.get(s.cell(x,z))?.filter(i=>i===k).length,1)
+  assert(s.levels(u,v).some(l=>l.id.startsWith('surface.hs2-east-art-deck.')&&Math.abs(l.y+1.34)<.002))
   // The closed parts must not leak fake lobby or basement supports.
   for(const [x,z] of [[-644.8,-271.24],[-645,-241],[-626.8,-275.06],[-619.6,-271.24]]){
     const levels=s.levels(x,z)
@@ -97,7 +108,12 @@ test('LS-027 / film entrance replaces the map ramp on both the mesh and the thre
       const levels=s.levels(x,z)
       assert(!levels.some(l=>l.id.includes('art24-street')))
       const faces=levels.filter(l=>l.id.includes('hs2-east-art-deck')||l.id.includes('art24-court'))
-      assert(faces.length>0,'missing stair support at '+[x,z])
+      assert.equal(faces.length,1,JSON.stringify({x,z,levels}))
+      // The fitted stair and vestibule meet the surviving LS-027 stone
+      // landing at its two ends. Only one surface owns each station.
+      const landing=x< -613.2&&x> -617.14
+      assert.equal(faces[0].id.startsWith('surface.art24-court.'),landing,JSON.stringify({x,z,levels}))
+      assert(s.height(x,z)<faces[0].y,'soil through the entrance at '+[x,z])
       for(const {y} of faces){
         if(x> -610.62)assert(Math.abs(y+1.34)<.002,'sloped forecourt at '+[x,z,y])
         if(Math.abs(y-prev)>.002){
@@ -109,6 +125,20 @@ test('LS-027 / film entrance replaces the map ramp on both the mesh and the thre
     }
     assert.equal(count,6)
     assert(Math.abs(prev+.35)<.002)
+    // The retired reconstruction had a second court 337 mm above
+    // the original. Follow all three lines beyond the vestibule, looking
+    // at every height including any support hidden below the signed deck.
+    for(let x=-620;x>=-638;x-=.25){
+      const levels=s.levels(x,z)
+      assert(!levels.some(l=>l.id.startsWith('surface.hs2-east-art-')||l.id.includes('art24-street')),
+        JSON.stringify({x,z,levels}))
+      if(x<=-622)assert.equal(s.height(x,z),s.west!.survey.height(x,z))
+      if(x<=-633){
+        const court=levels.filter(l=>l.id.startsWith('surface.art24-court.'))
+        assert.equal(court.length,1,JSON.stringify({x,z,levels}))
+        assert(Math.abs(court[0].y-2.12)<.002)
+      }
+    }
   }
 })
 

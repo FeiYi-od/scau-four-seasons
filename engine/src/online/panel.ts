@@ -4,7 +4,7 @@ import {esc,ico} from '../ui/icons'
 import {RoomCursor} from './cursor'
 import {currentTopic,isTopic,topicNames,topics} from './directory'
 import {Hall} from './hall'
-import {btn,fill,place,row,startingAddress} from './labels'
+import {btn,fill,gameOption,place,row,startingAddress} from './labels'
 import {friends,presentGathering,parcelUI,handoff} from './layout'
 import {endpoint,readInvite,sharedAddress,type CampusLink} from './link'
 import {drawParty,partyCaption,partyShelf} from './partySheet'
@@ -16,7 +16,9 @@ import {RoomShare} from './share'
 import {StudentCard} from './student'
 import {headings,type Page} from './shell'
 import {enrollment} from './venues'
-import type {Lobby,RoomFrame} from './types'
+import {localRound,roundParty,type Lobby,type RoomFrame} from './types'
+import {isCourt,localPlayer,soloCourts,type Choice} from './solo'
+import {courtSheet,mealSheet} from './soloSheet'
 
 type Shelf='party'|'campus'|'dining'|'cup'
 const quickStart='https://github.com/KevinYoung-Kw/scau-wushan/blob/main/engine/docs/room-quickstart.md'
@@ -34,6 +36,24 @@ const route=(page:Page):Page=>live(page)?'room':page==='public'||page==='join'?p
  * cannot quit a room. Only a confirmed leave releases the player's seat. */
 export class RoomPanel{
   private page:Page='home'
+  private solo=false
+  private assessing=false
+  private fromHome=false
+  private backToActivities?:()=>void
+  private parcelPreview=false
+  private get options(){
+    return this.solo?{parties:true,discs:true,festivals:true,cups:true}:this.link
+  }
+  /** Resolve only the local selection actually on screen. The network
+   * has no action or packet that can enter a solo game. */
+  selection(action:string):Choice|undefined{
+    if(!this.solo||!this.visible||this.assessing||this.link.sharedLocked)return
+    if(this.page==='rules'&&action==='solo-start'){
+      if(this.parcelPreview)return {kind:'parcel'}
+      if(this.preview)return {kind:this.preview,course:this.previewCourse}
+    }
+    if(isCourt(action)&&this.page===(soloCourts[action].sport==='football'?'ball':'bird'))return {kind:action}
+  }
   private origin:Page='home'
   private launch:Page='home'
   private get=<T extends HTMLElement=HTMLElement>(id:string)=>this.root.querySelector<T>('#wl-'+id)!
@@ -53,7 +73,7 @@ export class RoomPanel{
   private publishing=false
   private current:Shelf='party'
   private course=0
-  get previewCourse(){return this.preview==='still'&&this.link.festivals?this.course:undefined}
+  get previewCourse(){return this.preview==='still'&&this.options.festivals?this.course:undefined}
   private preview?:Outing
   tracked?:string
   private rosterKey=''
@@ -74,18 +94,35 @@ export class RoomPanel{
   }
   incoming(code?:string){
     this.receipt=!!code;this.code.value=code??''
-    if(this.visible&&code)this.change('join')
+    if(this.visible&&code&&!this.solo)this.change('join')
   }
   note(text:string,ms=3600){
     const el=this.get('error')
     el.textContent=text;el.hidden=!text
     this.statusUntil=text&&ms>0?performance.now()+ms:0
   }
-  open(){
+  open(start?:'solo'|'games',frame?:RoomFrame,back?:()=>void){
+    this.backToActivities=back
     this.get('glass').hidden=false
+    this.assessing=!!frame?.[localRound]
+    this.solo=this.assessing||start==='solo'&&!this.link.sharedLocked
+    if(this.assessing&&frame){
+      const s=roundParty(frame)
+      if(s?.kind==='still'&&s.course!==undefined)this.course=s.course
+      if(s)drawParty(this.get('brief'),frame,localPlayer)
+      else fill(this.get('brief'),mealSheet(frame))
+      this.change('rules',s?.phase==='over'||frame.parcel?.delivered?'party-again':'resume-party')
+      return
+    }
+    if(this.solo){this.change('games');return}
+    if(start==='games'&&this.link.state==='online'&&frame&&!frame.offer&&!frame.game&&!roundParty(frame)){
+      this.change('games');return
+    }
     this.change(this.link.state==='online'||this.link.state==='retry'?'room':this.receipt?'join':'home')
   }
   hide(){
+    this.backToActivities=undefined
+    this.solo=this.assessing=this.fromHome=this.parcelPreview=false
     this.overview=undefined
     this.pickAgain=false
     this.preview=undefined
@@ -97,7 +134,18 @@ export class RoomPanel{
     if(!this.receipt)this.code.value=''
     if(this.link.state==='dial')this.link.leave()
   }
+  private returnFromMenu(){
+    const restore=this.backToActivities
+    this.close()
+    restore?.()
+  }
   back(){
+    if(this.assessing){this.close();return}
+    if(this.solo&&this.page==='games'){
+      if(this.fromHome){this.fromHome=this.solo=false;this.change('home','solo')}
+      else this.returnFromMenu()
+      return
+    }
     if(this.page==='public'&&this.hall.collapse())return
     if(this.page==='manage'&&this.publishing){
       this.publishing=false
@@ -107,8 +155,9 @@ export class RoomPanel{
       return
     }
     switch(this.page){
-      case 'home':case 'room':this.close();break
-      case 'rules':this.change('games','info-'+(this.preview==='tandem'?'kart':this.preview));break
+      case 'home':case 'room':this.returnFromMenu();break
+      case 'rules':this.change('games','info-'+(this.parcelPreview?'parcel':this.preview==='tandem'?'kart':
+        this.solo&&this.preview==='bloom'?'disc':this.preview));break
       case 'bird':case 'ball':this.change('games','court-'+this.page);break
       case 'games':case 'crew':case 'share':case 'leave':case 'manage':this.change('room',this.page==='leave'?'leave':this.page);break
       case 'dial':this.link.leave();this.change(this.launch);break
@@ -118,7 +167,7 @@ export class RoomPanel{
     }
   }
   private shelf(wanted:Shelf){
-    const {parties,festivals,cups}=this.link
+    const {parties,festivals,cups,discs}=this.options
     this.current=!parties||!cups&&wanted==='cup'||!festivals&&wanted==='dining'?'campus':wanted
     this.get('shelves').hidden=!parties
     this.action('shelf-cup').hidden=!cups
@@ -127,14 +176,15 @@ export class RoomPanel{
     this.action('info-chairs').hidden=!festivals
     const meals=festivals?'dining':'campus'
     if(this.get('errand').parentElement!==this.get(meals))this.get(meals).append(this.get('errand'))
-    if(this.current==='party')fill(this.get('outings'),partyShelf(this.link.discs))
+    if(this.current==='party')fill(this.get('outings'),partyShelf(discs))
+    if(this.solo)fill(this.get('errand'),gameOption('info-parcel','takeaway','顺路捎个饭','西园 · 体育馆'))
     for(const kind of ['party','campus','cup','dining']){
       this.get(kind==='party'?'outings':kind).hidden=kind!==this.current
       const tab=this.action('shelf-'+kind)
       tab.disabled=kind===this.current
       tab.setAttribute('aria-pressed',String(tab.disabled))
     }
-    return this.current==='cup'?'info-kart':this.current==='dining'?'info-milk':this.current==='campus'?'court-bird':this.link.discs?'info-disc':'info-bloom'
+    return this.current==='cup'?'info-kart':this.current==='dining'?'info-milk':this.current==='campus'?'court-bird':discs?'info-disc':'info-bloom'
   }
   private change(next:Page,key?:string){
     if(!this.visible)return
@@ -166,7 +216,9 @@ export class RoomPanel{
       key??=start
     }
     if(next==='crew')this.lastRoster=0
-    if(next!=='rules')this.preview=undefined
+    if(next!=='rules'){this.preview=undefined;this.parcelPreview=false}
+    if(next==='bird'||next==='ball')fill(this.get(next),courtSheet(next,this.solo))
+    this.action('solo').hidden=next!=='home'
     const panel=this.get('panel')
     if(next==='home'){
       const create=this.action('create'),cap=create.querySelector('small')!
@@ -174,6 +226,7 @@ export class RoomPanel{
       create.setAttribute('aria-label','创建好友房，'+cap.textContent)
       key??='create'
     }
+    panel.toggleAttribute('data-solo',this.solo)
     panel.dataset.page=next
     panel.dataset.mode=live(next)?'live':'entry'
     for(const sheet of panel.querySelectorAll<HTMLElement>('[data-sheet]'))sheet.hidden=sheet.dataset.sheet!==next
@@ -181,8 +234,8 @@ export class RoomPanel{
     this.get('title').textContent=headings[next]??''
     if(next==='manage')this.publishing=false
     this.action('leave').hidden=next!=='room'
-    panel.setAttribute('aria-label',headings[next]??'五山同行')
-    this.action('back').querySelector('span')!.textContent=next==='home'||next==='room'?'回到校园':'返回'
+    panel.setAttribute('aria-label',this.solo?'一个人玩 · '+(next==='games'?'选择玩法':headings[next]??'本局'):headings[next]??'五山同行')
+    this.action('back').querySelector('span')!.textContent=(next==='home'||next==='room')&&!this.backToActivities?'回到校园':'返回'
     this.hall.show(next==='public')
     if(next==='share'){this.share.open();key=this.get('local').hidden?'copy':'second'}
     if(next==='public')key='filters'
@@ -238,7 +291,11 @@ export class RoomPanel{
   handle(key:string,frame?:RoomFrame){
     if(!this.visible)return false
     const l=this.link,lobby=frame?.lobby
+    if(key==='solo'&&this.page==='home'&&!l.sharedLocked){
+      this.fromHome=true;this.open('solo');return true
+    }
     if(key==='back'||key==='resume-party'){this.back();return true}
+    if(this.solo)return this.assessing?false:this.choose(key)
     if(key==='party-drop'&&lobby?.party?.phase==='over')this.pickAgain=true
     if(key==='stop'&&this.page==='dial'){this.back();return true}
     if(key==='leave'){
@@ -321,38 +378,7 @@ export class RoomPanel{
       this.sync(frame,frame.actors.find(a=>a.id===l.id)?.p??[0,0,0])
       return true
     }
-    if(this.page==='rules'&&key==='course'&&frame&&l.cups&&(this.preview==='kart'||this.preview==='tandem')){
-      this.preview=this.preview==='kart'?'tandem':'kart'
-      drawParty(this.get('brief'),frame,l.id,this.preview)
-      this.cursor.start('course')
-      return true
-    }
-    if(this.page==='rules'&&key==='course'&&this.preview==='still'&&frame&&l.festivals){
-      this.course=(this.course+1)%courses.length
-      drawParty(this.get('brief'),frame,l.id,'still',this.course)
-      this.cursor.start('course')
-      return true
-    }
-    if(this.page==='games'&&(key==='shelf-party'||key==='shelf-campus'||key==='shelf-cup'||key==='shelf-dining')){
-      const start=this.shelf(key==='shelf-cup'?'cup':key==='shelf-campus'?'campus':key==='shelf-dining'?'dining':'party')
-      if(frame)this.sync(frame,frame.actors.find(a=>a.id===l.id)?.p??[0,0,0])
-      this.get('content').scrollTop=0
-      this.cursor.start(start)
-      return true
-    }
-    if(this.page==='games'&&(key==='court-bird'||key==='court-ball')){
-      this.change(key==='court-bird'?'bird':'ball',key==='court-bird'?'bird':'pair')
-      return true
-    }
-    if(this.page==='games'&&frame&&key.startsWith('info-')){
-      const kind=key.slice(5)
-      if(isOuting(kind)&&l.parties&&(!isCircuit(kind)||l.cups)&&(!festivalKind(kind)||l.festivals)&&!frame.game&&!frame.offer&&!lobby?.party){
-        this.preview=kind
-        drawParty(this.get('brief'),frame,l.id,kind,this.previewCourse)
-        this.change('rules','party-ask-'+kind)
-      }
-      return true
-    }
+    if(this.choose(key,frame))return true
     if((key==='share'||key==='party-share')&&!lobby?.locked){this.change('share');return true}
     if(key==='copy'&&this.page==='share'){void this.share.copy();return true}
     if(lobby?.owner===l.id){
@@ -376,8 +402,56 @@ export class RoomPanel{
     }
     return false
   }
+  private choose(key:string,frame?:RoomFrame){
+    const l=this.options,id=this.solo?localPlayer:this.link.id
+    if(this.solo&&this.page==='games'&&key==='info-parcel'){
+      this.parcelPreview=true
+      fill(this.get('brief'),mealSheet())
+      this.change('rules','solo-start')
+      return true
+    }
+    if(this.solo&&this.page==='rules'&&key==='course'&&(this.preview==='disc'||this.preview==='bloom')){
+      this.preview=this.preview==='disc'?'bloom':'disc'
+      drawParty(this.get('brief'),undefined,id,this.preview)
+      this.cursor.start('course')
+      return true
+    }
+    if(this.page==='rules'&&key==='course'&&l.cups&&(this.preview==='kart'||this.preview==='tandem')){
+      this.preview=this.preview==='kart'?'tandem':'kart'
+      drawParty(this.get('brief'),frame,id,this.preview)
+      this.cursor.start('course')
+      return true
+    }
+    if(this.page==='rules'&&key==='course'&&this.preview==='still'&&l.festivals){
+      this.course=(this.course+1)%courses.length
+      drawParty(this.get('brief'),frame,id,'still',this.course)
+      this.cursor.start('course')
+      return true
+    }
+    if(this.page==='games'&&(key==='shelf-party'||key==='shelf-campus'||key==='shelf-cup'||key==='shelf-dining')){
+      const start=this.shelf(key==='shelf-cup'?'cup':key==='shelf-campus'?'campus':key==='shelf-dining'?'dining':'party')
+      if(frame)this.sync(frame,frame.actors.find(a=>a.id===id)?.p??[0,0,0])
+      this.get('content').scrollTop=0
+      this.cursor.start(start)
+      return true
+    }
+    if(this.page==='games'&&(key==='court-bird'||key==='court-ball')){
+      this.change(key==='court-bird'?'bird':'ball',key==='court-bird'?'bird':'pair')
+      return true
+    }
+    if(this.page==='games'&&key.startsWith('info-')){
+      const kind=key.slice(5)
+      if(isOuting(kind)&&l.parties&&(!isCircuit(kind)||l.cups)&&(!festivalKind(kind)||l.festivals)&&!frame?.game&&!frame?.offer&&!frame?.lobby?.party){
+        this.preview=kind
+        drawParty(this.get('brief'),frame,id,kind,this.previewCourse)
+        this.change('rules',this.solo?'solo-start':'party-ask-'+kind)
+      }
+      return true
+    }
+    return false
+  }
   sync(f:RoomFrame,p:Vec){
-    if(!this.visible||!live(this.page))return
+    if(!this.visible||this.solo||!live(this.page))return
     const l=this.link,id=l.id,lobby=f.lobby
     const users=f.actors.filter(a=>!a.bot)
     const retry=l.state==='retry',locked=!!lobby?.locked,full=users.length>=(lobby?.capacity??6)

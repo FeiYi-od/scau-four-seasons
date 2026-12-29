@@ -32,14 +32,16 @@ export function padRow(cells:readonly Cell[],index:number,down:boolean,column=ce
   return best
 }
 
-function cell(button:HTMLButtonElement):Cell{
+type Control=HTMLButtonElement|HTMLAnchorElement
+
+function cell(button:Control):Cell{
   const r=screenBox(button),nav=button.closest('nav')
   return {top:r.top,bottom:r.bottom,x:r.left+r.width/2,rail:!!nav&&getComputedStyle(nav).position==='sticky'}
 }
 
 /** The right stick scrolls independently from focus. A first confirmation
  * on a covered or off-screen button should only reveal the selection. */
-export function confirmPad(button:HTMLButtonElement){
+export function confirmPad(button:Control){
   const r=button.getBoundingClientRect()
   const hit=button.ownerDocument.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
   if(button.contains(hit))button.click()
@@ -51,7 +53,7 @@ export function confirmPad(button:HTMLButtonElement){
 export class PadMenu{
   private direction=''
   private repeatAt=0
-  private current?:HTMLButtonElement
+  private current?:Control
   private scope=''
   private launcher?:string
   private column?:number
@@ -76,8 +78,8 @@ export class PadMenu{
       const scroll=root.querySelector<HTMLElement>('.fleet-results,#place-list')??root.querySelector<HTMLElement>('.phone-body')
       if(scroll)scroll.scrollTop+=p.right.y*650*dt
     }
-    if(!step&&!p.hit('a')&&same&&this.current&&!this.current.disabled&&this.current===document.activeElement&&root.contains(this.current))return
-    const buttons=[...root.querySelectorAll<HTMLButtonElement>('button:enabled:not(.map-surface)')]
+    if(!step&&!p.hit('a')&&same&&this.current&&!this.current.matches(':disabled')&&this.current===document.activeElement&&root.contains(this.current))return
+    const buttons=[...root.querySelectorAll<Control>('button:enabled:not(.map-surface),.phone-body a[href]')]
       .filter(b=>!b.closest('[hidden],[inert],[aria-disabled=true]')&&b.getClientRects().length)
     if(!buttons.length)return
     const focused=buttons.find(b=>b===document.activeElement)

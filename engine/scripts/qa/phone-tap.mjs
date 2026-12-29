@@ -123,7 +123,7 @@ async function record(base,label,touch){
     // Dismiss during contact. The free hand must leave the glass before
     // the supporting hand gets back to the hip.
     if(!rapid)assert(s.tap?.phase>=.47&&s.tap.phase<=.55)
-    if(touch)await act('dismiss','#handset')
+    if(touch)await page.locator('#glass').tap({position:{x:80,y:44}})
     else await page.keyboard.press('p')
     await away()
     for(let i=1;i<=27;i++)s=await step('close',i,i===6)

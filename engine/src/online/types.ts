@@ -40,7 +40,13 @@ export type LiveMatch={
  ball:Vec;velocity:Vec;serve:Side;owner?:string;hits:number;hint:string;target?:Vec;doubles?:boolean;receiver?:string
 }
 export type Parcel={holder:string;first:string;offerUntil?:number;accepted?:string;since:number;delivered?:number}
-export type RoomFrame={tick:number;lobby?:Lobby;actors:RoomActor[];events:RoomEvent[];offer?:Offer;game?:LiveMatch;host?:string;parcel?:Parcel;missing?:string[];vehicles?:RoomVehicle[];bins?:RoomBin[]}
+// This key cannot arrive in JSON. A local activity shares the renderer and
+// controls without creating a lobby, a visitor, or a network reservation.
+// Modules that only read RATE (including the convoy Mod) must eliminate
+// this allocation entirely to keep their installed package digest stable.
+export const localRound=/* @__PURE__ */ Symbol('campus activity')
+export function roundParty(f?:RoomFrame){return f?.[localRound]?.party??f?.lobby?.party}
+export type RoomFrame={[localRound]?:{kind:string;party?:Party};tick:number;lobby?:Lobby;actors:RoomActor[];events:RoomEvent[];offer?:Offer;game?:LiveMatch;host?:string;parcel?:Parcel;missing?:string[];vehicles?:RoomVehicle[];bins?:RoomBin[]}
 export const RATE=60
 export type Say=(kind:RoomEvent['kind'],text:string,by?:string,actor?:string)=>void
 export interface MatchEngine { actors:RoomActor[];game:LiveMatch; step():void; play(id:string,input:CourtInput):void; substitute?(id:string):boolean }

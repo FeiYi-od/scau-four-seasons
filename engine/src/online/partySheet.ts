@@ -8,13 +8,15 @@ import {bottles,deliveryGoal,isCircuit,stopwatch} from './circuit'
 import {festivalKind,rounds} from './festival'
 import {courses} from './courses'
 import {flowerIcon,printArt} from './partyArt'
-import {RATE,type RoomFrame} from './types'
+import {RATE,roundParty,localRound,type RoomFrame} from './types'
 
-const details=(kind:Outing,s?:Party,headline?:string,course?:number)=>{
+const details=(kind:Outing,s?:Party,headline?:string,course?:number,solo=false)=>{
   const a=outingInfo(kind,s?.course??course)
   const note=headline?a.title+(s?.kind==='disc'&&s.relay?' · 最长连传 '+s.relay.best+' 次':''):a.place+' · '+a.time+' 秒'
   const scene=course!==undefined&&!s?courses[course]:undefined
   const choice=scene?btn('course',a.place+' · 换场 '+ico('right'),'wl-text','换场，当前'+a.place+'，'+scene.length+' 米'+scene.style):
+    solo&&!s&&(kind==='disc'||kind==='bloom')?
+      btn('course',(kind==='disc'?'换湖畔寻花':'换湖畔飞盘')+' '+ico('right'),'wl-text'):
     !s&&(kind==='kart'||kind==='tandem')?
       btn('course',(kind==='kart'?'换双人奶车':'换方程式')+' '+ico('right'),'wl-text'):''
   return '<div class="outing-title">'+printArt(kind,s?.course??course)+'<div>'+(choice||'<small>'+note+'</small>')+'<h2>'+(headline??a.title)+'</h2></div></div>'
@@ -80,13 +82,26 @@ function active(s:Party,f:RoomFrame,id:string){
     actionRow(btn('resume-party',text,'wl-primary')+btn('party-drop',pending&&s.players[0]===id?'取消邀请':'退出这局'))
 }
 
-export function drawParty(el:HTMLElement,f:RoomFrame,id:string,preview?:Outing,course?:number){
-  const s=f.lobby?.party,kind=s?.kind??preview
+// The same station and scoring rules apply to either roster. A player
+// arriving alone needs to know what the schoolmate will do for them.
+const together:Partial<Record<Outing,string>>={
+  disc:'和阿扬隔湖传盘，合力接住六次。金圈对准他时抛盘，轮到你接就跑进圈里。',
+  bloom:'和阿扬轮流认花。收到花讯，跑进对应的花圈等他。两人到齐，收下一枚花印。',
+  milk:'和阿扬在金圈交接。轮到你接棒时点「接酸奶」，最后一棒把酸奶送进冷柜。',
+  cook:'阿扬去拿另一份食材。把你的带回锅边，等指针进绿区再点「翻锅」。合做三道菜。',
+  tandem:'和阿扬同开一辆粟米 So七。司机靠近奶站，搭档看绿灯递酸奶。过线换手，两圈合送 6 瓶。'
+}
+export function drawParty(el:HTMLElement,f:RoomFrame|undefined,id:string,preview?:Outing,course?:number){
+  const s=roundParty(f),kind=s?.kind??preview
   if(!kind){fill(el,'');return}
-  const rule=s?.phase==='over'?'':'<p class="outing-rule">'+outingInfo(kind,s?.course??course).rule+'</p>'
-  const invite=actionRow(btn('party-ask-'+kind,ico('invite')+'发起邀请','wl-primary'))
-  fill(el,details(kind,s,s?.phase==='over'?result(s,f,id):undefined,course)+rule+(s?active(s,f,id):invite))
-  if(s){
+  const solo=!f||!!f[localRound]
+  const guide=solo&&together[kind]||outingInfo(kind,s?.course??course).rule
+  const rule=s?.phase==='over'?'':'<p class="outing-rule">'+guide+'</p>'
+  const start=actionRow(solo?btn('solo-start',ico('go')+'出发','wl-primary'):
+    btn('party-ask-'+kind,ico('invite')+'发起邀请','wl-primary'))
+  const headline=s?.phase==='over'&&f?result(s,f,id):undefined
+  fill(el,details(kind,s,headline,course,solo)+rule+(s&&f?active(s,f,id):start))
+  if(s&&f){
     const clock=el.querySelector('time'),left=String(clockFor(s,f.tick))
     if(clock&&clock.textContent!==left)clock.textContent=left
   }

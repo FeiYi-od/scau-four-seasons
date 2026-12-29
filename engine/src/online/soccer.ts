@@ -43,7 +43,7 @@ export class Soccer implements MatchEngine{
   private holder?:Member
   private get tick(){return Math.floor(this.frame*HZ/RATE)}
 
-  constructor(humans:RoomActor[],together:boolean,private say:Say){
+  constructor(humans:RoomActor[],together:boolean,private say:Say,level:Match['level']='friendly'){
     if(!humans.length||humans.length>6||new Set(humans.map(a=>a.id)).size!==humans.length||
        humans.some(a=>!a.id||a.id===reserve.id||players.some(p=>a.id===p.id)))throw Error('六一足球需要一至六位不同的玩家')
     // Replace the front line in arrival order. Both teams retain their own
@@ -61,8 +61,9 @@ export class Soccer implements MatchEngine{
     }
     this.actors=this.roster.map(m=>m.actor)
     this.all=this.roster.map(m=>m.r)
-    this.game={sport:'football',phase:'ready',score:[0,0],serve:0,players:humans.map(a=>a.id),time:seconds,ball:zero(),velocity:zero(),hits:0,hint:''}
-    this.match={field:field.id,cause:0,phase:'play',since:0,score:this.game.score,elapsed:0,level:'friendly',arrivalHour:0,extra:false,
+    if(level==='training')this.remaining=Math.min(seconds,60)*RATE
+    this.game={sport:'football',phase:'ready',score:[0,0],serve:0,players:humans.map(a=>a.id),time:this.remaining/RATE,ball:zero(),velocity:zero(),hits:0,hint:''}
+    this.match={field:field.id,cause:0,phase:'play',since:0,score:this.game.score,elapsed:0,level,arrivalHour:0,extra:false,
       players:this.roster.filter(m=>m.actor.bot).map(m=>m.r),controlAt:0,serve:0,restart:'kickoff',spot:zero(),nextThink:0,
       passes:[0,0],shots:[0,0],saves:[0,0]}
     this.kickoff(0)

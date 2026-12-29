@@ -6,16 +6,26 @@ import {canToss} from './disc'
 import {canServe} from './festival'
 import type {CampusLink} from './link'
 import type {RoomPanel} from './panel'
-import type {RoomFrame} from './types'
+import {roundParty,type RoomFrame} from './types'
 import {atStart,isOuting,leader,outingInfo,startingSpot,type Outing,type PartyInput} from './party'
 
-export function beforeWalk(w:World,frame:RoomFrame,id:string){
+export function beforeWalk(w:World,frame:RoomFrame|undefined,id:string){
   const a=w.actor,s=w.state,q=s.social
-  if(frame.parcel?.holder===id&&!frame.parcel.delivered)return '先交接饭袋，再一起出发。'
+  if(frame?.parcel?.holder===id&&!frame.parcel.delivered)return '先交接饭袋，再一起出发。'
   if(a.held||a.seated||a.flight||a.tether||a.loading||a.righting||a.water?.swimming||w.movement?.handsBusy?.())
     return '请先空手站到地面上。'
   if(s.mission||s.challenge||q?.intro||q?.reply||q?.coaching||q?.errands?.exchange||a.destination)
     return '先结束手头的任务或导航，再一起出发。'
+}
+
+export function signalFor(f:RoomFrame,id:string,p:World['actor']['p']):PartyInput|undefined{
+  const s=roundParty(f)
+  if(!s)return
+  const i=s.players.indexOf(id)
+  if(s.kind==='disc'&&canToss(s,i,p,f.tick))return {op:'party',act:'toss',key:s.key,turn:s.relay!.turn}
+  if(canServe(s,i,p,f.tick))return {op:'party',act:'serve',key:s.key,stage:s.stage}
+  if(s.kind==='bloom'&&s.phase==='live'&&s.paused===undefined&&s.players[leader(s)]===id&&!s.called)
+    return {op:'party',act:'signal',key:s.key,stage:s.stage}
 }
 
 /** A room frame can never decide where to teleport the player. A fresh
@@ -49,12 +59,8 @@ export class PartyTrip{
       return true
     }
     if(s&&key==='party-signal'){
-      if(s.kind==='disc'&&canToss(s,s.players.indexOf(id),this.w.actor.p,f.tick))
-        this.link.send({op:'party',act:'toss',key:s.key,turn:s.relay!.turn})
-      else if(canServe(s,s.players.indexOf(id),this.w.actor.p,f.tick))
-        this.link.send({op:'party',act:'serve',key:s.key,stage:s.stage})
-      else if(s.kind==='bloom'&&s.phase==='live'&&s.players[leader(s)]===id&&!s.called)
-        this.link.send({op:'party',act:'signal',key:s.key,stage:s.stage})
+      const v=signalFor(f,id,this.w.actor.p)
+      if(v)this.link.send(v)
       return true
     }
     let msg:PartyInput

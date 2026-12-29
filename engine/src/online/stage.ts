@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {roundParty} from './types'
 import * as T from 'three'
 import type {View} from '../view/scene'
 import type {Assets} from '../app/assets'
@@ -191,7 +192,7 @@ export class RoomStage{
     // Prepare only an accepted match. Put the local player first, even
     // when joining a host's team late in an existing room.
     const joining=this.arriving?f.actors.filter(a=>traveling!.includes(a.id)).sort((a,b)=>Number(b.id===id)-Number(a.id===id)):undefined
-    const party=f.lobby?.party
+    const party=roundParty(f)
     if(this.circuit&&(!racing(party,id)||this.circuit.key!==party.key||this.circuit.kind!==party.kind)){
       this.circuit.dispose();this.circuit=undefined
     }

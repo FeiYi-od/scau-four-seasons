@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {roundParty,localRound} from './types'
 import {clamp,dist,look,wave} from '../kernel/math'
 import type {RoomActor,RoomFrame} from './types'
 import {enrollment} from './venues'
@@ -13,7 +14,7 @@ export class ExchangePose {
 
   sample(f:RoomFrame,now:number){
     const p=f.parcel,signed=p&&f.offer&&enrollment(f.offer)
-    const available=(a:RoomActor)=>a.mode==='foot'&&!a.bot&&a.speed<.35&&!f.missing?.includes(a.id)&&!signed?.includes(a.id)
+    const available=(a:RoomActor)=>a.mode==='foot'&&(!a.bot||!!f[localRound])&&a.speed<.35&&!f.missing?.includes(a.id)&&!signed?.includes(a.id)
     const nearby=(a:RoomActor,b:RoomActor)=>a.id!==b.id&&available(a)&&available(b)&&
       Math.abs(a.p[1]-b.p[1])<.68&&dist(a.p,b.p)<=3&&dist(a.p,b.p)>.32
     const find=(id:string)=>f.actors.find(a=>a.id===id)
@@ -27,7 +28,7 @@ export class ExchangePose {
     }else this.pair=undefined
     const [a,b]=this.pair?.map(find)??[]
     const together=a&&b&&nearby(a,b)
-    const s=f.lobby?.party
+    const s=roundParty(f)
     const relay=s?.phase==='live'&&s.paused===undefined?s.relay:undefined
     const thrower=s&&relay?find(s.players[s.carrier!]):undefined
     const catcher=s&&relay?find(s.players[relay.receiver]):undefined

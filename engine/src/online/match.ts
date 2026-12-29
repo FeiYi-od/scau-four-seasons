@@ -7,7 +7,7 @@ import {scoreLine} from '../ui/sportHud'
 import {btn,fill,pictogram} from './labels'
 import {radar} from './layout'
 import type {MatchControls} from './input'
-import type {RoomActor,RoomFrame,LiveMatch} from './types'
+import {localRound,type RoomActor,type RoomFrame,type LiveMatch} from './types'
 import {venues,court} from './venues'
 import {attackLabel,liftLabel} from './shuttleLabels'
 
@@ -238,7 +238,9 @@ export class MatchHUD{
     if(bird)this.controls.birdPhase=canLift?'rally':service?'serve':'stopped'
     this.bindings(bird,bird?service:own,gamepad,attack)
     const score=this.get('score')
-    const strip=scoreLine(teamName(f,g,0),teamName(f,g,1),g.score,gameClock(g),!bird&&g.time<=30)
+    const rally=f[localRound]?.kind==='spar'
+    const clock=rally&&g.phase==='live'?'回球 '+Math.min(3,Math.floor(g.hits/2))+'/3':gameClock(g)
+    const strip=scoreLine(teamName(f,g,0),teamName(f,g,1),g.score,clock,!bird&&g.time<=30)
     const current=watching?'':String(me.team)
     if(score.dataset.side!==current)score.dataset.side=current
     fill(score,'<div class="ws-line">'+strip+'</div>')

@@ -123,7 +123,7 @@ export function drawMark(ctx:CanvasRenderingContext2D,id:string,x:number,y:numbe
 }
 export function projectPage(){
   const link=(path:string,icon:Icon,text:string,description:string)=>
-    '<a target="_blank" rel="noopener noreferrer" href="'+esc(repository.url+path)+'">'+ico(icon)+
+    '<a class="row" target="_blank" rel="noopener noreferrer" href="'+esc(repository.url+path)+'">'+ico(icon)+
     '<span><b>'+text+'</b><small>'+description+'</small></span>'+ico('go')+'</a>'
   return '<section class="project-app"><header>'+mark('github')+'<b>游历五山</b><small>'+esc(repository.url.split('/').slice(-2).join(' / '))+'</small></header>'+
     link('','github','打开开源仓库','查看项目与最新版本')+

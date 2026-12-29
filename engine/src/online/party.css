@@ -112,7 +112,8 @@ body:has(#hud #play.no-minimap) #wushan-link.touch #wl-strip{--map-height:0px}
 }
 body:has(#wl-hike:not([hidden]) #wl-strip:not([hidden])) #wl-say{display:none}
 
-#wl-strip .hike-now:has(.hike-heat){padding-bottom:13px}
+/* Reserve the pointer as well as the track beneath both lines of text. */
+#wushan-link #wl-strip .hike-now:has(.hike-heat){padding-bottom:17px}
 .hike-heat{
   position:absolute;bottom:5px;left:8px;right:8px;height:5px;border-radius:4px;
   background:linear-gradient(90deg,#f4bd6c 0 43%,#74f0a4 43% 80%,#fc8469 80%)

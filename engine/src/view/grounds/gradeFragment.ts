@@ -4,7 +4,7 @@ import {wsp as engineeringWsp} from '../../content/hs2Engineering'
 import {avenueWsp} from '../../content/huashanSetback'
 import {yardGlass} from '../../content/xiyuanYard'
 import {sportsWsp} from '../huashanSportsView'
-import {bedHuashanTurf} from './hs2Turf'
+import {alignCourtLawn,bedHuashanTurf} from './hs2Turf'
 import {capZhumingTurf} from './zhuming'
 import type {Fragment} from '../pageGeometry'
 
@@ -25,5 +25,10 @@ export function gradeFragment(west:WestGrade|undefined,part:Fragment,band:number
   avenueWsp(p,ink,x,y,z,q,material)
   if(west.court)engineeringWsp(p,ink,x,y,z,q,material)
   sportsWsp(west,p,ink,x,y,z,q,material,band)
-  if(fitHuashanTurf&&west.court&&material===0&&band<=1&&ink instanceof Uint8Array)bedHuashanTurf(p,ink,x,y,z,q)
+  if(west.court&&material===0&&band<=1&&ink instanceof Uint8Array){
+    // The survey and runtime must use the same plan coordinates. Only
+    // the Y limits are disabled when recapturing the unbedded lawn.
+    if(band===0&&x===-1174&&y===6&&z===-307&&q===.001&&part[0]===697)alignCourtLawn(p,ink)
+    if(fitHuashanTurf)bedHuashanTurf(p,ink,x,y,z,q)
+  }
 }

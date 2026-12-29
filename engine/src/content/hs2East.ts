@@ -138,6 +138,10 @@ const courtMouth=7.314,stairHalf=2.476,courtToe=-424.54
 const courtRun=8.16,courtBack=-413.24,courtRear=-411.44
 const courtPitch=2.675,courtBands=10
 const hallZ=-263.15,hallFloor=-.246,hallToe=hallFloor-.75
+// LS-027 owns the courtyard behind the entry apron. The six filmed
+// steps replace its street ramp and join the surviving landing.
+const artMounted=(s:SurfaceData)=>s.layers?.cuts?.sites.some(c=>c.asset==='art24')
+const artApronBack=-619.581
 const avenueEdge=(z:number)=>-595.91+(z+266.52)*.24/41.9-3.686
 const lakeAxis=(z:number)=>-596.3+(z+335.44)*(z< -335.44?.52/93.1:.23/40.27)
 // F0356–0368. The two kerbs span ~9.7 m in overlapping
@@ -172,7 +176,7 @@ function approachWeight(x:number,z:number){
 }
 export const approachFine=(x:number,z:number,h:number)=>Math.round(h*(1-approachWeight(x,z)))
 // Preserve the bridge, wet cells and the slopes beyond retaining faces.
-export function grade(x:number,z:number,old:number){
+export function grade(x:number,z:number,old:number,surface:SurfaceData){
   if(approachArea(x,z)){
     const road=-2.04+.505*ease((z+414)/61)
     return lerp(old,road,approachWeight(x,z))
@@ -243,6 +247,9 @@ export function grade(x:number,z:number,old:number){
     return lerp(old,Math.min(old,courtLevel-.29),w)
   }
   if(x> -641&&x< -599&&z> -288&&z< -219){
+    // Keep the last grid corner under the vestibule depressed. Letting
+    // it rise to the courtyard here cuts through the last metre of floor.
+    if(x<artApronBack-surface.shape.step&&artMounted(surface))return old
     const d=avenueEdge(z)-x
     const wing=ease((z+287)/4)*ease((-219-z)/5)
     const inHall=ease((12.74-Math.abs(z-hallZ))/3.61)
@@ -323,7 +330,8 @@ const moves=[
   [-716.3,-444.6,-718.142,-436.803,4.981,12.409,1],
   // f0377. Keep the existing tree in the grass outside the end wall.
   [-611.8,-312.4,-606.86,-312.4,4.58,12.22,0],
-  // The art parcel transplants the same stock before the film pass.
+  // LS-027 moves 12694 to the site of the new stone apron. Both
+  // surveys place this same tree on the grass beyond the steps.
   [-613.9,-258.5,-607.22,-281.47,5.34,12.29,1],
   [-610.6,-256.55,-607.22,-281.47,5.34,12.29,1],
   // f0387–0409. The crowns rise out of the kerb strip on both sides
@@ -413,7 +421,7 @@ export function lamp(p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q
     if(rgb===0x565e5f){ink[j]=201;ink[j+1]=202;ink[j+2]=195}
   }
 }
-export function contact(row:ContactPage,p:Float32Array){
+export function contact(row:ContactPage,p:Float32Array,west?:WestGrade){
   // The last buried timber of the old sloping bank passes below
   // the new stone flags. Keep both near and far end caps beneath it.
   if(row.x===-608&&row.z===-320&&(row.kind==='wall-urban'||row.kind==='wall-urban_near')){
@@ -426,6 +434,7 @@ export function contact(row:ContactPage,p:Float32Array){
     return
   }
   if(row.kind==='architecture-roof-613986253'){
+    if(west&&artMounted(west.surface))return
     for(let i=0;i<p.length;i+=9)skyCut(p,i,0,0,0,1)
     return
   }
@@ -445,6 +454,7 @@ export function contact(row:ContactPage,p:Float32Array){
     return
   }
   if(row.key==='surface.wall-ground.-20.-9'||row.key==='surface.wall-walls.-20.-9'){
+    if(west&&artMounted(west.surface))return
     for(let i=0;i<p.length;i+=9)openHall(p,i,0,0,0,1)
     return
   }
@@ -694,7 +704,7 @@ export function artApproach(row:ContactPage,p:Float32Array){
       Math.abs(p[i+2]-p[i+5])<.01&&Math.abs(p[i+2]-p[i+8])<.01&&
       Math.max(p[i],p[i+3],p[i+6])> -613.19
     if(skirt)continue
-    const apron=(j:number)=>p[j]>=-619.581&&p[j]<=-613.198&&p[j+1]<=2.665&&
+    const apron=(j:number)=>p[j]>=artApronBack&&p[j]<=-613.198&&p[j+1]<=2.665&&
       p[j+2]>=-268.651&&p[j+2]<=-255.749
     if(apron(i)&&apron(i+3)&&apron(i+6)){
       if(row.kind!=='art24-court')continue
@@ -905,13 +915,15 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
       recessCourt(p,i,ox,oy,oz,q,ink[j]*65536+ink[j+1]*256+ink[j+2])
     }
   }
-  if(ox+span> -653&&ox-span< -618&&oz+span> -284&&oz-span< -230)artDrape(p,ink,ox,oy,oz,q)
+  const mounted=ox+span> -653&&ox-span< -599&&oz+span> -288&&oz-span< -219&&artMounted(s)
+  if(!mounted&&ox+span> -653&&ox-span< -618&&oz+span> -284&&oz-span< -230)artDrape(p,ink,ox,oy,oz,q)
   // A handful of coarse meadow triangles span the recessed stone stair.
   // Limit the old fan inside the paving even when its centre is outside
   // a cut grid cell. Keep the timber, door and original tiled roof fixed.
   if(!band&&ox+span> -743&&ox-span< -599&&oz+span> -448&&oz-span< -222){
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
       const x=ox+q*p[i],z=oz+q*p[i+2]
+      if(mounted&&x> -641&&x<artApronBack-s.shape.step&&z> -288&&z< -219)continue
       const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
       if(x> -620.1&&x< -609&&z> -283.02&&z< -222&&rgb===0xc2ad94){
         ink[j]=168;ink[j+1]=114;ink[j+2]=104;ink[j+3]=89
@@ -968,7 +980,7 @@ export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Write){
   island(s,site(lot([cx,-1,cz],'粤汉路 · 路口花坛与斑马线'),'island',place))
   const hall=lot([-614,1,hallZ],'粤汉路 · 弧楼与双柱门厅')
   art(s,site(hall,'art',place),write)
-  if(s.layers?.cuts?.sites.some(site=>site.asset==='art24'))artWalk(s,site(hall,'artwalk',place),write)
+  if(artMounted(s))artWalk(s,site(hall,'artwalk',place),write)
   courtyard(s,site(lot([courtX,4,-438],'紫薇西路 · 玻璃中庭与红阶'),'court',place),write)
   animal(s,site(lot([-891,5,-560],'紫薇西路 · 动科楼玻璃梯塔与石墙'),'animal',place))
   if(s.roads){
@@ -1979,7 +1991,7 @@ function flight(g:Site,point:(side:number,run:number,y:number)=>P,w:number,lengt
 // -255.60 are deliberately asymmetric. They bracket the original recess
 // of 613986253. The glass is recessed behind the white piers.
 function art(s:SurfaceData,g:Site,write?:Write){
-  const installed=s.layers?.cuts?.sites.some(site=>site.asset==='art24')
+  const installed=artMounted(s)
   const {m}=g,lo=installed?doorY:hallFloor,w=7.185,landingEdge=installed?courtEdge:-613.23
   const risers=installed?6:5,baseY=installed?forecourtY:hallToe
   // f0401–405: the low outside corner almost meets the date plinth.

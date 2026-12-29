@@ -347,7 +347,9 @@ function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
         // carriageway cross-section across its last few centimetres.
         // Do not lift the planted slope, landing or existing track.
         const road=d===1&&v< -239.61?Math.min(u,fieldKerb(v)-.046):u+Math.max(0,-d)*fieldShop(v)
-        return [road,trackBed(s,road,v)+coat(v,road)+.012*w,v] as P
+        // The southern pour ends at a transverse cut. Fade the alignment,
+        // but keep the wearing course above the old asphalt to the edge.
+        return [road,trackBed(s,road,v)+coat(v,road)+.012*trackLift(cz),v] as P
       }
       if(j>=18&&j<=20){
         // F0868–71, F0905–08. Carry the pour to the 2.833 m bookshop
@@ -503,8 +505,9 @@ function trackSection(z:number,c:number,survey=false){
   const dr=b[0]===-210.9?0:(v[4]-a[4])/(v[0]-a[0])
   return x+mix(a[4],b[4],smooth(t))+d*t*(1-t)*((1-t)*dl-t*dr)
 }
+const trackLift=(z:number)=>smooth((-205.74-z)/3.4)
 function trackBlend(z:number){
-  return smooth((z+239.61)/3.6)*smooth((-205.74-z)/3.4)
+  return smooth((z+239.61)/3.6)*trackLift(z)
 }
 
 export const formerWall=(x:number,z:number)=>x===-1362&&z>=-127.5&&z<=-126.5

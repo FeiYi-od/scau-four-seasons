@@ -37,7 +37,7 @@ type Transplant=[number,number,number,number,number,number?]
 export interface Section{
   build:(s:SurfaceData,lot:Lots,place?:Place,write?:Mark)=>void
   parcel?:(p:number[],row:{key:string;base:number;shape:number[][][][];floorsHint?:string})=>void
-  grade?:(x:number,z:number,h:number)=>number
+  grade?:(x:number,z:number,h:number,s:SurfaceData)=>number
   tree?:(x:number,z:number)=>Transplant|undefined
   paint?:(s:SurfaceData,heights:Map<number,number>)=>void
   crowns?:(s:SurfaceData,trees:{p:Point;radius:number;h:number;code:number;white:number}[])=>void
@@ -91,7 +91,7 @@ export function routeCorrection(data:SurfaceData,x:number,z:number){
   return surveyedFine(data,x,z)
 }
 export function routeLevel(data:SurfaceData,x:number,z:number,h:number){
-  for(const f of changes)h=f(x,z,h)
+  for(const f of changes)h=f(x,z,h,data)
   return surveyedBed(data,x,z,h)
 }
 export function routeTree(x:number,z:number){

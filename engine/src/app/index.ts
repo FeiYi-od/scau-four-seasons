@@ -53,6 +53,9 @@ import '../ui/rhythm.css'
 import '../ui/mods.css'
 import '../ui/phoneSurface.css'
 import '../ui/desk.css'
+import '../ui/field.css'
+import '../ui/fieldApps.css'
+import '../ui/fieldPreview.css'
 
 declare const __MODULAR__:boolean,__MOD_CATALOG__:import('../mods/api').Listing[]
 
@@ -337,6 +340,7 @@ async function start(){
   }else if(mods&&(['apps','market','extensions'].includes(route)||params.get('open')==='apps'))input.onAction('mods')
   else if(route==='phone')input.onAction('home')
   else if(route==='wallpapers'||route==='github')input.onAction(route)
+  else if(w.def.id==='campus'&&(route==='missions'||route==='saves'))input.onAction(route)
   else if(route==='atelier')hud.onAtelier?.()
   else if(params.get('open')==='map')hud.enterMap()
   else if(!courtyard&&!guest&&opening(route,params,!!student.seen,!!manifest.preview))admission.start()

@@ -641,9 +641,12 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     const melee=f.melee&&!ride&&!seat&&!grasp&&!tool&&swim<.2?f.melee:null
     const strike=melee?combat.sample(melee,rig,f.time):undefined
     const mEnv=strike?.env??0,mDip=strike?.low??0
-    const freeGuard=onFoot&&!ride&&!seat&&!grasp&&!tool&&!f.handset&&!recover
+    // Reaching for the phone replaces the wrist downstream, not the
+    // recorded stance. Keep the same hip and free arm through pocketing.
+    const freeStridePose=onFoot&&!ride&&!seat&&!grasp&&!tool&&!recover
+    const freeGuard=freeStridePose&&!f.handset
     const readyGuard=freeGuard?clamp(f.guard??0)*(1-mEnv):0
-    const clips=f.locomotion&&freeGuard&&!f.strike&&!f.kickoff&&!f.callForPass&&
+    const clips=f.locomotion&&freeStridePose&&!f.strike&&!f.kickoff&&!f.callForPass&&
       action==='free'&&!f.held&&!f.suspended?(movement??=new Locomotion(sizes)):undefined
     clips?.update(f,phase,dt,low,(1-mEnv)*(1-brace)*(1-air),walk,room,gait.stepping)
     clips?.crouch(pelvis)
@@ -869,7 +872,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       pitches[s<0?0:1]=pitch
       bearings[s<0?0:1]=heading
     }
-    const walking=freeGuard&&action==='free'&&!melee&&!slip&&!gait.steps.active&&!f.strike&&!f.kickoff
+    const walking=freeStridePose&&action==='free'&&!melee&&!slip&&!gait.steps.active&&!f.strike&&!f.kickoff
     plant.solve(walking?ground?.motion:undefined,dt,sizes.ankle,ankles,pitches,bearings,readyGuard,!!clips&&low<.46,low,
       clips?.recording.feet[0].weight)
     if(clips){

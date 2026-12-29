@@ -1,5 +1,5 @@
 {
-  "pair": "821cc9fbcbbd17cc2e2be5e7820df85a8da323664b53712a2e15a4f3e4893f10",
+  "pair": "abc8fc652c1ac496a10ab797f250caccb70d47699edeb25dccef5600a36d9b54",
   "schema": 1,
   "source": {
     "box": [
@@ -26,8 +26,8 @@
       "scene/forest.f32": "6d3a56d7e491a6f96adc3cf265d7d8e7aff0ee90348321464148f912824105aa",
       "scene/fronts.bin": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
       "scene/plantings.f32": "6e022168a3f77d6de7ddfbb16a800ff06cd4477280e7e49adb14f785aeb15925",
-      "scene/survey.i16": "5d0c6c6ecc84689037b3785a18ee055a918b8cb77c789786297c7838406cfbd4",
-      "scene/visible.bin": "7fdce36b568e6651151b6f825919d0cf8ba2762b7e5c336ff848740318a2bf85",
+      "scene/survey.i16": "5890a49309946e1d158dd6301e4ca93ae3cd771b0f61b61aac5f80ffbf975d5b",
+      "scene/visible.bin": "83bebac45f58d8cba7f90834e5109ac41aa38df5d9dacfe1f807baa3915fb136",
       "scene/water.u8": "6713b01491d773d3ea392458a2f334c04191f943fd0c51bcc739b612b6741ac5"
     },
     "layers": {
@@ -202,7 +202,7 @@
         -864,
         -172
       ],
-      "bytes": 1161518,
+      "bytes": 1161569,
       "file": "sector--1212--536.bin.gz",
       "places": [
         "campus.hs.d10-11.lobby",
@@ -250,7 +250,7 @@
         "huashan.yard",
         "huashan.yto"
       ],
-      "sha256": "ead46e6db9069065e2d9628b5076ee2898ecaf9fa17d7f89f32037c07dbbd30c"
+      "sha256": "8842545297277f041450fc3175e2fe4e6f4546665799a6a7ed16abc0f8b22bd9"
     },
     {
       "box": [
@@ -499,7 +499,7 @@
         -568,
         24
       ],
-      "bytes": 857950,
+      "bytes": 857749,
       "file": "sector--908--272.bin.gz",
       "places": [
         "campus.js.hall",
@@ -511,7 +511,7 @@
         "campus.teach1",
         "district.hs037.arrival"
       ],
-      "sha256": "21e96e14748e1aa523ace25b3ab27dc76bb4430e10cd06fa7f35dfb14a85e8e7"
+      "sha256": "efee85b791e43c3af359fd714e16d96226f648ea7c3c6a02838ad3297952356f"
     },
     {
       "box": [
@@ -663,7 +663,7 @@
         -512,
         -140
       ],
-      "bytes": 401739,
+      "bytes": 401764,
       "file": "sector--740--368.bin.gz",
       "places": [
         "district.art24.court",
@@ -671,7 +671,7 @@
         "district.art24.gallery",
         "district.art24.terrace"
       ],
-      "sha256": "db4fe9e349e6edb16b5f80a324d3f83d10b2620d7d9192acb24cdf677c48c31c"
+      "sha256": "1fe5dd2420bec5617c024087f846ffb7e46aa9467ee8c5ec4244c15049f7246f"
     },
     {
       "box": [
@@ -977,12 +977,12 @@
         -416,
         -196
       ],
-      "bytes": 314497,
+      "bytes": 314469,
       "file": "sector--624--404.bin.gz",
       "places": [
         "campus.ningyin"
       ],
-      "sha256": "5f0574a2b418cdf902c63948858dd8e6a4d79550b7d95a44900c1fe4affc1384"
+      "sha256": "13a69c661cf5db457df90c201c1193df340829103a94aca85bf35b632f9b0726"
     },
     {
       "box": [
@@ -1159,12 +1159,12 @@
         -1124,
         -272
       ],
-      "bytes": 301861,
+      "bytes": 301881,
       "file": "sector--1332--480.bin.gz",
       "places": [
         "huashan.bridge"
       ],
-      "sha256": "05815febb48a65520ff33c637057334480b692d885648d6e8efe8352c44b7cb3"
+      "sha256": "ae8ee33bb7fcd0ae74f10970e672a54ac14bc82a6858d8c39ad6ca9b35b68dff"
     },
     {
       "box": [

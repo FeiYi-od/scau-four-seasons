@@ -33,3 +33,28 @@ export function bedHuashanTurf(p:Int16Array,ink:Uint8Array,ox:number,oy:number,o
     if(next>=-32768&&next<p[i+1])p[i+1]=next
   }
 }
+
+// At the No. 3 court the lawn has nine segments per long edge, while the
+// path keeps a single triangle edge. Rounding X and Z independently to mm
+// leaves eight open slivers. The primitive integer direction of each edge
+// puts all eight intermediate samples on the exact same line as the path.
+// All copies share the same XZ. Preserve Y, the endpoints and face ordinals.
+const rim=[
+  // start XZ (mm), step XZ (mm), steps between the surveyed endpoints
+  [8600,15900,34,3,100],
+  [13500,16300,33,5,100],
+  [16800,16800,16,3,200],
+] as const
+export function alignCourtLawn(p:Int16Array,ink:Uint8Array){
+  for(let i=0,j=0;i<p.length;i+=3,j+=4){
+    if(ink[j+3]!==4||ink[j]!==153||ink[j+1]!==183||ink[j+2]!==97)continue
+    for(const [x,z,dx,dz,n] of rim){
+      const part=Math.round((p[i]-x)*9/(dx*n))
+      if(part<1||part>=9||p[i]!==x+Math.round(dx*n*part/9)||
+         p[i+2]!==z+Math.round(dz*n*part/9))continue
+      const k=Math.round(n*part/9)
+      p[i]=x+dx*k;p[i+2]=z+dz*k
+      break
+    }
+  }
+}

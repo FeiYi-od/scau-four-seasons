@@ -57,6 +57,28 @@ test('Fitted terrain / veterinary asphalt and hall lawn keep one material per tr
   }
 })
 
+test('Fitted terrain / the fine lawn follows the unsplit No. 3 path without XZ gaps',()=>{
+  const block=stream('b3405fd77b75ca5d')[16]!
+  const {position:p,ink,part}=block
+  assert.equal(part[4],.001)
+  // Read endpoints from the path itself. Each of its three long sides
+  // has eight interior lawn samples on a 1 mm grid, with repeated corners.
+  for(const [face,side] of [[83,0],[129,2],[128,0]]){
+    const a=face*9+side*3,b=face*9+((side+1)%3)*3
+    const x=p[a],z=p[a+2],dx=p[b]-x,dz=p[b+2]-z
+    assert.ok(Math.abs(dx)>3000)
+    const samples=new Set<number>()
+    for(let i=0,j=0;i<p.length;i+=3,j+=4){
+      if(ink[j+3]!==4||ink[j]!==153||ink[j+1]!==183||ink[j+2]!==97)continue
+      const u=p[i]-x,v=p[i+2]-z
+      if(u/dx<=0||u/dx>=1||Math.abs(v-dz*u/dx)>1)continue
+      assert.equal(dx*v,dz*u,'path '+face+' at lawn corner '+i/3)
+      samples.add(u)
+    }
+    assert.equal(samples.size,8,'path '+face)
+  }
+})
+
 test('Fitted terrain / every mounted corner and odd fan maps to its original source and pigment',()=>{
   assert.equal(joins.geometry,atlas.geometry.sha256)
   assert.equal(joins.relief,s.layers!.relief!.file.sha256)
