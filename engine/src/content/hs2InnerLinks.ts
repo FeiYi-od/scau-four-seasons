@@ -32,9 +32,12 @@ export function linkInner(s:SurfaceData){
   if(!deck(-1174,centre(-1174))||!deck(-1122,centre(-1122)))return
   // StreetWalls normally receives only signed survey walls. The parked
   // two-wheelers and shelter posts are now part of the authored mesh.
-  if(s.west)for(let x=-1206;x<=-1088;x+=16){
-    for(const row of s.pages.get(s.cell(x,centre(x)))??[]){
-      if(row.support||!/^hs2-inner-(walk[45]|shelter)-wall/.test(row.kind))continue
+  // Before the second hall the old axis runs through the two parked
+  // ranks at the diagonal stairs. Keep the survey stations intact.
+  if(s.west)for(let x=-1302;x<=-1088;x+=16){
+    const z=x<west?innerRidePoint(x)[2]:centre(x)
+    for(const row of s.pages.get(s.cell(x,z))??[]){
+      if(row.support||!/^hs2-inner-(walk[1245]|shelter)-wall/.test(row.kind))continue
       const walls=s.west.edges.get(row)
       if(walls)s.west.streetWalls.set(row,walls)
     }

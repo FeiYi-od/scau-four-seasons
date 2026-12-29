@@ -21,13 +21,14 @@ function contact(g:WestGrade,x:number,z:number){
 // Service covers on the transverse concrete repairs seen from the west.
 function cover(m:Lot,x:number,y:number,z:number,r:number){
   const d=(a:number,h:number):P=>[x+r*Math.cos(a),y+h,z+r*Math.sin(a)]
-  m.pipe([x,y-.017,z],[x,y+.003,z],r,0x747168,22,true)
-  m.pipe([x,y+.002,z],[x,y+.009,z],r-.032,0x454541,22,true)
+  // Seat the ring in the tile with the ribs just above the lid.
+  m.pipe([x,y-.017,z],[x,y+.002,z],r,0x747168,22,true)
+  m.pipe([x,y+.001,z],[x,y+.004,z],r-.032,0x454541,22,true)
   for(let j=-3;j<=3;j++){
     const a=Math.acos(j*.207)
-    const p=d(a,.011),q=d(-a,.011)
+    const p=d(a,.006),q=d(-a,.006)
     p[2]-=.049;q[2]+=.049
-    m.beam(p,q,.013,.005,0x777771)
+    m.beam(p,q,.013,.003,0x777771)
   }
 }
 
@@ -68,7 +69,7 @@ function square(m:Lot){
   // The west entrance is plain tile. The covers start at the first
   // transverse concrete repair (152), then alternate with the tiles.
   for(const [x,z,r] of [[-1025.88,-291.97,.309],[-1019.964,-292.731,.314],[-1014.009,-293.153,.301],[-1013.142,-290.664,.268],[-1009.743,-293.403,.259]]){
-    cover(m,x,contact(g,x,z)+.017,z,r)
+    cover(m,x,contact(g,x,z)+.014,z,r)
   }
 }
 
@@ -619,7 +620,7 @@ export function parcelTrees(g:WestGrade,trees:Tree[]){
 type Rubble=(m:Lot,a:number,b:number,at:(s:number,h:number,d:number)=>P,high:(s:number)=>number,tone?:number)=>void
 
 // The white lines at 167 are across the mouth of the uphill spur.
-// Sampling the original lower-paving contact keeps them on its crest.
+// Cross the junction on its live running surface, just above the overlay.
 function spurCrossing(m:Lot){
   const way=onRoad(m.grade.surface,'613986269.0')
   const [lx,lz]=crossingLamp,ly=m.grade.surface.height(lx,lz)
@@ -634,13 +635,18 @@ function spurCrossing(m:Lot){
   m.beam(lamp(5.615,-.718),lamp(5.651,-1.108),.179,.077,0xbec1bd)
   const p=(u:number,d:number):P=>{
     const [x,,z]=way.at(69.127+u,d)
-    return [x,contact(m.grade,x,z)+.029,z]
+    return [x,m.grade.surface.roadHeight(x,z)+.018,z]
   }
   for(let i=-4;i<=4;i++){
     const u=i*.887
-    for(let j=0;j<9;j++){
-      const d=-9.525+j*.256
-      m.quad(p(u-.232,d),p(u-.232,d+.256),p(u+.232,d+.256),p(u+.232,d),i%3?0xf1ede0:0xe5e4d7,107)
+    // Follow the oblique joint at the change of road contacts.
+    const n=Math.abs(i)<=2?4:2
+    for(let j=0;j<9*n;j++){
+      const d=-9.525+j*.256/n,t=d+.256/n
+      for(let k=0;k<n;k++){
+        const a=u-.232+.464*k/n,b=a+.464/n
+        m.quad(p(a,d),p(a,t),p(b,t),p(b,d),i%3?0xf1ede0:0xe5e4d7,107)
+      }
     }
   }
 }

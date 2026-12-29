@@ -9,6 +9,7 @@ import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import type {ParkedCar} from './huashanParking'
 import {roadFillets} from './hs2Pool'
+import {engineeringFork} from './hs2StreetGrade'
 
 type Factory=(pivot:P,label:string)=>Lot|undefined
 type Lettering=(m:Lot,text:string,at:(u:number,v:number)=>P,ink:number,vertical?:boolean)=>void
@@ -113,11 +114,42 @@ export function crowns(s:SurfaceData,trees:{p:P;radius:number;h:number;code:numb
   ])trees.push({p:[u,s.height(u,v)-.045,v],radius,h,code:0,white})
 }
 // 852603769.0 meets 693341415.0 at the engineering forecourt.
-// f0665–0695 descend from the teaching block before climbing out of
-// the dip. The two fixed entrances close the camera survey with a
-// 1.981% correction along the original camera path, before resampling.
+// f0666–0687: the right stripe and the centre dashes have nearly the
+// same bearing on both sides of the junction. The old survey had two
+// abrupt changes of direction at -1187.98 and -1202.92. Fit one tangent
+// through the warnings and crossing, preserving the line at the teaching
+// planter and the engineering car bays. The easing lengths leave room
+// for both fixed lamp bases at the junction.
 const ease=(x:number)=>{const t=limit(x);return t*t*(3-2*t)}
-const approachZ=(x:number)=>-180.304-(x+1204)*(14.32/53.99)
+const eastJoin=-1174.213,westJoin=-1216,run=eastJoin-westJoin
+const entryLength=9.5,exitLength=12
+const eastSlope=-1.24/64.35,westSlope=14.32/53.99
+const oldAxis=(x:number)=>x<=-1202.92?-180.59-(x+1202.92)*westSlope:
+  x<=-1187.98?-182.96-(x+1187.98)*2.37/14.94:-182.96-(x+1187.98)*eastSlope
+const eastZ=oldAxis(eastJoin),westZ=oldAxis(westJoin)
+const tangent=(westZ-eastZ-.5*(entryLength*eastSlope+exitLength*westSlope))/
+  (run-.5*(entryLength+exitLength))
+export function approachZ(x:number){
+  if(x>=eastJoin||x<=westJoin)return oldAxis(x)
+  const s=eastJoin-x,t=x-westJoin
+  if(s<entryLength)return eastZ+s*(eastSlope+.5*s*(tangent-eastSlope)/entryLength)
+  if(t<exitLength)return westZ-t*(westSlope-.5*t*(westSlope-tangent)/exitLength)
+  return eastZ+s*tangent+.5*entryLength*(eastSlope-tangent)
+}
+// Project original vertices only. The bank and side street blend back
+// to the survey beyond the coping, before the first building wall.
+export function approachShift(x:number,z:number){
+  if(x>=eastJoin||x<=westJoin)return 0
+  const axis=oldAxis(x)
+  return (approachZ(x)-axis)*ease((7.5-Math.abs(z-axis))/2.74)
+}
+// At the teaching end the new walk already contains a raised edge.
+// The exposed run from there to the engineering tree retains its lip.
+export function bankLip(x:number,h:number){
+  return Math.min(h-3.03,.22-.30*ease((x+1198.18)/.86))
+}
+const binX=-1202.87,binZ=oldAxis(binX)-4.04
+export const binShift=approachShift(binX,binZ)
 export const engArea=(x:number,z:number)=>x< -1204&&x> -1260&&z> -192&&z< -155
 function roadWeight(x:number,z:number){
   const d=Math.abs(z-approachZ(x))
@@ -127,7 +159,16 @@ function roadWeight(x:number,z:number){
 export function engFine(x:number,z:number,old:number){
   return Math.round(old*(1-roadWeight(x,z)))
 }
-const courseHeight=(x:number)=>.068*ease((-1207-x)/23)
+// The asphalt observations flatten at f0679. The fixed thresholds still
+// require a rise here. Round off the low point and spread the steepest
+// two panels across the adjacent panels in the wearing course. The bed
+// is stored in whole centimetres, while the paving retains millimetres.
+const courseTrim=[0,4,8,8,1,-6,-4,-2,0]
+function courseHeight(x:number){
+  const u=limit((-1226-x)/16)*8,i=Math.min(7,Math.floor(u))
+  const low=Math.max(0,1-Math.abs(x+1212))
+  return .068*ease((-1207-x)/23)+.0044*low*low+.001*mix(courseTrim[i],courseTrim[i+1],u-i)
+}
 // Bed in centimetres every 2 m west of the common x=-1204 section.
 // Subtract the growing wearing course once. Its surface reaches 1.84 m
 // at f0679 and meets the existing 3.448 m island before the turn.
@@ -180,17 +221,26 @@ const driveZone=(x:number,z:number)=>x< -1204&&x>=-1302.6&&z> -184.22&&z< -57.98
     x> -1264&&x< -1253&&z> -177&&z< -164||
     x< -1247&&z> -168&&Math.abs(x+1253.52+.47*Math.max(0,z+142))<17)
 export function pavement(s:SurfaceData,x:number,z:number){
-  if(!driveZone(x,z))return
+  const frontage=x>cx&&x<cx+30&&z>cz-30&&z<cz+19
+  if(!driveZone(x,z)&&!frontage&&engineeringFork(x,z)===undefined)return
   // SurfaceData coalesces support within 5 mm of bare earth. Keep the
   // short feather at the teaching-road join continuous through that band.
-  if(x>=-1207&&Math.abs(z-approachZ(x))<=3.724)return s.height(x,z)+courseHeight(x)
+  if(x>=-1211&&Math.abs(z-approachZ(x))<=3.724)return s.height(x,z)+courseHeight(x)
   const hits=s.levels(x,z)
   const island=x>=-1257&&z>=-168&&z<=-145
   for(let i=hits.length-1;i>=0;i--){
     const {id,y}=hits[i]
     if(id.startsWith('surface.hs2-engineering-road')||
-       x< -1297&&id.startsWith('surface.hs2-pool-drive-deck')||
-       island&&id.startsWith('surface.hs2-engineering-deck')&&Math.abs(y-s.height(x,z)-.069)<.032)return y
+       x< -1297&&id.startsWith('surface.hs2-pool-drive-deck'))return y
+    if(!id.startsWith('surface.hs2-engineering-deck'))continue
+    // f0702–09. The rider passes the wagon on the sloping forecourt.
+    // Follow the slab back to the lobby, even where the graded ground
+    // is well below it. The raised island and door steps share its ID.
+    if(frontage&&y<=platform+.001){
+      const a=angle(x,z)
+      if(a>=-77.01&&a<=46.01&&Math.hypot(x-cx,z-cz)<=apronLimit(a)+.24)return y
+    }
+    if(island&&Math.abs(y-s.height(x,z)-.069)<.032)return y
   }
 }
 // The original GLB contains the asphalt between the two junctions,
@@ -220,11 +270,38 @@ function roads(s:SurfaceData,lot:Factory,place?:Place){
     }
   }
   const approach=(t:number,d:number):P=>{
-    const x=-1204-52.92*t,z=approachZ(x)+d*3.724
+    // Half-metre stations hit each break in the bed and the centre
+    // of the rounded low point. The last 18 strips finish at the fork.
+    const row=106*t,x=row<=88?-1204-.5*row:-1248-(row-88)*8.92/18
+    const z=approachZ(x)+d*3.724
     return [x,s.height(x,z)+courseHeight(x),z]
   }
-  ribbon(entry,94,approach,0x55585a)
+  ribbon(entry,106,approach,0x55585a)
+  // The concrete gutter ends against the radial cut of the island
+  // apron. Run it up to the apron over the last two metres instead
+  // of leaving a 6 cm step immediately outside the asphalt.
+  ribbon(entry,12,(t,d)=>{
+    const x=-1242-4*t,z=approachZ(x)+3.724+.46*(d+1)
+    const h=.061*ease(t*2)*ease((1-t)*4)*ease(1-d)
+    return [x,s.height(x,z)+h,z]
+  },0xa39f93)
   if(entry){
+    // The coarse concrete skin is recessed to clear the asphalt.
+    // Continue the narrow gutter out to the footway on the same bare
+    // earth that supports it. Never extend the driving deck or lift the
+    // gutter to the top of the wearing course at the fork.
+    for(const side of [-1,1]){
+      const gutter=(x:number,outer:boolean):P=>{
+        const width=x>=-1204?(outer?3.84:3.50):(outer?4.74:3.69)
+        const z=approachZ(x)+side*width
+        return [x,s.height(x,z)-.012,z]
+      }
+      for(let x=-1173.5;x> -1246;x-=.5){
+        const a=gutter(x,false),b=gutter(x-.5,false),c=gutter(x-.5,true),d=gutter(x,true)
+        if(side>0)entry.quad(a,b,c,d,0xa39f93,104)
+        else entry.quad(a,d,c,b,0xa39f93,104)
+      }
+    }
     // f0686..91. The yield triangle and the opposing straight arrow
     // have separate tips, on opposite sides of the longitudinal line.
     const mark=(x:number,z:number,u:number,v:number):P=>{
@@ -246,24 +323,35 @@ function roads(s:SurfaceData,lot:Factory,place?:Place){
   for(const [i,X,Z] of [[0,-1275.06,-213.98],[7,-1279.51,-66.65],[8,-1279.51,-66.65]]){
     const a=ends[i],l=Math.hypot(X-a.x,Z-a.z),dx=(X-a.x)/l,dz=(Z-a.z)/l
     if(!i&&!place)continue
-    ribbon(i?exit:undefined,18,(t,d)=>{
+    // The imported porch strip meets the lowered walk at No. 4.
+    // Carry contact to the asphalt there, across the GLB page seam.
+    const run=i?10:l-2.82
+    ribbon(i?exit:undefined,i?18:Math.ceil(run/.56),(t,d)=>{
       const w=i?2.28+1.25*ease(t*2):2.25
       const u=i?-dz*w:mix(a.u,-dz*w,ease(t*3)),v=i?dx*w:mix(a.v,dx*w,ease(t*3))
-      const z=a.z+10*t*dz+d*v,base=a.x+10*t*dx+d*u
+      const z=a.z+run*t*dz+d*v,base=a.x+run*t*dx+d*u
       const x=i===7?eastApron(base,z):base
-      const y=s.height(x,z)+(.068-(i?.003*ease(t*10)*ease((.45-t)/.17):0))*ease((1-t)*2)
+      const y=s.height(x,z)+(i?(.068-.003*ease(t*10)*ease((.45-t)/.17))*ease((1-t)*2):.068)
       return [x,y,z]
     },0x545759)
   }
   for(let j=0;j<legs.length;j++){
-    if(!place&&j!==7)continue
+    if(!place&&j<6)continue
     const a=ends[j],b=ends[j+1],n=Math.ceil(legs[j].l/.594)
     const row=(t:number,d:number):P=>{
       const r=j===7?1-.13*ease(t*6)*ease((1-t)*4):1
       const [x,z]=sweep(mix(a.x+d*r*a.u,b.x+d*r*b.u,t),mix(a.z+d*r*a.v,b.z+d*r*b.v,t))
       return [x,s.height(x,z)+.068,z]
     }
-    ribbon(j===7?exit:undefined,n,row,0x545759)
+    if(j===6&&exit){
+      // The stock asphalt ends on a chord across the turnout. Its
+      // inside corner misses the start of the next fan by 8 cm.
+      // Back the gap with the last contact panel, just below the GLB.
+      const back=(t:number,d:number)=>lift(row(t,d),-.003)
+      const t=1-1/n
+      exit.quad(back(t,0),back(1,0),back(1,.51),back(t,.51),0x545759,107)
+    }
+    if(place||j===7)ribbon(j===7?exit:undefined,n,row,0x545759)
     if(j===7){
       // f0744: the right-hand kerb rolls into the farm road. The
       // outside front wheel cuts inside the polygonal survey corner.
@@ -295,6 +383,24 @@ function roads(s:SurfaceData,lot:Factory,place?:Place){
         exit.quad(arrow(1.48,1.45),arrow(1.59,1.45),arrow(1.59,-.35),arrow(1.48,-.35),paint,104)
       }
     }
+  }
+  // f0710–16. Beyond the round hall the apron narrows into the
+  // shoulder before the whitewashed tree. Start on the actual end
+  // chord of the slab and run out beneath the existing asphalt.
+  const endRadius=apronLimit(46)+.12
+  const outer=apron(s,46,endRadius),inner=apron(s,46,19.2)
+  const {dx,dz,l}=legs[3],reach=l-2.4
+  const returnEdge=(t:number,d:number):P=>{
+    const width=.03+2.4*(1-t*t)
+    const p=interpolate(outer,inner,.5*(1-d)*width/(endRadius-19.2))
+    const x=p[0]+reach*t*dx+.16*t*t*dz,z=p[2]+reach*t*dz-.16*t*t*dx
+    const h=mix(p[1]-s.height(p[0],p[2]),.064,ease(t*2.7))
+    return [x,s.height(x,z)+h,z]
+  }
+  ribbon(entry,24,returnEdge,0x56595b)
+  if(entry)for(let j=0;j<24;j++){
+    const a=returnEdge(j/24,-1),b=returnEdge((j+1)/24,-1)
+    entry.quad(a,b,lift(b,-.42),lift(a,-.42),0x817d79,104)
   }
   if(deck.length)place?.('hs2-engineering-road',deck,true)
 }
@@ -458,7 +564,7 @@ export function meshes(root:Group,west?:WestGrade){
            (r===32||r===48||r===106||r===172||r===177)){
           const t=-(x+1256.91)*.35555-(z+166.27)*.93464
           if(t>0&&t<10.07){
-            const y=west.surface.height(x,z)+.068*ease((10-t)/5)
+            const y=west.surface.height(x,z)+.068
             const skirt=r===48||r===106&&p.getY(i)<y-.41
             p.setY(i,y+(r===32?0:skirt?-.75:r===106?.037:.012))
             if(r===32)ink.setXYZ(i,.084,.092,.103)
@@ -486,7 +592,10 @@ export function meshes(root:Group,west?:WestGrade){
           if(r===32)p.setXYZ(i,u,y-(z< -162.6?.019:0),v)
           if(r===106||r===48||r===172){
             const skirt=r===48||p.getY(i)<y-.41
-            p.setXYZ(i,u,y+(skirt?-.75:inside?-.084:r===106?.037:.015),v)
+            // f0702 and f0710 show an unbroken paved bay at the
+            // passenger side. Keep the opposite kerb at full height.
+            const bay=r===106&&v> -159&&v< -121&&Math.hypot(u-cx,v-cz)<28.2
+            p.setXYZ(i,u,y+(skirt?-.75:inside?-.084:bay?-.009:r===106?.037:.015),v)
           }
           if((r===177||r===217)&&z> -84.5&&z< -59.3){
             // The two older stripes continue through the taper and
@@ -570,12 +679,25 @@ export function contact(row:ContactPage,p:Float32Array,west?:WestGrade){
     }
     return changed
   }
+  if(west&&(row.key==='surface.wall-streets.-38.-6'||row.key==='surface.wall-streets.-37.-6')){
+    // Match the bin on the north walk and the original coping.
+    for(let i=0;i<p.length;i+=3){
+      const x=p[i],z=p[i+2],d=oldAxis(x)-z
+      if(x< -1203.23||x> -1175.68||d<3.79||d>4.52||p[i+1]>4.1)continue
+      const bin=x<=-1202.51&&d<4.29
+      if(!bin&&d<4.27)continue
+      const v=z+(bin?binShift:approachShift(x,z))
+      p[i+2]=v
+      if(bin)p[i+1]+=west.surface.height(binX,binZ+binShift)+.038-2.974
+      else p[i+1]=west.surface.height(x,v)+bankLip(x,p[i+1])
+    }
+  }
   if(row.key==='surface.wall-streets.-39.-6'||row.key==='surface.wall-streets.-38.-6'){
     // Match only the two ruled, vertical road skirts in f3acedfbd25e5231.
     // Other faces on these two pages include tree trunks and street lamps.
     const selected:number[]=[],tops=new Map<number,number>()
     const key=(i:number)=>Math.round(100*p[i])*100000+Math.round(100*p[i+2])
-    const edge=(i:number)=>Math.abs(p[i+2]-approachZ(p[i]))
+    const edge=(i:number)=>Math.abs(p[i+2]-oldAxis(p[i]))
     const side=(i:number)=>p[i]< -1204&&p[i]> -1255&&
       (Math.abs(edge(i)-3.724)<.024||Math.abs(edge(i)-4.754)<.024)
     for(let i=0;i<p.length;i+=9){
@@ -588,6 +710,7 @@ export function contact(row:ContactPage,p:Float32Array,west?:WestGrade){
     for(const i of selected){
       const x=p[i],top=roadDatum(x)+(edge(i)>4?courseHeight(x)-.085:-roadGap(x))
       p[i+1]=top+p[i+1]-tops.get(key(i))!
+      p[i+2]+=approachShift(x,p[i+2])
     }
     return selected.length>0
   }
@@ -718,6 +841,13 @@ function island(s:SurfaceData,b:LotSurfaces){
   const m=b.m
   const p=(a:number,r:number,h:number):P=>{
     const x=-1246+r*Math.cos(a*rad),z=-159.4+r*Math.sin(a*rad)
+    // The island apron laps over the carriageway beside the yield
+    // triangle. Bury its outer fan there, keeping the painted ring
+    // above it and the raised kerb at its original height.
+    if(r>=4.52&&h>=.073&&h<=.089){
+      const weight=ease((5.68-(z-approachZ(x)))/1.45)
+      h=mix(h,courseHeight(x)+(h>.08?.011:-.007),weight)
+    }
     return [x,s.height(x,z)+h,z]
   }
   // The road-facing white stripe triangulates at radius 4.76 m in
@@ -756,8 +886,15 @@ function island(s:SurfaceData,b:LotSurfaces){
     // A narrow strip of asphalt joins the old straight kerb tangencies.
     // Keep the through lanes, crown and the original longitudinal line.
     ring(curbOuter,6.31,.078,.074,0x55585a,107)
-    const extension=(t:number)=>p(t,6.324+2.8*ease((t-154)/29)*ease((271-t)/36)
-      +1.16*ease((t-236)/29),.073)
+    // The edge overlaps both asphalt ribbons on the wagon side.
+    // Let the fan meet the 68 mm course before it ends, so a wheel
+    // crossing its diagonal edge never drops off a second 5 mm lip.
+    const extension=(t:number)=>{
+      const r=6.324+2.8*ease((t-154)/29)*ease((271-t)/36)+1.16*ease((t-236)/29)
+      const q=p(t,r,.073)
+      q[1]-=.0065*ease((t-154)/8)*ease((202-t)/9)
+      return q
+    }
     b.floor(p(a,6.31,.074),p(u,6.31,.074),extension(u),extension(a),0x55585a,107)
     if(m){
       // Close both the visible outside rim and its transverse returns
@@ -883,6 +1020,16 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       b.floor(i,k,r,l,0x56595b,107)
       if(m)m.beam(lift(i,.009),lift(k,.009),.077,.014,0xe5dfcf)
     }else b.floor(p,q,r,l,0x817d79,107)
+    // The inside road fillets pull away from the radial paving by up
+    // to 6 cm. Back those two slits with asphalt, just under the road
+    // at the far edge. Keep both surveyed outlines in place.
+    if(j===-36||j===-35||j>=15&&j<19){
+      const under=(t:number):P=>{
+        const [x,,z]=surveyPolar(t,apronLimit(t)+.22,0)
+        return [x,s.height(x,z)+.064,z]
+      }
+      b.floor(l,r,under(u),under(a),0x56595b,107)
+    }
     const inner=j< -33?18.82:j<26?17.57:15.89
     b.floor(point(a,inner),point(u,inner),q,p,0x817e76,107)
     if(a===-77||a===45){
@@ -1340,7 +1487,7 @@ export function parking(s:SurfaceData):ParkedCar[]{
       hull.push(...l,...r,...lift(r,h),...l,...lift(r,h),...lift(l,h))
     }
     return {asset,x,y,z,color,yaw,tilt:Math.atan(slope),roll:Math.atan(cross),hull,width,length,axle,w,
-      ...(asset==='wagon'&&x===-1254.24&&z===-152.38?{rearSpare:true}:{})}
+      ...(asset==='wagon'&&x===-1254.24&&z===-152.38?{rearSpare:true,inLane:true}:{})}
   })
 }
 function rails(b:LotSurfaces,a:P,c:P,h:number,shared:'start'|'both'|'none'='none'){

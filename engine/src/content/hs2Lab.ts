@@ -6,6 +6,7 @@ import type {ContactPage,SurfaceData} from './surface'
 import type {Point as P,WestGrade} from './xiyuanWest'
 import type {BufferGeometry,Group,Mesh} from 'three'
 import {onRoad} from './huashanAvenue'
+import {priorBed} from './huashanSpurProfile'
 import {parcelTurf} from './huashanParcelGrade'
 import type {Place} from './huashanGate'
 import type {Lot} from '../view/xiyuanWest'
@@ -110,11 +111,14 @@ function streetAxis(s:SurfaceData){
 // A local crown in the old grass cuts across the slab east of the
 // bend. Use a single crossfall for the tyre strip, the archived slabs
 // and their paint. Keep the section of each kerb above that bed.
-function laneBed(road:ReturnType<typeof onRoad>,u:number,v:number,y:number){
+function laneBed(road:ReturnType<typeof onRoad>,u:number,v:number,y:number,prior?:SurfaceData){
   const ease=(t:number)=>blend(t)**2*(3-2*blend(t))
   const same=ease((u-100)/3.2)*ease((122-u)/3.4)*ease((v+1.8)/1.68)*ease((3-v)/.92)
   if(!same)return y
-  const bed=road.at(u,-1.88)[1]+(v+1.88)*.00125
+  // The archived GLB already follows the spur's signed cut. Read
+  // both ends of the crossfall in the same pre-cut survey frame.
+  const [x,h,z]=road.at(u,-1.88)
+  const bed=(prior?priorBed(prior,x,z):h)+(v+1.88)*.00125
   return y+(bed-y)*same
 }
 function runningLane(s:SurfaceData,place:Place){
@@ -133,7 +137,13 @@ function runningLane(s:SurfaceData,place:Place){
       const v=left+(right-left)*i/16
       const [x,y,z]=road.at(u,v)
       const crown=.066+.05*ease((u-39+2.4*ease((-v-1.7)/4.7))/12)
-      result.push([x,laneBed(road,u,v,y)+crown,z])
+      // Spread the centimetre grid's rounding over two metres on each
+      // side of a wheel. Keep the median split and the lab stairs fixed.
+      const bed=laneBed(road,u,v,y)
+      const smooth=blend((u-66)/6)*blend((118-u)/6)
+      const next=(d:number)=>laneBed(road,u+d,v,road.at(u+d,v)[1])
+      const h=smooth?bed+smooth*((next(1)+next(-1)-2*bed)*.25+(next(2)+next(-2)-2*bed)/12):bed
+      result.push([x,h+crown,z])
     }
     return result
   }
@@ -274,7 +284,7 @@ function slabShift(grade:WestGrade,x:number,z:number){
   const s=grade.surface,road=streetAxis(s),{s:u,t:v}=road.project(x,z)
   if(u<58||u>154||v< -11.6||v>4.5)return 0
   const w=Math.min(blend((u-58)/6),blend((154-u)/6),blend((11.6+v)/2),blend((4.5-v)/1.5))
-  return w*(laneBed(road,u,v,s.height(x,z))-grade.survey.height(x,z))
+  return w*(laneBed(road,u,v,priorBed(s,x,z),s)-grade.survey.height(x,z))
 }
 export function contact(row:ContactPage,p:Float32Array,grade:WestGrade){
   if(row.kind!=='hsreal-lower-paving')return
@@ -298,7 +308,16 @@ export function meshes(root:Group,grade:WestGrade){
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
       if(road){
-        const dy=slabShift(grade,x,z)
+        let dy=slabShift(grade,x,z)
+        // Only the original bitumen beneath the parcel crossing is
+        // covered by the newer ramp. Preserve its kerbs and paint.
+        if(o.name==='hsapron-streets-9'&&x> -970&&x< -963&&z> -303&&z< -297){
+          const c=g.getAttribute('color')
+          if(c&&c.getX(i)<.12&&c.getY(i)<.12&&c.getZ(i)<.12){
+            const {s:u,t:v}=streetAxis(s).project(x,z)
+            dy-=.024*blend((u-66)/1.3)*blend((71.6-u)/1.2)*blend((v+9.5)/.8)*blend((-6.65-v)/.75)
+          }
+        }
         if(dy)p.setY(i,y+dy)
         continue
       }

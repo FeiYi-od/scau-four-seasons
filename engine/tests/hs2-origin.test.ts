@@ -9,10 +9,10 @@ import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import {onRoad,roadPoint} from '../src/content/huashanAvenue'
-import {approach,atEntry,entryY,entryT,roadLevel} from '../src/content/hs2Survey'
-import {build} from '../src/content/hs2Origin'
-import {drape as dressGate} from '../src/content/hs2Checkpoint'
-import {gradeFurnishings} from '../src/view/xiyuanWest'
+import {approach,atEntry,entryY,entryT,eastBase,gateT,gateY,roadLevel} from '../src/content/hs2Survey'
+import {build,drape} from '../src/content/hs2Origin'
+import {build as checkpoint,drape as dressGate} from '../src/content/hs2Checkpoint'
+import {gradeFurnishings,Lot} from '../src/view/xiyuanWest'
 import type {Vec} from '../src/content/schema'
 import {look} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
@@ -220,4 +220,66 @@ test('Huashan west entrance / live wheel fits agree with the pavement and the bo
     assert.equal(booth.status,'blocked')
     assert.match(booth.reason?.id??'',/^surface\.hs2-checkpoint-wall/)
   }finally{w.dispose()}
+})
+
+// F0032–0041 and F0066–0074. The stone side draws in, then
+// sweeps out towards the junction. The iron fence stays put.
+test('West gate / the stone kerb, walk and asphalt share the surveyed bend',()=>{
+  const gate=onRoad(s,'871201136.0')
+  for(const [u,t] of [[15,-3.73],[20,-3.72],[30,-3.55],[40,-3.68],[45,-3.82],[50,-3.92],[55.5,-3.60]])
+    assert(Math.abs(gateT(u,-1)-t)<.035,'lost stone-side bend at '+u)
+  for(let j=80;j<=555;j++){
+    const u=j*.1,edge=gateT(u,-1),other=gateT(u,1)
+    assert(Math.abs(other-3.6)<.002,'moved fence side at '+u)
+    assert(edge-eastBase(u)>1.98,'pinched pavement at '+u)
+    for(const t of [edge+.01,other-.01]){
+      const [x,,z]=gate.at(u,t),h=roadLevel(x,z)
+      assert(h!==undefined&&Math.abs(s.roadHeight(x,z)-h)<.003,'missing asphalt at '+[u,t])
+    }
+    for(const t of [edge-.01,edge-1.45,other+.01]){
+      const [x,,z]=gate.at(u,t),h=s.roadHeight(x,z)
+      assert(Math.abs(h-gateY(u)-.11)<.003,'missing walk at '+[u,t])
+      assert(s.levels(x,z).some(q=>q.id.includes('hs2-checkpoint-deck')&&Math.abs(q.y-h)<.003))
+    }
+  }
+})
+
+test('West gate / the inbound edge stripe leaves the stone-side shoulder clear',()=>{
+  const gate=onRoad(s,'871201136.0')
+  let stripes=0
+  class Paint extends Lot{
+    override quad(a:Vec,b:Vec,c:Vec,d:Vec,ink:number){
+      // The adjacent lamp shafts use the same white as this 109 mm line.
+      if(ink!==0xecece5||Math.abs(Math.hypot(b[0]-a[0],b[2]-a[2])-.109)>.001)return
+      const x=(a[0]+b[0]+c[0]+d[0])*.25,z=(a[2]+b[2]+c[2]+d[2])*.25
+      const {s:u,t}=gate.project(x,z)
+      if(u<14||u>50||t>0||a[1]>2)return
+      const gap=t-gateT(u,-1)
+      assert(gap>.82&&gap<.99,'paint clearance at '+[u,t,gap])
+      const h=roadLevel(x,z)
+      assert(h!==undefined&&Math.abs((a[1]+b[1]+c[1]+d[1])*.25-h-.0025)<.001)
+      stripes++
+    }
+  }
+  checkpoint(s,(p,label)=>label.includes('红砖花栏')||label.includes('外接人行')?new Paint(s.west!,p,0):undefined)
+  assert(stripes>=72)
+})
+
+// Shared corners of WSP triangles 418, 457, 476 and 478. Their
+// opposite ends extend beyond the last surveyed face at 28 m.
+test('Ziwei West / asphalt emerges flush with the end of the fork',()=>{
+  const posts=[[-1173.4,-558.7],[-1170.7,-557.4],[-1171.4,-556.3],[-1171,-555.5],[-1172.3,-556]]
+  for(const [x,z] of posts){
+    const plane=roadLevel(x,z)
+    assert(plane!==undefined)
+    const delta=s.west!.delta(x,z)
+    for(const depth of [.091,.55]){
+      const y=plane-depth-delta
+      const raw=Int16Array.of(0,0,0)
+      drape(s,raw,Uint8Array.of(121,123,119,5),x,y,z,.001,0)
+      const gap=plane-(y+.001*raw[1]+delta)
+      if(depth>.38)assert.equal(raw[1],0,'raised a buried face')
+      else assert(gap>.005&&gap<.013,'low asphalt at '+[x,z,gap])
+    }
+  }
 })

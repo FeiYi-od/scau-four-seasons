@@ -10,6 +10,7 @@ import type {Point as P,WestGrade} from './xiyuanWest'
 import type {Place} from './huashanGate'
 import type {ParkedCar} from './huashanParking'
 import {garden} from './hs2InnerGarden'
+import {fieldShop} from './huashanAthletics'
 import {courtSidewalk} from './huashanCourtStreet'
 import {sevenLine} from './huashanEastSetback'
 
@@ -47,15 +48,18 @@ const span=(x:number,z:number)=>x> -1343&&x< -1064&&z> -321&&z< -220
 // falls back to the existing lakeside road. Never grade a floor slab.
 // Keep the bookshop climb to the west. From the landing eastwards
 // the shop aprons and the stair beds step independently of the lane.
-// X, both kerb positions, carriageway level, uphill offset, low kerb.
+// X, both formation edges, carriageway level, uphill offset, low rim.
 // The last column is tied independently to the three signed door walks.
 const profile=[
+  // F1276–86. The approaching climb flattens at the bicycle bays.
+  // Spread the rise across the sloping tiles while retaining the
+  // track junction and the fixed level of the dormitory terrace.
   [-1334,-234.60,-227.52,-3.26,.09,-3.35],
   [-1328,-234.16,-227.57,-2.77,.06,-2.83],
-  [-1321,-234.13,-227.91,-2.09,.05,-2.14],
-  [-1316,-234.78,-228.55,-1.57,.04,-1.61],
-  [-1311,-240.19,-229.98,-1.18,.09,-1.27],
-  [-1305,-245.18,-231.86,-.99,.103,-1.13],
+  [-1321,-234.13,-227.91,-2.198,.05,-2.248],
+  [-1316,-234.78,-228.55,-1.801,.04,-1.841],
+  [-1311,-240.19,-229.98,-1.425,.09,-1.515],
+  [-1305,-245.18,-231.86,-1.142,.103,-1.282],
   [-1297,-250.91,-235.84,-.947,.098,-1.127],
   [-1286,-257.34,-244.54,-.932,.097,-1.142],
   [-1271,-266.15,-254.83,-.927,.095,-1.147],
@@ -101,8 +105,16 @@ function section(x:number){
   const at=(j:number)=>{
     // Leave the exit tangent of the last door walk unchanged. The
     // parking rim above it now eases out at the junction datum.
-    const m=w*(c[j]-a[j])/(c[0]-a[0])
-    const n=w*(d[j]-b[j])/(d[0]-b[0])
+    let m=w*(c[j]-a[j])/(c[0]-a[0])
+    let n=w*(d[j]-b[j])/(d[0]-b[0])
+    // The -1297 knot is shared with the first flat bay. Preserve its
+    // original tangent (58 mm rise and 12 mm fall in 19 m) on both
+    // sides so the ramp cannot push the next paving joint upwards.
+    if(j===3||j===5){
+      const slope=(j===3?.058:-.012)/19
+      if(b[0]===-1297)m=w*slope
+      if(c[0]===-1297)n=w*slope
+    }
     return mix(b[j],c[j],ease(t))+t*(1-t)*(m*(1-t)-n*t)
   }
   const l=at(1),r=at(2),y=at(3),roll=at(4)
@@ -239,6 +251,13 @@ export function grade(x:number,z:number,old:number){
     const u=galleryZ(x),t=sat((f.l-z)/(f.l-u))
     const w=ease((x-galleryStart+1.8)/1.42)*ease((galleryEnd+1.8-x)/1.42)*ease((z-u+1.57)/1.16)
     y+=w*Math.min(0,forecourt(x,t)[1]-.18-y)
+  }
+  // At the south lip of One the old planting bed crossed the track
+  // road. Keep its three 2 m rows below the eastern tyre line.
+  if(x< -1330&&z> -244&&z< -236){
+    const d=x+1339.84+.41*(z+230)
+    const w=ease((z+244)/2)*ease((-236-z)/2)*ease((5.7-d)/1.04)
+    y+=w*Math.min(0,-3.712+.024*(z+240)+.023*d-y)
   }
   const graded=stepBed(x,z,footing(x,z,y))
   // The recesses of the three lower entrances cut towards the kerb
@@ -913,6 +932,82 @@ function rearWalk(s:SurfaceData,g:Batch,i:number){
   }
 }
 
+// F1280–84. The grass continues around the bend before opening out
+// beside the parked cycles. Both the straight throat and the first
+// level bay stay fixed, as do the trees on the opposite side.
+const firstInset=(x:number)=>(3.89*ease((x+1316.45)/6.85)+2.21*ease((x+1312.8)/9.4))*ease((-1293.25-x)/11)
+
+// F1312–18. The lawn at No. 2 reaches in between the bin and the
+// first parked cycle. Use the same offset for tile, kerb and drain.
+// Keep the crown and the stairs on the opposite side in place.
+const secondInset=(x:number)=>3.37*ease((x+1245)/9)*ease((-1219.5-x)/8.3)
+const bankInset=(x:number)=>2.87*ease((x+1240.95)/8.2)*ease((-1222.25-x)/4.82)
+const southInset=(x:number)=>firstInset(x)+secondInset(x)
+function southRim(x:number,d=0,h=0){
+  const f=section(x)
+  return point(x,(southInset(x)+d)/(f.r-f.l),h)
+}
+function northRim(x:number){
+  const f=section(x)
+  return point(x,1-bankInset(x)/(f.r-f.l))
+}
+function firstLawn(s:SurfaceData,g:Batch,x:number,u:number){
+  const mid=.5*(x+u)
+  if(mid< -1318||mid>=-1292.46)return
+  const edge=(x:number,d:number):P=>{
+    const [,y,z]=southRim(x)
+    const depth=3.94-3.48*ease((x+1318)/3.66)+1.47*ease((x+1312)/3.97)
+    const reach=.05+(depth-.05)*ease((-1292.51-x)/3.43)
+    const v=z-.126-d*(firstInset(x)+reach),base=s.height(x,v)
+    const h=mix(y+.071,base-.036,ease(d))
+    return [x,Math.max(h,base+.048-.096*ease((x+1318)/2.65)),v]
+  }
+  for(let j=0;j<8;j++){
+    const a=j/8,b=(j+1)/8
+    g.floor(edge(x,a),edge(u,a),edge(u,b),edge(x,b),0x8ca251,4)
+  }
+}
+function secondLawn(s:SurfaceData,g:Batch,x:number,u:number){
+  const west=fans[0]
+  if(x<west.xmax||x>=-1217.4)return
+  // Follow the oblique edge of the landing for the first courses.
+  const apron=fanPoint(s,west),a=apron(1,0),b=apron(1,2/14)
+  const slope=(b[0]-a[0])/(b[2]-a[2])
+  const row=(x:number,t:number):P=>{
+    const [,y,z]=southRim(x),reach=2.9*ease((-1217.4-x)/3.6)
+    const v=z-.08-(secondInset(x)+reach+.04)*t
+    const q=x+(v-z)*slope*ease((west.xmax+3.24-x)/3.24)
+    return [q,mix(y+.074,s.height(q,v)-.035,ease(t)),v]
+  }
+  for(let j=0;j<7;j++){
+    const t=j/7,d=(j+1)/7
+    g.floor(row(x,t),row(u,t),row(u,d),row(x,d),0x89a05d,4)
+  }
+}
+
+// F1314–18. The original stair runs diagonally into the tree bed.
+// Across the 2.87 m extension its centreline moves 1.07 m west.
+const approach=1.07,secondToe=flights[3]
+const firstJamb=secondToe.min-approach,lastJamb=secondToe.max-approach
+const onApron=(x:number)=>x>firstJamb&&x<lastJamb
+function secondGarden(g:Batch,x:number,u:number){
+  if(!bankInset(x)&&!bankInset(u))return
+  const back=(x:number)=>{
+    const shift=approach*ease((x-firstJamb+5)/5)*ease((lastJamb+5-x)/5)
+    return point(x+shift,1)
+  }
+  const p=northRim(x),q=northRim(u),a=back(x),b=back(u)
+  if(onApron((x+u)*.5)){
+    g.floor(p,q,b,a,0xdadad4,110)
+    if(x===firstJamb)kerb(g,p,a,1)
+    if(u===lastJamb)kerb(g,q,b,-1)
+    return
+  }
+  // Overlap the underside of the kerb and share the existing bank edge.
+  const soil=(p:P,d:number):P=>[p[0],p[1]+.078,p[2]+d]
+  g.floor(soil(p,.082),soil(q,.082),soil(b,.126),soil(a,.126),0x93836d,104)
+}
+
 // f1340–48. A low grass bed wraps the parking return, breaks at the
 // tiled walk to the stair and stops at the gallery. Reuse the exact
 // rounded cheek, the two door edges and the gallery edge as boundaries.
@@ -973,10 +1068,20 @@ function open(x:number,side:number){
     side<0&&(x>galleryStart&&x<galleryEnd||crossovers.some(([a,b])=>x>a&&x<b)||fans.some(({f,xmax})=>x>=f.max&&x<xmax))||
     side>0&&(x>canopy[0]&&x<canopy[1]||x> -1104.15&&x< -1088.1)
 }
-function kerb(g:Batch,a:P,b:P,sign:number,width=.138){
+function kerb(g:Batch,a:P,b:P,sign:number,rim?:(x:number)=>P){
+  const width=.138
   const dx=b[0]-a[0],dz=b[2]-a[2],d=Math.hypot(dx,dz)
   const q=(p:P,t:number,h:number):P=>[p[0]-sign*dz*t/d,p[1]+h,p[2]+sign*dx*t/d]
-  const l=up(a,.102),r=up(b,.102),u=q(a,width,.104),v=q(b,width,.104)
+  // Adjacent courses share the outer corner along the grass beds.
+  // Separate chord normals would leave small gaps down to the old bed.
+  const outer=(p:P):P=>{
+    const x=p[0]
+    if(!rim||!southInset(x))return q(p,width,.104)
+    const slope=(rim(x+.025)[2]-rim(x-.025)[2])/.05
+    const off=sign*width/Math.hypot(1,slope)
+    return [x-off*slope,p[1]+.104,p[2]+off]
+  }
+  const l=up(a,.102),r=up(b,.102),u=outer(a),v=outer(b)
   g.face(up(a,-.31),up(b,-.31),r,l,0xc5c5b9,106)
   g.floor(l,r,v,u,0xe3ded4,106)
   g.face(u,v,up(v,-1.68),up(u,-1.68),0x958c7d,104)
@@ -998,10 +1103,12 @@ function fields(g:Batch,row:(t:number)=>P,next:(t:number)=>P,k:number,marked:boo
   const length=Math.hypot(l[0]-r[0],l[2]-r[2]),end=Math.hypot(a[0]-b[0],a[2]-b[2])
   // Share the actual crown vertex on all three paving patterns.
   // Interpolating across it on either side of a stripe left a lip.
-  const line=marked?[0,.146,.293,length*.5,length-1.71,length-1.64,length-.146,length]:
-    [0,.146,.293,length*.5,length*.68,length*.82,length-.146,length]
-  const stop=marked?[0,.146,.293,end*.5,end-1.71,end-1.64,end-.146,end]:
-    [0,.146,.293,end*.5,end*.68,end*.82,end-.146,end]
+  const left=southInset(l[0]),far=southInset(a[0])
+  const right=length-bankInset(r[0]),last=end-bankInset(b[0])
+  const line=marked?[left,left+.146,left+.293,length*.5,right-1.71,right-1.64,right-.146,right]:
+    [left,left+.146,left+.293,length*.5,length*.68,length*.82,length-.146,length]
+  const stop=marked?[far,far+.146,far+.293,end*.5,last-1.71,last-1.64,last-.146,last]:
+    [far,far+.146,far+.293,end*.5,end*.68,end*.82,end-.146,end]
   for(let j=1;j<line.length;j++){
     const frame=surround||j<3||j===7
     const c=ochre&&j===5?0xc5ac83:frame?0xd9d7cf:j===6?0xdbd9cf:0xe5e3de
@@ -1021,28 +1128,33 @@ function fields(g:Batch,row:(t:number)=>P,next:(t:number)=>P,k:number,marked:boo
 // Flare from the north-south street. The two throat corners turn
 // independently. Its edges touch the eastern shoulder of way 865860585.
 function mouth(s:SurfaceData,g:Batch){
-  // Same mitres as the 3.25 m carriageway of 344. Keep just a 1 cm
-  // overlap for rounded contact vertices. Its crown runs 68 mm above
-  // grade. The slightly wider paved return stays outside the kerb.
+  // Match the east kerb of 344 as it curves out to the bookshop.
+  // The first flag follows this arc. Its opposite edge stays on
+  // the fixed landing at One, including the two original mitres.
   const edge=(z:number)=>z< -229.61039?-1338.24346-(z+229.61039)*.41:
     z< -226.19677?-1338.24346-(z+229.61039)*.30673/3.41362:
     -1338.55019-(z+226.19677)*.99911/2.78014
   const row=(t:number)=>(d:number):P=>{
-    const z=mix(-236.52,-225.34,d)
-    const x=edge(z)-.01
+    const z=mix(-235.86,-225.34,d)
+    const x=edge(z)-.01+fieldShop(z)
     const p=point(-1334,d)
     const a=mix(x,p[0],t)
-    const b=mix(z,p[2],1-(1-t)**2)+.16*Math.sin(Math.PI*t)*(1-2*d)
+    const corner=1-ease(d/.36)
+    const along=1-(1-t)**2*(1-corner*t)-.064*corner*t*(1-t)
+    const b=mix(z,p[2],along)+.16*Math.sin(Math.PI*t)*(1-2*d)*(1-corner)
     // The track has a 12 mm overlay here. Start on that overlay and
     // let the flags clear its transverse joints before climbing to One.
     const h=s.height(a,b)+.08+.013*ease(t/.14)*(1-ease((t-.58)/.42))
-    return [a,Math.max(mix(s.height(x,z)+.08,p[1],t),h),b]
+    // The lower corner runs out of length near the last flag.
+    // Interpolate its rise by distance to the fixed low kerb.
+    const rise=p[1]+.08*(a-p[0])+.066*(b-p[2])
+    return [a,Math.max(mix(mix(s.height(x,z)+.08,p[1],t),rise,corner),h),b]
   }
   for(let j=0;j<16;j++){
     const l=row(j/16),r=row((j+1)/16)
     // Preserve both shoulder corners and sample the crown along its
     // entire width. A single long chord here slices into the traffic.
-    const cuts=[0,.013,.026,.12,.21,.3,.4,.5,.58,(236.52-229.61039)/11.18,.71,.8,.88,(236.52-226.19677)/11.18,.987,1]
+    const cuts=[0,.013,.026,.12,.21,.3,.4,.5,.58,(235.86-229.61039)/10.52,.71,.8,.88,(235.86-226.19677)/10.52,.987,1]
     for(let k=1;k<cuts.length;k++){
       // F1270–72. The grey concrete extends past the western mitre.
       // The first light course is recessed on the bookshop side.
@@ -1083,8 +1195,11 @@ function mouth(s:SurfaceData,g:Batch){
     const x=a[0]+.123*(q[2]-p[2])/length,z=a[2]-.123*(q[0]-p[0])/length
     // The last row of flags turns along the planted island instead
     // of crossing back to the apex and pinching the walk to a point.
-    const b=-1334.018-.187*(1-t)**2,c=-236.22+.373*(2*t-t*t)
-    return [mix(x,b,d),mix(a[1]+.102,s.height(b,c)+.171,d),mix(z,c,d)]
+    const b=-1332.73,c=mix(-235.39,point(b,0)[2]-.12,t)
+    const post=point(b,0)
+    const y=post[1]+.102+.066*(c-post[2]+.12)
+    const lip=a[1]+.102+.08*(x-a[0])+.066*(z-a[2]+.12)
+    return [mix(x,b,d),mix(lip,y,d),mix(z,c,d)]
   }
   for(let j=0;j<16;j++){
     const a=j/16,b=(j+1)/16
@@ -1101,13 +1216,17 @@ function mouth(s:SurfaceData,g:Batch){
   // inner edge shares the last paving row. Taper into the old footway.
   const arc=(t:number,u:number):P=>{
     const a=outside(0,0),b=outside(0,1)
-    const z=mix(a[2],-247.55,t)
-    const x=a[0]+(a[2]-z)*.404-.16*(1-Math.exp(-t*14))
+    // F0908–13. Follow the outside of the concrete on the approach
+    // to One, down to the existing paved corner of the bookshop.
+    const z=mix(a[2],-247.696,t)
+    const base=mix(a[0]-fieldShop(a[2]),-1329.604-fieldShop(-247.696),t)
+    const x=base+fieldShop(z)-.16*(1-t-Math.exp(-t*14))
     const w=ease(t/.71)
     const tx=mix(x,x+mix(b[0]-a[0],1.59,w),u)
-    const tz=mix(z,z+mix(b[2]-a[2],.49,w),u)
-    const y=mix(mix(a[1],b[1],u),s.height(tx,tz)+.174,ease(t/.167))
-    return [tx,y-.067*ease((t-.82)/.18),tz]
+    const tz=mix(z,z+mix(b[2]-a[2],.644,w),u)
+    const lip=s.height(x,z)+.174+.017*u
+    const y=mix(mix(a[1],b[1],u),lip,ease(t/(.108+.145*u)))
+    return [tx,mix(y,-3.842+.017*u,ease((t-.81)/.19)),tz]
   }
   for(let j=0;j<32;j++){
     const t=j/32,v=(j+1)/32
@@ -1484,10 +1603,7 @@ function bank(s:SurfaceData,g:Batch,x:number,b:number){
 // Surveyed cast cover and drainage grilles. Stand these on the same
 // sampling curve as the tiles. No extra collision layer or loose decal.
 function fittings(m:Lot,a:number,b:number){
-  const p=(x:number,d:number,h=.011):P=>{
-    const f=section(x)
-    return point(x,d/(f.r-f.l),h)
-  }
+  const p=(x:number,d:number,h=.011):P=>southRim(x,d,h)
   for(const x of [-1305.6,-1272.2,-1237.8,-1191.8,-1164.25,-1135.21]){
     if(x<a||x>=b)continue
     const q=(t:number,d:number,h=.011)=>p(x+t,d,h)
@@ -1608,14 +1724,17 @@ function stepThrough(m:Lot,p:CyclePose,paint:number,variant:number){
 }
 function scooter(g:Batch,x:number,sign:number,variant:number,covered=false,inside=false,
   bay?:{z:number;yaw:number;paint?:number;h?:(x:number,z:number)=>number;cycle?:boolean;light?:boolean}){
-  const f=section(x),right=sign>0,kerb=right?f.r:f.l
-  const swing=(variant%7-3)*.071
-  const tangent=right?section(x+.5).r-section(x-.5).r:section(x+.5).l-section(x-.5).l
-  const yaw=bay?.yaw??(covered?.024+swing*.42:-Math.atan(tangent)+swing)
+  const right=sign>0,at=(x:number)=>right?section(x).r:section(x).l+firstInset(x)
+  const kerb=at(x),bend=!right&&firstInset(x)>0
+  const swing=(variant%7-3)*.071,tangent=at(x+.5)-at(x-.5)
+  // F1283–85. The lone machine follows the kerb. The next rank faces it.
+  const along=bend&&x< -1305
+  const yaw=bay?.yaw??(covered?.024+swing*.42:-Math.atan(tangent)+(along?-Math.PI/2:swing))
   const u=Math.sin(yaw)*sign,v=Math.cos(yaw)*sign
   const endBay=!right&&x> -1105
   const offset=covered?-.98:(right?.88:endBay?.78:1.08)+(variant%4)*(endBay?.018:.045)
-  const z=bay?.z??(inside?galleryZ(x)+1.35+variant%3*.17:kerb-sign*offset)
+  const gap=along?.49:bend?.94*Math.hypot(1,tangent):offset
+  const z=bay?.z??(inside?galleryZ(x)+1.35+variant%3*.17:kerb-sign*gap)
   const ground=(d:number)=>{
     const l=section(x+u*d),a=z+v*d
     if(bay?.h)return bay.h(x+u*d,a)
@@ -2354,7 +2473,7 @@ export function build(s:SurfaceData,lot:Maker,place?:Place,write?:Write){
         for(let i=0;i<count;i++)scooter(g,x+.857*i+.071*Math.sin(i*2.8),-1,Math.floor(-x)+7*i,false,true)
       }
     }
-    for(const x of [-1183.2,-1161.7,-1155.45,-1145,-1104.15,-1088.1])
+    for(const x of [firstJamb,lastJamb,-1183.2,-1161.7,-1155.45,-1145,-1104.15,-1088.1])
       if(x>a&&x<b)stops.add(x)
     for(const f of flights)for(const x of [f.min,f.max])if(x>a&&x<b)stops.add(x)
     for(const {xmax} of fans)if(xmax>a&&xmax<b)stops.add(xmax)
@@ -2368,13 +2487,23 @@ export function build(s:SurfaceData,lot:Maker,place?:Place,write?:Write){
     for(let j=1;j<xs.length;j++){
       const x=xs[j-1],u=xs[j],mid=(x+u)*.5
       bank(s,g,x,u)
+      firstLawn(s,g,x,u)
+      secondLawn(s,g,x,u)
+      secondGarden(g,x,u)
       thirdLawn(s,g,x,u)
       if(mid>galleryStart&&mid<galleryEnd)galleryPaving(g,x,u)
-      if(mid> -1334&&mid< -1318){
+      // The first two bays are now completely covered by the return.
+      if(mid> -1332.75&&mid< -1318){
         const edge=(u:number,d:number):P=>{
           const p=point(u,0),z=p[2]-.126-d*3.94
           const h=mix(p[1]+.071,s.height(u,z)-.036,ease(d))
-          return [u,Math.max(h,s.height(u,z)+.048),z]
+          const bank=Math.max(h,s.height(u,z)+.048)
+          // Roll the grass down behind the diagonal return. The
+          // original island crossed the two outer rows of flags.
+          const across=u+1339.84+.41*(z+230)
+          const shoulder=-3.454+.049*(z+238)+.226*(across-5.7)
+          const low=Math.min(bank,Math.max(shoulder,-3.549+.031*(z+238)))
+          return [u,mix(low,bank,ease((u+1330.45)/.45)),z]
         }
         for(let k=0;k<4;k++)g.floor(edge(x,k/4),edge(u,k/4),edge(u,(k+1)/4),edge(x,(k+1)/4),0x8ca251,4)
       }
@@ -2382,9 +2511,9 @@ export function build(s:SurfaceData,lot:Maker,place?:Place,write?:Write){
       const strip=cross>=0&&cross<.256,k=mid< -1309||mid> -1213?108:109
       fields(g,t=>point(x,t),t=>point(u,t),strip?110:k,mid> -1310&&mid< -1167,strip)
       for(const sign of [-1,1]){
-        if(open(mid,sign))continue
-        const side=sign<0?0:1
-        kerb(g,point(x,side),point(u,side),sign)
+        if(sign>0&&bankInset(mid)?onApron(mid):open(mid,sign))continue
+        const edge=sign<0?southRim:northRim
+        kerb(g,edge(x),edge(u),sign,edge)
       }
     }
     g.finish()

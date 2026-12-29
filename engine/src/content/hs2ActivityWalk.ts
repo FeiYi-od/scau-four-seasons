@@ -3,6 +3,7 @@
 // Huanghe West on a skew. Keep the registered axes and both road widths.
 import type {SurfaceData} from './surface'
 import type {Place} from './huashanGate'
+import {onRoad} from './huashanAvenue'
 import type {Point as P} from './xiyuanWest'
 import type {Lot} from '../view/xiyuanWest'
 import type {Group,Mesh} from 'three'
@@ -167,6 +168,13 @@ export function activityWalk(surf:SurfaceData,lot:Maker,place?:Place){
   const {top,face,finish}=slabs(surf,m,place,'junction')
   // The eastern slab is on a world-X cut, the opposite edge is on
   // the stair wall of Teaching 7. Carry both end profiles across.
+  // The cycle shoulders taper out in the open mouth before the
+  // eastern kerbs begin. Carry both lips down to that shoulder and
+  // regain the footway height on the rear slabs, clear of the pits.
+  const shoulder=(x:number,depth:number,lip:number)=>{
+    const crossing=sat((x+906.4)/2)*sat((-902-x)/.95)
+    return mix(lip,.003,crossing*sat((1.72-depth)/1.52))
+  }
   const northern=(x:number,d:number):P=>{
     const t=sat((x+905)/3),u=sat((-919.7-x)/2.84)
     const side=mix(mix(3.766,3.965,t),3.767,u)
@@ -175,7 +183,8 @@ export function activityWalk(surf:SurfaceData,lot:Maker,place?:Place){
     const z=-151.87+((x+920.15)*s+depth)/c
     const station=-(x+920.15)*c-(z+151.87)*s
     const rise=sat((Math.abs(station+1.82)-1.26)/1.49)
-    return at(x,z,mix(mix(.026+.118*rise,d<.05?.028:d<.56?.035:.046,t),.144,u))
+    const lip=mix(mix(.026+.118*rise,d<.05?.028:d<.56?.035:.046,t),.144,u)
+    return at(x,z,shoulder(x,depth-side,lip))
   }
   const trunks=[-906.3,roadX(-7.85,-4.73)]
   const stations=cuts([-922.54,-919.7,-905,-902,...trunks.flatMap(x=>[x-.99,x+.99])])
@@ -212,7 +221,8 @@ export function activityWalk(surf:SurfaceData,lot:Maker,place?:Place){
       const crossing=sat((Math.abs(-(x+920.15)*c-(z+151.87)*s+1.82)-1.26)/1.49)
       const lip=.026+.113*Math.min(returnRise+(t*2.4),crossing+w*2,1)
       const end=side>0?w<.05?.028:w<.55?.035:.046:.119
-      return at(x,z,mix(lip,end,sat((t-.61)/.39)))
+      const height=mix(lip,end,sat((t-.61)/.39))
+      return at(x,z,side>0?shoulder(x,d-3.763,height):height)
     }
     const ws=[0,.038,.08,.143,.224,.317,.448,.585,.716,.869,1]
     const divisions=side>0?7:14
@@ -237,12 +247,40 @@ export function activityCrossings(root:Group,grade:{surface:SurfaceData}){
     const g=(o as Mesh).geometry,p=g.getAttribute('position'),ink=g.getAttribute('color')
     if(!ink||!p||fitted.has(g))return
     let changed=false
+    const approach=onRoad(grade.surface,'1062376768.0'),outbound=onRoad(grade.surface,'613986269.0')
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i)
+      if(x> -926&&x< -910&&z> -269&&z< -257){
+        const r=Math.round(ink.getX(i)*255),y=p.getY(i)
+        // The two asphalt ends share a skew contact. Only the last
+        // courses of old blacktop overlap the new joint's runout.
+        if(r===32&&x> -915&&z> -262){
+          const surface=grade.surface,{s:u,t:v}=outbound.project(x,z)
+          let h=surface.roadHeight(x,z)
+          // The final vertex is just outside the running slab. Carry
+          // the crossfall from the adjacent asphalt, not the soil.
+          if(v>1.96&&u>0){
+            const [a,b,c]=outbound.at(u,1.84)
+            h=surface.height(x,z)+surface.roadHeight(a,c)-b
+          }
+          if(y>h+.003&&y<h+.1){p.setY(i,h+.003);changed=true}
+        }
+        // Two old paving bands cross the return lane. Keep their
+        // relative relief and blend out before the raised side kerbs.
+        if(r===106||r===123||r===114||r===72){
+          const {s:u,t:v}=approach.project(x,z)
+          if(u>253&&u<260.7&&Math.abs(v)<2.01){
+            p.setY(i,y-.025*sat((2.01-Math.abs(v))/.55))
+            changed=true
+          }
+        }
+        continue
+      }
       if(x< -929||x> -904||z< -157||z> -149||Math.round(ink.getX(i)*255)!==177)continue
       const u=-(x+920.15)*c-(z+151.87)*s,d=(x+920.15)*s-(z+151.87)*c
       let a:number,b:number
-      if(u>4.39&&u<6.71&&Math.abs(d)<2.96){
+      const through=u>4.39&&u<6.71&&Math.abs(d)<2.96
+      if(through){
         a=roadX(u-7.37,d*1.175)
         b=roadZ(u-7.37,d*1.175)
       }else{
@@ -251,7 +289,9 @@ export function activityCrossings(root:Group,grade:{surface:SurfaceData}){
         b=cornerZ(r*1.175,6.42-(z+pitch*r+154.828)*.957)
         a=activityAxis(b)+r*1.175
       }
-      p.setXYZ(i,a,grade.surface.height(a,b)+.025,b)
+      // The through crossing was 25 mm clear of the road bed. Match
+      // the nearby white bars and retain the side-street clearance.
+      p.setXYZ(i,a,grade.surface.height(a,b)+(through?.009:.025),b)
       changed=true
     }
     if(changed){

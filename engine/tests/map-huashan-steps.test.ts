@@ -197,10 +197,14 @@ test('Huashan / ride guidance to the upper entry clears the garden wall and park
   // The parked hulls at the garden and its pier remain distinct from
   // the inner lane's two-wheeler rows and shelter posts.
   const obstacles=registered.map(([r])=>r.kind).filter(id=>!service.includes(id))
-  const parked=s.west.parking.flatMap((v,i)=>v.atCourt?['xiyuan-parked-'+i]:[])
-  const inner=['hs2-inner-walk4-wall',...['walk5','shelter'].flatMap(kind=>
-    [0,1,2,3].map(i=>'hs2-inner-'+kind+'-wall-'+i))]
-  assert.deepEqual(obstacles.sort(),['huashan-east-pier',...parked,...inner].sort())
+  const parked=s.west.parking.flatMap((v,i)=>v.atCourt||v.inLane?['xiyuan-parked-'+i]:[])
+  assert.equal(s.west.parking.filter(v=>v.inLane).length,3)
+  const walls=(block:string,count:number)=>count===1?[block+'-wall']:
+    Array.from({length:count},(_,i)=>block+'-wall-'+i)
+  const inner=[...walls('hs2-inner-walk1',2),...walls('hs2-inner-walk2',5),...walls('hs2-inner-walk4',1),
+    ...walls('hs2-inner-walk5',4),...walls('hs2-inner-shelter',4)]
+  const outer=[5,1,4,6,1].flatMap((n,i)=>walls('hs2-outer-'+(i+1),n))
+  assert.deepEqual(obstacles.sort(),['huashan-east-pier','hs2-east-labcorner-wall',...parked,...inner,...outer].sort())
   const at=(x:number):Vec=>[x,s.roadHeight(x,-321),-321]
   const start=at(-1027),upper=at(-1009),foot=at(-1012)
   for(const id of ['fleet.blue','fleet.so7']){

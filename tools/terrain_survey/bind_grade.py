@@ -423,6 +423,36 @@ def huashan_rows(fresh, prior):
             ("6914cbdeaac57835", 38, 1560),
             ("0cbe0eeb08a75987", 41, 4431),
             ("0cbe0eeb08a75987", 46, 4748),
+            # The widened pool lane reaches two tiles west of the old
+            # strip. The civil engineering walk, activity turn and north
+            # link meet shared tiles beyond its eastern edge. Whitelist
+            # only fragments whose common corners change in both paired
+            # captures, never the whole building or adjoining hillside.
+            ("0cbe0eeb08a75987", 35, 4006),
+            ("16331e904034bd96", 23, 1876),
+            ("2a9b00164854346d", 11, 626),
+            ("2a9b00164854346d", 21, 1114),
+            ("2a9b00164854346d", 22, 1123),
+            ("2a9b00164854346d", 23, 1131),
+            ("2a9b00164854346d", 29, 1241),
+            ("2a9b00164854346d", 31, 1279),
+            ("45b12c1284970227", 6, 2486),
+            ("45b12c1284970227", 19, 10794),
+            ("45b12c1284970227", 22, 12437),
+            ("45b12c1284970227", 23, 12511),
+            ("63a978b7546dacd5", 9, 4378),
+            ("6e41ed219c9175e2", 19, 582),
+            ("7aefdfa1867f9dff", 16, 13217),
+            ("994f1c998812d374", 18, 7805),
+            ("ac982aa1b5e06eea", 0, 0),
+            ("ac982aa1b5e06eea", 1, 5),
+            ("ac982aa1b5e06eea", 2, 27),
+            ("ac982aa1b5e06eea", 12, 465),
+            ("ac982aa1b5e06eea", 13, 479),
+            ("ac982aa1b5e06eea", 26, 1152),
+            ("bbe36219e726030f", 3, 22),
+            ("bbe36219e726030f", 10, 126),
+            ("bbe36219e726030f", 39, 1338),
             # Rear lawn abutting the split path and tree wells at No. 2.
             ("bbe36219e726030f", 25, 727),
             ("bbe36219e726030f", 37, 1303),

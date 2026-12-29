@@ -167,6 +167,11 @@ export function meshes(root:Group){
       c.needsUpdate=true
     }else{
       if(p.count!==1972||Math.abs(p.getX(1300)+682.799)>.017)return
+      // f0309. The original edge paint is 19 mm above the road.
+      // Seat it under the inlet and transverse lids. The pair between
+      // them carries the stripe across the round cover.
+      for(const [a,b] of [[1116,1120],[1122,1128]])
+        for(let i=a;i<b;i++)p.setY(i,p.getY(i)-.013)
       // The signed attachment includes nine transverse stripes in the
       // wrong place at the field entrance, plus a second set of centre
       // dashes. The two final edge segments also ran through the new
@@ -660,31 +665,50 @@ function southPath(s:SurfaceData,g:Site){
 // nearly flush, so the carriageway keeps its existing driving surface.
 function laneMarks(s:SurfaceData,m:Lot){
   const e=1/Math.hypot(1,25.56/83.92),f=e*25.56/83.92
-  function rect(x:number,u:number,v:number,a:number,b:number,c:number,h=.009){
-    const p=(l:number,t:number):P=>{
-      const px=x+e*l-f*t,pz=roadZ(x)+f*l+e*t
-      return [px,s.height(px,pz)+h,pz]
-    }
-    m.quad(p(u,a),p(u,b),p(v,b),p(v,a),c,105)
+  // The eleven transverse lids in f0309 belong to hs2East. Measure
+  // station from their midpoint on the road axis and offset to the right.
+  const x=-696.379,z=roadZ(x),next=(-684.042-x)/e
+  const p=(l:number,t:number,h:number):P=>{
+    const px=x+e*l-f*t,pz=z+f*l+e*t
+    return [px,s.height(px,pz)+h,pz]
   }
-  const frame=0xd6d5c9
-  for(const [x,along] of [[-696.379,0],[-684.042,1]]){
-    const l=along?1.619:.544,w=along?.588:1.52
-    rect(x,-l,l,1.683-w,1.683+w,0x807f77,.004)
-    for(const side of [-1,1]){
-      const u=l*side,v=1.683+w*side
-      rect(x,u-.028,u+.028,1.683-w,1.683+w,frame)
-      rect(x,-l,l,v-.028,v+.028,frame)
-    }
-    for(let i=1;i<9;i++){
-      const u=lerp(-l,l,i/9),v=1.683+lerp(-w,w,i/9)
-      if(along)rect(x,u-.023,u+.023,1.683-w,1.683+w,frame)
-      else rect(x,-l,l,v-.023,v+.023,frame)
+  function rect(u:number,v:number,a:number,b:number,c:number,h=.009){
+    m.quad(p(u,a,h),p(u,b,h),p(v,b,h),p(v,a,h),c,105)
+  }
+  // f0313–0315. The nine longitudinal lids sit inside the gap
+  // between the two halves of the last set of bars.
+  for(let i=0;i<9;i++){
+    const u=next+lerp(-.96,.96,i/9),v=next+lerp(-.96,.96,(i+1)/9)
+    rect(u,v,1.367,2.468,0xd6d5c9)
+    rect(u+.014,v-.014,1.405,2.43,0x807f77,.013)
+  }
+  // f0303, f0310 and f0315. The two lanes have staggered bars.
+  const bar=(u:number,a:number,b:number)=>{
+    const n=Math.ceil(b-a)
+    for(let j=0;j<n;j++)rect(u-.0715,u+.0715,lerp(a,b,j/n),lerp(a,b,(j+1)/n),0xb3a476)
+  }
+  for(let i=0;i<3;i++){
+    bar(-16.33+i*1.136,.2,3.26)
+    bar(1.43+i*.92,-3.3,-.2)
+    const u=next+1.4+i*1.07
+    bar(u,.21,1.48)
+    bar(u,2.38,3.37)
+  }
+  // f0309. Two round inspection covers and a slotted rain inlet
+  // identify the approach to the transverse lids on the kerb side.
+  for(const [u,t] of [[-2.4,2.525],[-1.29,3.31]]){
+    const at=(i:number,r:number)=>p(u+r*Math.cos(i*Math.PI/10),t+r*Math.sin(i*Math.PI/10),.01)
+    const centre=p(u,t,.01)
+    for(let i=0;i<20;i++){
+      const a=at(i,.209),b=at(i+1,.209)
+      m.tri(centre,b,a,0x61625d,105)
+      m.quad(a,b,at(i+1,.274),at(i,.274),0xc8c7bd,105)
     }
   }
-  for(const x of [-700.681,-680.812])for(const side of [-1,1])for(let i=0;i<3;i++){
-    const a=i*1.136,offset=side*1.706
-    rect(x,a,a+.143,offset-1.223,offset+1.223,0xb3a476)
+  rect(-2.625,-2.05,3.25,3.555,0x87867f,.014)
+  for(let i=0;i<3;i++)for(let j=0;j<8;j++){
+    const u=-2.592+i*.182,t=3.267+j*.036
+    rect(u,u+.15,t,t+.019,0x383a38,.018)
   }
   // Equipment box and braced arm on the existing pale pole.
   const bracket=(h:number,d=0):P=>[-671.19+lampShift[0],1.62235+lampShift[1]+h,-435.27+lampShift[2]+d]

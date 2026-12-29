@@ -12,6 +12,8 @@ import type {WestGrade} from './xiyuanWest'
 import {onRoad} from './huashanAvenue'
 import {pavingFaces,type PavingSource} from './hs2Paving'
 import {scooter} from './hs2Outer'
+import {banyanFlare} from './hs2Food'
+import {seatTrees} from './hs2Survey'
 
 type Lots=(pivot:P,label:string)=>Lot|undefined
 type Write=(m:Lot,text:string,at:Plane,ink:number,vertical?:boolean)=>void
@@ -99,6 +101,31 @@ function column(g:Site,a:P,h:number,r:number){
 const co=.985634725,si=.168891057
 const lab=(u:number,v:number,y:number):P=>[-905.26+co*u-si*v,y,-547.51-si*u-co*v]
 const labLevel=5.137
+const labStart=3.969,labToe=3.612,labWalk=4.733,labRear=12.55
+const labGuide=labToe+.586*labWalk,labLanding=7.405,labCrest=16.3,labTransition=.34,labBed=8.016
+const labBands=[labToe,3.778,labToe+.477*labWalk,labToe+.552*labWalk,labGuide,labLanding]
+// The walk carries through the first entrance. At s=8.016 the end of
+// the adjoining bed turns 1.456 m behind the wall. Match its two paving
+// planes up to the sill, then take the rise into the laboratory court.
+const lipAt=(t:number)=>.139*(t<=labGuide?(t-labToe)/labWalk:
+  .586+.414*(t-labGuide)/(8.345+1.456-labGuide))
+// W01Q f0210–0216: the walk cover and hydrant foot give Y≈3.83
+// and 4.24 m. The two-view points by t=12–13 still lie below the
+// court. The street end of the brick wing is at t=17.31; keep the
+// last metre level and ease into the slope at both ends.
+function labRise(t:number){
+  const d=clamp((t-labToe)/(labLanding-labToe))
+  return .108*d*(1.2-.2*d)
+}
+function firstRamp(i:number,toe:number,t:number){
+  const apron=toe+lipAt(Math.min(t,labLanding))+labRise(t)*clamp((labBed-i)/2.65)
+  if(t<=labLanding)return apron
+  const a=labTransition,len=labCrest-labLanding,d=Math.min(t-labLanding,len)
+  const rise=d<a?d*d/(2*a):d>len-a?len-a-(len-d)**2/(2*a):d-a/2
+  return lerp(apron,labLevel,rise/(len-a))
+}
+const incX=14.82/Math.hypot(14.82,1.88),incZ=-1.88/Math.hypot(14.82,1.88)
+const incoming=(u:number,v:number):XY=>[-901.65+incX*u-incZ*v,-600.31+incZ*u+incX*v]
 // Station and right-hand offset on the first straight of 613986261.0.
 const dx=.638736456,dz=.76942559
 const edge=(s:number,t:number):XY=>[-901.65+dx*s-dz*t,-600.31+dz*s+dx*t]
@@ -113,6 +140,15 @@ const courtPitch=2.675,courtBands=10
 const hallZ=-263.15,hallFloor=-.246,hallToe=hallFloor-.75
 const avenueEdge=(z:number)=>-595.91+(z+266.52)*.24/41.9-3.686
 const lakeAxis=(z:number)=>-596.3+(z+335.44)*(z< -335.44?.52/93.1:.23/40.27)
+// F0356–0368. The two kerbs span ~9.7 m in overlapping
+// reconstructions. Leave the toe of each walk just inside the old
+// asphalt edge. Taper back to the crossing and stone bridge landings.
+const lakeRun=(z:number)=>ease((z+411.64)/12.5)*ease((-342.83-z)/12.5)
+const lakeShift=(side:number,z:number)=>(side>0?.966:-.896)*lakeRun(z)
+// F0356–0362. The raised lip beyond the white trunks bounds a second
+// walk, about 2.5–2.9 m deep in the two overlapping windows.
+const lakeBack=(z:number)=>.892*ease((z+411.64)/9)
+const lakeBeds=[-398.3,-361.7,-348,-343.2]
 const palmAxis=(z:number)=>-600.91+(z+168.46)*(z< -168.46?-4.96/19.75:.60/25.74)
 const parkingY=(x:number,z:number)=>x< -598?-.536+.0241*(z+185)-.0049*(x+608):-.949+.0214*(z+185)-.014*(x+589)
 
@@ -130,7 +166,8 @@ const abutment=[
 // The bed rises once, without a second crest in front of the abutment.
 export const approachArea=(x:number,z:number)=>x> -604&&x< -589&&z> -432&&z< -346
 function approachWeight(x:number,z:number){
-  const edge=ease((6.49-Math.abs(x-lakeAxis(z)))/2.5)
+  const d=x-lakeAxis(z)
+  const edge=ease((6.49-Math.abs(d)+(d<0?lakeRun(z):0))/2.5)
   return edge*ease((z+432)/8)*ease((-346-z)/7)
 }
 export const approachFine=(x:number,z:number,h:number)=>Math.round(h*(1-approachWeight(x,z)))
@@ -171,6 +208,13 @@ export function grade(x:number,z:number,old:number){
     const w=ease((-606.4-x)/3.2)*ease((x+613.99)/2.6)*ease((z+356)/2)*ease((-308-z)/2)
     return lerp(old,Math.min(old,-1.35+.0066*(z+340)),w)
   }
+  if(x> -915&&x< -906&&z> -597&&z< -588){
+    // Drop the uphill meadow only under the landward return. The
+    // centreline and the shoulder of each road keep the survey grade.
+    const u=(x+901.65)*incX+(z+600.31)*incZ,v=(z+600.31)*incX-(x+901.65)*incZ
+    const w=ease((u+14.25)/1.48)*ease((-u-5.85)/1.46)*ease((v-4.21)/1.65)*ease((10.28-v)/1.51)
+    old=lerp(old,Math.min(old,3.29-.027*u+.014*(v-labToe)),w)
+  }
   if(x> -916&&x< -862&&z> -597&&z< -535){
     const [s,t]=labFrame(x,z)
     const u=(x+905.26)*co-(z+547.51)*si,v=-(x+905.26)*si-(z+547.51)*co
@@ -183,8 +227,15 @@ export function grade(x:number,z:number,old:number){
     // Bed the first sloping pavement in the subgrade. The last strip
     // against the roadway keeps its original shoulder elevation.
     const apron=ease((s-3.71)/1.35)*ease((8.014-s)/1.38)*ease((t-4.08)/1.726)*ease((15.03-t)/2.02)
-    const bed=lerp(3.288+.0191*s,labLevel,clamp((t-3.612)/8.938))-.156
-    return lerp(lerp(old,Math.min(old,cut),w),bed,apron)
+    const toe=3.288+.0191*s
+    const ramp=firstRamp(s,toe,t)-.211
+    const bed=lerp(lerp(toe,labLevel,clamp((t-labToe)/(labRear-labToe)))-.156,
+      ramp,clamp((t-4.88)/2.38))
+    const ground=lerp(lerp(old,Math.min(old,cut),w),bed,apron)
+    // The diagonal drive cuts through the former terrace. Extend the
+    // earth cut by one terrain cell underneath both retaining faces.
+    const trench=ease((s-1.36)/1.44)*ease((10.62-s)/1.48)*ease((t-7.45)/2.46)*ease((18.16-t)/1.53)
+    return lerp(ground,Math.min(ground,ramp),trench)
   }
   if(x> -747&&x< -707&&z> -463&&z< -409.2){
     const d=z-northEdge(x),r=Math.abs(x-courtX)
@@ -236,11 +287,11 @@ const moves=[
   // is a line of old whitewashed trunks in 257–281, not flowering trees.
   [-842.5,-519.8,-842.03,-520.51,6.02,13.37,1],
   [-836.8,-513.1,-837.12,-514.51,6.52,14.28,1],
-  [-831.2,-506.5,-831.31,-506.25,5.81,13.09,1],
-  [-825.6,-499.9,-825.91,-501.15,6.41,14.65,1],
-  [-820.2,-493.3,-818.58,-494.07,6.78,14.12,1],
+  [-831.2,-506.5,-831.716,-505.914,5.81,13.09,1],
+  [-825.6,-499.9,-827.057,-500.203,6.41,14.65,1],
+  [-820.2,-493.3,-820.55,-492.44,6.78,14.12,1],
   // f0257–0268. One trunk before the crossing and two in the return bed.
-  [-807,-479.6,-813.793,-489.303,6.12,14.35,1],
+  [-807,-479.6,-817.245,-488.489,6.12,14.35,1],
   [-800.1,-474.3,-798.055,-469.868,6.71,13.89,1],
   [-791.1,-468.2,-795.741,-470.171,6.35,13.95,1],
   [-782.9,-465.4,-787.19,-468.63,6.73,14.82,1],
@@ -303,12 +354,14 @@ export function tree(x:number,z:number):[number,number,number,number,number]|und
     const a=lakeAxis(z),d=x-a
     if(Math.abs(d+8)<.067){
       const step=Math.round((z+408.3)/8.7)
-      return [a-4.577,z,5.39+.68*Math.sin(step*2.42),12.8+1.25*Math.cos(step*1.82),1]
+      return [a-4.577+lakeShift(-1,z),z,5.39+.68*Math.sin(step*2.42),12.8+1.25*Math.cos(step*1.82),1]
     }
     // Only the existing waterside trees move onto the flat lip. Keep
     // both approaches to the stone bridge free, including its handrails.
-    if(d>6&&d<8.85&&Math.abs(z+335.44)>6)
-      return [a+4.17,z,3.897+.404*Math.cos(z),9.48+.78*Math.sin(z),0]
+    if(d>6&&d<8.85&&Math.abs(z+335.44)>6){
+      const t=lakeBeds.some(y=>Math.abs(z-y)<.05)?4.286:4.17
+      return [a+t+lakeShift(1,z),z,3.897+.404*Math.cos(z),9.48+.78*Math.sin(z),0]
+    }
   }
   for(const [a,b,u,v,r,h,code] of moves)
     if(Math.abs(x-a)<.026&&Math.abs(z-b)<.026)return [u,v,r,h,code]
@@ -333,6 +386,9 @@ export function paint(s:SurfaceData,heights:Map<number,number>){
 // court. Apply the same displacement to the feet and the light lenses.
 const turnLamp:XY=[3.754,-10.25],southLamp:XY=[1.394,0]
 const bendLamp:XY=[-.499,1.906],eastLamp:XY=[1.104,-.89],exitLamp:XY=[4.392,-.568]
+// The post at the striped ridge shares the planted verge with the last
+// two trunks. Move its closed socket and all 360 GLB vertices together.
+const ridgeLamp:P=[-3.716,.068,-.623]
 function lampOffset(x:number,z:number){
   if(x> -830.078&&x< -828.937&&z> -506.349&&z< -505.347)return bendLamp
   if(x> -802.969&&x< -801.98&&z> -489.108&&z< -487.945)return eastLamp
@@ -355,6 +411,17 @@ export function lamp(p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q
   }
 }
 export function contact(row:ContactPage,p:Float32Array){
+  // The last buried timber of the old sloping bank passes below
+  // the new stone flags. Keep both near and far end caps beneath it.
+  if(row.x===-608&&row.z===-320&&(row.kind==='wall-urban'||row.kind==='wall-urban_near')){
+    for(let i=0;i<p.length;i+=3)
+      if(Math.hypot(p[i]+591.5,p[i+1]+1.16,p[i+2]+317.97)<.018)p[i+1]-=.162
+  }
+  if(row.key==='surface.hsreal-lamp.-26.-16'&&row.length===12&&
+    Math.hypot(p[0]+814.71,p[2]+490.07)<.21){
+    for(let i=0;i<p.length;i++)p[i]+=ridgeLamp[i%3]
+    return
+  }
   if(row.kind==='architecture-roof-613986253'){
     for(let i=0;i<p.length;i+=9)skyCut(p,i,0,0,0,1)
     return
@@ -674,17 +741,23 @@ export function meshes(root:Group,grade:WestGrade){
   root.traverse(o=>{
     if(o.userData.sourceSpans?.[0]?.[2]?.startsWith('art24.')){retireApron(o as Mesh);return}
     const animal=o.name==='hsanimal-road_mesh-0',bend=o.name==='hsbend-road_mesh-0'
-    if(!animal&&!bend&&o.name!=='hsouter-road_mesh-0')return
+    const lamp=o.name==='hsanimal-lamp-0'
+    if(!animal&&!bend&&!lamp&&o.name!=='hsouter-road_mesh-0')return
     const g=(o as Mesh).geometry
     if(!g||retiredMarks.has(g))return
     const p=g.getAttribute('position')
     if(!p)return
-    const [i,x,n]=animal?[720,-897.725,3859]:bend?[409,-788.933,2487]:[616,-772.401,1972]
+    const [i,x,n]=lamp?[720,-814.741,1108]:animal?[720,-897.725,3859]:bend?[409,-788.933,2487]:[616,-772.401,1972]
     if(p.count!==n||Math.abs(p.getX(i)-x)>.01)return
-    const ranges=animal?[[0,1405]]:bend?[[409,576]]:[[616,686],[1170,1260]]
-    for(const [a,b] of ranges)for(let j=a;j<b;j++){
-      const y=grade.surface.height(p.getX(j),p.getZ(j))
-      p.setY(j,Math.min(p.getY(j)-.241,y-.148))
+    if(lamp){
+      for(let j=720;j<1080;j++)
+        p.setXYZ(j,p.getX(j)+ridgeLamp[0],p.getY(j)+ridgeLamp[1],p.getZ(j)+ridgeLamp[2])
+    }else{
+      const ranges=animal?[[0,1405]]:bend?[[409,576]]:[[616,686],[1170,1260]]
+      for(const [a,b] of ranges)for(let j=a;j<b;j++){
+        const y=grade.surface.height(p.getX(j),p.getZ(j))
+        p.setY(j,Math.min(p.getY(j)-.241,y-.148))
+      }
     }
     p.needsUpdate=true
     g.computeBoundingBox()
@@ -741,13 +814,32 @@ function concrete(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,
 }
 export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
   const span=q*32768
+  if(band===1&&ox+span> -592&&ox-span< -591&&oz+span> -343&&oz-span< -317&&
+      s.layers?.relief?.entries?.sites.has('relief-steps-693383709')){
+    // Move the inner edge of the timber coping below the new paving.
+    // Both faces of each board retain their original thickness.
+    const planks=[0x9a958c,0x9c988a,0x9e998f,0xa09a91,0xa39e91,0xa5a198]
+    for(let i=0,j=0;i<p.length;i+=3,j+=4){
+      if(ink[j+3])continue
+      const x=ox+q*p[i],z=oz+q*p[i+2],d=x-lakeAxis(z)
+      if(!(z> -342.61&&z< -337.35||z> -333.58&&z< -317.95))continue
+      const rgb=ink[j]<<16|ink[j+1]<<8|ink[j+2]
+      if((rgb===0x544e41&&Math.abs(d-4.702)<.02||planks.includes(rgb)&&Math.abs(d-4.905)<.02)&&
+          p[i+1]-Math.round(.162/q)>=-32768)p[i+1]-=Math.round(.162/q)
+    }
+  }
   // Re-seat the two triangles of the dry approaches, leaving the
   // bridge slab, abutment profile and water datum untouched. The grade
   // pass after this hook still contributes the original grid delta.
   if(!band&&ox+span> -601.1&&ox-span< -591.4&&oz+span> -337.62&&oz-span< -331.68){
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
-      if(ink[j+3]!==5||ink[j]!==121||ink[j+1]!==123||ink[j+2]!==119)continue
       const x=ox+p[i]*q,z=oz+p[i+2]*q
+      if(ink[j+3]===0&&ink[j]===216&&ink[j+1]===206&&ink[j+2]===186&&
+          Math.abs(x+596.3)<.01&&Math.min(Math.abs(z+337.3),Math.abs(z+333.6))<.01){
+        const y=Math.round((s.height(x,z)+.001-oy)/q)
+        if(Math.abs(y)<32768)p[i+1]=y
+      }
+      if(ink[j+3]!==5||ink[j]!==121||ink[j+1]!==123||ink[j+2]!==119)continue
       if(x< -601.03||x> -591.47||Math.min(Math.abs(z+337.5),Math.abs(z+331.8))>.021)continue
       // The east corner is outside the carriageway and belongs to
       // the lower river bank in the DEM. Match the road lip here.
@@ -767,7 +859,10 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
       const avenue=z> -438.41&&z< -211.98&&Math.abs(z+335.44)>3.17&&Math.abs(x-lakeAxis(z))<.136
       if(!road70&&!avenue)continue
       const y=s.height(x,z),h=Math.round((y+.006-oy)/q)
-      if(Math.abs(h)<32768&&Math.abs(oy+q*p[i+1]-y)<.09)p[i+1]=h
+      // In front of the arch the old yellow dashes sit up to 18 cm
+      // above the new crown. Follow the whole surveyed strip here.
+      const lake=avenue&&z> -411.64&&z< -342.83
+      if(Math.abs(h)<32768&&(lake||Math.abs(oy+q*p[i+1]-y)<.09))p[i+1]=h
     }
   }
   if(!band&&ox+span> -834&&ox-span< -754&&oz+span> -544&&oz-span< -484)
@@ -847,10 +942,14 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
 }
 
 export function pavement(s:SurfaceData,x:number,z:number){
-  if(!(x> -914&&x< -782&&z> -608&&z< -473||
+  // The diagonal rubber strip before the lab predates the new
+  // return. Use its actual deck for both wheel and foot queries.
+  const ridge=x> -926&&x< -922.5&&z> -601.2&&z< -593.3
+  if(!(ridge||x> -914&&x< -782&&z> -608&&z< -473||
        x> -803&&x< -790&&z>=-473&&z< -465||
        x> -740&&x< -716&&z> -454&&z< -413.19||
-       z> -412&&z< -300&&x> -604&&x< -587.4&&Math.abs(x-lakeAxis(z))>3.61||
+       z> -412&&z< -300&&x> -605&&x< -587.4&&Math.abs(x-lakeAxis(z))>3.61||
+       z>=-342.83&&z<=-317.45&&x>=-596.06&&x<=-592||
        z> -214&&z< -147&&x> -618&&x< -577&&Math.hypot(x-cx,z-cz)>8.9||
        x> -652&&x< -599&&Math.abs(z-hallZ)<7.2||
        x> -608&&x< -599&&z>=-300.17&&z<=-248.65||
@@ -861,7 +960,8 @@ export function pavement(s:SurfaceData,x:number,z:number){
 
 export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Write){
   if(place&&s.pages)indexSetbacks(s)
-  bridgeWalk(s,site(lot([-596,-1,-356],'粤汉路 · 石拱桥与林荫步道'),'bridge',place),write)
+  const shore=lot([-596,-1,-356],'粤汉路 · 石拱桥与林荫步道')
+  bridgeWalk(s,site(shore,'bridge',place),site(shore,'bridge-link',place),write)
   island(s,site(lot([cx,-1,cz],'粤汉路 · 路口花坛与斑马线'),'island',place))
   const hall=lot([-614,1,hallZ],'粤汉路 · 弧楼与双柱门厅')
   art(s,site(hall,'art',place),write)
@@ -871,41 +971,58 @@ export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Write){
   if(s.roads){
     bendWalk(s,site(lot([-820,4,-508],'紫薇西路 · 转弯与树池路缘'),'bend',place))
     bendLab(s,site(lot([-787,4,-478],'紫薇西路 · 老树与实验楼转角'),'labfront',place))
+    labCorner(s,site(lot([-906,4,-595],'紫薇西路 · 动科楼转角树池与步道'),'labcorner',place))
   }
 }
 
 // The near shoulder turns away from 852603748.0 to keep all 5 m clear.
 const mouth=142.74
-const mouthBack=(u:number)=>u-.89*ease((u-140)/(mouth-140))
-// At the bend the old rendered centre dashes and the drivable spine
-// diverged by 2.58 m. Both verges use the signed 613986261.0 line. Keep
-// the running surface on its original grid under the thin concrete skin.
+const mouthEdge=(t:number)=>t<=6.225?lerp(mouth,mouth-.89,clamp((t-3.612)/2.613)):
+  lerp(mouth-.89,141.1,(t-6.225)/(12.001-6.225))
+// f0248–0259. The kerbs flare progressively towards the striped ridge.
+// Keep the two short kinks in the navigation line inside this opening,
+// then join the existing apron along its skew edge at the side street.
 function bendWalk(s:SurfaceData,g:Site){
   const {m}=g,r=onRoad(s,'613986261.0')
   const split=r.project(-830,-514).s,knee=r.project(-827,-508).s,leave=r.project(-818.03,-501.66).s
   const cuts=[91.78,94.47,98.214,104.528,106.24,108.11,split,knee,leave,138.51,140,mouth,145.17,146.4544,152.81,156.13]
   const at=(u:number,t:number,h=0):P=>{
-    const [a,,b]=r.at(u,t)
-    const [c,d]=edge(u,t),w=ease((u-94.47)/3.744)
+    const across=clamp((t+3.637)/7.249)
+    const left=-1.375*ease((u-111)/18.5),right=1.65*ease((u-100)/(knee-100))
+    const [c,d]=edge(u,t+lerp(left,right,across))
+    // Right kerb and back of bed land on the 6.225 and 9.120 m
+    // apron joints. Keep the opposite kerb on the through road.
+    const v=t+2.613*across+.282*clamp((t-3.612)/2.613)
+    const [a,,b]=r.at(u+mouthEdge(v)-mouth,v)
+    const w=ease((u-leave)/(mouth-leave))
     const x=lerp(c,a,w),z=lerp(d,b,w)
     return [x,s.height(x,z)+h,z]
   }
-  const width=(_u:number)=>6.88
+  // f0247–0254. The wall foot and the two kerb joints leave about
+  // 2 m clear. Allow for the coping and kerb cap on the 2.21 m slab,
+  // easing back to the adjoining parcels at both ends.
+  const wall=(u:number)=>-6.88+1.033*ease((u-96)/13)*ease((155-u)/17)
   for(let i=1;i<cuts.length;i++){
     const start=cuts[i-1],end=cuts[i],n=Math.ceil((end-start)/.884)
     for(let j=0;j<n;j++){
       const a=lerp(start,end,j/n),b=lerp(start,end,(j+1)/n)
       if(m&&b<=145.17){
-        const slab=(u:number,t:number)=>at(u,t,.006)
-        for(let k=-3;k<3;k++){
-          const left=1.211*k,right=1.211*(k+1)
-          m.quad(slab(a,left),slab(b,left),slab(b,right),slab(a,right),0xa1a19d,5)
+        // The original grass facets crest 18 mm above the fine
+        // ground grid at the outer kerb. Clear them only at the sides.
+        const slab=(u:number,t:number)=>{
+          const rim=ease((Math.abs(t)-1.45)/1.55)*ease((u-102)/5)*ease((145.17-u)/2.4)
+          const h=.006+rim*(.007+.01*ease((132-u)/4))
+          return a>=mouth?r.at(u,t,h):at(u,t,h)
+        }
+        for(let k=0;k<10;k++){
+          const left=lerp(-3.637,3.612,k/10),right=lerp(-3.637,3.612,(k+1)/10)
+          m.quad(slab(a,left),slab(a,right),slab(b,right),slab(b,left),0xa1a19d,5)
         }
       }
       if(a>=94.47){
         const h=(u:number)=>.124-.083*ease((u-151.72)/4.41)
         const back=(u:number)=>{
-          const p=at(u,-width(u),h(u)-.021)
+          const p=at(u,wall(u),h(u)-.021)
           p[1]=lerp(at(u,-3.637,.103)[1],p[1],ease((u-94.47)/3.42))
           return p
         }
@@ -918,7 +1035,7 @@ function bendWalk(s:SurfaceData,g:Site){
       if(b>mouth)continue
       const lip=(u:number)=>.026+.095*ease((u-91.78)/2.42)-.095*ease((u-103)/3)*ease((111-u)/2.44)
       const outer=(u:number)=>{
-        const p=at(mouthBack(u),lerp(8.345,6.225,ease((u-91.78)/5.6)),lip(u))
+        const p=at(u,lerp(8.345,6.225,ease((u-91.78)/5.6)),lip(u))
         p[1]=lerp(at(u,3.612,.17)[1],p[1],ease((u-91.78)/3.96))
         return p
       }
@@ -946,22 +1063,25 @@ function bendWalk(s:SurfaceData,g:Site){
         m.quad(C,D,lift(D,-.272),lift(C,-.272),0x928c7c,88)
         if(bed)for(let k=0;k<7;k++){
           const u=lerp(a,b,m.rand()),t=3.879+m.rand()*1.945
-          m.plant(at(lerp(u,mouthBack(u),(t-3.612)/2.613),t,.114),.206+m.rand()*.233,5)
+          m.plant(at(u,t,.114),.206+m.rand()*.233,5)
         }
       }
     }
   }
-  // f0254–0259. This ridge is beyond the two short bends. Clear the
-  // 6 mm concrete overlay beneath it and keep it in the same contact lot.
-  rubberRidge(g,.478,-3.343,(t,d,h)=>at(133.727+d,t,h+.007))
+  // f0256–0258. Ten yellow bands alternate with ten dark ones.
+  // Leave the same drainage gap on each side of the widened surface.
+  rubberRidge(g,.344,-3.4525,(t,d,h)=>at(133.727+d,t,h+.007),20)
   for(let j=0;j<29;j++){
     const a=94.47+2.13*j,b=a+2.13
-    const A=at(a,-6.88,.103),B=at(b,-6.88,.103)
+    const A=at(a,wall(a),.103),B=at(b,wall(b),.103)
     g.wall(lift(A,-.45),lift(B,-.45),lift(B,1.429),lift(A,1.429),0xbcb69f,88)
     m?.beam(lift(A,1.429),lift(B,1.429),.292,.138,0xd1ccbf)
     m?.beam(lift(A,.126),lift(B,.126),.311,.283,0x978d7c)
     if(j%2===0)m?.pipe(lift(A,-.081),lift(A,1.486),.174,0xbab6a8,4,true)
-    if(m)for(let k=0;k<6;k++)m.plant(at(lerp(a,b,m.rand()),-7.65-m.rand()*.72,.031),.89+m.rand()*.626,0)
+    if(m)for(let k=0;k<6;k++){
+      const u=lerp(a,b,m.rand())
+      m.plant(at(u,wall(u)-.77-m.rand()*.72,.031),.89+m.rand()*.626,0)
+    }
   }
   g.end()
 }
@@ -1096,9 +1216,7 @@ function bendLab(s:SurfaceData,g:Site){
   // so there is no second ground sheet beneath the crossing or either bed.
   const apron=(u:number,t:number)=>pt(u,t,.014)
   const bands=[3.612,4.483,5.354,6.225,7.153,curb(turn),9.12,inner(turn),11.08,outer(turn)]
-  const near=(t:number)=>t<=6.225?lerp(mouth,mouthBack(mouth),(t-3.612)/2.613):
-    lerp(mouthBack(mouth),141.1,(t-6.225)/(outer(turn)-6.225))
-  const pad=(i:number,t:number)=>apron(lerp(near(t),turn,i/25),t)
+  const pad=(i:number,t:number)=>apron(lerp(mouthEdge(t),turn,i/25),t)
   for(let i=0;i<25;i++)for(let j=1;j<bands.length;j++){
     const a=bands[j-1],b=bands[j]
     g.floor(pad(i,a),pad(i+1,a),pad(i+1,b),pad(i,b),0xa1a19d,5)
@@ -1293,10 +1411,75 @@ export function parking(s:SurfaceData):ParkedCar[]{
   })
 }
 
+// On the surveyed bridge the first crossfall runs from X -594 to
+// the rail end at -592.10. Tie the two footways to that existing lip.
+// Keep the original signed collision on the arch and the wheeling strip.
+function lakeLanding(s:SurfaceData,g:Site){
+  const {m}=g
+  const foot=-594,rim=-592.1
+  // Each station gives the road edge and the outside of the walk.
+  const courses=[
+    [[-342.83,-1.570,-1.559],[-342,-1.555,-1.504],[-341,-1.537,-1.438],
+      [-340,-1.519,-1.383],[-339,-1.501,-1.331],[-338,-1.483,-1.291],
+      [-337.28,-1.479,-1.271],[-337.05,-1.480,-1.270]],
+    [[-333.85,-1.450,-1.270],[-333.63,-1.451,-1.271],[-333.075,-1.48,-1.289],
+      [-332,-1.519,-1.341],[-331,-1.509,-1.377],[-330,-1.497,-1.393],
+      [-328,-1.478,-1.379],[-326,-1.448,-1.349],[-324,-1.418,-1.319],
+      [-322,-1.378,-1.279],[-320,-1.328,-1.242],[-319,-1.308,-1.231],
+      [-318,-1.288,-1.246],[-317.45,-1.278,-1.268]]
+  ]
+  const toe=(p:P):P=>[-596.06,s.height(-596.06,p[2])+.002,p[2]]
+  // Across the throat, continue the inboard stone to the first
+  // surveyed edge. Its seven bays stop before the existing supports.
+  for(const row of s.pages.get(s.cell(foot,-335.45))??[]){
+    if(row.kind!=='relief-steps-693383709')continue
+    const v=s.triangles(row)
+    for(let i=0;i<v.length;i+=9){
+      if(Math.abs(Math.min(v[i],v[i+3],v[i+6])-foot)>.001)continue
+      const p=(k:number):P=>[v[k],v[k+1],v[k+2]]
+      const a=p(i),b=p(i+3),c=p(i+6)
+      if(a[0]===foot&&b[0]===foot)g.floor(toe(a),toe(b),b,a,0xd8ceba,84)
+      // The original WSP strip is flat. Follow the signed support
+      // over it all the way to the first stone pier.
+      m?.tri(lift(a,.003),lift(b,.003),lift(c,.003),0xd8ceba,88)
+    }
+  }
+  for(const [k,stations] of courses.entries()){
+    const section=([z,y,top]:number[])=>{
+      const closed=k?z< -333.63:z> -337.28
+      const entry=k?z===-317.45:z===-342.83
+      const back=k?lakeAxis(z)+5.292:lakeAxis(z)+6.184
+      const x=lakeAxis(z)+3.664
+      const b=entry?s.height(x,z)+.004:top
+      const p:P[]=[[foot,y,z],[x,entry?b:lerp(y,b,(x-foot)/(rim-foot)),z],[rim,b,z]]
+      if(!closed)p.push([back,b,z])
+      return p
+    }
+    let last=section(stations[0])
+    for(const st of stations.slice(1)){
+      const next=section(st)
+      if(!k||st[0]<=-332){
+        g.floor(toe(last[0]),toe(next[0]),next[0],last[0],0x797b77,5)
+      }
+      for(let j=1;j<Math.min(last.length,next.length);j++){
+        const colour=j===1?0x797b77:j===2?0xc5c2b6:0xbabbb3
+        g.floor(last[j-1],next[j-1],next[j],last[j],colour,j===1?5:88)
+      }
+      if(next[3]&&last[3]){
+        const a=last[3],b=next[3]
+        m?.quad(a,b,lift(b,-2.54),lift(a,-2.54),0x959284,84)
+        if(m)rail(m,a,b,1.029,0xc2c5bc,3)
+        g.block(a,b,1.029)
+      }
+      last=next
+    }
+  }
+}
+
 // 03:00–03:10. Road 857432471, looking towards the arch at -335.44.
 // Split the two banks at the original timber deck and the landing of
 // 693383709. Keep the pre-existing stone bridge and wet bank intact.
-function bridgeWalk(s:SurfaceData,g:Site,write?:Write){
+function bridgeWalk(s:SurfaceData,g:Site,link:Site,write?:Write){
   const m=g.m
   function landing(){
     // 693383709. The fine stonework already carries a narrow wheel run
@@ -1334,6 +1517,12 @@ function bridgeWalk(s:SurfaceData,g:Site,write?:Write){
     const y=s.height(lakeAxis(z)+Math.sign(t)*3.664,z)
     return [lakeAxis(z)+t,y+h,z]
   }
+  // Clear the nose of the original quay beneath the eastern flags.
+  const shifted=(t:number,z:number,h:number)=>{
+    const rise=t>0?.034*ease((z+386)/9)*ease((-359-z)/9):0
+    return at(t+lakeShift(t,z),z,h+rise)
+  }
+  const shoulder:[P,P,P,P][]=[]
   for(const [l,r,side] of [[-411.64,-300.17,-1],[-411.64,-342.83,1],[-317.45,-300.17,1]]){
     const taps=[l,r]
     for(let z=l+1.828;z<r-.1;z+=1.828)taps.push(z)
@@ -1341,40 +1530,79 @@ function bridgeWalk(s:SurfaceData,g:Site,write?:Write){
       const z=-408.3+i*8.7
       taps.push(z-.818,z+.818)
     }
+    const shore=side>0&&r===-342.83
+    if(shore)for(const z of lakeBeds){
+      taps.push(z-.638)
+      if(z+.638<r)taps.push(z+.638)
+    }
     taps.sort((a,b)=>a-b)
-    const p=(t:number,z:number,h=0)=>at(side*t,z,h+.102*ease(Math.min(z-l,r-z)/1.346)+.018)
+    const p=(t:number,z:number,h=0)=>shifted(side*t+(shore&&t===5.292?lakeBack(z):0),z,
+      h+.102*ease(Math.min(z-l,r-z)/1.346)+.004+.014*(side<0?1:ease((shore?r-z:z-l)/1.346)))
     for(let i=0;i+1<taps.length;i++){
       const a=taps[i],b=taps[i+1],mid=(a+b)/2
       const tree=side<0&&Math.abs((mid+408.3)/8.7-Math.round((mid+408.3)/8.7))<.095
       const edge=side<0?7.096:5.292
+      const bed=shore&&lakeBeds.some(z=>Math.abs(mid-z)<.638)
       // Every material band shares this exact cross section.
       if(!m){
-        g.floor(p(3.664,a),p(3.664,b),p(edge,b),p(edge,a),0)
+        if(bed){
+          // The root occupies a dedicated soil face, with no flag
+          // or second contact through the tree pit.
+          for(const [u,v] of [[3.664,3.857],[3.857,4.785],[4.785,edge]])
+            g.floor(p(u,a),p(u,b),p(v,b),p(v,a),0)
+        }else g.floor(p(3.664,a),p(3.664,b),p(edge,b),p(edge,a),0)
+        if(side>0&&lakeRun(a)&&lakeRun(b)){
+          // Only the native asphalt is visible. The final grid cell
+          // drops to the lake before the asphalt reaches the kerb.
+          const road=(z:number,t:number):P=>{
+            const u=lakeAxis(z)+3.664+t*lakeShift(1,z)
+            return [u,s.height(Math.min(u,-592.11),z),z]
+          }
+          shoulder.push([road(a,0),road(b,0),road(b,1),road(a,1)])
+        }
         continue
       }
       const strip=(u:number,v:number,c:number,k=88)=>g.floor(p(u,a),p(u,b),p(v,b),p(v,a),c,k)
       strip(3.664,3.857,0xc5c2b6,84)
-      strip(3.857,5.292,tree?0x675543:0xbabbb3,tree?105:88)
+      if(bed){
+        // The planting surface replaces the flags. A narrow stone
+        // return protects the soil from the through path behind it.
+        strip(3.857,4.785,0x675543,105)
+        strip(4.785,4.863,0xc5c2b6,84)
+        strip(4.863,5.292,0xbabbb3)
+        // The bank falls more than a metre below the topsoil. Continue
+        // the planting bed into that bank and close its exposed ends.
+        const foot=(q:P):P=>[q[0],Math.min(q[1]-.58,s.height(q[0],q[2])-.08),q[2]]
+        const fill=(u:P,v:P)=>m.quad(u,v,foot(v),foot(u),0x725b47,105)
+        for(const t of [3.857,4.785])fill(p(t,a),p(t,b))
+        for(const z of [a,b])if(z===r||lakeBeds.some(u=>Math.abs(Math.abs(u-z)-.638)<.001))
+          fill(p(3.857,z),p(4.785,z))
+      }else strip(3.857,5.292,tree?0x675543:0xbabbb3,tree?105:88)
       if(side<0){
         strip(5.292,5.869,0xbabbb3)
         strip(5.869,6.154,0xcbb68a,105)
         strip(6.154,edge,0xc1c0b6)
       }
       const skirt=(t:number,drop:number)=>m.quad(p(t,a),p(t,b),p(t,b,-drop),p(t,a,-drop),0x959284,84)
-      skirt(3.664,.229);skirt(edge,side<0?.38:1.27)
+      skirt(3.664,.229)
+      skirt(edge,side<0?.38:shore?Math.max(p(edge,a)[1],p(edge,b)[1])+3.93:1.27)
       if(b-a>.528){
-        m.quad(p(3.689,a,.005),p(edge,a,.005),p(edge,a+.019,.005),p(3.689,a+.019,.005),0x88887f,105)
+        const seam=bed?4.863:3.689
+        m.quad(p(seam,a,.005),p(edge,a,.005),p(edge,a+.019,.005),p(seam,a+.019,.005),0x88887f,105)
         if(side<0)for(const t of [5.923,6.008,6.093])
           m.quad(p(t,a+.031,.009),p(t,b-.03,.009),p(t+.024,b-.03,.009),p(t+.024,a+.031,.009),0xdbc9a3,105)
       }
     }
     if(m)for(const z of [l,r])m.quad(p(3.664,z),p(side<0?7.096:5.292,z),p(side<0?7.096:5.292,z,-.935),p(3.664,z,-.935),0x959284,84)
   }
-  for(let j=0;j<10;j++){
-    const a=at(5.223,-373+j*2.981,.123),b=at(5.223,-373+(j+1)*2.981,.123)
+  const guard=(j:number)=>{
+    const end=(z:number)=>shifted(5.223+lakeBack(z),z,.021+.102*ease((-342.83-z)/1.346))
+    const a=end(-373+j*2.981)
+    const b=j===9?shifted(6.184,-342.83,.004):end(-373+(j+1)*2.981)
     if(m)rail(m,a,b,1.029,0xc2c5bc,3)
     g.block(a,b,1.029)
   }
+  for(let j=0;j<10;j++)guard(j)
   // f0373–0379. The end walls flank the gate. Upper windows recede
   // into the court at right angles to the road, not along the sidewalk.
   const leaf=-325.147,front=-610.827
@@ -1546,6 +1774,15 @@ function bridgeWalk(s:SurfaceData,g:Site,write?:Write){
   }
   // Append to the previous contact page, keeping all original face IDs.
   if(!s.layers?.relief?.entries?.sites.has('relief-steps-693383709'))landing()
+  // The root collar belongs to the soil above the bank, not the
+  // submerged two-metre ground grid. Project it onto the same faces
+  // that carry the walk before the contact page is attached.
+  if(g.deck.length)seatTrees(s.trees,g.deck,[16398,16392,16391,16390])
+  for(const quad of shoulder)link.floor(...quad,0)
+  if(s.layers?.relief?.entries?.sites.has('relief-steps-693383709'))lakeLanding(s,link)
+  link.end()
+  // F0347, F0354. Continue the low steel rail along the exposed bank.
+  for(let j=-12;j<0;j++)guard(j)
   g.end()
 }
 
@@ -3079,8 +3316,13 @@ function courtReturns(g:Site){
 // f0303–0310, grid0. The near cover has eleven solid lids across the
 // lane. The separate longitudinal cover further east is left untouched.
 function transverseCover(s:SurfaceData,m:Lot){
+  // The two short ends in f0309–0310 sit 25% and 98% of the way
+  // from the concrete joint to the right kerb. Follow the crossfall.
+  const e=83.92/Math.hypot(83.92,25.56),f=e*25.56/83.92
+  const x0=-696.379,z0=-440.06+(x0+677.73)*25.56/83.92
   const p=(u:number,v:number,h:number):P=>{
-    const x=-696.9469+1.0408*u-.8857*v,z=-445.7426+.317*u+2.9081*v
+    const l=(u-.5)*1.088,t=.895+2.65*v
+    const x=x0+e*l-f*t,z=z0+f*l+e*t
     return [x,s.height(x,z)+h,z]
   }
   function plate(a:number,b:number,l:number,r:number,h:number,c:number){
@@ -3088,11 +3330,11 @@ function transverseCover(s:SurfaceData,m:Lot){
   }
   for(let i=0;i<11;i++){
     const l=i/11,r=(i+1)/11
-    plate(0,1,l,r,.033,0x656761)
-    plate(.013,.987,l+.002,r-.002,.037,0xd6d5ca)
-    plate(.031,.969,l+.006,r-.006,.041,i%2?0xa5a59f:0xaaa9a2)
+    plate(0,1,l,r,.013,0x656761)
+    plate(.013,.987,l+.002,r-.002,.016,0xd6d5ca)
+    plate(.031,.969,l+.006,r-.006,.019,i%2?0xa5a59f:0xaaa9a2)
     if(i===10)for(const u of [.174,.726])for(const v of [.932,.969])
-      plate(u,u+.089,v,v+.007,.045,0x52544e)
+      plate(u,u+.089,v,v+.007,.022,0x52544e)
   }
 }
 
@@ -3568,8 +3810,8 @@ function courtEast(g:Site,point:(d:number,z:number,y:number)=>P,end:number){
   }
 }
 
-function rubberRidge(g:Site,step:number,start:number,p:(t:number,d:number,h:number)=>P){
-  for(let j=0;j<14;j++){
+function rubberRidge(g:Site,step:number,start:number,p:(t:number,d:number,h:number)=>P,count=14){
+  for(let j=0;j<count;j++){
     const a=start+step*j,b=a+step
     const c=j%2?0xd7b760:0x4c4d49
     for(const f of [-1,1]){
@@ -3578,6 +3820,183 @@ function rubberRidge(g:Site,step:number,start:number,p:(t:number,d:number,h:numb
       g.floor(p(a,f*.084,.046),p(b,f*.084,.046),p(b,0,.049),p(a,0,.049),c,105)
     }
   }
+}
+
+// f0210–0217. The first whitewashed trunk is about a metre behind
+// the observed grate line. Retain that setback on the installed kerb:
+// the incoming bundle places both the drain and nose ~1 m inside the
+// registered 7.2 m carriageway. The second trunk (f0218–0222) is a
+// separate five-view intersection before the mapped tree at s=8.506.
+function cornerTrees(s:SurfaceData){
+  const tree=(pos:XY,radius:number,h:number,white:number)=>{
+    const [x,z]=pos,p:P=[x,s.height(x,z)-.026,z]
+    return {p,radius,h,code:1,white}
+  }
+  return [tree(incoming(-7.57,4.684),6.17,13.45,1.11),tree(edge(2.62,5.16),5.95,13.08,1.164)]
+}
+export function crowns(s:SurfaceData,trees:{p:P;radius:number;h:number;code:number;white:number}[]){
+  if(s.roads)trees.push(...cornerTrees(s))
+}
+
+const labTurn=-6.7
+function labCourse(s:SurfaceData){
+  const turn=labTurn,cos=incX*dx+incZ*dz,sin=incX*dz-incZ*dx
+  const startY=s.height(...incoming(turn,labToe)),endY=s.height(...edge(labStart,labToe))
+  // Each course leaves the incoming straight tangent and meets the
+  // diagonal walk at its own edge. Pull the short rear curve in to
+  // avoid folding the inner corner while retaining the full guide strip.
+  // The shortest distance across the bend is oblique. Ease the
+  // planting edge in so that even after the 68 mm half kerb the
+  // return has at least 1.45 m of continuous clear paving.
+  const setback=(t:number)=>t===labBands[2]?.52:.085*clamp((t-labGuide)/(labLanding-labGuide))
+  return (u:number,t:number):P=>{
+    if(u>turn){
+      const f=u-turn,v=t-setback(t)
+      const [x,z]=incoming(turn,v),[a,b]=incoming((cos*v-t)/sin,v),[r,q]=edge(labStart,t)
+      const mix=(p:number,c:number,e:number)=>lerp(lerp(p,c,f),lerp(c,e,f),f)
+      const rise=labRise(t)*(1-.75*Math.max(0,1-f)**2.5)
+      return [mix(x,a,r),lerp(startY,endY,ease(f))+.026+lipAt(t)+rise,mix(z,b,q)]
+    }
+    const wide=ease((u+12.77)/2.44)
+    const round=.995*(1-Math.sqrt(1-clamp(-8.035-u)**2))
+    let v=t
+    if(t===labBands[1]||t===labBands[2])v+=(t===labBands[1]?1:-1)*round*ease((u+9.98)/.945)
+    if(t===labLanding)v+=.255*(1-ease((u+9.035)/2.335))
+    v=lerp(labToe+1.49*(t-labToe)/(labLanding-labToe),v,wide)
+    const [x,z]=incoming(u,v-setback(t)*ease((u+9.035)/2.335))
+    const rise=.25*labRise(t)*clamp((u+9.035)/2.335)
+    return [x,s.height(...incoming(u,labToe))+.026+lipAt(v)+rise,z]
+  }
+}
+
+// A metre-grid shortcut across this bend runs into the first trunk.
+// Only follow the guide strip between two pins on this lower pavement.
+// The router still checks each leg against the live capsule and floor.
+export function labPassage(s:SurfaceData){
+  const wall=s.pages.get(s.cell(-906,-595))?.find(row=>row.kind==='hs2-east-labcorner-wall')
+  if(!wall||!s.west)return
+  const edges=s.west.edges.get(wall)
+  if(edges)s.west.streetWalls.set(wall,edges)
+  const point=labCourse(s)
+  const walk=[-12.77,-11.91,-10.33,labTurn,labTurn+.36,labTurn+.64,labTurn+1].map(u=>{
+    const [x,,z]=point(u,6.49)
+    return [x,s.roadHeight(x,z),z] as P
+  })
+  const [x,z]=edge(20,6.49)
+  walk.push([x,s.roadHeight(x,z),z])
+  const near=([x,y,z]:P)=>{
+    if(x<walk[0][0]||x>walk.at(-1)![0]||z< -596||z> -579)return false
+    for(let j=1;j<walk.length;j++){
+      const [u,,v]=walk[j]
+      if(x>u)continue
+      const [a,,b]=walk[j-1]
+      if(Math.abs(z-lerp(b,v,(x-a)/(u-a)))>1.09)return false
+      return s.levels(x,z).some(q=>Math.abs(q.y-y)<.085&&
+        (q.id.startsWith('surface.hs2-east-labcorner-deck')||q.id.startsWith('surface.hs2-east-animal-deck')))
+    }
+  }
+  return (from:P,to:P)=>{
+    const l=Math.min(from[0],to[0]),r=Math.max(from[0],to[0])
+    if(l>=walk.at(-2)![0]||!near(from)||!near(to))return
+    const points=walk.filter(([x])=>x>l+.04&&x<r-.04)
+    if(points.length)return {points:l===from[0]?points:points.reverse(),preferred:true}
+  }
+}
+
+function labCorner(s:SurfaceData,g:Site){
+  const {m}=g,point=labCourse(s),turn=labTurn
+  const cuts=[-12.77,-12.32,-11.91,-11.52,-11.09,-10.68,-10.33,-9.98,-9.52,
+    -9.035,-9.01,-8.92,-8.74,-8.52,-8.28,-8.035,-7.57,-7.12,turn]
+  for(let i=1;i<=14;i++)cuts.push(turn+i/14)
+  const skirt=(a:P,b:P)=>m?.quad(a,b,lift(b,-.32),lift(a,-.32),0x9c998f,84)
+  for(let j=1;j<cuts.length;j++){
+    const l=cuts[j-1],r=cuts[j]
+    for(let k=1;k<labBands.length;k++){
+      const lo=labBands[k-1],hi=labBands[k]
+      const a=point(l,lo),b=point(r,lo),c=point(r,hi),d=point(l,hi)
+      const soil=k===2&&l>=-9.035
+      g.floor(a,b,c,d,soil?0x717c49:k===1?0xc9c8bd:k===4?0xc9b99a:0xc9c4b9,soil?4:k===1?84:88)
+      if(k===1)skirt(b,a)
+      if(k===labBands.length-1)skirt(d,c)
+      if(j===1)skirt(a,d)
+      if(m&&soil){
+        for(const [u,v] of [[a,b],[c,d]])m.beam(lift(u,.055),lift(v,.055),.136,.117,0xc8c6bd)
+        if(l===-9.035)m.beam(lift(a,.055),lift(d,.055),.136,.117,0xc8c6bd)
+        for(let n=0;n<8;n++){
+          const t=.103+.794*m.rand(),f=m.rand()
+          const p=a.map((x,i)=>lerp(lerp(x,b[i],f),lerp(d[i],c[i],f),t)) as P
+          m.plant(p,.16+.148*m.rand(),n%3?3:5)
+        }
+      }
+    }
+  }
+  // The grate in f0214–0217 is flush with the concrete, a quarter
+  // metre inside the gutter. It adds no second road or collision lip.
+  if(m){
+    const plate=(u:number,v:number):P=>{
+      const [x,z]=incoming(u,v)
+      return [x,s.height(x,z)+.006,z]
+    }
+    const band=(a:number,b:number,l:number,r:number,ink:number)=>
+      m.quad(plate(a,l),plate(a,r),plate(b,r),plate(b,l),ink,105)
+    for(const a of [-6.362,-5.842])band(a,a+.044,3.116,3.596,0x666760)
+    for(let j=0;j<15;j++)band(-6.318,-5.842,3.116+.032*j,3.148+.032*j,j%2?0x30302c:0x77786f)
+    // f0214–0216. The small rectangular lid sits behind the guide
+    // strip. Register it against the two trunks and lamp on this bank.
+    const lid=(u:number,v:number):P=>{
+      const [x,z]=edge(2.95+.54*u-.84*v,7.36+.84*u+.54*v)
+      return [x,s.roadHeight(x,z)+.005,z]
+    }
+    for(let j=0;j<13;j++){
+      const a=-.26+j*.04,b=a+.04
+      m.quad(lid(a,-.19),lid(a,.19),lid(b,.19),lid(b,-.19),j%2?0x777367:0x999388,105)
+    }
+  }
+  // Low stone bollard on the outer edge of the return (f0212–0215).
+  const post=point(-9.035,7.35)
+  m?.pipe(post,lift(post,.36),.146,0x898b87,10,true)
+  const solid=(p:P,r:number,h:number)=>{
+    const side=(j:number):P=>[p[0]+r*Math.cos(j*pi/5),p[1]-.088,p[2]+r*Math.sin(j*pi/5)]
+    for(let j=0;j<10;j++)g.block(side(j),side(j+1),h+.088)
+  }
+  solid(post,.146,.36)
+  for(const {p,radius,white} of cornerTrees(s)){
+    solid(p,radius*.047,2.84)
+    if(m)banyanFlare(m,p,radius,white)
+  }
+  g.end()
+}
+
+// F0222–0250. The old straight sidewalk was removed through the
+// oblique apron. Eight gaps remain between its saw-cut edge and the
+// new kerb, including two under the surviving yellow stripe. The inner
+// corners use the WSP lattice, the cut ends use the surveyed walk frame.
+// Keep the road's original continuous ground support under these faces.
+function labJoints(s:SurfaceData,m:Lot){
+  const join=(vertices:XY[],triangles:number[])=>{
+    const points=vertices.map(([x,z]):P=>[x,s.height(x,z)-.005,z])
+    for(let i=0;i<triangles.length;i+=3){
+      const [a,b,c]=triangles.slice(i,i+3)
+      m.tri(points[a],points[b],points[c],0xa1a19d,5)
+    }
+  }
+  const toe=(u:number)=>edge(u,labToe)
+  join([toe(7.93583),[-898.8,-591.5],toe(7.51373)],[0,1,2])
+  join([toe(14.31265),[-894.5,-586.4],[-896.6,-589],toe(10.63392)],[0,1,2,2,3,0])
+  join([toe(25.04966),[-888.1,-578.4],[-886,-576.2],[-888.1,-578.8],[-890.2,-581.3],
+    [-892.3,-583.9],toe(17.0634),toe(21.8838),[-890.3,-581],toe(22.02943)],
+    [1,2,3,7,5,6,4,8,3,8,9,0,0,1,3,5,7,4,8,0,3,8,4,7])
+  join([toe(39.1192),[-877.5,-566.1],[-879.6,-568.7],toe(36.46905)],[0,1,2,2,3,0])
+  join([toe(44.75566),[-875.3,-563],[-871.1,-558.4],[-869,-556],
+    [-871.1,-558.6],[-875.3,-563.6],toe(43.11656)],
+    [2,3,4,0,5,6,5,0,1,1,2,4,5,1,4])
+  join([toe(63.74354),[-865.5,-551.7],[-858.5,-543.1],[-855.1,-538.8],[-858.1,-543.1],
+    [-865.3,-551.7],[-869,-556],[-865.8,-551.7],toe(62.45089)],
+    [2,3,4,1,5,6,1,8,0,5,2,4,8,1,7,2,5,1,7,1,6])
+  join([toe(73.77306),[-855.1,-538.8],toe(72.52758)],[0,1,2])
+  join([edge(91.78,2.87386),[-850.8,-534.5],[-854.5,-538.8],[-851.3,-534.5],
+    toe(80.15485),toe(83.21825),edge(91.78,3.14418)],
+    [3,1,2,3,4,5,5,6,0,5,1,3,1,5,0])
 }
 
 // f0204–0208. Both ends of the rubber ridge and the planters fall on
@@ -3590,6 +4009,7 @@ function labJunction(s:SurfaceData,g:Site){
     point(-916.47+.98849*(u-284.758)+.15132*v,-598.43-.15132*(u-284.758)+.98849*v,h)
   rubberRidge(g,7.11/14,-3.555,(t,d,h)=>entry(276.933+.0993*t+d,t,h))
   if(m){
+    labJoints(s,m)
     // Short panels keep the drain-side stripe seated on the crossfall.
     for(let j=0;j<40;j++){
       const a=58.61+j*.814,b=a+.814
@@ -3834,27 +4254,55 @@ function animal(s:SurfaceData,g:Site){
     const [x,z]=edge(i,t)
     return [x,y,z]
   }
-  // f0222–0225. The first tree bed and the masonry wall start beside
-  // the lab driveway. Their curved end, step and collision share a cut.
-  const firstBed=8.016
+  // f0218, f0222–0225. Tactile paving and a low walking line continue
+  // through the opening below the stone wall. Keep the ramp to the court.
+  const firstBed=labBed
   const turn=(i:number,r=1.456)=>{
     const u=clamp(1-Math.min(i-firstBed,50.47-i)/r)
     return r*(1-Math.sqrt(1-u*u))
   }
   const front=(i:number)=>8.345+turn(i)
   const pad=(i:number,d:number,ramp=false)=>{
-    const y=ground(i,3.612,.026)[1]
-    const t=ramp?lerp(3.612,12.55,d):lerp(3.612,8.345,d)+turn(i)*clamp((d-.586)/.414)
+    const y=ground(i,labToe,.026)[1]
+    const t=ramp?lerp(labToe,labRear,d):labToe+labWalk*d+turn(i)*clamp((d-.586)/.414)
     return at(i,t,lerp(y,ramp?L:y+.139,d))
   }
+  const rampPoint=(i:number,t:number)=>at(i,t,firstRamp(i,ground(i,labToe,.026)[1],t))
+  // Projecting the wall face at t=8.345 in f0223–0225 gives about
+  // 0.6–0.7 m above the walk at s=9–21. Take the remaining rise
+  // behind the planting and rejoin the existing far return.
+  const sill=9.85
+  const upper=[labLanding,labLanding+labTransition/2,labLanding+labTransition,
+    front(firstBed),sill,labRear,labCrest-labTransition,labCrest-labTransition/2,labCrest]
+  const bank=(i:number,t:number,h=0)=>{
+    const w=ease((34-i)/13)
+    const low=pad(i,1)[1]+.623+.064*(Math.min(t,sill)-8.345)
+    const y=lerp(low,L,clamp((t-sill)/(labRear-sill)))
+    // Batter the exposed return into the planted bank. A vertical
+    // upper lip caught descending capsules beside the old terrace.
+    // Both ends stay on the surveyed wall and the drive keeps its toe.
+    const inset=i===firstBed?.106*clamp((t-sill)/(labRear-sill))*clamp((labCrest-t)/(labCrest-labRear)):0
+    return at(i+inset,t,lerp(L,y,w)+h)
+  }
+  const cap=(i:number)=>bank(i,front(i))
   // S and T of the original corner and the two visible returns.
   const corners=[lab(.08,38.27,L),lab(.08,.08,L),lab(26.65,.08,L)]
-  const [,mid,end]=corners.map(([x,,z])=>labFrame(x,z)[0]),begin=3.969
-  for(let i=0;i<2;i++){
-    const a=i?mid:begin,b=i?end:mid
-    g.floor(at(a,12.55),at(b,12.55),corners[i+1],corners[i],0xb8b2a8,84)
-    g.block(corners[i],corners[i+1],5.912)
+  const [,mid,end]=corners.map(([x,,z])=>labFrame(x,z)[0]),begin=labStart
+  // Cut the entire slope out of the earlier slab. Split the remaining
+  // court at the wall return so the upper edge shares the ramp crest.
+  const [first]=labFrame(corners[0][0],corners[0][2])
+  const atWall=(f:number)=>corners[0].map((x,j)=>lerp(x,corners[1][j],f*(firstBed-first)/(mid-first))) as P
+  const divisions=(a:number,b:number)=>Math.ceil((b-a)/.647)
+  const count=divisions(begin,firstBed)
+  for(let j=0;j<count;j++){
+    const a=j/count,b=(j+1)/count
+    g.floor(at(lerp(begin,firstBed,a),labCrest),at(lerp(begin,firstBed,b),labCrest),
+      atWall(b),atWall(a),0xb8b2a8,84)
   }
+  g.floor(at(firstBed,labCrest),at(mid,labCrest),corners[1],atWall(1),0xb8b2a8,84)
+  g.floor(bank(firstBed,labRear),at(mid,labRear),at(mid,labCrest),at(firstBed,labCrest),0xb8b2a8,84)
+  g.floor(at(mid,labRear),at(end,labRear),corners[2],corners[1],0xb8b2a8,84)
+  for(let i=0;i<2;i++)g.block(corners[i],corners[i+1],5.912)
   const joint=lab(26.674,-6.694,L)
   const tail=labFrame(joint[0],joint[2])[0]
   g.floor(at(end,12.55),at(tail,12.55),joint,corners[2],0xb8b2a8,84)
@@ -3862,26 +4310,42 @@ function animal(s:SurfaceData,g:Site){
   // flanks. The visible paving and its collision surface share the rim.
   const bury=(p:P):P=>[p[0],Math.min(p[1]-.217,s.height(p[0],p[2])-.18),p[2]]
   for(const i of [begin,tail]){
-    for(let j=0;j<9;j++){
-      const a=pad(i,j/9,true),b=pad(i,(j+1)/9,true)
+    const side=i===begin?upper.map(t=>rampPoint(i,t)):Array.from({length:10},(_,j)=>pad(i,j/9,true))
+    for(let j=1;j<side.length;j++){
+      const a=side[j-1],b=side[j]
       g.wall(bury(a),bury(b),b,a,0x8c867b,88)
     }
   }
-  for(const [a,b] of [[at(begin,12.55),corners[0]],[at(tail,12.55),joint]]){
+  for(const [a,b] of [[at(begin,labCrest),corners[0]],[at(tail,labRear),joint]]){
     g.wall(bury(a),bury(b),b,a,0x8c867b,88)
   }
   // The ramp and wall have a common return; avoid twisting the end of
   // the pavement up to the terrace in a single triangle.
   for(const i of [firstBed,50.47]){
-    const foot=pad(i,0),low=pad(i,1),high=at(i,front(i)),end=at(i,12.55)
-    const split=pad(i,(front(i)-3.612)/(12.55-3.612),true)
-    m?.tri(foot,low,split,0x948b7f,88)
-    m?.tri(split,high,end,0x968d81,88)
-    g.wall(lift(foot,-.07),low,high,lift(foot,.07))
-    g.wall(split,high,end,lift(end,-.04))
+    const low=pad(i,1),high=cap(i),end=at(i,labRear)
+    if(i===firstBed){
+      const face=(a:P,b:P,c:P,ink:number)=>{
+        m?.tri(a,b,c,ink,88)
+        if(!m)g.walls.push(...a,...b,...c)
+      }
+      for(let j=1;j<upper.length;j++){
+        const a=upper[j-1],b=upper[j],A=rampPoint(i,a),B=rampPoint(i,b)
+        if(b<=front(i))face(A,low,B,0x948b7f)
+        else if(b===labCrest)face(A,bank(i,a),B,0x968d81)
+        else g.wall(A,bank(i,a),bank(i,b),B,0x968d81,88)
+      }
+    }else{
+      const foot=pad(i,0),split=pad(i,(front(i)-labToe)/(labRear-labToe),true)
+      m?.tri(foot,low,split,0x948b7f,88)
+      m?.tri(split,high,end,0x968d81,88)
+      g.wall(lift(foot,-.07),low,high,lift(foot,.07))
+      g.wall(split,high,end,lift(end,-.04))
+    }
   }
+  const cuts=[...labBands,...upper.slice(1)]
+  let soilEnd=begin
   for(const [start,stop,ramp] of [[begin,firstBed,1],[firstBed,50.47,0],[50.47,tail,1]]){
-    const n=Math.ceil((stop-start)/.647)
+    const n=divisions(start,stop)
     const station=(j:number)=>{
       const t=lerp(start,stop,j/n)
       if(ramp)return t
@@ -3893,7 +4357,21 @@ function animal(s:SurfaceData,g:Site){
     for(let j=0;j<n;j++){
       const a=station(j),b=station(j+1)
       const l=pad(a,1),r=pad(b,1)
-      const cap=(i:number)=>at(i,front(i))
+      if(ramp&&start===begin){
+        for(let k=1;k<cuts.length;k++){
+          const t=cuts[k-1],u=cuts[k]
+          const A=rampPoint(a,t),B=rampPoint(b,t),C=rampPoint(b,u),D=rampPoint(a,u)
+          const soil=k===2&&a<4.95
+          g.floor(A,B,C,D,soil?0x717c49:k===4?0xc9b99a:0xc9c4b9,soil?4:88)
+          if(soil&&m){
+            m.beam(lift(A,.055),lift(B,.055),.136,.117,0xc8c6bd)
+            m.beam(lift(D,.055),lift(C,.055),.136,.117,0xc8c6bd)
+            if(b>=4.95)m.beam(lift(B,.055),lift(C,.055),.136,.117,0xc8c6bd)
+            soilEnd=b
+          }
+        }
+        continue
+      }
       if(ramp){
         // Keep the narrow transverse seam in the sloping driveway.
         for(const [t,u] of m?[[0,.292],[.292,.307],[.307,1]]:[[0,1]]){
@@ -3904,7 +4382,8 @@ function animal(s:SurfaceData,g:Site){
       for(const [t,u] of [[0,.477],[.477,.552],[.552,.586],[.586,1]]){
         g.floor(pad(a,t),pad(b,t),pad(b,u),pad(a,u),u===.586?0xc9b99a:0xc9c4b9,88)
       }
-      g.floor(cap(a),cap(b),at(b,12.55),at(a,12.55),0xb8b2a8,84)
+      g.floor(cap(a),cap(b),bank(b,sill),bank(a,sill),0xb8b2a8,84)
+      g.floor(bank(a,sill),bank(b,sill),bank(b,labRear),bank(a,labRear),0xb8b2a8,84)
       g.wall(l,r,cap(b),cap(a),0xa3a096,105)
       if(!m)continue
       const nose=(i:number,t:number,h=0)=>{
@@ -3915,7 +4394,7 @@ function animal(s:SurfaceData,g:Site){
       for(const u of [0,1])m.beam(nose(a,u,.045),nose(b,u,.045),.126,.117,0xd5d1c4)
       for(let i=0;i<5;i++)m.plant(nose(lerp(a,b,m.rand()),.088+.805*m.rand(),.023),.203+.176*m.rand(),i%2?0:5)
       m.beam(cap(a),cap(b),.295,.135,0xd2ccbe)
-      const bed=(i:number,t:number,h=.04)=>at(i,front(i)+t,L+h)
+      const bed=(i:number,t:number,h=.04)=>bank(i,front(i)+t,h)
       m.beam(bed(a,1.203,.126),bed(b,1.203,.126),.183,.251,0xbcbab1)
       m.quad(bed(a,.117),bed(b,.117),bed(b,1.124),bed(a,1.124),0x656448,4)
       for(let i=0;i<4;i++)m.plant(bed(lerp(a,b,m.rand()),.156+.91*m.rand(),.048),.28+.27*m.rand(),i%3?3:5)
@@ -3923,9 +4402,11 @@ function animal(s:SurfaceData,g:Site){
   }
   // Images 221–223 give three independent rays to the white post.
   // The small red hydrant is on the same side of the ramp, further in.
-  const socket=pad(4.523,(4.064-3.612)/8.938,true)
-  const tapBase=pad(5.216,(9.024-3.612)/8.938,true)
-  for(const [p,r,h] of [[socket,.066,5.96],[tapBase,.096,.695]] as const){
+  const socket=rampPoint(4.523,4.064),tapBase=rampPoint(5.216,9.024)
+  // The six f0210–0215 base/head pairs span about 0.77 m.
+  // Preserve the surveyed plan position when reseating the hydrant.
+  const tapHeight=.772
+  for(const [p,r,h] of [[socket,.066,5.96],[tapBase,.096,tapHeight]] as const){
     const [x,y,z]=p
     g.block([x-r,y-.073,z],[x+r,y-.073,z],h+.073)
     g.block([x,y-.073,z-r],[x,y-.073,z+r],h+.073)
@@ -3938,7 +4419,7 @@ function animal(s:SurfaceData,g:Site){
   if(m){
     const finish=m.finishKind
     m.finishKind=104
-    m.rubble(firstBed+.002,50.464,(u,y,d)=>at(u,front(u)-d,pad(u,1)[1]+y),u=>L-pad(u,1)[1])
+    m.rubble(firstBed+.002,50.464,(u,y,d)=>at(u,front(u)-d,pad(u,1)[1]+y),u=>cap(u)[1]-pad(u,1)[1])
     m.finishKind=finish
     animalGlass(m)
     labFacade(m,false,5.714,19.986,2)
@@ -4007,12 +4488,15 @@ function animal(s:SurfaceData,g:Site){
     for(const d of [.649,1.542,2.435])m.beam(q(31.826,d,h),q(36.383,d,h),.086,.095,metal)
     for(const v of [32.142,36.067])m.pipe(q(v,.562,h+1.812),q(v,2.416,h),.031,porcelain,6)
     const tap=(z:number,d=0)=>at(5.216+d,9.024,tapBase[1]+z)
-    m.pipe(tap(0),tap(.643),.082,0x9e4d47,9,true)
-    m.pipe(tap(.579),tap(.679),.103,0xad5147,9,true)
-    m.pipe(tap(.677),tap(.695),.109,0xbfb4a8,9,true)
-    m.pipe(tap(.47,-.165),tap(.47,.165),.064,0x853e38,8,true)
+    m.pipe(tap(-.024),tap(.714),.082,0x9e4d47,9,true)
+    m.pipe(tap(.643),tap(.754),.103,0xad5147,9,true)
+    m.pipe(tap(.752),tap(tapHeight),.109,0xbfb4a8,9,true)
+    m.pipe(tap(.522,-.165),tap(.522,.165),.064,0x853e38,8,true)
   }
   labReturn(s,g,tail)
+  // Draw the additional planting last so the rest of the bank keeps its seed.
+  if(m)for(let n=0;n<26;n++)
+    m.plant(rampPoint(lerp(begin,soilEnd,m.rand()),lerp(cuts[1]+.1,cuts[2]-.1,m.rand())),.25,3)
   g.end()
 }
 

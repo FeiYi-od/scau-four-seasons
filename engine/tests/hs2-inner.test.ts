@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {build,drape,grade} from '../src/content/hs2Inner'
+import {build,drape,grade,innerRidePoint} from '../src/content/hs2Inner'
 import type {SurfaceData} from '../src/content/surface'
 
 // An intentionally high source bank exercises the two cuts without
@@ -22,6 +22,80 @@ test('Huashan 1–3 / the flared corners and both stair alleys have upward suppo
   })
   for(const id of ['walk1','link7','link8','door1','shelter','bend'])
     assert(sheets.has('hs2-inner-'+id+'-deck'))
+})
+
+test('Huashan 1 / the ramp eases onto the dormitory lane without a second climb',()=>{
+  const centres=new Map<number,number>()
+  build(ground,()=>undefined,(id,p,support)=>{
+    if(!support||id!=='hs2-inner-walk1-deck')return
+    for(let i=0;i<p.length;i+=3){
+      const x=p[i]
+      if(x< -1334||x> -1297)continue
+      const [,y,z]=innerRidePoint(x)
+      if(Math.abs(p[i+2]-z)>.001)continue
+      assert(Math.abs(p[i+1]-y)<.001,'off the crown at '+x)
+      centres.set(x,y)
+    }
+  })
+  const rows=[...centres.entries()].sort((a,b)=>a[0]-b[0])
+  assert(rows.length>60)
+  assert(Math.abs(centres.get(-1334)!+3.229)<.001)
+  for(let i=1;i<rows.length;i++){
+    const [x,y]=rows[i],[u,h]=rows[i-1]
+    assert(x-u<.81,'missing course at '+u)
+    assert(y>h&&y-h<.084*(x-u),'abrupt rise at '+x)
+  }
+  // Fixed gate level and eastern bay. The tangent on the other side
+  // of the gate must stay level even when the incoming ramp changes.
+  for(const [x,y] of [[-1297,-.916],[-1292,-.906]]){
+    assert(Math.abs(innerRidePoint(x)[1]-y)<.003,'moved bay at '+x)
+  }
+})
+
+test('Huashan 1–2 / keep the bend narrow, then leave the stair apron open',()=>{
+  // F1280–84 and F1314–18. Measure the kerb feet on the deck. Its
+  // courses run along world Z, oblique to the direction of travel.
+  const rows=new Map<number,Map<number,number[]>>()
+  build(ground,()=>undefined,(id,p,support)=>{
+    if(!support||!/^hs2-inner-walk[13]-deck$/.test(id))return
+    for(let i=0;i<p.length;i+=3){
+      const x=p[i],z=p[i+2]
+      const first=x>=-1312&&x<=-1304&&z> -243&&z< -227
+      const second=x>=-1236&&x<=-1227&&z> -289&&z< -271
+      if(!first&&!second)continue
+      // Ignore the far ends of the returns beside the first riser.
+      if(second&&z> -275.8-.44*(x+1232))continue
+      const row=rows.get(x)??new Map<number,number[]>()
+      const ys=row.get(z)??[]
+      ys.push(p[i+1])
+      row.set(z,ys)
+      rows.set(x,row)
+    }
+  })
+  let bend=0,west=0,east=0,gap=0
+  for(const [x,row] of rows){
+    const feet=[...row].filter(([,ys])=>Math.abs(Math.max(...ys)-Math.min(...ys)-.102)<.001)
+      .map(([z])=>z).sort((a,b)=>a-b)
+    if(!feet.length)continue
+    if(x< -1300){
+      assert.equal(feet.length,2,'missing bend kerb at '+x)
+      const [left,right]=feet
+      assert(right-left>6.35&&right-left<7.9,'flare before the parked cycles at '+x)
+      bend++
+    }else if(x> -1233.05&&x< -1230.88){
+      assert.equal(feet.length,1,'closed the approach at '+x)
+      gap++
+    }else if(x< -1233.24||x> -1230.68){
+      assert.equal(feet.length,2,'missing kerb at '+x)
+      const [left,right]=feet
+      assert(right-left>6.72&&right-left<7.7,'tile width at '+x)
+      assert(Math.abs((left+right)/2+278.35+.52*(x+1236))<.45,'off centre at '+x)
+      if(x< -1233.24)west++
+      else east++
+    }
+  }
+  assert(bend>=13,'missing courses on the bend')
+  assert(west>=4&&east>=5&&gap>=3,'missing courses at the stair')
 })
 
 test('Huashan 2–3 / old grass fans stay below both lower landings',()=>{

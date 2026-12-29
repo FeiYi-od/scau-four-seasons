@@ -556,7 +556,7 @@ export function meshes(root:T.Group,grade:WestGrade){
     if(!pos||!ink)return
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),z=pos.getZ(i)
-      if(x< -1172||x> -912||z>(vet?-530:animal?-518:-539)||z< -609)continue
+      if(x< -1172||x>(road?-908:-912)||z>(vet?-530:animal?-518:-539)||z< -609)continue
       if(entries){
         // The 17/18 brick path ended 1.23 m inside the carriageway.
         // Here the only support is the original ground. Seat its nose
@@ -577,21 +577,24 @@ export function meshes(root:T.Group,grade:WestGrade){
       const key=Math.round(ink.getX(i)*255)<<16|Math.round(ink.getY(i)*255)<<8|Math.round(ink.getZ(i)*255)
       if(road){
         const {s:u,d}=r.project(x,z)
-        if(u<28||u>290||d>3.39)continue
+        // The last yellow dash spans 290.8–293.1 m. Its end is
+        // farther east than the hospital foreground and white bars.
+        const yellow=key===0xd99732&&d<.065
+        if(u<28||u>(yellow?294:290)||d>3.39)continue
         if(key===0xb1ad90)ink.setXYZ(i,.342,.339,.301)
         if(key===0xd99732)ink.setXYZ(i,.584,.451,.222)
         // Survey paint stood 97 mm above the three crossings and 47 mm
         // over the centre line. The fitted WSP under these strokes peaks
         // 9 mm above the support grid. Leave clearance for its triangles
         // and for the centre stroke crossing the western set of bars.
-        if(u<288){
+        if(u<288||yellow){
           const base=grade.surface.height(x,z)
           // The marking vertices still use the archived bed. Identify
           // them there before transferring each stripe to the new grade.
           const offset=pos.getY(i)-grade.survey.height(x,z)
           if(key===0xb1ad90&&d<2.96&&Math.abs(offset-.097)<.004)
             pos.setY(i,base+.014)
-          if(key===0xd99732&&d<.065&&Math.abs(offset-.047)<.004)
+          if(yellow&&Math.abs(offset-.047)<.004)
             pos.setY(i,base+.019)
         }
       }else{
@@ -1267,14 +1270,16 @@ function hospitalFront(k:Strip,write?:Write){
 }
 
 // F0113–115. The colour seams run diagonally between the two skirts.
-// Follow the existing road surface and its centre paint, without adding
-// a second driving surface to the bend.
+// Follow the existing road surface without adding a second driving
+// surface to the bend.
 function clinicStripes(m:Lot,r:Road){
   const point=(j:number,k:number):P=>{
     const f=k/6
     const t=j===-6?-3.52:j===7?3.52:-.061+.529*j-.519*f
-    const crown=.008*Math.sin(Math.PI*f)*limit((3.52-Math.abs(t))/.28)
-    return r.at(76.523+1.217*f+.099*t,t,.022+crown)
+    // The centre paint stops before these panels. Bed the outer
+    // seam in the asphalt and leave a low 12 mm crown over the grade.
+    const crown=.018*Math.sin(Math.PI*f)*limit((3.52-Math.abs(t))/.28)
+    return r.at(76.523+1.217*f+.099*t,t,crown-.006)
   }
   for(let j=-6;j<7;j++)for(let k=0;k<6;k++){
     const shoulder=k===0||k===5

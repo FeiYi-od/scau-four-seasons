@@ -1990,8 +1990,13 @@ function bookFlights(m?:Lot){
   for(const [heel,d0,head,d1] of [[-6.96,.382,-11.10,.055],[7,.284,11.58,-.468]]){
     const length=Math.hypot(head-heel,d1-d0),x=(head-heel)/length,z=(d1-d0)/length
     const at=(l:number,t:number,y:number)=>bookPoint(heel+x*l-z*t,d0+z*l+x*t,y)
-    const w=.835,mid=lo+8*rise,start=-.417,end=length
-    const landing=.932,a=start+(end-start-landing)*8/n,b=a+landing
+    // Let the first tread end at the heel. A fixed 417 mm projection
+    // left only 45–46 cm to the outer columns, so the rounded sole
+    // still touched the incline on the lower landing. Keep all 19
+    // rises, the level middle landing and the original upper slab.
+    const w=.835,mid=lo+8*rise,end=length,landing=.932
+    const tread=(end-landing)/(n-1),start=-tread
+    const a=start+8*tread,b=a+landing
     const runs=[
       [start,a,lo,mid,8],[a,b,mid,mid,0],[b,end,mid,hi,n-8]
     ]

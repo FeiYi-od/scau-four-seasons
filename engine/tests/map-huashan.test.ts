@@ -59,7 +59,7 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
     // Pool and dormitory beds have a measured deck or soil offset.
     // checkTreeSeat validates both signed XZ and the live support below.
     147,8313,8447,8314,8519,11790,8315,4431,8475,
-    222,307,328,365,374,420,545,4278,4330,4332,4381,4397,4441,4443,4482,4545,4662,4672,8476,
+    222,307,328,365,374,420,545,675,4278,4330,4332,4381,4397,4441,4443,4482,4545,4662,4672,8476,
     8530,8627,8633,8988,11912,11964,12012,12013,12014,12015,12018,12075,12076,12141,12272,12275,15967
   ])
   const replanted=new Map((s.west!.court?treeSeats:[]).filter(row=>beds.has(row[0])).map(row=>[row[0],row]))
@@ -253,7 +253,14 @@ test('Huashan / new travel points and existing dormitory and Xiyuan landings',()
     }
     assert.deepEqual(w.defs.get('huashan.activity')!.p,[-962,1.51,-184])
     assert.deepEqual(w.defs.get('huashan.stands')!.p,[-1406,-3.98,-289])
-    for(const {id,p}of points){
+    // The shared travel pack stays on the original survey. The live
+    // ramp's three marks keep those coordinates and take the measured
+    // landing heights of the new paving, in millimetres.
+    const spur=new Map([['huashan.bank',331],['huashan.apron',1243],['huashan.bend',4784]])
+    for(const {id,p:original}of points){
+      const h=spur.get(id)
+      const p:Vec=h===undefined?original:[original[0],h/1000,original[2]]
+      if(h!==undefined)assert(dist(w.defs.get(id)!.p,p)<.001,id)
       const route=w.space.route({id},'walk')
       assert(route.reachable&&dist(route.points.at(-1)!,p)<.06,id)
       assert(w.run({type:'travel',id}).some(e=>e.type==='actor.travelled'),id)

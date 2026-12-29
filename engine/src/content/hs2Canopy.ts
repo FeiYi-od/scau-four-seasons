@@ -3,11 +3,12 @@
 // Coordinates in the first pair include the original activity / lane
 // transplants. Retain the row IDs for picking, collisions and trunk paint.
 import type {Group,Mesh} from 'three'
-import type {SurfaceData} from './surface'
+import type {ContactPage,SurfaceData} from './surface'
 import type {Point as P,WestGrade} from './xiyuanWest'
 import type {Place} from './huashanGate'
 import type {ParkedCar} from './huashanParking'
 import type {Lot} from '../view/xiyuanWest'
+import {approachZ} from './hs2Engineering'
 
 // The zebra crossings on 613986267.0 and 852603769.0 are
 // free-standing paint in the activity GLB. Its old 97 mm lift (47 mm
@@ -29,21 +30,95 @@ function centreStroke(s:SurfaceData,x:number,z:number){
   }
   return false
 }
+
+// Apply the same vertical shift to each lamp and its collision box.
+// Teaching moves the middle post in XZ before both passes.
+const posts=[[-959.37,-155.88],[-1012.099,-172.941],[-1061.98,-175.94]]
+// Timber apron west of the activity centre. Its visible planks and
+// the hsreal-east-paving triangles use the same original ground.
+const timberApron=(x:number,z:number)=>x>=-1004.1&&x<=-986.94&&z>=-181.9&&z<=-174.46
+export function contact(row:ContactPage,p:Float32Array,west:WestGrade){
+  const lamp=row.kind==='hsreal-lamp'
+  if(!lamp&&row.kind!=='hsreal-east-paving')return
+  if(row.x< -1088||row.x> -928||row.z< -192||row.z> -160)return
+  for(let k=0;k<p.length;k+=3){
+    const x=p[k],z=p[k+2]
+    if(lamp){
+      const post=posts.find(([a,b])=>Math.abs(x-a)<.32&&Math.abs(z-b)<.32)
+      if(post)p[k+1]+=west.delta(post[0],post[1])
+    }else if(timberApron(x,z))p[k+1]+=west.delta(x,z)
+  }
+}
+
+// WSP already moves the asphalt, walk and turf by the change in the
+// roadbed. The narrow inlays and footpath keep their own material.
+const streetLights=[
+  [-944.29,-152.7],[-963.37,-165.76],[-971.295,-158.8],[-999.13,-163.49],
+  [-1028.10,-164.57],[-1050.94,-162.61],[-1051.32,-173.52],
+  [-1079.57,-178.62],[-1108.16,-183.47]
+]
+export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
+  const span=32768*q,west=s.west
+  if(!west||ox+span< -1112||ox-span> -918||oz+span< -196||oz-span> -134)return
+  for(let i=0,j=0;i<p.length;i+=3,j+=4){
+    const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
+    const paint=rgb===0xe2dfa9||rgb===0xaa947a
+    if(!paint&&(!band||rgb!==0x565e5f&&rgb!==0xa9afad&&rgb!==0x868982&&rgb!==0xf3f1e8))continue
+    const x=ox+p[i]*q,z=oz+p[i+2]*q
+    if(x< -1112||x> -918||z< -196||z> -134)continue
+    let shift=0
+    if(paint){
+      if(ink[j+3]!==0||Math.abs(oy+p[i+1]*q-west.survey.height(x,z))>.05)continue
+      shift=west.delta(x,z)
+    }else{
+      const base=streetLights.find(([a,b])=>Math.abs(x-a)<1.7&&Math.abs(z-b)<2.2)
+      if(base)shift=west.delta(base[0],base[1])
+    }
+    const y=p[i+1]+Math.round(shift/q)
+    if(y>=-32768&&y<=32767)p[i+1]=y
+  }
+}
+
+const fitted=new WeakSet<Mesh['geometry']>()
 export function meshes(root:Group,grade:WestGrade){
   const s=grade.surface
   root.traverse(o=>{
     const node=o as Mesh
     const agro=o.name==='hsagro-road_mesh-0'
     if(!node.isMesh)return
-    if(!agro&&o.name!=='hsactivity-road_mesh-0'&&o.name!=='hslane-road_mesh-0')return
+    const lamp=o.name==='hsactivity-lamp-0',timber=o.name==='hsactivity-614119144-2'
+    if(!lamp&&!timber&&!agro&&o.name!=='hsactivity-road_mesh-0'&&o.name!=='hslane-road_mesh-0')return
     const g=node.geometry,p=g.getAttribute('position'),c=g.getAttribute('color')
-    if(!p||!c)return
+    if(!p||!c||fitted.has(g))return
+    fitted.add(g)
     let changed=false
     const remove=new Set<number>()
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i)
-      if(x< -1122||x> -923||z< -186||z> -116)continue
+      if(x< -1122||x> -920||z< -186||z> -116)continue
       const rgb=Math.round(c.getX(i)*255)<<16|Math.round(c.getY(i)*255)<<8|Math.round(c.getZ(i)*255)
+      if(lamp||timber){
+        if(lamp){
+          const base=posts.find(([a,b])=>Math.abs(x-a)<.85&&Math.abs(z-b)<2.2)
+          if(!base)continue
+          p.setY(i,p.getY(i)+grade.delta(base[0],base[1]))
+        }else{
+          if(!timberApron(x,z)||rgb!==0x766146&&rgb!==0x8a7c67)continue
+          p.setY(i,p.getY(i)+grade.delta(x,z))
+        }
+        changed=true
+        continue
+      }
+      // The transverse bar at No. 7 is already seated by Teaching.
+      // Keep the signed lift of unmodified edge paint and zebra bars.
+      if((rgb===0xb1ad90||rgb===0xd99732)&&x> -1112&&z< -134){
+        const lift=p.getY(i)-grade.survey.height(x,z)
+        if(Math.abs(lift-.019)<.002||Math.abs(lift-.047)<.002||Math.abs(lift-.097)<.002){
+          p.setY(i,p.getY(i)+grade.delta(x,z))
+          changed=true
+        }
+      }
+      if(x> -923)continue
       // Keep the long white edge strokes. The stock yellow paint
       // continues through the opening and up both sides of the Y.
       if(rgb===0xd99732&&((x< -1051&&x> -1103&&z> -180&&z< -159)||
@@ -93,6 +168,63 @@ type Lots=(pivot:P,label:string)=>Lot|undefined
 type Move=[number,number,number,number,number,number]
 type Row=[id:number,a:number,b:number,x:number,z:number,r:number,h:number,code:number,lift:number,wash:number]
 const lane=(x:number)=>-181.72+(x+1123.63)*(x< -1123.63?1.24/64.35:10.21/60.15)
+
+// f0557–0623. Levelled with façade uprights, W05K/G asphalt tracks
+// suggest about 2.3% uphill west of the activity centre. Pin the two
+// ends and the 36-1 gate apron to the survey, keeping a gentler climb.
+// Each knot stores -X, ground height in metres, and dy per metre west.
+const approach=[
+  [920,-.25,.011],[942,.313,.022],[952,.46,.012],
+  [960,.545,.007],[968,.58,.004],[1012,.734,.004],
+  [1030,.825,.006],[1042,.886,.005],[1048,.922,.009],
+  [1058,1.071,.021],[1068,1.285,.018],[1078,1.43,.011],
+  [1090,1.52,.006],[1098,1.57,.011],[1110,1.82,.032]
+]
+function approachLevel(u:number){
+  let i=1
+  while(i<approach.length-1&&u>approach[i][0])i++
+  const [a,h,m]=approach[i-1],[b,k,n]=approach[i]
+  const d=b-a,t=(u-a)/d
+  return h+(k-h)*t*t*(3-2*t)+d*t*(1-t)*(m*(1-t)-n*t)
+}
+// 613986267.0 runs west from No. 7. The last two segments continue
+// on 852603769.0, whose original stations run in the other direction.
+const approachAxis=(x:number)=>x> -959.77?-160.71+(x+959.77)*8.84/39.62:
+  x> -977.28?-164.53+(x+977.28)*3.82/17.51:
+  x> -998.78?-167.81+(x+998.78)*3.28/21.5:
+  x> -1037.17?-169.24+(x+1037.17)*1.43/38.39:
+  x> -1047.94?-168.56-(x+1047.94)*.68/10.77:
+  x> -1063.48?-171.51+(x+1063.48)*2.95/15.54:lane(x)
+const ease=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t)
+export function grade(x:number,z:number,old:number){
+  if(x>=-920||x<=-1110||z< -194||z> -136)return old
+  const d=z-approachAxis(x)
+  // Ease into the plaza before the row of stone spheres. The gate
+  // parking slab and workshop sit closer to the north kerb. Spread
+  // the opposite transition across the south arm beyond the crossing.
+  const gate=ease((x+1036)/4)*ease((-1020-x)/4)
+  const yard=ease((x+1019)/10)*ease((-945-x)/8)
+  const fork=ease((-1022-x)/28)*ease((x+1089)/20)
+  const drive=ease((3.9-Math.abs(x+959.77-.0729*(z+160.71)))/2.4)
+  const walk=ease((x+1022)/7)*ease((-979-x)/9)
+  const side=ease((-977-x)/20)
+  // The raised stone at Teaching 7 starts 9.39 m from the axis.
+  // Finish the blend one ground cell ahead of it. Its long edge
+  // bridges a separate patch of lawn on the uphill side.
+  const stone=ease((x+951)/9)*ease((-929-x)/8)
+  const span=d<0?9.46+1.2*yard-3.75*gate+13.6*drive+3.8*walk:11+5*side+5*fork-3.4*stone
+  const core=d<0?5.16+1.15*walk:5.24
+  const weight=ease((span-Math.abs(d))/(span-core))
+  const bed=old+weight*(approachLevel(-x)-old)
+  // Behind the kerb the civil entrance and the recessed 36-1
+  // parking bay have distinct, fixed levels.
+  if(z> -174||x< -1052||x> -1016)return bed
+  const door=ease((x+1052)/7)*ease((-1032-x)/6)
+  const forecourt=ease((x+1036)/4)*ease((-1016-x)/9)
+  const seat=old+weight*(1.01-old)
+  return bed+(old-bed)*door+(seat-bed)*forecourt
+}
+
 const bank:Row[]=[
   // The nearest buttressed trunk is set by the wood shop's ramp.
   [12015,-1128.31,-186.54,-1171.648,lane(-1171.648)-6.54,8.82,13.04,1,.57,1.29],
@@ -108,16 +240,16 @@ const bank:Row[]=[
 const beds:Row[]=[
   [8627,-1028.1,-174.03,-1037.718,-174.511,5.93,10.61,0,.084,1.23],
   [4543,-1040.7,-162.1,-1045.795,-174.302,6.29,11.59,1,.085,1.26],
-  [4545,-1055.89,-176.71,-1050.083,-174.158,5.71,11.38,1,.079,1.19],
+  [4545,-1055.89,-176.71,-1050.083,-174.158,5.71,11.38,1,.054,1.19],
   [476,-1071.8,-180,-1059.879,-176.304,5.86,10.35,0,-.041,1.16]
 ]
 const press:Row[]=[
   [12135,-1080.4,-181.4,-1073.452,lane(-1073.452)-4.89,6.11,12.43,1,-.034,1.22],
   // f0629–36. The limewash breaks are visible above the ferns.
   // Keep the feet outside the 7.2 m carriageway, on the raised verge.
-  [8521,-1089,-182.9,-1077.71,lane(-1077.71)-4.123,6.87,13.19,1,.184,1.526],
-  [4483,-1097.6,-184.3,-1083.188,lane(-1083.188)-4.099,6.36,11.76,1,.172,1.415],
-  [12071,-1106.1,-185.8,-1088.478,lane(-1088.478)-4.28,5.22,10.14,0,.066,1.507],
+  [8521,-1089,-182.9,-1077.71,lane(-1077.71)-4.123,6.87,13.19,1,-.051,1.526],
+  [4483,-1097.6,-184.3,-1083.188,lane(-1083.188)-4.099,6.36,11.76,1,-.05,1.415],
+  [12071,-1106.1,-185.8,-1088.478,lane(-1088.478)-4.28,5.22,10.14,0,-.05,1.507],
   [4482,-1114.05,-186.07,-1094.389,lane(-1094.389)-4.133,7.17,12.06,1,-.042,1.415],
   [12069,-1117,-173.6,-1116.385,lane(-1116.385)-5.27,6.96,12.79,1,-.05,1.28]
 ]
@@ -129,10 +261,10 @@ const rows:Row[]=[...beds,...press,...bank,
   [12133,-1057.3,-157.5,-1057.3,-157.5,6.26,12.47,0,-.047,1.17],
   // The white stem immediately left of the green fingerpost and the
   // broad banyan behind it, checked at f0619, f0620, f0622 and f0623.
-  [8520,-1082.7,-167.7,-1074.182,-162.767,3.76,12.46,0,.662,1.18],
-  [8577,-1079.8,-160.4,-1078.1,-158.9,4.12,12.21,0,.663,1.14],
-  [12070,-1099.9,-170.7,-1089.734,-161.063,9.05,17.62,1,.812,1.22],
-  [8523,-1092.3,-160.9,-1090.415,-160.363,6.79,15.67,1,.782,1.2],
+  [8520,-1082.7,-167.7,-1074.182,-162.767,3.76,12.46,0,.157,1.18],
+  [8577,-1079.8,-160.4,-1078.1,-158.9,4.12,12.21,0,.527,1.14],
+  [12070,-1099.9,-170.7,-1089.734,-161.063,9.05,17.62,1,.781,1.22],
+  [8523,-1092.3,-160.9,-1090.415,-160.363,6.79,15.67,1,.773,1.2],
   [4481,-1091.3,-169.2,-1082.51,-155.16,4.39,12.4,0,.317,1.16],
   // The original socket of 475 is in the dropped pavement. Its
   // replacement follows the slim, leaning stem in f0638–0640.
@@ -319,7 +451,7 @@ function westVerge(t:Strip){
   const {m}=t
   const x0=-1174.213
   const point=(x:number,d:number):P=>{
-    const z=x< -1187.98?-182.96-(x+1187.98)*2.37/14.94:lane(x)
+    const z=approachZ(x)
     const w=Math.min(1,(x0-x)/1.38,(x+1197.49)/2.43)
     const lip=d<4.56?.051:d<5?.239:.012
     return t.ground(x,z-d,.046+w*(lip-.046))
@@ -333,7 +465,9 @@ function westVerge(t:Strip){
       else t.top(a,d,c,b,j===1?0xbab7ac:0x77854f,j===1?107:4)
       if(j===1){
         t.skirt(a,b)
-        m?.beam(a,b,.107,.048,0xc3c2ba)
+        // Centre the coping on the slab. At the easement an outboard
+        // half-width used to project over the gutter beside the stripe.
+        m?.beam(point(x,3.794),point(y,3.794),.107,.048,0xc3c2ba)
       }
       if(j===3)m?.beam(a,b,.127,.051,0xb5afa0)
     }
@@ -381,7 +515,8 @@ function earthwork(t:Strip){
       else t.top(l,r,q,p,j===1?0xbeb7a8:0x7e8a4c,j===1?107:4)
       if(j===1){
         t.skirt(r,l)
-        m?.beam(l,r,.118,.037,0xd1cdbd)
+        // The first coping meets the inset end of the west walk.
+        m?.beam(i===0?level(a,3.794):l,r,.118,.037,0xd1cdbd)
         m?.beam(p,q,.079,.052,0xb8ac98)
       }
       if(j===5)t.skirt(p,q)
@@ -565,7 +700,11 @@ function forkWalk(t:Strip){
     const lip=fade((-1061.74-x)/2.18)*fade((x+1076.48)/3.42)
     const shoulder=.144*lip*fade((dz+4.86)/4.46)*fade((4.06-dz)/3.67)
     const crest=.167*fade((-1064.8-x)/4.98)*fade((x+1079.3)/6.53)*fade(1-Math.abs(side)/4.31)
-    const top=lerp(g,Math.max(g+.021,crown+Math.max(shoulder,crest)),factor)
+    // The last strip under the ferns straddles a terrain diagonal.
+    // Keep the paved seat of tree 8521 clear of that diagonal while
+    // the outer edge still runs out flush at side = -5.67.
+    const verge=.012*fade((-side-4.26)/.47)
+    const top=lerp(g,Math.max(g+.021+verge,crown+Math.max(shoulder,crest)),factor)
     // The gutter falls away from the raised bars. Blend to the original
     // branch grade before the join, leaving the main road untouched.
     const gutter=.12*fade((z+164.68)/2.38)*fade((-154.13-z)/3.42)*fade((rim(z)+4.18-x)/3.49)
@@ -844,8 +983,8 @@ function forkWalk(t:Strip){
   }
   for(const d of [-1,1]){
     const low:P=[near[0]+d*.17,near[1]-.048,near[2]]
-    const collar:P=[near[0]+d*.148,2.29,near[2]-.021]
-    const fork:P=[near[0]+d*.268,4.47,near[2]+d*.163]
+    const collar:P=[near[0]+d*.148,near[1]+1.31,near[2]-.021]
+    const fork:P=[near[0]+d*.268,near[1]+3.49,near[2]+d*.163]
     m.pipe(low,collar,.176,0xd3d2c5,8,true)
     m.pipe(collar,fork,.163,0x493e39,9,true)
     m.pipe(fork,raise([fork[0]+d*1.208,fork[1],fork[2]+.83],2.83),.123,0x4b4039,7,true)

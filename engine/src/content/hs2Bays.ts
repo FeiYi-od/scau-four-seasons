@@ -7,11 +7,10 @@ import type {Point as P,WestGrade} from './xiyuanWest'
 import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import {cyclePose,cycleRow} from './huashanEastSetback'
-import {deliveryTrikes,parcelBikes} from './huashanParcelGrade'
+import {deliveryTrikes,parcelBikes,uphillDetail} from './huashanParcelGrade'
 import {quayPanels} from './huashanQuay'
 import {courtSidewalk,frontX} from './huashanCourtStreet'
 import {edgeX} from './huashanEastGround'
-import {onRoad} from './huashanAvenue'
 
 type Lots=(pivot:P,label:string)=>Lot|undefined
 type Mark=(m:Lot,text:string,at:(u:number,v:number)=>P,ink:number,vertical?:boolean)=>void
@@ -329,15 +328,10 @@ function turnDeck(s:SurfaceData,place:Place){
     return [x,(bed??s.height(x,z)+.096)+.014*(1-t*t*(3-2*t)),z]
   },tiles)
   place('hs2-bays-tiles',tiles,true)
-  // uphillDetail puts the rubber ends 24 mm above the bed. The visible
-  // asphalt already includes 14 mm of finish. Carry the contact up to
-  // both rubber edges on the same 20 intervals without moving the hump.
-  const axis=onRoad(s,'865860595.0'),ends:number[]=[]
-  for(const sign of [-1,1])strip(4,20,(t,d)=>{
-    const [x,h,z]=axis.at(6.142+sign*(.202+.36*t),5.16*d-2.58)
-    const bed=s.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y
-    return [x,(bed??h+.095)+.024*(1-t)**2,z]
-  },ends)
+  // Use the same 20 intervals and tapered tips as the rubber strip.
+  // Carry the 24 mm centre contact back down to the bed on both sides.
+  const {cushionApron}=uphillDetail(s),ends:number[]=[]
+  for(const sign of [-1,1])strip(4,20,(t,d)=>cushionApron(sign,t,d),ends)
   place('hs2-bays-rubber',ends,true)
 }
 export function pavement(s:SurfaceData,x:number,z:number){
@@ -374,6 +368,42 @@ export function pavement(s:SurfaceData,x:number,z:number){
     return hits.find(v=>v.id.startsWith('surface.huashan-east-walk'))?.y
 }
 
+// 11:38–11:40. At the 4.30 m north return the old bank runs through
+// the eastern half of the asphalt. Its two copies of the mitred row
+// stand up to 408 mm above the regraded bed. Seat the whole row, even
+// where the approach was tinted or the old ordinate is far off grade.
+function returnSkin(s:SurfaceData,x:number,y:number,z:number,red:number){
+  const dx=x+1050.18,dz=z+263.46
+  const across=dz<0?(17.77*dx-8.18*dz)/19.563:dx-.056012*dz
+  // Include the small brick mouth beside the bend. Its outer edge
+  // stops before the planted verge. Keep the dark vertical skirts.
+  const mouth=x> -1048.3&&x< -1047&&z> -263.77&&z< -261.30
+  const d=Math.abs(across)
+  if(d>2.35&&!mouth)return
+  // Below Z -272 the landing is supported on the signed side slab.
+  const bed=s.roadHeight(x,z)
+  if(y<bed-.025||y>bed+.46)return
+  if(mouth&&(red===114||red===123))return bed+(red===114?.004:.012)
+  if(d>1.73&&d<1.89&&red>=102&&red<=172&&!(mouth&&red===106))return bed+.009
+  if(red>=102&&red<=106&&d>1.72){
+    if(mouth)return bed+.023
+    if(red===102&&y<bed+.03)return
+    // Retain the raised kerb at the lower slab and its dropped end.
+    return bed+.008+.032*Math.min(1,Math.max(0,(-z-271)/2))
+  }
+  // Both slotted inlets and their frames follow the crossfall.
+  if(d>1.3&&d<1.66&&(red===7||red===27))return bed+(red===7?.014:.006)
+  if(red<32||red>87)return
+  if(across>2.12&&z> -262){
+    // The outside asphalt vertex is hidden under a 19 cm kerb. Project
+    // the road crossfall from its inside lip instead of pulling the
+    // wheel track up to the bank under the far side of the kerb.
+    const lip=s.height(x-.19,z+.011),inner=s.height(x-.537,z+.030)
+    return Math.min(bed,lip+.19*(lip-inner)/.347)+.002
+  }
+  return bed+.002
+}
+
 // Neutral concrete on both halves of the junction. Preserve the original
 // expansion joints, grates, kerbs and the dark material of the uphill spur.
 const finished=new WeakSet<BufferGeometry>()
@@ -406,6 +436,11 @@ export function meshes(root:Group,grade:WestGrade){
         if(x>=-1050.01&&x<=-1031.99&&z>=-282.01&&z<=-276.99&&
           Math.round(255*c.getX(i))===43&&Math.round(255*c.getY(i))===74&&Math.round(255*c.getZ(i))===16)
           p.setY(i,Math.min(p.getY(i),grade.surface.height(x,z)-.074))
+        continue
+      }
+      if(lane&&x> -1057.4&&x< -1047&&z> -275.12&&z< -258.55){
+        const h=returnSkin(grade.surface,x,p.getY(i),z,Math.round(255*c.getX(i)))
+        if(h!==undefined)p.setY(i,h)
         continue
       }
       if(lane&&x> -1058.87&&x< -1055.17&&z> -279.32&&z< -276.57){

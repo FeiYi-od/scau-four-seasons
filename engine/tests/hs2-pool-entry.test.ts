@@ -4,6 +4,7 @@ import {test} from 'node:test'
 import {compile} from '../src/content/compiler'
 import {innerRidePoint} from '../src/content/hs2Inner'
 import {contacts} from '../src/content/hs2Pool'
+import {onRoad} from '../src/content/huashanAvenue'
 import {loadSources} from '../src/content/load'
 import type {Vec} from '../src/content/schema'
 import {surfaceFor} from '../src/content/surface'
@@ -11,6 +12,29 @@ import {look} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {parkingPose} from '../src/systems/chassis'
+
+test('Pool / engineering side-step travel settles on the widened lane at its signed XZ',async()=>{
+  await ready()
+  const id='campus.engineering',def=compile(loadSources('campus'),'campus')
+  const w=new World(def,true)
+  try{
+    const source=def.entities.find(q=>q.id===id)!.p
+    const anchor=w.defs.get(id)!,[x,y,z]=anchor.p
+    assert.deepEqual(source,[-1367.75,-.267,-137.25])
+    assert.equal(x,source[0])
+    assert.equal(z,source[2])
+    assert(Math.abs(y+.23175)<.001)
+    const target=w.landing(anchor)
+    w.physics.ensure(target.p)
+    const hit=w.physics.support(target.p,.25,1.6)
+    assert(hit?.id.startsWith('surface.hs2-pool-drive-deck-')&&Math.abs(hit.y-y)<.001)
+    assert(w.run({type:'travel',id}).some(e=>e.type==='actor.travelled'))
+    w.advance(54)
+    const p=w.actor.p
+    assert(w.actor.grounded&&Math.hypot(p[0]-x,p[1]-y,p[2]-z)<.03)
+    assert.deepEqual(def.entities.find(q=>q.id===id)!.p,source)
+  }finally{w.dispose()}
+})
 
 test('Track / only the two old returns at Four start at the upper fascia',()=>{
   const page={key:'surface.wall-ground.-42.-7',kind:'wall-ground',x:-1344,z:-224,length:6,offset:0}
@@ -30,12 +54,57 @@ test('Track / only the two old returns at Four start at the upper fascia',()=>{
   assert.deepEqual(contacts(page,corrected),expected)
 })
 
+test('Track / the turn into One follows the finished brick apron across both tyre lines',()=>{
+  const s=surfaceFor(compile(loadSources('campus'),'campus'))!
+  const side=onRoad(s,'614119191.0'),through=onRoad(s,'865860585.0')
+  const check=(point:(i:number)=>Vec,n:number)=>{
+    let previous:number|undefined,overlap=0
+    for(let i=0;i<=n;i++){
+      const [x,,z]=point(i),y=s.roadHeight(x,z),levels=s.levels(x,z)
+      const drive=levels.find(p=>p.id.startsWith('surface.hs2-pool-drive-deck'))
+      const apron=levels.find(p=>p.id.startsWith('surface.hs2-inner-walk1-deck-'))
+      if(drive&&apron)overlap++
+      assert(drive||apron,'missing paving at '+[x,z])
+      const top=Math.max(drive?.y??-Infinity,apron?.y??-Infinity)
+      assert(Math.abs(y-top)<.001,'buried contact at '+[x,z,y,top])
+      if(previous!==undefined)assert(Math.abs(y-previous)<.01,'ledge at '+[x,z,previous,y])
+      previous=y
+    }
+    assert(overlap>0,'missed the joint')
+  }
+  for(const d of [-1.1,-.58,0,.58,1.1]){
+    check(i=>side.at(i*.05,d),116)
+    for(let i=0;i<=240;i++){
+      const [x,,z]=through.at(34+i*.05,d)
+      const drive=s.levels(x,z).find(p=>p.id.startsWith('surface.hs2-pool-drive-deck'))
+      assert(drive&&Math.abs(drive.y-s.roadHeight(x,z))<.001,'through lane at '+[x,z])
+    }
+  }
+  // F1273–74 cross the two decks obliquely, just inside the tiled return.
+  check(i=>[-1338.547+2.633*i/64,0,-226.39-1.729*i/64],64)
+  // F0912–14. The old 3.25 m return put pavement on the concrete.
+  // Check that the old point is now road, then test the raised edge
+  // at the same Z on the outside of the turn.
+  const old=s.levels(-1335.1,-236.8)
+  const drive=old.find(p=>p.id.startsWith('surface.hs2-pool-drive-deck'))
+  assert(drive&&s.roadHeight(-1335.1,-236.8)===drive.y)
+  assert(!old.some(p=>p.id.startsWith('surface.hs2-inner-walk1-deck-')&&p.y>drive.y+.01))
+  for(const [x,z] of [[-1338.2,-225.6],[-1333.41,-236.8]]){
+    const levels=s.levels(x,z)
+    const drive=levels.find(p=>p.id.startsWith('surface.hs2-pool-drive-deck'))
+    const walk=levels.find(p=>p.id.startsWith('surface.hs2-inner-walk1-deck-'))
+    assert(drive&&walk&&walk.y>drive.y+.09)
+    assert.equal(s.roadHeight(x,z),drive.y)
+  }
+})
+
 test('Track / both directions clear the turn below Four and the stone wall remains solid',async()=>{
   const def=compile(loadSources('campus'),'campus'),s=surfaceFor(def)!
   const at=(x:number,z:number):Vec=>[x,s.roadHeight(x,z),z]
-  // F1269–73 cross the former west and north faces on consecutive legs.
+  // F1269–74 cross the former west and north faces and turn onto the apron.
   const path=[at(-1344.383,-215.015),at(-1343.108,-217.336),at(-1341.775,-219.829),
-    at(-1340.601,-222.287),at(-1339.496,-224.927)]
+    at(-1340.601,-222.287),at(-1339.496,-224.927),at(-1338.547,-226.39),
+    at(-1338.136,-226.66),at(-1335.914,-228.119)]
   await ready()
   const w=new World(def,true)
   try{

@@ -16,6 +16,29 @@ function bed(line:Knot[],s:number){
   return h+(k-h)*ramp(t)+span*t*(1-t)*(m*(1-t)-n*t)
 }
 
+// F1240–54: the climb continues round No. 4 into No. 5. The old
+// grid climbed too early and then levelled at the engineering fork.
+// These are corrections to the grid. Leave the stair at the start
+// and the first bridge landing at No. 5 on their original levels.
+const four:Knot[]=[
+  [32,0,0],[44,-.082,-.016],[54,-.273,-.022],
+  [68,-.578,-.021],[75,-.674,-.004],[81,-.632,.021],
+  [90,-.425,.024],[102,-.132,.024],[109,0,0]
+]
+export const outerRelief=(s:number)=>bed(four,s)
+
+// Street 693294861 joins at station 80.33 and has its own asphalt.
+// Its first 2.85 m are in the widened cross street. Use the same
+// coordinates for the road GLB, both approach slabs and the physics.
+const forkLength=Math.hypot(18.15,47.71)
+const forkU=18.15/forkLength,forkV=47.71/forkLength
+export function engineeringFork(x:number,z:number){
+  if(x< -1278||x> -1254||z< -216||z> -165)return
+  const dx=x+1275.06,dz=z+213.98
+  const t=dx*forkU+dz*forkV,d=dx*forkV-dz*forkU
+  if(t>1.48&&t<forkLength&&Math.abs(d)<2.251)return t
+}
+
 // The west fork has its own slab up to station 28. The first climb
 // continues past the dormitory entrance without levelling at the bend.
 // The short crest at the hospital serves both the entrance and No. 47.
@@ -25,7 +48,23 @@ const clinic:Knot[]=[
   [158,9.47,-.019],[191,8.57,-.031],[211,7.844,-.043],
   [232,6.815,-.057],[258,5.374,-.055],[281,3.883,-.055]
 ]
-export const clinicKerb=(s:number)=>bed(clinic,s)+.0025*3.6
+
+// F0192–0218, W01Q and W01J. Road tracks and the levelled camera
+// path agree on a steeper fall before the low yard and a softer
+// approach to the diagonal hump. Redistribute the fall between
+// unchanged end levels. Carry it under both walks and their tree
+// bases without raising the excavated ground under the stairs.
+const yardRelief:Knot[]=[
+  [230,0,0],[249,-.211,-.012],[255,-.271,-.006],
+  [262,-.271,.009],[274,-.073,.014],[281,0,0]
+]
+function eastDrop(s:number,t:number){
+  if(s<=230||s>=281)return 0
+  const across=ramp((t+8.4)/1.7)*ramp((10-t)/2.6)
+  return across*bed(yardRelief,s)
+}
+
+export const clinicKerb=(s:number)=>bed(clinic,s)+.0025*3.6+eastDrop(s,3.6)
 
 // F1450–1453 ends the steep connector. Both carriageways climb
 // gently past No. 45, then flatten before the No. 14 junction.
@@ -58,7 +97,8 @@ function section(data:SurfaceData,x:number,z:number){
     const south=6.03+1.97*ramp((s-54)/12)
     const across=t<0?ramp((7.72-1.32*north+t)/(2.72-.44*north)):ramp((south-t)/(south-4.44))
     const weight=across*ramp((s-28)/12)*ramp((281-s)/14)
-    if(weight>0)return {weight,line:clinic,s,offset:.0025*t}
+    const change=eastDrop(s,t)
+    if(weight>0||change!==0)return {weight,line:clinic,s,offset:.0025*t,change}
   }
   if(x>=-1016&&x<=-934&&z>=-396&&z<=-280){
     const {s,t}=labAxis(data,x,z)
@@ -67,7 +107,7 @@ function section(data:SurfaceData,x:number,z:number){
     // the divider. Its footpath turns in before the lab carriageway.
     const start=58+12*ramp((-t-5)/4)
     const weight=ramp((s-start)/13)*ramp((154-s)/17)*ramp((t+14)/5)*ramp((6-t)/3.6)
-    if(weight>0)return {weight,line:laboratory,s,offset:.00165*(t+3.5)}
+    if(weight>0)return {weight,line:laboratory,s,offset:.00165*(t+3.5),change:0}
   }
 }
 // The clipped carriageway edge in the campus page already has its
@@ -79,7 +119,7 @@ export function clinicSkin(data:SurfaceData,x:number,z:number){
 }
 export function surveyedBed(data:SurfaceData,x:number,z:number,y:number){
   const p=section(data,x,z)
-  return p?y+p.weight*(bed(p.line,p.s)+p.offset-y):y
+  return p?y+p.weight*(bed(p.line,p.s)+p.offset-y)+p.change:y
 }
 // The old half-metre offsets describe the old roadbed. Fade them
 // through the same shoulders as the 2 m grid and the visible surface.

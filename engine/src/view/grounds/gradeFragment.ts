@@ -12,7 +12,7 @@ import type {Fragment} from '../pageGeometry'
 // All signed cuts, soil fans, edge welds and inlays use the survey frame.
 // Moving a page before those would apply the local grade a second time.
 export function gradeFragment(west:WestGrade|undefined,part:Fragment,band:number,
-                              p:Int16Array,ink:Uint8Array|Float32Array){
+                              p:Int16Array,ink:Uint8Array|Float32Array,fitHuashanTurf=true){
   if(!west)return
   const [,x,y,z,q,material]=part
   if(ink instanceof Uint8Array){
@@ -25,5 +25,5 @@ export function gradeFragment(west:WestGrade|undefined,part:Fragment,band:number
   avenueWsp(p,ink,x,y,z,q,material)
   if(west.court)engineeringWsp(p,ink,x,y,z,q,material)
   sportsWsp(west,p,ink,x,y,z,q,material,band)
-  if(west.court&&material===0&&band<=1&&ink instanceof Uint8Array)bedHuashanTurf(p,ink,x,y,z,q)
+  if(fitHuashanTurf&&west.court&&material===0&&band<=1&&ink instanceof Uint8Array)bedHuashanTurf(p,ink,x,y,z,q)
 }

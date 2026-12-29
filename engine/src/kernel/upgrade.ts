@@ -646,19 +646,47 @@ export function refreshZones(w:World,s:Save['state'],moved:Map<string,Vec>){
   }
 }
 
+// The lab corner replaced a single grass bank. Its two trunks and
+// short post share one new wall page. Only escape that page, never a
+// vehicle, another wall, or another storey. Keep both ends on the walk.
+function cornerFoot(w:World,s:SurfaceData,id:string,foot:Vec,held:string[]){
+  const p=w.physics,[x,y,z]=w.actor.p
+  const ground=s.height(x,z),prior=s.west?.survey.height(x,z)
+  if(prior===undefined||y<ground-.025||y>Math.max(prior,ground)+.04||Math.abs(y-foot[1])>.29)return
+  p.ensure(foot)
+  const wall=id.replace('-deck.','-wall.')
+  const blocker=p.standBlocker(foot,['player',...held])
+  if(!blocker)return foot[1]>y+.03?foot:undefined
+  if(blocker!==wall||held.length||p.standBlocker(foot,['player',wall]))return
+  // Search from the blocked column out. At the exact trunk centre
+  // allow one trunk radius, one capsule radius and a small clearance.
+  for(let j=1;j<=10;j++)for(let k=0;k<12;k++){
+    const a=k*Math.PI/6,u=x+.064*j*Math.sin(a),v=z+.064*j*Math.cos(a)
+    const next=s.levels(u,v).find(h=>h.id===id)
+    if(!next||Math.abs(next.y+.015-foot[1])>.05)continue
+    const q:Vec=[u,next.y+.015,v]
+    if(!p.standBlocker(q,['player'],0,.014)&&p.clearStandingSegment(foot,q,['player',wall]))return q
+  }
+}
+
 /** An older campus save may be standing on grass under a formerly
- * hollow apron. Only lift that sole, in place, on player resume. Keep
- * exact replay and transaction loads unchanged. */
+ * hollow apron. Recover on player resume, keeping exact replay and
+ * transaction loads unchanged. */
 export function recoverApron(w:World){
   const p=w.physics,s=p.stream?.data,a=w.actor
   if(!s||!a.grounded||a.riding||a.seated||a.transition||a.water||a.tether||a.flight||
     a.stance||a.reach||a.righting||a.loading||a.dribble)return
   const [x,y,z]=a.p
-  const deck=s.levels(x,z).find(h=>h.id.startsWith('surface.eastlab-'))
-  if(!deck||deck.y<=y+.025||Math.abs(y-s.height(x,z))>.25)return
-  const foot:Vec=[x,deck.y+.015,z],shift=delta(foot,a.p)
+  const levels=s.levels(x,z)
+  const corner=levels.length===2&&levels.some(h=>h.id.startsWith('surface.ground.'))&&
+    levels.find(h=>h.id.startsWith('surface.hs2-east-labcorner-deck.'))
+  const deck=corner||levels.find(h=>h.id.startsWith('surface.eastlab-'))
+  if(!deck||!corner&&(deck.y<=y+.025||Math.abs(y-s.height(x,z))>.25))return
   const held=[a.held,a.device?.offhand?.id].filter((id):id is string=>!!id)
-  if(!p.canStand(foot,undefined,0,held))return
+  const top:Vec=[x,deck.y+.015,z]
+  const foot=corner?cornerFoot(w,s,deck.id,top,held):top
+  if(!foot||!p.canStand(foot,undefined,0,held))return
+  const shift=delta(foot,a.p)
   const copy=w.save(),moved=new Map<string,Vec>([['player',playerSensorPoint(foot)]])
   for(const id of held){
     const o=copy.objects[id],target=vadd(o.p,shift)

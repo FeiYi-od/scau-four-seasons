@@ -1369,11 +1369,15 @@ test('entries / a retained wall, stair or east walk carries the round sole above
   // Before the west ramp refit this shoe rests on a removed side.
   // The live ramp already carries it on land in both maps (no fit).
   restoreSoles(survey,[[-1195.9013626236635,-424.4820977722837,.095465,'land.-38.-14']])
-  // Phase II removes the obsolete wall under the pool-side approach.
-  // Verify its original support as well as the replacement soil.
-  restoreSoles(survey,[[-1361.9410759,-126.3116959,0,'wall-ground.-43.-4']])
+  // The old wall toe is now just outside the widened pool drive. The
+  // centre ray hits the verge but the round sole catches the slab edge.
+  // Check the same cross-section on the road and on exposed ground.
+  const toe=-1361.9410759,z=-126.3116959,slab='hs2-pool-drive-deck-4.-43.-4'
+  restoreSoles(survey,[[toe,z,0,'wall-ground.-43.-4']])
   restoreSoles(live,[
-    [-1361.9410759,-126.3116959,null,'ground.-43.-4'],
+    [toe,z,null,slab,'hs2-pool-2-deck.'],
+    [-1362.45,z,null,slab,slab],
+    [-1361.5,z,null,'ground.-43.-4','ground.-43.-4'],
     [-1278.040116,-237.9340981,0,'architecture-steps-way-865860588-0.'],
     [-1130.444,-268.096,0,'architecture-steps-way-865860590-0.'],
     [-654.2292856,-364.0317853,0,'wall-ground.-21.-12'],
@@ -1385,13 +1389,13 @@ test('entries / a retained wall, stair or east walk carries the round sole above
     [618.66,474.358,0,'eastapproach-']
   ])
 })
-function restoreSoles({parent,now}:typeof live,samples:[number,number,number|null,string][]){
+function restoreSoles({parent,now}:typeof live,samples:[number,number,number|null,string,string?][]){
   const next=surfaceFor(now)!
   const w=new World(parent,true),target=new World(now,true),blank=w.save()
   try{
     // Actual public-world visits. The two east returns straddle the
     // original outer lip, so the wall and walk both remain load-bearing.
-    for(const [x,z,expected,face] of samples){
+    for(const [x,z,expected,face,centre] of samples){
       w.load(blank)
       // Keep the parent survey's five-radius search. Starting lower
       // picks a different millimetre on a shallow, projected edge.
@@ -1408,6 +1412,11 @@ function restoreSoles({parent,now}:typeof live,samples:[number,number,number|nul
       const floor:Vec=[u,next.height(u,v),v],top=floor[1]+3*RADIUS
       const hit=target.physics.cast([u,top,v],floor,RADIUS,['player'],true)
       assert.ok(hit&&hit.id.startsWith('surface.'+face),face+' hit '+hit?.id)
+      if(centre){
+        const ray=target.physics.support(floor,.3,.35,['player'])
+        assert.ok(ray&&ray.id.startsWith('surface.'+centre),centre+' centre hit '+ray?.id)
+        if(centre!==face)assert.ok(top-hit.distance-RADIUS>ray.y+.005,'sole missed the edge of '+face)
+      }
       if(expected){
         assert.ok(Math.abs(y-goal[1]-expected)<.0005,face+' drop '+(y-goal[1]))
         assert.ok(Math.abs(top-hit.distance-RADIUS+.013-goal[1])<.0001)

@@ -6,3 +6,5 @@
 /tools/landing/**/*.ico binary
 # The gamekit lock also pins the exact bytes of its preview index.
 /game/base.json text eol=lf
+# The ground opening receipt covers the exact inventory bytes.
+/tools/terrain_survey/ground_rims.json text eol=lf

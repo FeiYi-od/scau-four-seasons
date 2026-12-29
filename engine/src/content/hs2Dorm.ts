@@ -1647,7 +1647,9 @@ function root(s:SurfaceData,[part,x,z,,,code,,grade]:Stem):P{
   const tile=part!==0&&grade!==undefined?
     s.levels(x,z).find(h=>h.id.startsWith('surface.hs2-inner-walk')):undefined
   const y=tile?.y??grade??s.height(x,z)
-  const embed=part===0&&code===5?.221:y< -1.5?.146:.071
+  // Keep the original planting depth when a new approach slope
+  // moves the brick surface across the lower terrace datum.
+  const embed=part===0&&code===5?.221:(grade??y)< -1.5?.146:.071
   return [x,y-embed,z]
 }
 export function crowns(s:SurfaceData,trees:{p:P;radius:number;h:number;code:number;white:number}[]){

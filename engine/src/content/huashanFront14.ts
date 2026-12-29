@@ -454,6 +454,15 @@ export function front14Contacts(s:SurfaceData,edges:Map<ContactPage,Float32Array
   // Only these four grid centres are at least half a metre inside the
   // asphalt. Keep the walking costs and the path on the raised slabs.
   const roads=s.roads!
+  // Beyond the shelter the historic routing axis passes within
+  // 1.435 m of the raised kerb. Retain the walking cost on the slabs,
+  // but mark their cells as footpath so rides stay on the asphalt.
+  for(let x=-1074;x<=-1032;x++)for(let z=-441;z<=-419;z++){
+    const k=roads.cell(x,z)
+    if(k<0||!roads.cost[k]||roads.cost[k]&128)continue
+    const {s:a,t:b}=f.road.project(x,z)
+    if(a>=215&&a<=255.4&&b>=1.435&&b<=4.10)roads.cost[k]|=128
+  }
   for(const [x,z,cost] of [[-998,-386,17],[-998,-387,15],[-999,-387,15],[-998,-388,15]]){
     const k=roads.cell(x,z),{s:a,t:b}=f.road.project(x,z)
     if(a>159&&a<162&&b>.8&&b<1.9&&roads.cost[k]===(128|cost))roads.cost[k]=cost

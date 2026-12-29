@@ -69,6 +69,45 @@ test('Huashan inner lane / walking and riding hold the turn past the shelter in 
   }
 })
 
+test('Huashan 1–2 / the two ranks at the diagonal stairs stay clear of both routes',()=>{
+  // F1291–1308. A valid path on the old lattice could still run
+  // through a parked scooter between successive routing cells.
+  const one:Vec=[-1297.24,-.887,-239.83],two:Vec=[-1258.10,-.869,-264.93]
+  const walls=new Set<Float32Array>()
+  for(const [x,z] of [[-1290,-244],[-1278,-252]]){
+    for(const row of s.pages.get(s.cell(x,z))??[]){
+      if(row.support||!/^hs2-inner-walk[12]-wall/.test(row.kind))continue
+      walls.add(s.triangles(row))
+    }
+  }
+  const edges:number[][]=[]
+  for(const p of walls)for(let i=0;i<p.length;i+=9){
+    if(Math.max(p[i+1],p[i+4],p[i+7])< -.8||Math.min(p[i+1],p[i+4],p[i+7])>.86)continue
+    for(let k=i;k<i+9;k+=3){
+      const next=k===i+6?i:k+3,dx=p[next]-p[k],dz=p[next+2]-p[k+2]
+      if(dx||dz)edges.push([p[k],p[k+2],dx,dz])
+    }
+  }
+  assert(edges.length>0)
+  for(const [a,b] of [[one,two],[two,one]])for(const opt of [walk,ride]){
+    const trip=planner.route(a,b,opt)
+    assert(trip&&trip.distance<52)
+    for(let j=1;j<trip.points.length;j++){
+      const x:number=trip.points[j-1][0],z:number=trip.points[j-1][2]
+      const [u,,v]=trip.points[j]
+      const n=Math.ceil(Math.hypot(u-x,v-z)/.1)
+      for(let h=0;h<=n;h++){
+        const px:number=x+(u-x)*h/n,pz:number=z+(v-z)*h/n
+        for(const [x0,z0,dx,dz] of edges){
+          const ox=px-x0,oz=pz-z0
+          const t=Math.max(0,Math.min(1,(ox*dx+oz*dz)/(dx*dx+dz*dz)))
+          if((ox-t*dx)**2+(oz-t*dz)**2<.48**2)assert.fail('parked vehicle at '+[px,pz])
+        }
+      }
+    }
+  }
+})
+
 test('Huashan inner lane / through crossings serve the doors and step landings',()=>{
   for(const [x,u,v] of [[-1231.7,-1228.65,-269.8],[-1211.22,-1208.84,-276.65],[-1205.6,-1208,-297.4],[-1170,-1170,-311],
     [-1130.24,-1130.9,-278.39],[-1110.38,-1109.69,-277.14],[-1107.5,-1105.3,-292.8]]){

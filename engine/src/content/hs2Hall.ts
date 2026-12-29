@@ -51,12 +51,18 @@ function axis(x:number,path=route){
 }
 const edge=(x:number,side:number)=>{
   const lane=1.495+.24*smooth((x+1027)/6)-.15*smooth((x+978)/9)
+  // The kerbs at the cabinet stay about 3 m apart across the bend
+  // (F1046–49, F1156–58). Ease out the extra Z span before the steps.
+  const cabinet=.2*smooth((x+1046)/3.5)*smooth((-1032.5-x)/7.5)
+  // F1090–94 and F1124 put the grass edges about 2.7 m apart past
+  // the last door. Preserve both the door spur and the street flare.
+  const taper=.225*smooth((x+948)/14)*smooth((-915.5-x)/6.5)
   const plaza=smooth((x+1023.6)/4.7)*smooth(side>0?(-1003.15-x)/5.25:(-1008.61-x)/4.4)
   // Keep a wheel's width past the junction before the stair approach
   // narrows back to the straight. The old return clipped the south track.
   const elbow=side>0?smooth((x+989.6)/4)*
     (.7*smooth((-980.25-x)/3.2)+.3*smooth((-971.5-x)/5.9)):0
-  const width=lane+plaza*(side<0?1.68:3.85)+elbow*.75
+  const width=lane+cabinet-taper+plaza*(side<0?1.68:3.85)+elbow*.75
   return axis(x)+side*(width+.264*smooth((x+919)/3.5))
 }
 function quad(out:number[],a:P,b:P,c:P,d:P){
@@ -74,23 +80,24 @@ function footprint(w:Site,x:number,z:number,width:number,depth:number,low:number
   const c:P=[b[0],low,z+depth/2],d:P=[a[0],low,c[2]]
   for(const [p,q] of [[a,b],[b,c],[c,d],[d,a]])barrier(w,p,q,high-low)
 }
-// Longitudinal sections from the two street ties, the cabinet step,
-// the stair apron and the two white tree bases. Keep their slow rise
-// and fall without carrying the two-metre terrain facets across the lane.
+// F1046–49 and F1155–58: the kerbs descend east past the cabinet.
+// Keep both door thresholds and the stair landing independent of the
+// through lane. In F1094–99 the lane rises to the east street, with
+// the same fall away from the junction on the return in F1120–24.
 // Each knot gives x, finished centre height and tangent in metres/metre.
 const mainSection=[
-  [-1047.5,.8728,.004],[-1042,1.088,.037],[-1035,1.366,.046],
-  [-1025,1.841,.046],[-1018,2.072,.023],[-1012,2.149,.002],
-  [-1007,2.163,.006],[-1001,2.246,.021],[-993,2.431,.022],
-  [-987,2.538,.011],[-979,2.579,0],[-968,2.548,-.004],
-  [-960,2.485,-.013],[-953,2.422,-.002],[-944,2.418,-.002],
-  [-937,2.366,-.017],[-932,2.221,-.042],[-925,1.829,-.063],
-  [-920,1.565,-.036],[-915.5,1.49,.001]
+  [-1047.5,.8728,.004],[-1044,.993,0],[-1036,.921,-.01],
+  [-1032,.897,.001],[-1025,1.048,.04],[-1020,1.256,.042],
+  [-1015,1.457,.037],[-1005,1.803,.034],[-1001,1.938,.033],[-993,2.177,.025],
+  [-987,2.295,.014],[-979,2.35,0],[-968,2.31,-.007],
+  [-960,2.23,-.01],[-953,2.17,-.009],[-949,2.117,-.022],
+  [-943,1.971,-.025],[-936,1.786,-.026],[-931,1.68,-.012],
+  [-929,1.668,0],[-924,1.716,.019],[-920,1.801,.022],[-915.5,1.87,.001]
 ]
 const frontageSection=[
-  [-1046.5,.853,.004],[-1042,1.068,.055],[-1036,1.277,.028],
-  [-1032,1.383,.028],[-1024,1.625,.032],[-1019,1.809,.047],
-  [-1016,2.015,.091],[-1012,2.482,.132],[-1008,2.998,.119],
+  [-1046.5,.853,.004],[-1042,.926,0],[-1036,.845,-.011],
+  [-1032,.822,.004],[-1028,.881,.024],[-1024,1.024,.064],
+  [-1019,1.5,.119],[-1012,2.458,.138],[-1008,2.998,.119],
   [-1006,3.208,.084],[-1003.5,3.342,0],[-1001.5,3.298,-.002]
 ]
 function section(x:number,knots:number[][]){
@@ -105,6 +112,16 @@ function streetLevel(x:number,z:number){
   // Only the last flare follows the transverse grade of the cross street.
   const fall=.006-.024*smooth((x+1047.5)/9)-.004*smooth((x+978)/14)-.028*smooth((x+925)/9.5)
   return section(x,mainSection)+(z-axis(x))*fall
+}
+// Carry the mouth into both lanes of the cross street. Spread the
+// change along the whole block, fading out before the next junctions.
+const crossingSection=[
+  [-258,0,0],[-254,.012,.008],[-250,.068,.018],[-246,.159,.028],
+  [-242,.291,.037],[-240,.368,.019],[-238,.38,0],[-233,.38,0],[-214,0,0]
+]
+function crossingLift(x:number,z:number){
+  if(x<=-926||x>=-894||z<=-258||z>=-214)return 0
+  return section(z,crossingSection)*smooth((x+926)/10)*smooth((-894-x)/12)
 }
 function ground(s:SurfaceData,x:number,z:number):P{
   const d=Math.max(0,z-edge(x,1),edge(x,-1)-z)
@@ -126,6 +143,7 @@ function frontageLevel(x:number,z:number){
 const endBed=(side:number)=>side>0?-1012.5:-1017
 const rimHeight=(side:number)=>side>0?.38:.212
 const backBed=(side:number)=>side>0?2.62:1.64
+const stairLip=.036
 function soil(s:SurfaceData,x:number,z:number){
   const side=z>axis(x)?1:-1,e=edge(x,side),d=(z-e)*side
   if(x< -1021.5||x>endBed(side)||d<.15||d>backBed(side)+.001)return s.height(x,z)
@@ -135,8 +153,14 @@ function soil(s:SurfaceData,x:number,z:number){
 }
 function verge(w:Site,m:Lot|undefined,a:P,b:P,sign:number,raised:boolean){
   const n=raised?.22:.155,height=raised?rimHeight(sign):.133
-  const finish=raised?106:107,p=up(a,height),q=up(b,height)
-  const l:P=[p[0],p[1],p[2]+n*sign],r:P=[q[0],q[1],q[2]+n*sign]
+  // Drop the roadside edge at the head of the low walk. The 155 mm
+  // kerb and the first part of the landing form one continuous ramp.
+  const kerb=([x,y,z]:P,outside:boolean):P=>{
+    const cut=sign<0?smooth(x+1033.5)*smooth(-1030-x):0
+    return [x,y+mix(height,outside?stairLip:0,cut),z+(outside?n*sign:0)]
+  }
+  const finish=raised?106:107,p=kerb(a,false),q=kerb(b,false)
+  const l=kerb(a,true),r=kerb(b,true)
   m?.quad(up(a,-.22),up(b,-.22),q,p,raised?0xcfb9a2:0xaba393,finish)
   deck(m,w,p,q,r,l,0xd2cabe,finish)
   m?.quad(l,r,up(r,-height-.42),up(l,-height-.42),0x979182,finish)
@@ -166,6 +190,12 @@ const bay=(x:number)=>x>=-1021.5&&x< -1005
 // The apron and the grass have different longitudinal subdivisions.
 // Keep the two end joints exact, including the 80 mm gap at the tower.
 const apronLeft=-985.72,apronRight=-979.58
+const stairLevel=2.43,apronEnd=-216.86
+function apronRamp(x:number,z:number){
+  const start=edge(x,1),k=(z-start)/(apronEnd-start)
+  const landing=stairLevel-.025*smooth((z+218.06)/1.198)
+  return mix(streetLevel(x,start),landing,smooth(k/.37))
+}
 // Two registered dorm approaches retain the original first risers.
 // Reuse their front-to-back run for the contact, finish and tread marks.
 const entrances=[
@@ -174,7 +204,7 @@ const entrances=[
 ]
 function entryY(e:typeof entrances[number],x:number,z:number){
   const start=edge(x,-1),k=sat((z-start)/(e.z-start))
-  return mix(streetLevel(x,start),e.y,.39*k+.61*smooth(k))
+  return mix(streetLevel(x,start),e.y,.84*k+.16*smooth(k))
 }
 function approaches(w:Site,west:Lot|undefined,east:Lot|undefined){
   for(const e of entrances){
@@ -224,11 +254,38 @@ function approaches(w:Site,west:Lot|undefined,east:Lot|undefined){
     deck(west,w,p(a,l),p(b,l),p(b,r),p(a,r),0xb19d90,89)
   }
 }
+// The WSP pavement has two clipped corners at the cabinet, and a
+// saw-cut edge on 871201139.0 beside the straight west kerb. Meet
+// those edges without extending the brick path into the cross street.
+// Each of these infills sits on the existing continuous road support.
+function streetJoints(s:SurfaceData,west:Lot,east:Lot){
+  const point=(x:number,z:number):P=>[x,s.height(x,z)+.002,z]
+  west.tri(point(-1048,-240.8),point(-1047.5,-240.52222),point(-1047.5,-241.1),0x9b9a94,107)
+  west.tri(point(-1046.59091,-242.54091),point(-1046.09646,-242.2624),point(-1046,-242.6),0x9b9a94,107)
+
+  // Preserve each change of bearing at the survey stones. Where the
+  // kerb and street cross, stop the joint at their exact intersection.
+  const stones=[[-246.2,-915.7],[-243.2,-915.5],[-240.1,-915.3],
+    [-237.1,-915.1],[-234,-915],[-230.4,-914.8],[-226.8,-915.1]]
+  const lip=(x:number,z:number):P=>[x,s.height(x,z)-.003,z]
+  for(let i=1;i<stones.length;i++){
+    const [z,a]=stones[i-1],[v,b]=stones[i]
+    const l=westKerb(z),r=westKerb(v),d=a-l,e=b-r
+    if(d<=0&&e<=0)continue
+    if(d>0&&e>0)east.quad(lip(l,z),lip(r,v),lip(b,v),lip(a,z),0x797b77,5)
+    else{
+      const t=mix(z,v,d/(d-e)),tip=lip(westKerb(t),t)
+      if(d>0)east.tri(lip(l,z),tip,lip(a,z),0x797b77,5)
+      else east.tri(tip,lip(r,v),lip(b,v),0x797b77,5)
+    }
+  }
+}
 function walkway(w:Site){
   const {s,lot}=w
   const west=lot([-1010,2,-232],'华山八栋西山墙前的砖坪和花池')
   const east=lot([-949,2,-226],'学生活动中心北侧混凝土小路')
   approaches(w,west,east)
+  if(west&&east)streetJoints(s,west,east)
   const p=(x:number,t:number)=>ground(s,x,mix(edge(x,-1),edge(x,1),t))
   for(let x=-1047.5;x< -915.5;x+=.5){
     const x1=x+.5,m=x< -981?west:east
@@ -249,7 +306,9 @@ function walkway(w:Site){
         const v=tower?-223.94:e[2]+sign*.84
         const z=mix(e[2],v,f),y=s.height(u,z)
         const h=tower?y+.061:y+.005
-        return [u,Math.max(y+.003,mix(e[1]-.017,h,f)),z]
+        let top=mix(e[1]-.017,h,f)
+        if(tower&&u<apronRight+1.5)top=mix(apronRamp(u,z),top,smooth((u-apronRight)/1.5))
+        return [u,Math.max(y+.003,top),z]
       }
       const left=sign>0&&x===-979.5?apronRight:x
       const right=sign>0&&x1===-986?apronLeft:x1
@@ -367,7 +426,7 @@ function walkway(w:Site){
       // a suspended chord between the two pavements.
       const bank=([x,y,z]:P,t:number):P=>{
         const end=side?z+.51:edge(x,1),v=mix(z,end,t)
-        const bed=s.height(x,v)+.009
+        const bed=s.height(x,v)+.009+.03*smooth((x+940)/4)*smooth(1-Math.abs(v+230)/2)
         const a=mix(y-.017,bed,smooth(Math.abs(v-z)/.78))
         const b=side?bed:streetLevel(x,end)-.019
         const h=mix(a,b,smooth((t-.8)/.2))
@@ -467,9 +526,10 @@ export function meshes(root:T.Group,grade:WestGrade){
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i),y=p.getY(i),red=Math.round(c.getX(i)*255)
       if(o.name==='hsactivity-road_mesh-0'){
-        if(red===177&&z> -246&&z< -229&&Math.abs(x+913.81-.05589*(z+218.25))<.126){
-          const h=grade.surface.height(x,z)+.004
-          p.setY(i,mix(y,h,smooth((z+246)/3)*smooth((-229-z)/3)))
+        // Both shoulder lines and the two crossings share the adjusted
+        // road bed. The centre dashes across the mouth stay retired.
+        if(red===177&&z> -258&&z< -214&&Math.abs(x+910.54-.05589*(z+218.25))<3.69){
+          p.setY(i,grade.surface.height(x,z)+.004)
           changed=true
           continue
         }
@@ -477,9 +537,17 @@ export function meshes(root:T.Group,grade:WestGrade){
           retired.add(i);p.setY(i,grade.surface.height(x,z)-.059);changed=true
           continue
         }
+        if((red===177||red===217)&&crossingLift(x,z)>0){
+          p.setY(i,y+crossingLift(x,z))
+          changed=true
+          continue
+        }
         if(x> -1000.25&&x< -997.45||x> -952.21&&x< -947.86){
           const e=entrances[x< -980?0:1]
-          if(z<edge(x,-1)+.054&&z>e.z-.06&&[106,123,145,217].includes(red)){
+          // The first brown tile on the west ramp still lies on the
+          // roadway. Seat it with the rest of the old approach.
+          const toe=e===entrances[0]&&red===145?.46:.054
+          if(z<edge(x,-1)+toe&&z>e.z-.06&&[106,123,145,217].includes(red)){
             const t=sat((z-edge(e.x,-1))/(e.z-edge(e.x,-1)))
             if(Math.abs(x-mix(e.x,e.u,t))<1.15){
               const top=entryY(e,x,z)
@@ -533,7 +601,7 @@ export function meshes(root:T.Group,grade:WestGrade){
 function flight(w:Site){
   const m=w.lot([-978,8,-220],'华山学生活动中心北面折返梯')
   const x0=apronRight,x1=-977.36,mid=(x0+x1)*.5
-  const front=-224.76,back=-218.06,low=2.43,run=3.46
+  const front=-224.76,back=-218.06,low=stairLevel,run=3.46
   // f1074–76 show a longer front landing than the rear return.
   const a=front+1.8,b=a+run
   const brick=0xb57470,trim=0xe4dace
@@ -562,24 +630,33 @@ function flight(w:Site){
   // Reconnect the short apron to the shoulder of 693383718.0. The
   // original service walkway runs along the west side of the stair.
   const apron=(k:number,t:number):P=>{
-    const x=mix(apronLeft,x0,t),z=mix(edge(x,1),-216.86,k)
+    const x=mix(apronLeft,x0,t),z=mix(edge(x,1),apronEnd,k)
     const h=ground(w.s,x,z)
-    h[1]=mix(h[1],low-.025*smooth((z-back)/1.198),smooth((k-.025)/.3)*t)
+    const ramp=apronRamp(x,z)
+    // Meet the gallery return at x=-982.02. West of that corner the
+    // apron rolls down onto the lawn beside the stair.
+    const weight=mix(smooth(t/.84),t,smooth((k-.6)/.4))
+    const grass=smooth((k-.78)/.22)*smooth((-982.02-x)/.94)
+    h[1]=mix(mix(h[1],ramp,weight),w.s.height(x,z)+.004,grass)
     return h
   }
+  const cuts=[0,.125,.25,.375,(-982.96-apronLeft)/(x0-apronLeft),.5,
+    (-982.02-apronLeft)/(x0-apronLeft),.625,.75,.875,1]
   for(let j=0;j<16;j++){
     const u=j/16,v=(j+1)/16
-    for(let i=0;i<8;i++){
-      const l=i/8,r=(i+1)/8
+    for(let i=1;i<cuts.length;i++){
+      const l=cuts[i-1],r=cuts[i]
       deck(m,w,apron(u,l),apron(v,l),apron(v,r),apron(u,r),0xbdb7ad)
+      if(j===15&&m){
+        const a=apron(v,l),b=apron(v,r)
+        m.quad(a,b,up(b,-.62),up(a,-.62),0x898275)
+      }
     }
     for(const t of [0,1]){
       const a=apron(u,t),b=apron(v,t)
       m?.quad(a,b,up(b,-.58),up(a,-.58),0x938c7d)
     }
   }
-  const q=apron(1,1),r=apron(1,0)
-  m?.quad(q,r,up(r,-.62),up(q,-.62),0x898275)
   // The mapped spur runs beneath the upper flight for its final turn.
   // Keep the walking surface through the approach, clear of the divider.
   deck(m,w,[x0,low,a],[x0,low,b],[mid,low,b],[mid,low,a],0xb9b5a9)
@@ -935,7 +1012,7 @@ function eightGallery(w:Site,m:Lot|undefined,start:number,end:number,count:numbe
 function hallBikes(w:Site,m:Lot|undefined){
   const bays=[
     [-1019.66,-1,.18],[-1016.64,-1,-.21],[-1014.23,-1,.09],
-    [-1017.71,1,-.08],[-1015.88,1,.12],[-1013.41,1,-.16],[-1012.05,1,.18],
+    [-1017.71,1,-.08],[-1015.88,1,.12],[-1014.18,1,-.16],[-1012.88,1,.18],
     [-1009.18,1,-.17],[-1006.83,1,.14]
   ]
   for(const [x,side,angle] of bays){
@@ -1198,15 +1275,28 @@ export function grade(x:number,z:number,old:number){
   }
   if(x> -906&&x< -885&&z> -240&&z< -225){
     const bank=smooth((x+904.7)/4.1)*smooth((-885-x)/5)*smooth((z+240)/5)*smooth((-225-z)/4.37)
-    return mix(old,Math.min(old,.243),bank)
+    old=mix(old,Math.min(old,.243),bank)
   }
+  old+=crossingLift(x,z)
   // Limit the cut to the paved width. The adjacent beds, the lower
   // landing, the steps and the foundations keep their separate datums.
-  if(x>=-952&&x<=-948&&z===-238)return Math.min(old,entryY(entrances[1],x,z)-.089)
-  if(x>=-970&&x<=-918&&z> -240&&z< -225){
+  if(x>=-952&&x<=-948&&z>=-240&&z<=-236)return Math.min(old,entryY(entrances[1],x,z)-.089)
+  if(x>=-1000&&x<=-998&&z>=-238&&z<=-234)return Math.min(old,entryY(entrances[0],x,z)-.093)
+  if(x>=-1004&&x<=-918&&z> -240&&z< -223){
     const d=Math.abs(z-axis(x))
-    const w=smooth((x+970)/8)*smooth((-916-x)/6)*smooth((4.67-d)/1.87)
-    if(w>0)return mix(old,streetLevel(x,z)-.113,w)
+    const w=smooth((x+1004)/4)*smooth((-916-x)/2.8)*smooth((4.96-d)/2)
+    if(w>0)old=mix(old,streetLevel(x,z)-.113,w)
+  }
+  // Take the old hill down with the cabinet run. The brick court is
+  // wider on the hall side. Fade the cut behind each planter and along
+  // the short spur so the grass and the approach meet the new paving.
+  if(x> -1046&&x< -994&&z> -242&&z< -212){
+    const right=edge(x,1)
+    const spur=smooth((x+1021.5)/7)*smooth((-1002-x)/5)
+    const across=Math.min(smooth((right+8.5+2.3*spur-z)/(7+4.2*spur)),smooth((z-edge(x,-1)+4.8)/3))
+    const w=smooth((x+1046)/3.5)*smooth((-994-x)/7)*across
+    old=mix(old,Math.min(old,streetLevel(x,Math.min(right,z))-.113),w)
+    if(z===-238&&x>=-1034&&x<=-1030)old=Math.min(old,frontageLevel(x,z)-.084)
   }
   if(z===-234&&x>=-1018&&x<=-1012)
     return Math.min(old,streetLevel(x,z)-.064)
@@ -1215,9 +1305,11 @@ export function grade(x:number,z:number,old:number){
   if(x<=-1045||x>=-1001||z<=-259||z>=-236)return old
   const end=smooth((x+1044)/6)*smooth((-1030-x)/2)*smooth((z+259)/5)*smooth((-237-z)/4)
   const side=smooth((x+1036)/4)*smooth((-1005-x)/10)*smooth((z+245)/3)*smooth((-236-z)/2)
-  const low=1.235+.029*(x+1034)
+  const low=Math.min(1.235+.029*(x+1034),frontageLevel(x,frontageZ(x))-.046)
   const apron=mix(old,Math.min(old,low),Math.max(end,side))
   if(x===-1002&&z===-242)return Math.min(apron,3.354)
+  if(x>=-1044&&x<=-1042&&z>=-244&&z<=-242)
+    return Math.min(apron,frontageLevel(x,z)-.058)
   if(x>=-1042&&x<=-1004&&z>=-242&&z<=-240)
     return frontageLevel(x,z)-.095
   return apron
@@ -1268,12 +1360,13 @@ function footEight(w:Site){
   // The short descent bears on the upper kerb and the lower walk.
   const step=(x:number,t:number):P=>{
     const low=point(x,1),z=edge(x,-1)-.155,high=ground(w.s,x,z+.155)[1]+.133
-    return [x,mix(high,low[1],sat((t-.18)/.4)),mix(z,low[2],t)]
+    const y=t<.11?high-(.133-stairLip)*(1-t/.11):mix(high,low[1],sat((t-.18)/.4))
+    return [x,y,mix(z,low[2],t)]
   }
   const left=-1032.5,right=-1031
   for(let j=0;j<2;j++){
     const a=mix(left,right,j/2),b=mix(left,right,(j+1)/2)
-    for(const [u,v] of [[0,.18],[.18,.58],[.58,1]]){
+    for(const [u,v] of [[0,.11],[.11,.18],[.18,.58],[.58,1]]){
       const l=step(a,u),r=step(b,u),q=step(b,v),p=step(a,v)
       if(!m||u!==.18)deck(m,w,l,r,q,p,0xc5bcae,88)
       else for(let i=0;i<3;i++){
@@ -1319,6 +1412,26 @@ function footEight(w:Site){
 // grass seam, before the regular terrain delta is applied. The walls,
 // opening, original entry steps and the first occupied floor stay fixed.
 export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
+  // The old terracotta strip shares its grid with the lane and the
+  // bicycle spur. Unlike grass, this material skips the generic ground
+  // shift. Move both copies of each shared vertex with the cut below.
+  const west=s.west
+  if(west&&band<=1&&ox> -1080&&ox< -960&&oz> -276&&oz< -180){
+    pavingFaces(p,ink,ox,oz,q,(_x,_z,source,first)=>{
+      if(source!=='trail')return undefined
+      for(let k=first;k<first+9;k+=3){
+        const x=ox+p[k]*q,z=oz+p[k+2]*q
+        if(x<=-1046||x>=-966.53||z<=-245||z>=-212)continue
+        if(x>=-994&&Math.abs(z-axis(x,registered))>2.52)continue
+        // The coarse spur triangles span the grade break. Recess only
+        // the end below the brick court and leave the exposed end flush.
+        const recess=bay(x)&&z>=edge(x,-1)&&z<=edge(x,1)?.035:0
+        const to=p[k+1]+Math.round((west.delta(x,z)-recess)/q)
+        if(to>=-32768&&to<p[k+1]&&Math.abs(oy+to*q-s.height(x,z))<.09)p[k+1]=to
+      }
+      return undefined
+    })
+  }
   // The single uncovered corner between 100, 167 and 168 retained
   // an old apron roughly 93 mm below the installed soil and paving.
   if(band<=1&&ox> -1115&&ox< -980&&oz> -308&&oz< -175){
@@ -1493,6 +1606,17 @@ export function linkHall(s:SurfaceData){
   for(let v=-232;v<=-229;v++)for(let x=-953;x<=-951;x++)
     if(g.at(x,v)===143)cost(g.cell(x,v),36)
   for(const k of lane)cost(k,15)
+  // Pass west of the projecting stair before turning under the gallery.
+  // The old chord put the east shoulder through the front parapet.
+  const passage=line('860508656.0')
+  if(passage?.length===2&&passage[0][0]===-981.42&&passage[1][0]===-978){
+    passage.splice(1,0,[-981.08,-223.25],[-980.46,-219.64],[-979.66,-217.36])
+    for(let z=-225;z<=-218;z++){
+      const x=z< -219?-981:-980,k=g.cell(x,z)
+      if((g.cost[k]&63)>=34&&s.levels(x,z).some(q=>q.id.startsWith('surface.hs2-hall-deck')&&
+          Math.abs(q.y-s.roadHeight(x,z))<.01))cost(k,128|15)
+    }
+  }
   // Replace the stale trunk masks on the inside return, conditioned
   // on its new 15.5 cm sidewalk rather than on the triangle of grass.
   for(let x=-908;x<=-896;x++)for(let z=-246;z<=-233;z++){
@@ -1847,7 +1971,7 @@ function returnWalk(w:Site){
     const width=1.86+.335*Math.sin(Math.PI*t)
     const a=x-d*width*dz/length,b=z+d*width*dx/length
     const lip=.065+.089*smooth(Math.min(t,1-t)/.17)
-    return [a,section(t,curve)+lip-.036*d,b]
+    return [a,section(t,curve)+lip-.036*d+crossingLift(a,b),b]
   }
   const flank=(t:number,k:number):P=>{
     const [x,y,z]=tile(t,0)

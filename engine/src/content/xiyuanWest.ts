@@ -31,6 +31,7 @@ import {sportsGrade,sportsWeight,sportsContacts} from './huashanSports'
 import {avenueContacts} from './huashanAvenue'
 import {walkContacts} from './huashanLakeWalk'
 import {spurContacts} from './huashanSpur'
+import {drapeSpur} from './huashanSpurProfile'
 import {parcelGrade} from './huashanParcelGrade'
 import {avenueArea,avenueGrade,benchWeight,avenuePosts,avenuePole,avenueTree,avenueTurf} from './huashanBench'
 import {quayContacts,quaySurface} from './huashanQuay'
@@ -410,7 +411,12 @@ export class WestGrade{
         this.parking.push(car)
       }
     }
-    this.parking.forEach((car,j)=>place('xiyuan-parked-'+j,car.hull,false,car.atCourt?[0,car.hull.length]:undefined))
+    // The one-metre network predates these bays. In particular the
+    // engineering wagon and the crossover by the No. 5 bend extend
+    // into mapped lanes. Use the same chamfered sides for both
+    // planning and contact, including where a car spans two tiles.
+    this.parking.forEach((car,j)=>place('xiyuan-parked-'+j,car.hull,false,
+      car.atCourt||car.inLane?[0,car.hull.length]:undefined))
     northContacts(data,place)
     gateContacts(place,(x,z)=>data.height(x,z))
     stadiumContacts(data,place)
@@ -429,7 +435,13 @@ export class WestGrade{
     lakesideContacts((x,z)=>data.height(x,z),place)
     spurContacts(data,this.edges,(row,p)=>this.contacts(row,p))
     replaceOldFlight(data,this.edges)
-    if(this.court)routeContacts(data,place)
+    if(this.court)routeContacts(data,(kind,points,support)=>{
+      // The survey graph predates the pool corner and the angled
+      // parking at Halls 4–7.
+      // Reuse the same compact walls for route planning and contact.
+      const street=!support&&/^hs2-outer-[1-5]-wall/.test(kind)
+      place(kind,points,support,street?[0,points.length]:undefined)
+    })
     linkDormWalks(data)
   }
   delta(x:number,z:number){
@@ -463,6 +475,14 @@ export class WestGrade{
   // Preserve the signed travel pack and its save compatibility. Only a
   // map with the live survey installed can replace the old landing Y.
   travelFoot(id:string,x:number,z:number){
+    // The widened pool lane now covers the original grass landing at
+    // the engineering side steps. Keep its surveyed XZ and face the
+    // same doorway, with the sole on the finished concrete.
+    if(this.court&&id==='campus.engineering')
+      return this.surface.levels(x,z).find(q=>q.id.startsWith('surface.hs2-pool-drive-deck-'))?.y
+    // The bank, parcel apron and top turn share the installed paving.
+    if(this.court&&(id==='huashan.apron'||id==='huashan.bank'||id==='huashan.bend'))
+      return this.surface.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y
     if(!this.court||id!=='district.westgate.inside')return
     return this.surface.levels(x,z).find(q=>q.id.startsWith('surface.hs-avenue-survey-gate.'))?.y
   }
@@ -821,6 +841,7 @@ export class WestGrade{
       if(to<-32768||to>32767)continue
       if(lamp||Math.abs(oy+to*q-this.surface.height(x,z))<.95)p[k+1]=to
     }
+    drapeSpur(this.surface,p,ink,ox,oy,oz,q)
   }
 }
 // Survey frame in scripts/inspection/hs1113/west.py. The native cover

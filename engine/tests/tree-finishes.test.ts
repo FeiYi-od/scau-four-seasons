@@ -43,10 +43,10 @@ test('tree kit / paint follows the two measured trunks and the rebuilt verge is 
   // Supplemental trees are sent to the renderer separately from the registry.
   if(surface.west?.court){
     const authored=westTrees(surface.west)
-    assert.equal(newStems.length,173)
+    assert.equal(newStems.length,175)
     assert.equal(authored.length,57+newStems.length)
-    assert.equal(authored.slice(57).filter(t=>t.white>0).length,135)
-    checkNorthBank(surface,authored[222])
+    assert.equal(authored.slice(57).filter(t=>t.white>0).length,137)
+    checkNorthBank(surface,authored[224])
     // The relocated boulevard tree now stands on soil beyond the tile edge.
     assert.deepEqual(surface.levels(-793.2,-121.28465).map(q=>q.id),['surface.ground.-25.-4'])
     // Downhill contacts at the trunk perimeter. The two bank trees and

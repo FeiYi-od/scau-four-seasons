@@ -5,8 +5,12 @@ import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import {build} from '../src/content/hs2Hall'
+import type {Vec} from '../src/content/schema'
+import {ready} from '../src/kernel/physics'
+import {World} from '../src/kernel/world'
 
-const s=surfaceFor(compile(loadSources('campus'),'campus'))!
+const def=compile(loadSources('campus'),'campus')
+const s=surfaceFor(def)!
 const road=(id:string)=>s.roads!.meta.roads.find(q=>q[0]===id)![4]
 
 // Sample independently of the tessellation. The dorm and the hall are on
@@ -44,6 +48,142 @@ test('Huashan 8 / the concrete strip meets both streets without a lip or a cross
       assert(Math.abs(left-right)<1.16*max,'crossfall at '+x+', '+z)
     }
   }
+})
+
+test('Huashan 8 / the angled cabinet run leaves about three metres between kerbs',()=>{
+  // Measure across the bend, normal to the travel direction in F1046–49
+  // and F1156–58. A fixed offset along Z loses width on the diagonal.
+  for(const [x,z,slope] of [[-1042.5,-238.745,.562],[-1040.5,-237.621,.554],[-1036.5,-235.791,.356]]){
+    const centre=s.roadHeight(x,z)
+    for(const side of [-1,1]){
+      const at=(distance:number)=>{
+        const d=side*distance/Math.hypot(1,slope)
+        return s.roadHeight(x-d*slope,z+d)
+      }
+      assert(Math.abs(at(1.4)-centre)<.05,'kerb intrudes at '+x+', '+side)
+      assert(at(1.56)>centre+.08,'kerb missing at '+x+', '+side)
+    }
+  }
+})
+
+test('Huashan 8 / the concrete between the lawns narrows before the east street',()=>{
+  // F1090–94 and the reverse view at F1124. Test the drop to turf,
+  // since both the grass and the concrete have walkable deck faces.
+  const [[a,b],[c,d]]=road('693383718.0').slice(-2)
+  for(const x of [-934,-929,-924]){
+    const z=b+(d-b)*(x-a)/(c-a)
+    const centre=s.roadHeight(x,z)
+    for(const side of [-1,1]){
+      const at=(distance:number)=>s.roadHeight(x,z+side*distance)
+      const fall=at(1)-centre
+      assert(Math.abs(at(1.32)-centre-1.32*fall)<.005,'short slab at '+x+', '+side)
+      assert(at(1.42)<centre+1.42*fall-.01,'missing verge at '+x+', '+side)
+    }
+  }
+})
+
+test('Huashan 8 / the cabinet run falls east on both wheel tracks and meets the brick court gradually',()=>{
+  // F1046–49 face the bicycle signs. F1155–58 look back past the same
+  // cabinet. The opposite view checks the sign independently of pitch.
+  const cabinet=[[-1044,-239.59],[-1036,-235.62],[-1033.5,-234.95]]
+  const court=[[-1033.5,-234.95],[-1024.33,-232.99],[-1012.91,-230.14],
+    [-1002.1,-229.65],[-992.77,-229.54]]
+  for(const d of [-1.1,-.58,0,.58,1.1]){
+    const [west,middle,east]=cabinet.map(([x,z])=>s.roadHeight(x,z+d))
+    assert(west>middle&&middle>east&&west-east>.06,'wrong fall at '+d+' m')
+    scan(court,.0058,d)
+  }
+  // Retain the low path below the three steps and the actual street tie.
+  const top=s.roadHeight(-1031.75,-236.6),foot=s.roadHeight(-1031.75,-240.63)
+  assert(top>foot+.19&&top<foot+.42)
+  assert(Math.abs(s.roadHeight(-1047.6,-241.4)-.873)<.005)
+  // The unbranched station at -993 is part of the climb, not a landing.
+  const start=s.roadHeight(-1025,-233.13),end=s.roadHeight(-993,-229.54)
+  assert(end>start&&end-start<1.2)
+})
+
+test('Huashan 8 / the east approach rises towards the street on both tracks',()=>{
+  // F1094–99 approach the road, F1120–24 travel back down the same path.
+  const [[a,b],[c,d]]=road('693383718.0').slice(-2)
+  const z=(x:number)=>b+(d-b)*(x-a)/(c-a)
+  for(const side of [-1.2,-.58,0,.58,1.2]){
+    const at=(x:number)=>s.roadHeight(x,z(x)+side)
+    assert(at(-923)>at(-927)&&at(-917)>at(-923)&&at(-917)-at(-927)>.062,
+      'east approach falls into the street at '+side)
+    assert(at(-920)>at(-931)+.06,'rise starts too late at '+side)
+    scan([[-951,z(-951)],[-915.5,z(-915.5)]],.006,side)
+  }
+  // The new junction height must run out along both traffic lanes.
+  const [[u,v],[m,n],[r,t]]=road('871201139.0')
+  for(const side of [-1.72,-.58,0,.58,1.72]){
+    const from=u+(m-u)*(-256-v)/(n-v)
+    scan([[from+side,-256],[m+side,n],[r+side,t]],.009)
+  }
+})
+
+test('Huashan 8 / the upper stair landing can be entered and stood on from both directions',async()=>{
+  await ready()
+  const w=new World(def,true)
+  try{
+    for(const x of [-1032.25,-1031.75,-1031.25]){
+      const at=(z:number):Vec=>[x,s.roadHeight(x,z),z]
+      const road=at(-235.3),top=at(-236.78)
+      w.physics.refresh(road)
+      for(let i=0;i<=40;i++){
+        const p=at(-235.3-i*.04)
+        assert(w.physics.canStand(p),'blocked at '+p)
+      }
+      for(const [p,q] of [[road,top],[top,road]]){
+        const hit=w.space.trace(p,q,'walk')
+        assert.equal(hit.status,'clear',JSON.stringify(hit.reason))
+        assert.equal(hit.evidence,'live')
+      }
+    }
+  }finally{w.dispose()}
+})
+
+test('Activity centre / the mapped passage clears the projecting stair on both sides',async()=>{
+  await ready()
+  const w=new World(def,true)
+  try{
+    const way=road('860508656.0')
+    for(const d of [-.74,.74]){
+      for(let i=1;i<way.length;i++){
+        const [x,z]=way[i-1],[u,v]=way[i]
+        const n=Math.ceil(Math.hypot(u-x,v-z)*5)
+        for(let j=0;j<=n;j++){
+          const a=x+d+(u-x)*j/n,b=z+(v-z)*j/n
+          const p:Vec=[a,s.roadHeight(a,b),b]
+          if(i===1&&j===0)w.physics.refresh(p)
+          assert(w.physics.canStand(p),'stair intrusion at '+p)
+        }
+      }
+    }
+  }finally{w.dispose()}
+})
+
+test('Huashan 8 / the parked bikes leave both sides of the hall spur open',async()=>{
+  await ready()
+  const w=new World(def,true)
+  try{
+    const [[x,z],[u,v]]=road('693294866.0')
+    const length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length
+    const at=(t:number,d:number):Vec=>{
+      const a=x+dx*t-dz*d,b=z+dz*t+dx*d
+      return [a,s.roadHeight(a,b),b]
+    }
+    w.physics.refresh(at(4,0))
+    for(const d of [-.74,0,.74]){
+      const a=at(2,d),b=at(5.5,d)
+      w.physics.ensure(a)
+      w.physics.ensure(b)
+      for(const [p,q] of [[a,b],[b,a]]){
+        const hit=w.space.trace(p,q,'walk')
+        assert.equal(hit.status,'clear',JSON.stringify(hit.reason))
+        assert.equal(hit.evidence,'live')
+      }
+    }
+  }finally{w.dispose()}
 })
 
 test('Huashan 8 / the low walk, hall passage and original door approaches have no unplanned step',()=>{

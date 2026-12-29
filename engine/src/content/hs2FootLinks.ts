@@ -2,6 +2,8 @@
 import type {SurfaceData} from './surface'
 import type {Vec} from './schema'
 import {linkHall} from './hs2Hall'
+import {linkPool} from './hs2Pool'
+import {labPassage} from './hs2East'
 import {linkMusic} from './hs2Music'
 import {linkTeaching} from './hs2Teaching'
 import {linkBoulevard} from './hs2BoulevardLinks'
@@ -12,6 +14,7 @@ import {gatePoint,gateStation,gateT,gateY} from './hs2Survey'
 export function linkFootways(s:SurfaceData){
   if(!s.roads)return
   linkHall(s)
+  linkPool(s)
   linkMusic(s)
   linkTeaching(s)
   linkBoulevard(s)
@@ -20,37 +23,74 @@ export function linkFootways(s:SurfaceData){
   linkEastWalk(s)
   const west=westPassage(s),east=eastPassage(s),rise=risePassage(s)
   const seven=sevenApproach(s)
-  const passage=lowerApproach(s)
-  if(!east&&!rise&&!seven&&!passage)return west
-  return (from:Vec,to:Vec)=>passage?.(from,to)??seven?.(from,to)??rise?.(from,to)??west?.(from,to)??east?.(from,to)
+  const passage=lowerApproach(s),lab=labPassage(s)
+  if(!east&&!rise&&!seven&&!passage&&!lab)return west
+  return (from:Vec,to:Vec)=>passage?.(from,to)??seven?.(from,to)??rise?.(from,to)??west?.(from,to)??east?.(from,to)??lab?.(from,to)
 }
 
-// No. 45 north stair, 12:18–12:23. The one-metre grid cuts through the
-// inside rail. Aim 12 cm inside each landing so the sampled support is
-// the flat stone rather than either of the adjoining bevels.
+// No. 45 north stair, 12:18–12:23. Keep the turns on the level stones.
+// A replan from the middle landing used to snap to (-988,-392), only
+// 28 cm from the rail, inside the player's 29 cm capsule.
 function risePassage(s:SurfaceData){
+  const dx=.950736,dz=.31,ox=-990.33,oz=-389.67
   const foot=(u:number,v:number):Vec=>{
-    const x=-990.33+.950736*u-.31*v,z=-389.67-.31*u-.950736*v
+    const x=ox+dx*u-dz*v,z=oz-dz*u-dx*v
     return [x,s.roadHeight(x,z),z]
   }
-  const turns=[foot(-.12,0),foot(2.776,1.086),foot(3.586,1.086),foot(5.76,1.42)]
-  for(const [x,y,z]of turns.slice(1)){
+  const turns=[[-.12,0],[2.776,1.086],[3.586,1.086],[5.76,1.42]].map(([u,v])=>({u,p:foot(u,v)}))
+  for(const {p:[x,y,z]}of turns.slice(1)){
     if(!s.levels(x,z).some(p=>p.id.startsWith('surface.hs2-rise45-treads.')&&Math.abs(p.y-y)<.025))return
   }
-  // Restrict the suggestion to opposite ends of the same surveyed walk.
-  // The open fork, nearby streets and any stacked floors stay separate.
-  const side=([x,y,z]:Vec)=>{
-    if(x< -1000.25||x> -979.05||z< -397.75||z> -386.1)return 0
-    const lower=x< -990.33
-    const [a,,b]=lower?turns[0]:turns[3]
-    const dx=(lower?-999.84:-979.50)-a,dz=(lower?-386.57:-397.27)-b
-    const span=Math.hypot(dx,dz),u=x-a,v=z-b,t=(u*dx+v*dz)/span
-    if(t<.18||t>span+.18||Math.abs(u*dz-v*dx)>.32*span||Math.abs(s.roadHeight(x,z)-y)>.19)return 0
-    return lower?-1:1
+  const stair=(id:string)=>id.startsWith('surface.hs2-rise45-treads.')||id.startsWith('surface.hsreal-east-steps.')
+  // Match the two slanted runs in hs2Rise45, including the flat break.
+  const clamp=(k:number)=>Math.max(0,Math.min(k,1))
+  const centre=(u:number)=>1.086*clamp(u/2.69)+.334*clamp((u-3.62)/1.42)
+  const station=([x,y,z]:Vec,starting:boolean)=>{
+    if(x< -1000.25||x> -979.05||z< -397.75||z> -386.1)return
+    const u=dx*(x-ox)-dz*(z-oz),v=-dz*(x-ox)-dx*(z-oz)
+    if(u<turns[0].u||u>turns[3].u){
+      const lower=u<0
+      const [a,,b]=lower?turns[0].p:turns[3].p
+      const tx=(lower?-999.84:-979.50)-a,tz=(lower?-386.57:-397.27)-b
+      const span=Math.hypot(tx,tz),t=((x-a)*tx+(z-b)*tz)/span
+      // The streamed return reaches the 99 cm cheeks up to 48 cm off
+      // centre. Taper back in before the rails at the first landing.
+      const width=u< -2.48?.5:.32
+      if(t>span+.18||Math.abs((x-a)*tz-(z-b)*tx)>width*span)return
+    }else if(Math.abs(v-centre(u))>.32)return
+    // At the foot of the stair the lower paving continues over a
+    // brief 11 cm dip in the road height field. Use its signed stone.
+    const h=s.roadHeight(x,z)
+    const floor=s.levels(x,z).find(q=>u< -5.26
+      ?Math.abs(y-q.y)<.085&&(stair(q.id)||q.id.startsWith('surface.hsreal-lower-paving.')||
+        u< -7&&q.id.startsWith('surface.xiyuan-junction-hill14-0.'))
+      :Math.abs(q.y-h)<.025&&stair(q.id))
+    if(!floor)return
+    const lift=y-floor.y
+    if(Math.abs(lift)>.085){
+      // The moving capsule can already rest on the next nose while its
+      // centre still projects onto the lower tread. Only the start can
+      // use that rise, and the higher stone must be within one radius.
+      if(!starting||lift<0||lift>.19||!s.levels(x+.29*dx,z-.29*dz).some(q=>stair(q.id)&&q.y>=y-.02))return
+    }
+    return {u,lift}
   }
   return (from:Vec,to:Vec)=>{
-    const a=side(from)
-    if(a&&side(to)===-a)return {points:a<0?turns:turns.slice().reverse(),preferred:true}
+    const a=station(from,true)
+    if(a===undefined)return
+    const b=station(to,false)
+    if(b===undefined)return
+    const via=turns.filter(({u})=>u>Math.min(a.u,b.u)+.01&&u<Math.max(a.u,b.u)-.01)
+    if(!via.length)return
+    if(a.u>b.u)via.reverse()
+    const points=via.map(turn=>turn.p)
+    // Re-centre on the occupied stone before descending. Otherwise
+    // the first sample can drop across two risers at once.
+    if(a.lift>.085&&a.u-via[0].u>.04){
+      const u=a.u-.04,stone=foot(u,centre(u))
+      if(from[1]-stone[1]<=.19)points.unshift(stone)
+    }
+    return {points,preferred:true}
   }
 }
 

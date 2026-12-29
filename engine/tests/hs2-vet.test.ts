@@ -301,14 +301,20 @@ test('Ziwei West / first lab drive clears the pole, hydrant and two flared trunk
   const edge=(u:number,t:number)=>[-901.65+.638736456*u-.76942559*t,-600.31+.76942559*u+.638736456*t] as const
   for(const u of [5.57,6.51,7.69]){
     let last=0
-    for(let j=37;j<=124;j++){
+    // f0210–0216: the utility cover and hydrant are on the rising
+    // apron. The former t=12.4 court plane cut across that slope.
+    for(let j=37;j<=169;j++){
       const [x,z]=edge(u,j/10)
-      const h=s.levels(x,z).find(p=>p.id.startsWith('surface.hs2-east-animal-deck'))?.y
-      assert(h!==undefined,'lab drive opens below the pavement at '+u+', '+j)
-      if(last)assert(h>=last-.013&&h-last<.047,'step in lab drive at '+u+', '+j)
+      const layers=s.levels(x,z).filter(p=>p.id.startsWith('surface.hs2-east-animal-deck'))
+      assert.equal(layers.length,1,'missing or stacked pavement at '+u+', '+j)
+      const h=layers[0].y
+      if(last)assert(h>=last-.001&&h-last<.0182,'step in lab drive at '+u+', '+j)
+      if(j===74)assert(h>3.62&&h<3.74)
+      if(j===103)assert(h>4.09&&h<4.22)
+      if(j===124)assert(h>4.46&&h<4.55)
+      if(j>=163)assert(Math.abs(h-5.137)<.002)
       last=h
     }
-    assert(Math.abs(last-5.137)<.061)
   }
   for(const [u,t] of [[8.506,4.736],[13.08,4.309]]){
     const [x,z]=edge(u,t)
@@ -332,4 +338,78 @@ test('Ziwei West / only the retreated shed moves on the campus map',()=>{
   const adjacent=world.entities.find(e=>e.plot?.key==='b18660cd-9eef-44ca-9dad-bb3233ec88f4')
   assert(adjacent?.plot)
   assert.deepEqual(adjacent.p,[-958.174,2.02,-629.005])
+})
+
+// F0192–0218. W01Q and W01J put the steeper descent before the
+// low courtyard. Compare two secants on each wheel track, removing
+// the rubber speed hump from the roadway datum.
+test('Ziwei West / the yard descent eases before the laboratory turn',()=>{
+  for(const d of [-3.4,-.58,0,.58,3.4]){
+    const height=(u:number)=>road.at(u,d)[1]
+    const upper=(height(232)-height(255))/23
+    const lower=(height(260)-height(280))/20
+    assert(upper>.063&&upper<.074,'shallow upper approach at '+d)
+    assert(lower>.041&&lower<.057,'steep approach to the junction at '+d)
+    assert(upper-lower>.01,'missing grade change at '+d)
+  }
+  // The retained footway has a separate crossfall. Inspect both
+  // edges and the centre all the way to the sloping approach.
+  for(const d of [-3.73,-5.61,-8.35]){
+    let last:number|undefined
+    for(let u=238;u<=280;u+=.25){
+      const [x,base,z]=road.at(u,d)
+      const slab=s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-vet-rail-deck.'))
+      assert(slab&&slab.y>base+.067,'buried footway at '+[u,d])
+      if(last!==undefined)assert(Math.abs(last-slab.y)<.022,'step at '+[u,d])
+      last=slab.y
+    }
+  }
+})
+
+test('Ziwei West / the last yellow dash sits on the installed pavement',async()=>{
+  const raw=gunzipSync(readFileSync('public/models/hsanimal.glb.gz'))
+  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(raw).buffer,'')
+  const lane=scene.getObjectByName('hsanimal-road_mesh-0')
+  assert(lane instanceof Mesh)
+  const pos=lane.geometry.getAttribute('position'),ink=lane.geometry.getAttribute('color')
+  const dash:number[]=[]
+  for(let i=0;i<pos.count;i++){
+    const {s:u,d}=road.project(pos.getX(i),pos.getZ(i))
+    if(u<290.7||u>293.2||d>.065)continue
+    const rgb=Math.round(ink.getX(i)*255)<<16|Math.round(ink.getY(i)*255)<<8|Math.round(ink.getZ(i)*255)
+    if(rgb===0xd99732)dash.push(i)
+  }
+  assert(dash.length>=4)
+  meshes(scene,s.west!)
+  for(const i of dash){
+    const gap=pos.getY(i)-s.roadHeight(pos.getX(i),pos.getZ(i))
+    assert(gap>.005&&gap<.023,'detached yellow dash '+gap)
+  }
+})
+
+// F0113–0115. Check the real finish vertices against the tyre plane.
+// Both ends and both outside edges must enter the underlying asphalt.
+test('Ziwei West / the diagonal panels follow the climbing asphalt',()=>{
+  type Point=[number,number,number]
+  let low=0,top=0
+  class Panels extends Lot{
+    override quad(a:Point,b:Point,c:Point,d:Point,ink:number){
+      if(![0xb79552,0xd8b769,0x363531,0x484640].includes(ink))return
+      for(const [x,y,z] of [a,b,c,d]){
+        const {s:u,t}=road.project(x,z)
+        if(u<76||u>78.2||Math.abs(t)>3.53)continue
+        const f=(u-.099*t-76.523)/1.217,rise=y-s.roadHeight(x,z)
+        assert(rise<.014&&rise>-.008,'unseated stripe '+[u,t,rise])
+        if(f<.02||f>.98||Math.abs(t)>3.51){
+          assert(rise<-.004,'exposed lip at '+[u,t])
+          low++
+        }else if(Math.abs(f-.5)<.02&&Math.abs(t)<3){
+          assert(rise>.01,'missing crown at '+[u,t])
+          top++
+        }
+      }
+    }
+  }
+  build(s,(p,label)=>label.includes('花岗岩步道')?new Panels(s.west!,p,0):undefined)
+  assert(low>=60&&top>=30)
 })

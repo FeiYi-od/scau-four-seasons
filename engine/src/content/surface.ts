@@ -104,8 +104,9 @@ export class SurfaceData{
           this.pages.get(key)!.push(row)
           // Only decks qualify. The water field and sub-deck samples
           // remain live, including at the slanted edge of the road.
-          if(row.layer&&row.support&&(row.kind==='hsreal-bridge-deck'||row.kind===walkDeck||
-              row.layer==='relief'&&row.kind===poyangKind)){
+          const lakeWalk=row.kind==='hs2-east-bridge-deck'
+          if(row.support&&(lakeWalk||row.layer&&(row.kind==='hsreal-bridge-deck'||
+              row.kind===walkDeck||row.layer==='relief'&&row.kind===poyangKind))){
             const index=this.bridgePages??=new Map<number,ContactPage[]>()
             if(!index.has(key))index.set(key,[])
             index.get(key)!.push(row)

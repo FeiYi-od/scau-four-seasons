@@ -32,7 +32,10 @@ for(const {name,id,start,end,outer,grade,reversal} of runs){
       let travel=0
       for(let m=start;m<=end;m+=.25){
         const [x,base,z]=road.at(m,track)
-        const y=surface.roadHeight(x,z)
+        // Measure the continuous grade beneath the diagonal speed
+        // hump. Its full surface and wheel contacts are checked below.
+        const hump=id==='871350035.0'&&Math.abs(m-276.933-.0993*track)<.49
+        const y=hump?base:surface.roadHeight(x,z)
         const label=name+' at '+[m,track,x,z]
         assert(Number.isFinite(y)&&y>=base-.005,'buried or missing surface '+label)
         const i=heights.length
@@ -63,6 +66,22 @@ for(const {name,id,start,end,outer,grade,reversal} of runs){
     }
   })
 }
+
+test('Huashan / the diagonal lab speed hump follows the surface over its full width',()=>{
+  const road=onRoad(surface,'871350035.0')
+  for(const d of [-3.47,-2.41,-1,0,1,2.42,3.47]){
+    const center=276.933+.0993*d
+    for(const dir of [-1,1]){
+      for(const [run,lift] of [[0,.049],[.084,.046],[.309,.018],[.54,0]]){
+        const [x,base,z]=road.at(center+dir*run,d)
+        const wheel=surface.roadHeight(x,z)
+        assert(Math.abs(wheel-base-lift)<.003,'rubber profile at '+[x,z])
+        if(lift)assert(surface.levels(x,z).some(q=>
+          q.id.startsWith('surface.hs2-east-animal-deck-')&&Math.abs(q.y-wheel)<.002),'wrong bump contact')
+      }
+    }
+  }
+})
 
 // f0694 back to f0671, in the direction of way 852603769.0. These
 // (X, finished level) observations use the two fixed entrance datums:

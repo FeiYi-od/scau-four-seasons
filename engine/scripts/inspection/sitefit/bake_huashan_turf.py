@@ -21,6 +21,9 @@ from overlap_delta import captured_ground, fragments, lawn_view, previous, surfa
 from overlap_faces import Tape
 
 WINDOW = [-1380, -635, -840, -72]
+# X origin of the half-mm key shared with hs2Turf.ts. The extension
+# is limited to the former apron below Engineering at the pool wall.
+WEST = -1362
 CLEARANCE = .012  # metres below the slab, including both quantisation errors
 NAV = "public/campus/navigation.bin.gz"
 
@@ -96,9 +99,12 @@ def encode(samples):
     for (x, y, z), cut in samples:
         if cut <= 0:
             continue
-        if not (-1350 <= x / 2000 <= -870 and -600 <= z / 2000 <= -80):
-            raise ValueError("Outside the activity and dormitory walks")
-        rows.append(((int(x) + 2700000) * 1048576 + int(z) + 1200000, int(y), int(y - cut)))
+        campus = -1350 <= x / 2000 <= -870 and -600 <= z / 2000 <= -80
+        apron = -1360.5 <= x / 2000 <= -1359 and -127 <= z / 2000 <= -124
+        if not (campus or apron):
+            raise ValueError("Outside the Huashan walks and pool apron")
+        code = (int(x) - WEST * 2000) * 1048576 + int(z) + 1200000
+        rows.append((code, int(y), int(y - cut)))
     last = 0
     data = []
     for code, y, top in sorted(rows):

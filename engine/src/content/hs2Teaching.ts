@@ -10,6 +10,7 @@ import type {Place} from './huashanGate'
 import type {Lot} from '../view/xiyuanWest'
 import type {lakeParking} from './huashanParking'
 import {scooter} from './hs2Outer'
+import {approachZ as cornerAxis,approachShift,bankLip,binShift} from './hs2Engineering'
 import {pavingFaces} from './hs2Paving'
 import type {Group,Mesh,BufferGeometry} from 'three'
 
@@ -81,8 +82,6 @@ const clamp=(a:number)=>Math.max(0,Math.min(1,a))
 // surveyed 2 m grid.  The fine corrections here belonged to the old
 // depressed grid at the T.  They are in centimetres, just like the
 // base roadbed data.  Keep the neighbouring street's half of the seam.
-const cornerAxis=(x:number)=>x<=-1202.92?-180.59-(x+1202.92)*14.32/53.99:
-  x<=-1187.98?-182.96-(x+1187.98)*2.37/14.94:-182.96+(x+1187.98)*1.24/64.35
 export function teachArea(x:number,z:number){
   return x>=-1204&&x<=-1168&&z>=-193&&z<=-170
 }
@@ -103,7 +102,11 @@ function teachWeight(x:number,z:number){
   const w=clamp((4.94+span-Math.abs(d))/span)
   return w*w*(3-2*w)*clamp((-1168-x)/5)
 }
+// The half-metre row at the Civil entrance contributes to both
+// neighbouring cells. Include that support in the renderer's delta.
+export const civilRim=(x:number,z:number)=>x> -1046.5&&x< -1019.5&&z> -173&&z< -172
 export function teachFine(x:number,z:number,old:number){
+  if(civilRim(x,z))return old // teachRim supplies the new offsets below
   return Math.round(old*(1-teachWeight(x,z)))
 }
 export function grade(x:number,z:number,old:number){
@@ -115,20 +118,28 @@ export function grade(x:number,z:number,old:number){
 export function teachRim(data:SurfaceData,detail:RoadRefinement,changes:[number,number,number][]){
   const {cols,shape}=data,stride=(cols-1)*4+1
   const used=new Map(changes.map(row=>[row[0],row]))
-  for(let x=-1204;x<=-1170;x+=.5)for(let z=-188;z<=-175;z+=.5){
-    const d=Math.abs(cornerAxis(x)-z)
-    if(d>4.53)continue
+  const set=(x:number,z:number,target:number,weight=1,threshold=.84)=>{
     const a=(x-shape.x)/2,b=(z-shape.z)/2
-    if(Number.isInteger(a)&&Number.isInteger(b))continue
+    if(Number.isInteger(a)&&Number.isInteger(b))return
     const k=(b*stride+a)*4
     const old=detail.offset(Math.floor(b)*cols+Math.floor(a),a%1,b%1)
     const bed=data.height(x,z)*100-old
-    const trim=(crossSection(x)-bed)*clamp((4.53-d)/.39)
-    const next=Math.abs(trim)<.84?0:Math.round(trim)
+    const trim=(target-bed)*weight
+    const next=Math.abs(trim)<threshold?0:Math.round(trim)
     const row=used.get(k)
     if(row)row[2]=next
     else if(next!==old)changes.push([k,old,next])
   }
+  for(let x=-1204;x<=-1170;x+=.5)for(let z=-188;z<=-174;z+=.5){
+    // The north footway at the crossing extends past the original
+    // wheel track. Grade its outer samples before the bank takes over.
+    const offset=cornerAxis(x)-z
+    const d=offset>0?offset-clamp((-1197-x)/3)*.91:Math.abs(offset)
+    if(d<=4.53)set(x,z,crossSection(x),clamp((4.53-d)/.39))
+  }
+  // The 36-1 forecourt and Civil entrance use the other side of
+  // this cell. Keep the lane up to the edge before dropping to it.
+  for(let x=-1046;x<=-1020;x+=.5)set(x,-172.5,data.height(x,-172)*100,1,.5)
   for(let i=changes.length-1;i>=0;i--)if(changes[i][1]===changes[i][2])changes.splice(i,1)
   changes.sort((a,b)=>a[0]-b[0])
 }
@@ -193,6 +204,17 @@ export function parking(s:SurfaceData):ReturnType<typeof lakeParking>{
 // at z >= -146.9, the roof grid and the west end of the wing.
 const inset=(x:number,z:number)=>x< -958.3||x> -938.52||z< -153.08||z>=-146.95?0:
   Math.min(3.4,(-146.95-z)*.63)*clamp((x+958.28)/17.15)
+
+// At the low end of HS-030, the original apron protruded 47 cm
+// into the carriageway. Return just its outer course to the bank
+// behind the stone curb (d = -4.16), keeping each station and the
+// entire upper flight. The mesh and the contact share this map.
+function sevenApron(x:number,z:number):[number,number]{
+  const d=offset(x,z),u=station(x,z)
+  if(d<=-6||d>=0||u<14||u>28)return [x,z]
+  const inset=.46*(6+d)*clamp((u-14)/4)*clamp((28-u)/4)
+  return [x-sz*inset,z+cx*inset]
+}
 
 // f0560–0568. Intersections of the 7, both sill ends and the lower
 // brick rib agree on a recessed gable. The near stair has an independent
@@ -317,9 +339,10 @@ export function contact(row:ContactPage,p:Float32Array){
     }
     return
   }
-  if(row.kind==='buildings-hs030-shell'){
+  if(row.kind==='buildings-hs030-shell'||row.kind==='buildings-hs030-apron'){
+    const fit=row.kind==='buildings-hs030-apron'?sevenApron:sevenEnd
     for(let i=0;i<p.length;i+=3){
-      const [x,z]=sevenEnd(p[i],p[i+2])
+      const [x,z]=fit(p[i],p[i+2])
       p[i]=x;p[i+2]=z
     }
     return
@@ -414,6 +437,17 @@ function streetSkin(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:numbe
     const kind=ink[j+3]
     if(kind!==5&&kind!==0&&kind!==4)continue
     const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2],asphalt=rgb===0x747775||rgb===0x797b77
+    // Both road tiles and the fan into the side street use these
+    // vertices. Carry their shared edges through the same change of
+    // bearing as the two walks. Leave the bank and fixed poles alone.
+    if(ox+32768*q> -1216&&ox-32768*q< -1174&&(
+      kind===5||rgb===0xa39f93||oldKerb.has(rgb)||northWalk.has(rgb)||looseLeaves.has(rgb))){
+      for(let i=k;i<k+9;i+=3){
+        const x=ox+q*p[i],z=oz+q*p[i+2]
+        const moved=p[i+2]+Math.round(approachShift(x,z)/q)
+        if(moved>=-32768&&moved<32768)p[i+2]=moved
+      }
+    }
     // A second pavement layer in the shell of 852603769.0 runs from
     // the road axis all the way to both planting edges. At 05:32 it
     // cuts across the centre paint and the three transverse warnings.
@@ -481,7 +515,11 @@ function streetSkin(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:numbe
         for(let i=k;i<k+9;i+=3){
           const x=ox+q*p[i],z=oz+q*p[i+2],d=cornerAxis(x)-z,y=oy+q*p[i+1]
           if(x< -1207.22||x> -1175.68||d<3.54||d>4.45||y<2.76||y>3.07)continue
-          const top=s.height(x,z)+.038-.066*clamp((x+1197.32)/.72)
+          // The first course straddles the painted edge in the two
+          // detail bands. Bevel its toe into the gutter without moving
+          // the slab or the flat seat under the bin and the coping.
+          const toe=.034*clamp((3.98-d)/.20)
+          const top=s.height(x,z)+.038-toe-.066*clamp((x+1197.32)/.72)
           p[i+1]=Math.max(-32768,Math.round((top+Math.min(0,y-2.97)-oy)/q))
         }
         continue
@@ -495,8 +533,10 @@ function streetSkin(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:numbe
           if(y>4.1||x< -1204.88||x> -1196.1)continue
           const d=cornerAxis(x)-z
           let shift=0
-          if(x>=-1203.23&&x<=-1202.51&&d>3.79&&d<4.29)
+          if(x>=-1203.23&&x<=-1202.51&&d-binShift>3.79&&d-binShift<4.29){
+            p[i+2]+=Math.round(binShift/q)
             shift=s.height(-1202.87,cornerAxis(-1202.87)-4.04)+.038-2.974
+          }
           else if(Math.abs(x+1204.757)<.12&&Math.abs(z+185.104)<.12)
             shift=s.height(-1204.757,-185.104)-(band===2?2.85:3.03)
           else if(Math.abs(x+1203.54)<.1&&Math.abs(z+185.82)<.1)
@@ -516,6 +556,15 @@ function streetSkin(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:numbe
         const d=z-cornerAxis(x)
         if(x>=-1207.22&&x< -1174&&d> -4.48&&d<4.64&&y>2.84&&y<3.05)
           p[i+1]=Math.round((s.height(x,z)+.006+.061*(y-2.89)-oy)/q)
+      }
+      continue
+    }
+    if(rgb===0xb3b1ac){
+      for(let i=k;i<k+9;i+=3){
+        const x=ox+p[i]*q,z=oz+p[i+2]*q,d=cornerAxis(x)-z
+        if(x< -1207.22||x> -1175.68||d<4.24||d>4.6)continue
+        const y=survey.height(x,z)+bankLip(x,oy+q*p[i+1])
+        p[i+1]=Math.max(-32768,Math.min(32767,Math.round((y-oy)/q)))
       }
       continue
     }
@@ -569,7 +618,7 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
       for(let k=3;k<9;k++)p[i+k]=p[i+k%3]
     }
   }
-  if(ox+span> -1207.22&&ox-span< -1122&&oz+span> -188&&oz-span< -174)
+  if(ox+span> -1216&&ox-span< -1122&&oz+span> -188&&oz-span< -170)
     streetSkin(s,p,ink,ox,oy,oz,q,band)
   if(ox+span> -1163&&ox-span< -1037&&oz+span> -178&&oz-span< -173){
     for(let i=0,j=0;i<p.length;i+=9,j+=12){
@@ -711,7 +760,7 @@ const turnCorners:P[]=[
   [-1201.632,-.003,-174.742],[-1204.681,.024,-171.851],[-1201.166,-.002,-172.629],
   [-1197.652,.03,-173.406],[-1200.699,.001,-170.515],[-1203.732,.076,-167.556],
   [-1196.718,.065,-169.18]
-]
+].map(([x,y,z]):P=>[x,y,z+approachShift(x,z)])
 const turnFaces=[[4,3,0],[7,4,8],[4,5,3],[2,1,3],[5,4,7],[5,6,3],[1,0,3],[2,3,6],[7,9,6],[6,5,7]]
 function turnPaint(s:SurfaceData,x:number,z:number){
   for(const [i,j,k] of turnFaces){
@@ -733,8 +782,10 @@ function linework(node:Mesh,s:SurfaceData){
   const chem=node.name==='hschem-road_mesh-0'&&p.count===2420
   let changed=false
   for(let i=0;i<p.count;i++){
-    const x=p.getX(i),z=p.getZ(i),r=Math.round(c.getX(i)*255)
+    const x=p.getX(i),sourceZ=p.getZ(i),r=Math.round(c.getX(i)*255)
     if(r!==177&&r!==217)continue
+    const z=sourceZ+approachShift(x,sourceZ)
+    if(z!==sourceZ){p.setZ(i,z);changed=true}
     // The north stripe meets the engineering wearing course at 16003.
     // The last zebra bar and the east edge each span two GLBs.
     if(porch&&i>=16003&&i<=16038){
@@ -808,12 +859,14 @@ export function meshes(root:Group,grade:WestGrade){
     }
     if(/^hs030\.?part-\d+$/.test(node.name)){
       const g=node.geometry
-      if(hallChanges.has(g)||node.userData.siteZone==='ground'||/part-[01]$/.test(node.name))return
+      const apron=/part-0$/.test(node.name)
+      if(hallChanges.has(g)||!apron&&(node.userData.siteZone==='ground'||/part-1$/.test(node.name)))return
+      const fit=apron?sevenApron:sevenEnd
       hallChanges.add(g)
       // Unlike the road meshes HS-030 uses the district's local origin.
       const p=g.getAttribute('position'),ox=-971.34,oz=-136.6492
       for(let i=0;i<p.count;i++){
-        const [x,z]=sevenEnd(ox+p.getX(i),oz+p.getZ(i))
+        const [x,z]=fit(ox+p.getX(i),oz+p.getZ(i))
         p.setX(i,x-ox);p.setZ(i,z-oz)
       }
       g.computeBoundingBox();g.computeBoundingSphere()
@@ -821,6 +874,8 @@ export function meshes(root:Group,grade:WestGrade){
       return
     }
     if(/^hs(lane|porch|engineering|chem|activity)-road_mesh-0$/.test(node.name)){
+      if(hallChanges.has(node.geometry))return
+      hallChanges.add(node.geometry)
       linework(node,grade.surface)
       return
     }
@@ -884,10 +939,10 @@ const roadTrees=[
   [-936.5,-162.6,18.29,4.714,6.89,14.8,1,.08],
   [-944.9,-164.5,26.91,4.714,6.37,14.1,1,.08],
   [-926.8,-171.1,4.093,4.714,5.95,13.5,1,.08],
-  [-945.7,-193.7,18.984,-5.352,4.69,10.78,0,.443],
-  [-919.5,-158.8,26.113,-5.555,5.61,12.45,0,.833],
+  [-945.7,-193.7,18.984,-5.352,4.69,10.78,0,.629],
+  [-919.5,-158.8,26.113,-5.555,5.61,12.45,0,.893],
   [-980,-148.5,34.11,-5.668,5.82,11.93,0,.804],
-  [-964.9,-154.7,43.55,-5.709,5.69,12.71,1,.743]
+  [-964.9,-154.7,43.55,-5.709,5.69,12.71,1,.808]
 ]
 const moves=[
   [-818.7,-141.8,-831.1,-143.44,3.41,10.1,0],
@@ -907,7 +962,7 @@ export function tree(x:number,z:number):[number,number,number,number,number,numb
     }
   }
   // Original row 672 is planted in the high strip by building 7.
-  if(Math.abs(x+931)<.035&&Math.abs(z+147.2)<.035)return [x,z,5.52,11.4,0,.646]
+  if(Math.abs(x+931)<.035&&Math.abs(z+147.2)<.035)return [x,z,5.52,11.4,0,.606]
   if(Math.abs(x+975.3)<.035&&Math.abs(z+181.2)<.035)return [x,z,2.56,11.36,0]
   if(Math.abs(x+954.9)<.035&&Math.abs(z+173.8)<.035)return [-950.773,-177.693,3.08,12.37,0]
   if(Math.abs(x+967.1)<.035&&Math.abs(z+181.6)<.035)return [-974.07,-175.52,3.29,11.42,0,.098]
@@ -1575,19 +1630,22 @@ function approachPaint(s:SurfaceData,m:Lot){
   const panel=(west:P,east:P,sw:P,se:P,n:number)=>{
     const position=(i:number,j:number)=>{
       const [x,,z]=mix(mix(west,east,i/n),mix(sw,se,i/n),j/8)
-      return road(x,z)
+      return road(x,z+approachShift(x,z))
     }
     for(let i=0;i<n;i++)for(let j=0;j<8;j++)
       m.quad(position(i,j),position(i,j+1),position(i+1,j+1),position(i+1,j),asphalt,5)
   }
   panel([-1146,0,-185.772],[-1123,0,-185.3],[-1146,0,-178.558],[-1124.6,0,-178.1],24)
   m.tri(road(-1146,-182.138),road(-1146.744,-178.564),road(-1146,-178.558),asphalt,5)
-  panel([-1188.814,0,-186.58],[-1187.018,0,-186.58],[-1188.954,0,-179.16],[-1187.156,0,-179.342],4)
+  // The projected warning fan and the mesh on its east side round
+  // vertices independently. Lap the seam by 25 mm at both ends.
+  panel([-1188.839,0,-186.58],[-1186.993,0,-186.58],[-1188.979,0,-179.16],[-1187.131,0,-179.342],4)
   // 05:32–05:36. Three transverse warnings, then the combined
   // straight / left arrow. All four marks follow the running surface.
   const mark=(u:number,d:number)=>{
-    const x=-1183.28-u+.019267*d
-    return road(x,cornerAxis(x)-d,.012)
+    const x=-1183.28-u,dz=(cornerAxis(x+.05)-cornerAxis(x-.05))*10
+    const normal=d/Math.hypot(1,dz)
+    return road(x+normal*dz,cornerAxis(x)-normal,.012)
   }
   for(const x of [-4.067,-3.55,-3.033])for(let i=0;i<12;i++){
     const a=-3.024+.504*i,b=a+.504

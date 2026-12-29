@@ -26,6 +26,7 @@ const smooth=(k:number)=>k<=0?0:k>=1?1:k*k*(3-2*k)
 // In the original survey its flared foot extends into the wheel track.
 // Keep the entrance above the first three metres of the ramp unchanged.
 const oldRamp=(x:number,z:number)=>x>=-1155&&x<=-1146&&z>=-562.5&&z<=-555.5
+const forkRun=(x:number,z:number)=>17.612+(x+1180.4)*.98382-(z+557.37)*.17915
 function subgrade(x:number,z:number){
   if(x> -1271&&x< -1211&&z> -668&&z< -599){
     // Both verges used to retain the old climb. Carry the cut across
@@ -47,7 +48,7 @@ function subgrade(x:number,z:number){
       return gateY(u-65.031)-.105
     return
   }
-  const v=17.612+(x+1180.4)*.98382-(z+557.37)*.17915
+  const v=forkRun(x,z)
   if(v>25.9&&z< -552)return
   // The service-door walk is 2–3 m east of the new road edge. Its
   // supporting earth must continue beneath the last 2 m terrain cell.
@@ -421,8 +422,14 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,x:number,y:numbe
       // Paint is held at its own elevation by the original WSP
       // pass. Only the terrain and paving receive a later grade delta.
       const delta=rgb===0xe2dfa9?0:s.west?.delta(a,b)??0
-      const old=Math.round((h-.091-delta-y)/q)
-      if(old>=-32768&&old<32768)p[i+1]=Math.min(p[i+1],old)
+      // The same WSP triangles cover the last four metres of the
+      // fork and the beginning of the climb. Their shared corners
+      // must approach the surveyed plane before it ends at 28 m.
+      const run=forkRun(a,b)
+      const join=kind===5&&run>=24&&run<28&&Math.abs(lateral(a,b))<3.72&&
+        Math.abs(y+q*p[i+1]+delta-h)<.38
+      const old=Math.round((h-(join?.009:.091)-delta-y)/q)
+      if(old>=-32768&&old<32768)p[i+1]=join?old:Math.min(p[i+1],old)
     }
   }
   // These WSP faces were drawn on the road tangent, below the former

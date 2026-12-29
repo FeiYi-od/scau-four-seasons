@@ -88,23 +88,71 @@ function avenueJoints(data:SurfaceData,start:Quad,end=start){
   const {main}=returnRoad(data),[l,,r]=edges(134)
   const near=(i:number)=>roadPoint(data,134,jointSection(134,i,l,r),.111)
   const far=(i:number)=>i<17?main(257+.325*(25+i),4.1):main(270.65,4.1-8.2*(i-17)/22)
-  band(end,(i,k)=>{
+  const joint=(i:number,k:number):P=>{
     const a=near(i),b=far(i),x=lerp(a[0],b[0],k),z=lerp(a[2],b[2],k)
     return [x,data.height(x,z)+lerp(.111,.102,k),z]
-  },39,14,0xa9a7a0)
+  }
+  band(end,joint,39,14,0xa9a7a0)
+  // The last legacy zebra bar partly spanned open roadbed. Close the
+  // narrow shoulder to the actual tan paving edge, then tie its last
+  // two cuts into the dropped kerb at the end of streetPanels14().
+  const turn=257+.325*25
+  const toe=2.154-.012*(turn-257)
+  const outer=main(turn,toe+2.665,.038),inner=main(turn,1.78+2.665,.036)
+  band(end,(i,k)=>{
+    if(i===2)return joint(0,k)
+    const a=roadPoint(data,134,i===0?-2.404:-2.214,.124),b=i===0?outer:inner
+    const x=lerp(a[0],b[0],k),z=lerp(a[2],b[2],k)
+    const drop=.102+.022*blend(1-7*k)
+    return [x,data.height(x,z)+lerp(drop,i===0?.14:.138,blend(6*k-5)),z]
+  },2,14,0xbab5a9)
+}
+// Replace three 0.5 m asphalt rows with one continuous raised strip.
+// Match the original contact sections on both ends. The short alternating
+// panels sit on a low rounded crown, like the Ziwei West rubber crossing.
+const stripStart=125,stripEnd=126.5
+function stripRow(at:Trail,s:number,rise=0){
+  const [l,,r]=edges(s)
+  const left=at(s,l),mid=at(s,0),right=at(s,r)
+  return (t:number,h=rise):P=>{
+    const p=at(s,t)
+    p[1]=t<0?lerp(mid[1],left[1],t/l)+h:lerp(mid[1],right[1],t/r)+h
+    return p
+  }
+}
+function stripNodes(at:Trail,s:number,rise=0){
+  const [l,,r]=edges(s),p=stripRow(at,s,rise)
+  // Keep a node at t=0 for the two original drive panels.
+  const lane=Array.from({length:24},(_,i)=>p((i-6)*(i<6?.33:.355)))
+  return [p(l,0),...lane,p(r,0)]
+}
+function crossingStrip(at:Trail,quad:Quad,asphalt:number){
+  const row=(j:number)=>stripNodes(at,j===-6?stripStart:j===6?stripEnd:125.826+.108*j,.024*Math.cos(j*Math.PI/12)**2)
+  let a=row(-6)
+  for(let j=-6;j<6;j++){
+    const b=row(j+1)
+    for(let i=0;i<25;i++){
+      const panel=i>0&&i<24&&j>=-2&&j<2
+      quad(a[i],a[i+1],b[i+1],b[i],panel?(i%2?0x484743:0xd6ac4f):asphalt,panel?105:104)
+    }
+    a=b
+  }
 }
 function paving(data:SurfaceData,quad:Quad){
   avenueJoints(data,quad)
-  const at=paver(data)
+  const at=paver(data),asphalt=data.west?.court?0x626568:0xa6a29b
+  crossingStrip(at,quad,asphalt)
   for(let i=12;i<268;i++){
     const a=i*.5,b=a+.5,[l,c,r]=edges(a),[L,C,R]=edges(b)
     // Each side is gridded across the carriageway as well as along it.
-    for(const side of [0,1]){
+    if(a<stripStart||a>=stripEnd)for(const side of [0,1]){
       const x0=side?c:l,x1=side?r:c,z0=side?C:L,z1=side?R:C
+      const start=a===stripEnd?stripRow(at,a):(t:number)=>at(a,t)
+      const end=b===stripStart?stripRow(at,b):(t:number)=>at(b,t)
       for(let j=0;j<5;j++){
-        const p=(k:number)=>at(a,lerp(x0,x1,k/5))
-        const q=(k:number)=>at(b,lerp(z0,z1,k/5))
-        quad(p(j),p(j+1),q(j+1),q(j),data.west?.court?0x626568:0xa6a29b,104)
+        const p=(k:number)=>start(lerp(x0,x1,k/5))
+        const q=(k:number)=>end(lerp(z0,z1,k/5))
+        quad(p(j),p(j+1),q(j+1),q(j),asphalt,104)
       }
     }
     for(const side of [-1,1]){
@@ -245,15 +293,6 @@ function lines(m:Lot){
     m.tri(q(-.645,.612),q(-.192,1.2),q(.09,.612),white,105)
   }
   arrow(121.91,3.955,1)
-
-  for(let i=0;i<23;i++){
-    const t=-1.98+i*.357
-    for(let j=0;j<6;j++){
-      const a=125.61+.072*j,b=a+.072,ys=[0,.026,.046,.051,.046,.026,0]
-      const q=(s:number,k:number,d:number)=>at(s,t+d,.121+ys[k])
-      m.quad(q(a,j,0),q(a,j,.353),q(b,j+1,.353),q(b,j+1,0),i%2?0xd6ac4f:0x484743,105)
-    }
-  }
 }
 function planters(m:Lot){
   const p=paver(m.grade.surface)
@@ -811,12 +850,18 @@ export function avenueWorksContacts(data:SurfaceData,place:Place){
       const h=kerbTop(a,a+.25),k=kerbTop(b,a+.25)
       deck(at(a,l-marketWidth(a),h),at(a,l,h),at(b,r,k),at(b,r-marketWidth(b),k),0)
       const x0=a<12||a>=121?edges(a)[2]:2.04,x1=a<12||a>=121?edges(b)[2]:2.04
+      if(a>=stripStart&&a<stripEnd){
+        if(a===stripStart)crossingStrip(at,deck,0)
+        continue
+      }
       if(i===12&&latest)continue
-      if(i===12||i===267){
+      const cap=a===stripEnd||b===stripStart
+      if(i===12||i===267||cap){
         // Stitch the finely sampled joint to the two original panels.
         // Keep an unbroken shared edge on both sides of this last row.
-        const start=i===12,mid=start?5:17,n=start?15:39
-        const p=(k:number)=>start?at(a,jointSection(a,k,l,x0)):at(b,jointSection(b,k,r,x1))
+        const start=i===12||a===stripEnd,mid=cap?7:start?5:17,n=cap?25:start?15:39
+        const row=cap?stripNodes(at,start?a:b):undefined
+        const p=(k:number)=>row?row[k]:start?at(a,jointSection(a,k,l,x0)):at(b,jointSection(b,k,r,x1))
         const q=(k:number)=>start?at(b,k===0?r:k===mid?0:x1):at(a,k===0?l:k===mid?0:x0)
         const tri=(x:P,y:P,z:P)=>{v.push(...x,...(start?y:z),...(start?z:y))}
         for(const [first,last] of [[0,mid],[mid,n]]){

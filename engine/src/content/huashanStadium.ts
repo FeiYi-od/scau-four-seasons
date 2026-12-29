@@ -81,8 +81,7 @@ export function stadiumContacts(data:SurfaceData,put:Place){
       bars.push(...a,...b,...c,...a,...c,...d)
     }
   })
-  const below=([x,y,z]:P):P=>[x,y-.063,z]
-  stadiumJunction(data,(a,b,c,d)=>quad(below(a),below(b),below(c),below(d)))
+  stadiumJunction(data,quad)
   put('huashan-stadium-verge',slope,true)
   put('huashan-stadium-gate',bars)
 }
@@ -101,8 +100,12 @@ export function stadiumJunction(data:SurfaceData,visit:(a:P,b:P,c:P,d:P)=>void){
     const right=mix(bank,-1318.38-.1118*(z+349.52),smooth((-347.92-z)/1.24))
     const x=mix(left-.047,right,k/14)
     const neck=smooth((-342-z)/1.48)*smooth((z+355.5)/1.29)
-    const shoulder=smooth((14-k)/2.74)
-    return [x,data.height(x,z)-.042+.185*neck*shoulder,z]
+    const shoulder=smooth((14-k)/(1.06+1.68*smooth((-348.4-z)/1.45)))
+    // The two old returns reach +106 mm across the turn. Raise the
+    // common riding and visible surface here only. Keep +80 mm on
+    // the straight and fade below the exposed +66 mm concrete.
+    const turnLift=.034*smooth((-345.45-z)/2.1)*smooth((z+354.6)/2.1)
+    return [x,data.height(x,z)-.105+(.185+turnLift)*neck*shoulder,z]
   }
   for(let i=0;i<36;i++)for(let k=0;k<14;k++){
     visit(at(i,k),at(i,k+1),at(i+1,k+1),at(i+1,k))

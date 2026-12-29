@@ -72,13 +72,26 @@ test('Huashan / the pool bend and entrance retain their own pavement and root cl
         }else assert(hit&&Math.abs((hit.point.y-y)*1000-expected)<1,asset+' pavement at '+[x,z])
       }
     }
+    let seated=0
     for(const {name,p,prior} of originals){
       for(let i=0;i<p.count;i++){
         const x=prior.getX(i),z=prior.getZ(i)
         const rise=name==='hspool-921932536-0'?sportsRise:live.height(x,z)-west.survey.height(x,z)
-        assert(p.getX(i)===x&&p.getZ(i)===z&&Math.abs(p.getY(i)-prior.getY(i)-rise)<.00001,name+' #'+i)
+        const tag=name+' #'+i,dy=p.getY(i)-prior.getY(i)-rise
+        assert(p.getX(i)===x&&p.getZ(i)===z,tag)
+        if(Math.abs(dy)<.00001)continue
+        // The second pour covers the east lane and turns into the gate.
+        // Only the superseded running surface can sit lower than before.
+        assert.equal(name,'hspool-road_mesh-0',tag)
+        assert(x> -1368.36&&x< -1351.1&&z> -203.51&&z< -119.74,tag)
+        const ground=live.height(x,z),lift=p.getY(i)-ground
+        assert(dy<0&&dy>-.093&&lift>.0139&&lift<.0661,tag)
+        const road=live.roadHeight(x,z)
+        if(road>ground+.01)assert(p.getY(i)<road+.017,tag)
+        seated++
       }
     }
+    assert.equal(seated,asset==='hspool'?1961:0)
   }
 
   // The old west return now ends in turf. At the east door the new

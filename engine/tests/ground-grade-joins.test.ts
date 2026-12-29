@@ -42,9 +42,15 @@ test('Fitted terrain / veterinary asphalt and hall lawn keep one material per tr
   finish(hall,766,0x99b76104)
   finish(hall,770,0xaa947a00)
   // Shared X/Y/Z in half-millimetres. Both colours must survive the final drape.
-  for(const [a,b,y] of [[1,0,4936],[2,2,4804]]){
-    assert.deepEqual(hall.xyz(766*3+a),hall.xyz(770*3+b))
-    assert.equal(hall.xyz(770*3+b)[1],y)
+  // The two old paving vertices follow the new bed on the approach
+  // to Hall 8. Both remain below the walkable concrete, with no step.
+  for(const [a,b,y] of [[1,0,4412],[2,2,4322]]){
+    const xyz=hall.xyz(770*3+b)
+    assert.deepEqual(hall.xyz(766*3+a),xyz)
+    assert.equal(xyz[1],y)
+    const [x,h,z]=xyz.map(v=>v/2000)
+    assert(Math.abs(h-s.height(x,z))<.004)
+    assert(s.levels(x,z).some(q=>q.id.startsWith('surface.hs2-hall-deck-')&&q.y-h>.10&&q.y-h<.13))
   }
 })
 

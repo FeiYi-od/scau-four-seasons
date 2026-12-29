@@ -85,8 +85,9 @@ export function routeCorrection(data:SurfaceData,x:number,z:number){
   if(origin.originArea(x,z))return origin.originFine
   if(outer.outerArea(x,z))return outer.outerFine
   if(inner.doorLane(x,z))return inner.doorFine
+  if(pool.formerWall(x,z))return pool.poolFine
   if(engineering.engArea(x,z))return engineering.engFine
-  if(teaching.teachArea(x,z))return teaching.teachFine
+  if(teaching.teachArea(x,z)||teaching.civilRim(x,z))return teaching.teachFine
   return surveyedFine(data,x,z)
 }
 export function routeLevel(data:SurfaceData,x:number,z:number,h:number){
