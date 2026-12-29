@@ -127,3 +127,21 @@ export function surveyedFine(data:SurfaceData,x:number,z:number){
   const p=section(data,x,z)
   if(p)return (_x:number,_z:number,old:number)=>Math.round((1-p.weight)*old)
 }
+
+// Preserve a single former support under an unchanged plan position.
+// Ignore a shared edge if the two sheets disagree at the foot.
+export function formerSole(p:Float32Array,x:number,z:number){
+  let old:number|undefined
+  for(let i=0;i<p.length;i+=9){
+    const a=p[i],b=p[i+2],c=p[i+3],d=p[i+5],e=p[i+6],f=p[i+8]
+    if(x<Math.min(a,c,e)||x>Math.max(a,c,e)||z<Math.min(b,d,f)||z>Math.max(b,d,f))continue
+    const area=(c-a)*(f-b)-(d-b)*(e-a)
+    if(Math.abs(area)<1e-8)continue
+    const u=((x-a)*(f-b)-(z-b)*(e-a))/area,v=((z-b)*(c-a)-(x-a)*(d-b))/area
+    if(u< -1e-6||v< -1e-6||u+v>1.000001)continue
+    const h=p[i+1]*(1-u-v)+p[i+4]*u+p[i+7]*v
+    if(old!==undefined&&Math.abs(h-old)>.005)return
+    old??=h
+  }
+  return old
+}

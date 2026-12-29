@@ -23,7 +23,7 @@ test('Pool / engineering side-step travel settles on the widened lane at its sig
     assert.deepEqual(source,[-1367.75,-.267,-137.25])
     assert.equal(x,source[0])
     assert.equal(z,source[2])
-    assert(Math.abs(y+.23175)<.001)
+    assert(Math.abs(y-.1195)<.001)
     const target=w.landing(anchor)
     w.physics.ensure(target.p)
     const hit=w.physics.support(target.p,.25,1.6)
@@ -33,6 +33,43 @@ test('Pool / engineering side-step travel settles on the widened lane at its sig
     const p=w.actor.p
     assert(w.actor.grounded&&Math.hypot(p[0]-x,p[1]-y,p[2]-z)<.03)
     assert.deepEqual(def.entities.find(q=>q.id===id)!.p,source)
+  }finally{w.dispose()}
+})
+
+test('Pool and Engineering / old standing saves follow the same concrete through the change of grade',async()=>{
+  await ready()
+  const def=compile(loadSources('campus'),'campus'),s=surfaceFor(def)!,w=new World(def,true)
+  try{
+    // Positions after settling on the former pour at F0797, F0808,
+    // F0834 and the engineering landing. The last five points cover
+    // the pool bend, Engineering apron, steep lane and bare approach.
+    const blank=w.save()
+    for(const [x,y,z,apron] of [[-1365.0282,2.18062,-79.40044],[-1365.05164,.35833,-117.34933],
+      [-1363.10876,-2.69486,-181.12759],[-1367.75,-.21971,-137.25],[-1361.4,1.7948,-55],
+      [-1290.65,1.156221,-89.56,2.264871],[-1286.81,.835679,-87.86],
+      [-1281.69,1.767391,-103.5],[-1280.73,.3253,-69.5]]){
+      w.load(blank)
+      const h=apron??s.roadHeight(x,z)
+      assert(w.run({type:'visit',p:[x,h+.015,z],yaw:0}).some(e=>e.type==='actor.travelled'))
+      w.advance(24)
+      assert(w.actor.grounded)
+      const old=w.save(),p=old.state.actor.p
+      p[1]=y
+      old.state.lastSafe.p=[...p]
+      assert.equal(w.resume(old),'exact')
+      const q=w.actor.p
+      assert.equal(q[0],p[0]);assert.equal(q[2],p[2])
+      assert(Math.abs(q[1]-h-.015)<.003)
+      assert.deepEqual(w.state.lastSafe.p,q)
+      assert.equal(w.resume(w.save()),'exact')
+      assert.deepEqual(w.actor.p,q)
+      w.advance(54)
+      assert(w.actor.grounded&&Math.abs(w.actor.p[1]-h)<.025)
+      const unrelated=structuredClone(old)
+      unrelated.state.actor.p[1]+=.094
+      w.resume(unrelated)
+      assert.deepEqual(w.actor.p,unrelated.state.actor.p)
+    }
   }finally{w.dispose()}
 })
 

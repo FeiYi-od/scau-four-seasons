@@ -8,6 +8,8 @@ import {clearChangedFoot,courtTransfer,type MovedFixtures} from './streetUpgrade
 import {besideEntry,courseFoot,entryFloor,entrySurface,gateSlab,priorBed,refitOnGrade,sameEntryFace,surveyFoot,thresholdFoot} from './entryUpgrade'
 import type {SurfaceData} from '../content/surface'
 import {marketBay,songshanFoundation} from '../content/songshan'
+import {priorPoolSole} from '../content/hs2Pool'
+import {priorEngineeringSole} from '../content/hs2Engineering'
 import {stairId} from '../content/entrance'
 import {lectureFace,lectureRiser,solidTerrace} from './lectureUpgrade'
 import {seatingFoot} from './seatingUpgrade'
@@ -30,12 +32,12 @@ import {refitBridge} from './bridgeUpgrade'
 import {actorHeight} from '../systems/stance'
 import {isLoose} from '../systems/dribble'
 import {validCommunity,atPost} from '../systems/community/restore'
-import {chassisCenter,pilot} from '../systems/cabin'
+import {chassisCenter,hubX,pilot} from '../systems/cabin'
 import {parkingPose} from '../systems/chassis'
 import {cabinTransfer,cartSeatTransfer,passengerFrame,planTransfer,transferSample} from '../systems/transfer'
 import {relocateBasket} from '../systems/basket'
-import {vehicleBody,vehicleClearance,vehicleFoot,vehicleQ} from '../systems/riding'
-import type {CastUpdate,CheckpointUpgrade,GroundChange,Refit,RetiredOffer,RetiredRoom,Vec} from '../content/schema'
+import {toVehicle,vehicleBody,vehicleClearance,vehicleFoot,vehicleQ} from '../systems/riding'
+import type {CastUpdate,CheckpointUpgrade,Entity,GroundChange,Refit,RetiredOffer,RetiredRoom,Vec} from '../content/schema'
 import {delta,dist,forward,inBox,look,plane,rot,vadd,wave,xyz,yawQ,zero} from './math'
 
 /** Trace the SAME walk surface from a recorded recent foothold to feet
@@ -669,19 +671,77 @@ function cornerFoot(w:World,s:SurfaceData,id:string,foot:Vec,held:string[]){
   }
 }
 
+// Require a unique signed walk, or the short unpaved end of the fork.
+// A second storey in this column rules out either migration.
+function revisedSupport(s:SurfaceData,[x,y,z]:Vec,levels=s.levels(x,z),sole=.013,cabin=false){
+  if(!s.west?.court||x<=-1370||x>=-1264||z<=-198||z>=-44)return
+  const deck=levels.length===1?levels[0]:levels.length===2&&levels.some(h=>h.id.startsWith('surface.ground.'))?
+    levels.find(h=>!h.id.startsWith('surface.ground.')):undefined
+  if(!deck||Math.abs(deck.y+sole-y)<(cabin?.055:.022))return
+  const old=deck.id.startsWith('surface.hs2-pool-drive-deck-')&&levels.length===2?
+    priorPoolSole(s,x,z):priorEngineeringSole(s,x,z,levels)
+  if(old!==undefined&&Math.abs(old+sole-y)<(cabin?.05:.015))return deck
+}
+
+// One tyre per axle must still identify the old drive. A wide car
+// could straddle the former pavement and the bare verge at the pool.
+// Compare wheel bottoms, not the centre of the suspended chassis.
+function formerAxles(s:SurfaceData,foot:Vec,r:NonNullable<Entity['ride']>,v:Vehicle){
+  if(!v.springs||!r.frontHub||!r.rearHub)return false
+  let axles=0
+  for(let i=0;i<4;i++){
+    const radius=i<2?r.frontRadius??r.wheelRadius:r.wheelRadius
+    const local:Vec=[hubX(r,i),radius+v.springs[i],(i<2?r.frontHub:r.rearHub)[2]]
+    const [x,y,z]=vadd(foot,toVehicle(local,v.yaw,v.pitch,v.roll))
+    const deck=priorEngineeringSole(s,x,z)??priorPoolSole(s,x,z)
+    const verge=priorPoolSole(s,x,z,true)
+    const hit=(h?:number)=>h!==undefined&&Math.abs(y-radius-h-.004)<.015
+    if(hit(deck)||hit(verge))axles|=i<2?1:2
+  }
+  return axles===3
+}
+
+// A seated player and vehicle must follow the same change of grade.
+// Refit the wheel contacts at the recorded XZ and preserve trip state.
+// Leave transfers, loose loads and airborne wheels to their own systems.
+function recoverRider(w:World,s:SurfaceData,id:string){
+  const a=w.actor,p=w.physics,e=w.defs.get(id)!,r=e.ride!,v=w.state.vehicles[id]
+  if(r.cart||v.fall||v.coast||v.service||v.axles?.air||v.axles?.falling||
+    a.held||a.device?.offhand||w.basketContents(id).length)return
+  const foot=chassisCenter(a.p,r,v),deck=revisedSupport(s,foot,undefined,r.cabin?0:.002,!!r.cabin)
+  if(!deck||r.cabin&&!formerAxles(s,foot,r,v))return
+  const base:Vec=[foot[0],deck.y,foot[2]]
+  p.ensure(base)
+  const fit=refitOnGrade(w,e,v,base,w.position(id),a.p)
+  if(!fit||Math.abs(fit.p[1]-deck.y)>(r.cabin?.055:.035))return
+  const {pitch,roll}=fit,seat=pilot(fit.p,r,{...v,pitch,roll})
+  const center=vehicleBody(fit.p,r,v.yaw,pitch,roll),q=vehicleQ(v.yaw,pitch,roll)
+  if(plane(seat,a.p)>.005||p.blocked(center,p.object(id).collider(0).shape,[id,'player'],q,true)||
+    vehicleClearance(p,e,fit.p,v.yaw,pitch,v.steer,true,roll))return
+  const copy=w.save(),state=copy.state
+  Object.assign(copy.objects[id],{p:center,q})
+  Object.assign(state.vehicles[id],{pitch,roll})
+  if(fit.springs)state.vehicles[id].springs=fit.springs
+  state.actor.p[1]=seat[1]
+  refreshZones(w,state,new Map([[id,center],['player',playerSensorPoint(state.actor.p)]]))
+  return copy
+}
+
 /** An older campus save may be standing on grass under a formerly
  * hollow apron. Recover on player resume, keeping exact replay and
  * transaction loads unchanged. */
 export function recoverApron(w:World){
   const p=w.physics,s=p.stream?.data,a=w.actor
-  if(!s||!a.grounded||a.riding||a.seated||a.transition||a.water||a.tether||a.flight||
+  if(!s||!a.grounded||a.seated||a.transition||a.water||a.tether||a.flight||
     a.stance||a.reach||a.righting||a.loading||a.dribble)return
+  if(a.riding)return recoverRider(w,s,a.riding)
   const [x,y,z]=a.p
   const levels=s.levels(x,z)
   const corner=levels.length===2&&levels.some(h=>h.id.startsWith('surface.ground.'))&&
     levels.find(h=>h.id.startsWith('surface.hs2-east-labcorner-deck.'))
-  const deck=corner||levels.find(h=>h.id.startsWith('surface.eastlab-'))
-  if(!deck||!corner&&(deck.y<=y+.025||Math.abs(y-s.height(x,z))>.25))return
+  const revised=revisedSupport(s,a.p,levels)
+  const deck=corner||revised||levels.find(h=>h.id.startsWith('surface.eastlab-'))
+  if(!deck||!corner&&!revised&&(deck.y<=y+.025||Math.abs(y-s.height(x,z))>.25))return
   const held=[a.held,a.device?.offhand?.id].filter((id):id is string=>!!id)
   const top:Vec=[x,deck.y+.015,z]
   const foot=corner?cornerFoot(w,s,deck.id,top,held):top

@@ -102,6 +102,51 @@ test('Huashan 8 / the cabinet run falls east on both wheel tracks and meets the 
   assert(end>start&&end-start<1.2)
 })
 
+// Registered ground positions at half-second intervals. A small dip
+// around the cabinet makes an endpoint-only grade sensitive to the
+// crossing. Fit height against horizontal distance on each pass.
+test('Huashan 8 / both passes descend east at the cabinet and limit the hill by the hall',()=>{
+  const east=[ // F1044–1079
+    [-1047.04,-240.11],[-1045.64,-239.32],[-1044.18,-238.48],[-1042.72,-237.64],
+    [-1041.15,-236.77],[-1039.24,-235.75],[-1037.06,-234.81],[-1034.61,-234.03],
+    [-1032.05,-233.49],[-1029.55,-232.99],[-1027.26,-232.71],[-1025.12,-232.45],
+    [-1022.99,-232.09],[-1020.97,-231.69],[-1018.84,-231.16],[-1016.89,-230.68],
+    [-1015.01,-230.25],[-1013.12,-229.87],[-1011.25,-229.63],[-1009.53,-229.40],
+    [-1008.35,-229.19],[-1007.14,-229.22],[-1005.96,-229.43],[-1004.79,-229.54],
+    [-1003.31,-229.59],[-1001.66,-229.49],[-999.77,-229.50],[-997.59,-229.62],
+    [-995.35,-229.65],[-992.98,-229.57],[-990.47,-229.32],[-987.78,-228.89],
+    [-984.83,-228.41],[-981.63,-228.09],[-978.40,-228.05],[-975.44,-228.22]
+  ]
+  const west=[ // F1139–1170
+    [-975.08,-229.54],[-978.78,-229.51],[-982.46,-229.40],[-986.06,-229.56],
+    [-989.43,-229.97],[-992.81,-230.26],[-996.07,-230.43],[-999.21,-230.47],
+    [-1002.26,-230.47],[-1005.19,-230.47],[-1007.94,-230.51],[-1010.55,-230.77],
+    [-1013.18,-231.24],[-1015.83,-231.90],[-1018.45,-232.65],[-1020.99,-233.36],
+    [-1023.54,-233.95],[-1025.94,-234.52],[-1028.18,-235.00],[-1030.43,-235.37],
+    [-1032.68,-235.79],[-1034.91,-236.24],[-1036.95,-236.87],[-1038.89,-237.62],
+    [-1040.71,-238.45],[-1042.41,-239.35],[-1043.93,-240.19],[-1045.84,-241.26],
+    [-1047.81,-242.28],[-1050.15,-242.27],[-1052.93,-240.76],[-1054.34,-239.99]
+  ]
+  const grade=(path:number[][])=>{
+    let d=0,sum=0,square=0,height=0,product=0
+    for(let i=0;i<path.length;i++){
+      const [x,z]=path[i],h=s.roadHeight(x,z)
+      if(i)d+=Math.hypot(x-path[i-1][0],z-path[i-1][1])
+      sum+=d
+      square+=d*d
+      height+=h
+      product+=d*h
+    }
+    const n=path.length
+    return 100*(n*product-sum*height)/(n*square-sum*sum)
+  }
+  // Each pair shares the frame at the foot of the cabinet run.
+  assert(grade(east.slice(0,12))<-.15,'F1044–1055 lost the eastward fall')
+  assert(grade(west.slice(17))>.05,'F1156–1170 lost the westward rise')
+  assert(Math.abs(grade(east.slice(11)))<2.5,'F1055–1079 too steep')
+  assert(Math.abs(grade(west.slice(0,18)))<2.5,'F1139–1156 too steep')
+})
+
 test('Huashan 8 / the east approach rises towards the street on both tracks',()=>{
   // F1094–99 approach the road, F1120–24 travel back down the same path.
   const [[a,b],[c,d]]=road('693383718.0').slice(-2)

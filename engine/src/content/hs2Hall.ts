@@ -86,13 +86,15 @@ function footprint(w:Site,x:number,z:number,width:number,depth:number,low:number
 // the same fall away from the junction on the return in F1120–24.
 // Each knot gives x, finished centre height and tangent in metres/metre.
 const mainSection=[
-  [-1047.5,.8728,.004],[-1044,.993,0],[-1036,.921,-.01],
-  [-1032,.897,.001],[-1025,1.048,.04],[-1020,1.256,.042],
-  [-1015,1.457,.037],[-1005,1.803,.034],[-1001,1.938,.033],[-993,2.177,.025],
-  [-987,2.295,.014],[-979,2.35,0],[-968,2.31,-.007],
-  [-960,2.23,-.01],[-953,2.17,-.009],[-949,2.117,-.022],
-  [-943,1.971,-.025],[-936,1.786,-.026],[-931,1.68,-.012],
-  [-929,1.668,0],[-924,1.716,.019],[-920,1.801,.022],[-915.5,1.87,.001]
+  [-1047.5,.8728,.004],[-1044,.972,0],[-1036,.877,-.0115],
+  [-1032,.865,-.002],[-1028,.86,.011],[-1025,.942,.042],
+  [-1020,1.156,.043],[-1015,1.372,.043],[-1010,1.562,.032],
+  [-1005,1.71,.029],[-1001,1.838,.032],[-997,1.931,.013],
+  [-993,1.967,.008],[-987,2.019,.009],[-979,2.064,.001],
+  [-968,2.075,.001],[-960,2.079,-.001],[-953,2.066,-.007],
+  [-949,2.02,-.016],[-943,1.918,-.017],[-936,1.776,-.021],
+  [-931,1.681,-.012],[-929,1.668,0],[-924,1.716,.019],
+  [-920,1.801,.022],[-915.5,1.87,.001]
 ]
 const frontageSection=[
   [-1046.5,.853,.004],[-1042,.926,0],[-1036,.845,-.011],
@@ -194,7 +196,11 @@ const stairLevel=2.43,apronEnd=-216.86
 function apronRamp(x:number,z:number){
   const start=edge(x,1),k=(z-start)/(apronEnd-start)
   const landing=stairLevel-.025*smooth((z+218.06)/1.198)
-  return mix(streetLevel(x,start),landing,smooth(k/.37))
+  // Start the western approach farther back under the gallery.
+  // At the stair itself the ramp must still reach the original landing.
+  const side=smooth((apronRight-x)/1.25)
+  const t=sat(k/(.37+.21*side))
+  return mix(streetLevel(x,start),landing,mix(smooth(t),t,.8*side))
 }
 // Two registered dorm approaches retain the original first risers.
 // Reuse their front-to-back run for the contact, finish and tread marks.
@@ -204,7 +210,7 @@ const entrances=[
 ]
 function entryY(e:typeof entrances[number],x:number,z:number){
   const start=edge(x,-1),k=sat((z-start)/(e.z-start))
-  return mix(streetLevel(x,start),e.y,.84*k+.16*smooth(k))
+  return mix(streetLevel(x,start),e.y,.966*k+.034*smooth(k))
 }
 function approaches(w:Site,west:Lot|undefined,east:Lot|undefined){
   for(const e of entrances){
@@ -1282,9 +1288,15 @@ export function grade(x:number,z:number,old:number){
   // landing, the steps and the foundations keep their separate datums.
   if(x>=-952&&x<=-948&&z>=-240&&z<=-236)return Math.min(old,entryY(entrances[1],x,z)-.089)
   if(x>=-1000&&x<=-998&&z>=-238&&z<=-234)return Math.min(old,entryY(entrances[0],x,z)-.093)
+  if(x>=-986&&x<=-980&&z===-222)old=Math.min(old,apronRamp(x,z)-.078)
   if(x>=-1004&&x<=-918&&z> -240&&z< -223){
     const d=Math.abs(z-axis(x))
-    const w=smooth((x+1004)/4)*smooth((-916-x)/2.8)*smooth((4.96-d)/2)
+    // The old hill crossed both ends of the low apron at the
+    // projecting stair and the diagonal path towards the second door.
+    const apron=smooth((x+990)/4)*smooth((-977-x)/3)
+    const turn=smooth((x+974)/4)*smooth((-960-x)/3)
+    const shoulder=z>axis(x)?1.18*apron+.66*turn:0
+    const w=smooth((x+1004)/4)*smooth((-916-x)/2.8)*smooth((4.96+shoulder-d)/2)
     if(w>0)old=mix(old,streetLevel(x,z)-.113,w)
   }
   // Take the old hill down with the cabinet run. The brick court is

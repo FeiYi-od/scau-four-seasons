@@ -132,3 +132,51 @@ test('Yuehan / both walks tie into the existing Ningyin rail ends without an inv
   build(s,(p,label)=>label.includes('石拱桥')?new Apron(s.west!,p,0):undefined)
   assert.equal(faces,14)
 })
+
+test('Yuehan / the crossing beyond the traffic island follows the hill between the palm walks',()=>{
+  // F0440–0442. Measure each bar along the street, not in world Z.
+  const z0=-160.02,axis=(z:number)=>-600.91+(z+168.46)*.60/25.74
+  const bars=new Map<number,{lo:number;hi:number;near:number;far:number}>()
+  class Paint extends Lot{
+    override tri(a:Vec,b:Vec,c:Vec,ink:number,kind?:number){
+      if(ink!==0xe8e8de||kind!==105||a[2]< -164||a[2]> -156)return
+      const slot=Math.round((axis(a[2])-a[0])/.845+3.5)
+      const bar=bars.get(slot)??{lo:Infinity,hi:-Infinity,near:Infinity,far:-Infinity}
+      for(const [x,y,z] of [a,b,c]){
+        const d=axis(z)-x,t=(z-z0)*.99973+(x-axis(z0))*.0233
+        assert(Math.abs(d)<3.2,'paint reaches gutter')
+        bar.lo=Math.min(bar.lo,d);bar.hi=Math.max(bar.hi,d)
+        bar.near=Math.min(bar.near,t);bar.far=Math.max(bar.far,t)
+        assert(Math.abs(y-s.roadHeight(x,z)-.008)<.001,'paint height')
+      }
+      const h=s.roadHeight((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3)
+      const lift=(a[1]+b[1]+c[1])/3-h
+      assert(lift>.002&&lift<.016,'paint fit '+lift)
+      bars.set(slot,bar)
+    }
+  }
+  build(s,(p,label)=>label.includes('路口花坛')?new Paint(s.west!,p,0):undefined)
+  assert.equal(bars.size,8)
+  // A palm used to block the extra half-metre beyond the far lip.
+  // Check the whole width of both arrivals, not just the centreline.
+  const sides=new Set<number>()
+  for(let i=0;i<s.trees.length;i+=6){
+    const x=s.trees[i],z=s.trees[i+2],d=x-axis(z)
+    if(Math.abs(d)<3.7||Math.abs(d)>6.97||Math.abs(z-z0)>4)continue
+    const along=(z-z0)*.99973+(x-axis(z0))*.0233
+    assert(Math.abs(along)>2.5,'trunk in crossing '+i/6)
+    sides.add(Math.sign(d))
+  }
+  assert.equal(sides.size,2)
+  for(let i=0;i<8;i++){
+    const {lo,hi,near,far}=bars.get(i)!
+    assert(hi-lo>.30&&hi-lo<.37)
+    assert(near> -2.1&&near< -1.9&&far>1.9&&far<2.1)
+    assert(Math.abs((lo+hi)/2-.845*(i-3.5))<.01)
+  }
+  for(const z of [-161.7,z0,-158.3])for(const side of [-1,1]){
+    const x=axis(z)
+    const rise=s.roadHeight(x+side*3.76,z)-s.roadHeight(x+side*3.66,z)
+    assert(rise>.08&&rise<.14,'crossing must meet the kerb')
+  }
+})

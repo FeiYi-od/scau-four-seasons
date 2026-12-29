@@ -341,14 +341,17 @@ const moves=[
   [-601.7,-203.4,-602.68,-206.41,4.72,11.68,1],
   [-606.8,-177.9,-605.11,-177.85,3.66,13.26,5],
   [-608.9,-167.2,-607.21,-167.24,3.43,13.51,5],
-  [-608.7,-158.5,-607.09,-158.22,3.73,14.15,5],
+  [-608.7,-158.5,-607.068,-157.29,3.73,14.15,5],
   [-608.5,-149.8,-606.85,-149.61,3.47,13.68,5]
 ]
 export function tree(x:number,z:number):[number,number,number,number,number]|undefined{
   if(x< -905||x> -585||z< -595||z> -145)return
   // The two rows on 852603767 are clear in the reverse sweep at 03:41.
   if(z> -183&&z< -147&&Math.abs(x-palmAxis(z)-8)<.366){
-    return [palmAxis(z)+4.985,z,3.613+.163*Math.cos(z),13.894+.77*Math.sin(z),5]
+    // F0441–42. Leave the full crossing open on both sidewalks. Keep
+    // the original trunk identity and crown size along the palm row.
+    const seat=Math.abs(z+158.9)<.03?-157.35:z
+    return [palmAxis(seat)+4.985,seat,3.613+.163*Math.cos(z),13.894+.77*Math.sin(z),5]
   }
   if(z> -411&&z< -300){
     const a=lakeAxis(z),d=x-a
@@ -1915,18 +1918,27 @@ function island(s:SurfaceData,g:Site){
         m.tri(p,[p[0]+x,p[1]+.065,p[2]+z],[p[0]-z,p[1]+.064,p[2]+x],c)
       }
     }
-    const stripe=(x:number,z:number,u:number,v:number)=>{
+    const ring={bars:9,pitch:.778,width:.396,start:-1.54,step:.51,sections:6}
+    const stripe=(x:number,z:number,u:number,v:number,layout=ring)=>{
+      const {bars,pitch,width,start,step,sections}=layout
       const p=(i:number,t:number):P=>{
         const a=x+u*i-v*t,b=z+v*i+u*t
         return [a,s.height(a,b)+.008,b]
       }
-      for(let i=-4;i<=4;i++)for(let j=0;j<6;j++){
-        const l=.778*i-.198,r=.778*i+.198,a=-1.54+j*.51,b=a+.51
+      for(let i=0;i<bars;i++)for(let j=0;j<sections;j++){
+        const centre=pitch*(i-(bars-1)/2),a=start+j*step,b=a+step
+        const l=centre-width/2,r=centre+width/2
         m.quad(p(a,l),p(a,r),p(b,r),p(b,l),0xe8e8de,105)
       }
     }
     stripe(-595.47,-204.4,.0245,.9997)
     stripe(-605.61,-198.164,.8013,.5982)
+    // F0440–42. The next crossing is beyond the corner palm. The four
+    // clear bars span about 3.95 m along the grade. Continue their pitch
+    // between the kerbs, leaving the gutter clear on both sides.
+    const z=-160.02
+    stripe(palmAxis(z),z,.0233,.99973,
+      {bars:8,pitch:.845,width:.332,start:-1.98,step:.495,sections:8})
   }
   g.end()
 }

@@ -41,16 +41,19 @@ test('Fitted terrain / veterinary asphalt and hall lawn keep one material per tr
   finish(vet,418,0x797b7705)
   finish(hall,766,0x99b76104)
   finish(hall,770,0xaa947a00)
-  // Shared X/Y/Z in half-millimetres. Both colours must survive the final drape.
-  // The two old paving vertices follow the new bed on the approach
-  // to Hall 8. Both remain below the walkable concrete, with no step.
-  for(const [a,b,y] of [[1,0,4412],[2,2,4322]]){
-    const xyz=hall.xyz(770*3+b)
-    assert.deepEqual(hall.xyz(766*3+a),xyz)
-    assert.equal(xyz[1],y)
-    const [x,h,z]=xyz.map(v=>v/2000)
+  // Shared corners in half-millimetres after the Hall 8 approach was
+  // lowered. The lawn and paving must meet along the same buried edge.
+  const a=hall.xyz(770*3),b=hall.xyz(770*3+2)
+  assert.deepEqual(a,[-1933600,3976,-463000])
+  assert.deepEqual(b,[-1933000,3872,-458400])
+  assert.deepEqual(hall.xyz(766*3+1),a)
+  assert.deepEqual(hall.xyz(766*3+2),b)
+  for(let i=0;i<=16;i++){
+    const [x,h,z]=a.map((v,k)=>(v+(b[k]-v)*i/16)/2000)
     assert(Math.abs(h-s.height(x,z))<.004)
-    assert(s.levels(x,z).some(q=>q.id.startsWith('surface.hs2-hall-deck-')&&q.y-h>.10&&q.y-h<.13))
+    const y=s.roadHeight(x,z)
+    assert(s.levels(x,z).some(q=>q.id.startsWith('surface.hs2-hall-deck-')&&
+      q.y-h>.10&&q.y-h<.13&&Math.abs(q.y-y)<.004))
   }
 })
 

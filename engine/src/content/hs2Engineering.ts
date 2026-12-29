@@ -9,7 +9,7 @@ import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import type {ParkedCar} from './huashanParking'
 import {roadFillets} from './hs2Pool'
-import {engineeringFork} from './hs2StreetGrade'
+import {engineeringFork,formerSole} from './hs2StreetGrade'
 
 type Factory=(pivot:P,label:string)=>Lot|undefined
 type Lettering=(m:Lot,text:string,at:(u:number,v:number)=>P,ink:number,vertical?:boolean)=>void
@@ -62,16 +62,18 @@ const rise=.136,upperDepth=3.58,upperSteps=13
 // Keep the landing broad at the north end and retain the parking bay.
 const lowerX=(z:number)=>Math.max(crestX(z)+1.46+upperDepth*(1-ease((z-upperSouth)/3.41)),
   -1297.22+11.98*limit((-z-96.48)/21.36)**1.42)+3.51*ease((-z-102)/15.84)
-const toeY=(z:number)=>2.50-.044*(z-stairNorth)
+// Two more exposed courses at the south end of the lower flight.
+const toeFall=2*rise/(stairSouth-stairNorth)
+// Keep the verge beyond the north end at its original level.
+const toeY=(z:number,fall=toeFall)=>2.50-(z<stairNorth?.044:fall)*(z-stairNorth)
 const going=(z:number)=>.272+.076*ease((-z-106)/11)
-const risers=(z:number)=>(mid-toeY(z))/rise
-const toeX=(z:number)=>lowerX(z)+risers(z)*going(z)
+const risers=(z:number,fall=toeFall)=>(mid-toeY(z,fall))/rise
+const toeX=(z:number,fall=toeFall)=>lowerX(z)+risers(z,fall)*going(z)
 const apronEdge=(z:number)=>z< -105.43?-1286.55-.935*(z+105.43):-1288.11+1.56*limit((-z-95)/10.43)
-// Keep the apron and both wheel tracks on one crossfall. At the
-// south end the carriageway is 0.3 m below the foot of the stair.
-function stairCourt(s:SurfaceData,x:number,z:number){
-  const a=toeX(z),c=apronEdge(z)
-  return mix(toeY(z),s.height(c,z)+.093,limit((x-a)/(c-a)))
+// The lower landing follows the paving down to the signed road.
+function stairCourt(s:SurfaceData,x:number,z:number,fall=toeFall){
+  const a=toeX(z,fall),c=apronEdge(z)
+  return mix(toeY(z,fall),s.height(c,z)+.093,limit((x-a)/(c-a)))
 }
 const platform=3.66
 const porchY=(a:number)=>platform-.315*limit((a-26.26)/9)
@@ -181,6 +183,7 @@ function roadDatum(x:number){
 // The base, mast and luminaire belong to one rigid object. The iron
 // base overlaps the original 2.89 m verge at the survey centre.
 const lampRise=(s:SurfaceData)=>s.height(-1206.43,-174.87)-2.89
+const stairLampRise=(s:SurfaceData)=>s.height(-1280.8,-96.42)-1.2234
 const roadGap=(x:number)=>.003+.052*ease((-1205.68-x)/2.4)
 const downhill=[
   [-1256.91,-166.27,2.30],[-1252.36,-152.97,2.30],[-1253.91,-137.91,2.30],
@@ -246,7 +249,7 @@ export function pavement(s:SurfaceData,x:number,z:number){
 // The original GLB contains the asphalt between the two junctions,
 // but only edge paint at the ends of the route. Both use precisely
 // the same station coordinates for their contact strip.
-function roads(s:SurfaceData,lot:Factory,place?:Place){
+function roads(s:SurfaceData,lot:Factory,place?:Place,verge=false){
   const deck:number[]=[]
   const entry=lot([-1230,3,-172],'工程学院 · 林荫路口')
   const exit=lot([-1291,1,-71],'农业工程楼 · 下坡转弯')
@@ -363,6 +366,43 @@ function roads(s:SurfaceData,lot:Factory,place?:Place){
         return [x,s.height(x,z)+.068,z]
       }
       ribbon(exit,n-k,turn,0x545759)
+      // F0743–46. The skew end chords left two slits inside the
+      // 4 m lane. Follow the existing edge and its widening fan,
+      // then run the opposite edge into the lower cross-road apron.
+      if(verge){
+        const {dx,dz}=legs[j]
+        for(const side of [-1,1]){
+          const edge=(i:number)=>side<0&&i>k?turn((i-k)/(n-k),1):row(i/n,side)
+          const lip=(p:P):P=>{
+            const [X,,Z]=p,t=(X-a.x)*dx+(Z-a.z)*dz
+            const gap=1.86-side*((X-a.x)*dz-(Z-a.z)*dx)
+            if(gap<=0||t<3)return p
+            const x=X+side*gap*dz,z=Z-side*gap*dx
+            const drop=side>0?.027*ease((t-15.7)/1.45):0
+            return [x,s.height(x,z)+.068-drop,z]
+          }
+          const patch=(p:P,q:P,r:P)=>{
+            const u=side>0?q:r,v=side>0?r:q
+            if(exit)exit.tri(p,u,v,0x545759,107)
+            else if(place)deck.push(...p,...u,...v)
+          }
+          // Clip both edges to the existing 3.53 m half-width
+          // of the incoming cross-road strip at 693294864.0.
+          const rim=(p:P)=>3.53+((p[0]-b.x)*6.31+(p[2]-b.z)*18.27)/Math.hypot(6.31,18.27)
+          const stop=(p:P,q:P)=>interpolate(p,q,rim(p)/(rim(p)-rim(q)))
+          let p=edge(0),q=lip(p)
+          for(let i=1;i<=n;i++){
+            let u=edge(i),v=lip(u)
+            const end=side>0&&rim(u)>=0
+            if(end)v=u=stop(p,u)
+            else if(side>0&&rim(v)>=0)v=stop(q,v)
+            if(u!==v)patch(p,u,v)
+            if(p!==q)patch(p,v,q)
+            if(end)break
+            p=u;q=v
+          }
+        }
+      }
       if(exit){
         // f0739–44. Trace the outer paint along the widening shoulder,
         // then break it before the through lane. Keep it off the grass.
@@ -404,7 +444,44 @@ function roads(s:SurfaceData,lot:Factory,place?:Place){
   }
   if(deck.length)place?.('hs2-engineering-road',deck,true)
 }
+// The entrance stays nearly level beyond the first landing. W06G
+// shows the steeper descent beside the inscription stone. Carry it
+// down both arms of the fork before meeting Huaihe West Road.
+const descent=[
+  [-118,0,0],[-114,.09,.034],[-108,.427,.059],[-100,.901,.058],
+  [-94,1.222,.046],[-90,1.362,.024],[-88,1.39,0],[-84,1.304,-.043],
+  [-80,1.058,-.069],[-76,.78,-.066],[-72,.52,-.062],[-68,.27,-.055],
+  [-64,.075,-.032],[-60,0,0]
+]
+function dropOffset(v:number){
+  if(v<=-118||v>=-60)return 0
+  let i=1
+  while(i<descent.length-1&&descent[i][0]<v)i++
+  const [a,h,m]=descent[i-1],[b,k,n]=descent[i]
+  const t=(v-a)/(b-a)
+  return mix(h,k,ease(t))+(b-a)*t*(1-t)*(m*(1-t)-n*t)
+}
+function descentLift(x:number,z:number){
+  if(z<=-118||z>=-60||x<=-1300||x>=-1256)return 0
+  // Leave the west wing footings and the final turning bay in place.
+  const left=-1294+.82*Math.max(0,-z-100)+4*ease((z+74)/6)
+  const right=-1275+.47*Math.max(0,-z-104)-4*ease((z+82)/14)
+  const w=ease((x-left+6)/6)*ease((right+10-x)/10)
+  if(!w)return 0
+  // On the slant approach and on both arms the kerbs reach each
+  // section at different Z. Measure the run along the lane.
+  const offset=x+1282.79+Math.min(.905*(z+106.1),.247*(z+106.1))
+  const lead=(.194+.32*ease((-z-103)/5))*ease((z+118)/6)*ease((-z-93)/5)
+  const across=x+1285.76
+  const bend=Math.sqrt(across*across+2.25)-1.5
+  const split=.47*bend-.049*across
+  const v=z-lead*Math.max(-5,Math.min(5,offset))+split*ease((z+87)/10)
+  const street=-60.34-6.31*limit((x+1297.78)/18.27)-.06766*Math.max(0,x+1279.51)
+  const tail=dropOffset(street+split)*ease((z+90)/17)
+  return w*Math.max(0,dropOffset(v)-tail)
+}
 export function grade(x:number,z:number,old:number){
+  old+=descentLift(x,z)
   if(engArea(x,z))old=mix(old,roadDatum(x),roadWeight(x,z))
   // The survey surface climbed almost to the balustrade and buried
   // the long return flight. Keep both the terrace and road at grade.
@@ -443,17 +520,17 @@ export function grade(x:number,z:number,old:number){
       return mix(old,bed,w*mix(trim,1,north))
     }
   }
-  // Retain the surveyed downhill profile. Trim the old bank only
+  // Keep the terrain below the treads. Trim the old bank only
   // underneath the two runs and the paved recess beside the rotunda.
-  if(x> -1308&&z>=-128&&z<=-85.1){
-    const toe=toeX(z),lower=toeY(z)
-    const shoulder=limit(Math.min((z+128)/3.4,(stairSouth+2.18-z)/1.85,
-      (x-crestX(z)+3.8)/3.34,(apronEdge(Math.max(stairNorth,z))-x)/1.64))
-    const cut=toe-4.21*limit((stairNorth+2.81-z)/2.52)
-    const bed=Math.min(mid-.16,lower-.314+.382*Math.max(0,cut-x))
-    old=mix(old,Math.min(old,bed),shoulder)
-  }
-  return old
+  return x> -1308&&z>=-128&&z<=-85.1?stairBed(x,z,old,toeFall):old
+}
+function stairBed(x:number,z:number,old:number,fall:number){
+  const toe=toeX(z,fall),lower=toeY(z,fall)
+  const shoulder=limit(Math.min((z+128)/3.4,(stairSouth+2.18-z)/1.85,
+    (x-crestX(z)+3.8)/3.34,(apronEdge(Math.max(stairNorth,z))-x)/1.64))
+  const cut=toe-4.21*limit((stairNorth+2.81-z)/2.52)
+  const bed=Math.min(mid-.16,lower-.314+.382*Math.max(0,cut-x))
+  return mix(old,Math.min(old,bed),shoulder)
 }
 
 // One unnamed generic EAB occupied the actual forecourt marker. Restrict
@@ -537,8 +614,9 @@ export function meshes(root:Group,west?:WestGrade){
       }
       // The lamp is opposite the open stair (f0711), with its head
       // pointing back into the road. Keep its signed contact owner.
+      const rise=west?stairLampRise(west.surface):0
       for(let i=1080;i<1440;i++){
-        p.setXYZ(i,-1280.8-(p.getX(i)+1286.88),p.getY(i)-.396,-96.42-(p.getZ(i)+103.48))
+        p.setXYZ(i,-1280.8-(p.getX(i)+1286.88),p.getY(i)-.396+rise,-96.42-(p.getZ(i)+103.48))
         if(n)n.setXYZ(i,-n.getX(i),n.getY(i),-n.getZ(i))
         if(ink&&ink.getX(i)<.3)ink.setXYZ(i,.53,.54,.52)
       }
@@ -591,7 +669,9 @@ export function meshes(root:Group,west?:WestGrade){
           const inside=x> -1255.6&&z< -156.78&&(z< -162.1||Math.hypot(x+1246,z+159.4)<8.82)
           if(r===32)p.setXYZ(i,u,y-(z< -162.6?.019:0),v)
           if(r===106||r===48||r===172){
-            const skirt=r===48||p.getY(i)<y-.41
+            // Classify the stock kerb against its own datum. A raised
+            // road can sit higher than the original top and reveal.
+            const skirt=r===48||p.getY(i)<y-descentLift(u,v)-.41
             // f0702 and f0710 show an unbroken paved bay at the
             // passenger side. Keep the opposite kerb at full height.
             const bay=r===106&&v> -159&&v< -121&&Math.hypot(u-cx,v-cz)<28.2
@@ -601,7 +681,11 @@ export function meshes(root:Group,west?:WestGrade){
             // The two older stripes continue through the taper and
             // beyond it on the unraised 7.2 m cross road.
             const h=pavement(west.surface,u,v)??west.surface.height(u,v)
-            p.setXYZ(i,u,h+.011,v)
+            // F0740. Four bars cross the long WSP asphalt faces at
+            // the near edge of the island. Those faces crest up to
+            // 18.5 mm above the contact grid after the descent.
+            const zebra=r===177&&i>=5609&&i<5673
+            p.setXYZ(i,u,h+(zebra?.0205:.011),v)
           }
         }
         if(r===32)ink.setXYZ(i,.084,.092,.103)
@@ -716,11 +800,12 @@ export function contact(row:ContactPage,p:Float32Array,west?:WestGrade){
   }
   if(row.x< -1408||row.x> -1248||row.z< -192||row.z>0)return false
   if(row.key==='surface.hsreal-lamp.-41.-4'){
+    const rise=west?stairLampRise(west.surface):0
     let moved=false
     for(let j=0;j<p.length;j+=3){
       const x=p[j]+1286.88,z=p[j+2]+103.48
       if(Math.abs(x)>.17||Math.abs(z)>.17)continue
-      p.set([-1280.8-x,p[j+1]-.396,-96.42-z],j)
+      p.set([-1280.8-x,p[j+1]-.396+rise,-96.42-z],j)
       moved=true
     }
     return moved
@@ -1503,20 +1588,20 @@ function rails(b:LotSurfaces,a:P,c:P,h:number,shared:'start'|'both'|'none'='none
   }
   for(const u of [.21,.41,.61,.81,1])m.pipe(lift(a,h*u),lift(c,h*u),u===1?.039:.016,ink,5)
 }
-function gallery(s:SurfaceData,b:LotSurfaces,write?:Lettering){
+function gallery(s:SurfaceData,b:LotSurfaces,write?:Lettering,fall=toeFall){
   const m=b.m,N=upperNorth,S=upperSouth
   const head=(z:number):P=>[crestX(z),high,z]
   const upper=(z:number):P=>[crestX(z)+upperDepth,mid,z]
   const lower=(z:number):P=>[lowerX(z),mid,z]
-  const toe=(z:number):P=>[toeX(z),toeY(z),z]
+  const toe=(z:number):P=>[toeX(z,fall),toeY(z,fall),z]
   const front=(z:number):P=>[apronEdge(z),s.height(apronEdge(z),z)+.093,z]
   const fore=(z:number):P=>{
-    const start=toeX(z),length=apronEdge(z)-start
+    const start=toeX(z,fall),length=apronEdge(z)-start
     const x=start+Math.min(.43*length,1.18)
-    return [x,stairCourt(s,x,z),z]
+    return [x,stairCourt(s,x,z,fall),z]
   }
   const breaks=[N,stairNorth,-107,-105.43,-104,-96.48,S,-95,-94,-93.6,S+3.41,stairSouth]
-  for(let j=11;j<risers(stairSouth);j++)breaks.push(stairNorth+(j-10)*rise/.044)
+  for(let j=11;j<risers(stairSouth,fall);j++)breaks.push(stairNorth+(j-10)*rise/fall)
   breaks.sort((a,c)=>a-c)
   const strip=(a:number,c:number,fn:(u:number,v:number)=>void)=>{
     const points=[a,...breaks.filter(z=>z>a&&z<c),c]
@@ -2006,9 +2091,10 @@ function bend(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       const a:P=[x,s.height(x,z)-.06,z]
       m.pipe(a,[x,top,z],r,col,8,true)
     }
-    post(-1279.95,-79.47,.048,4.74,ivory)
-    post(-1281.22,-78.92,.038,3.63,steel)
-    const plate=(u:number,v:number,d=0):P=>[-1281.22-.974*u-.226*d,3.076+v,-78.92+.226*u-.974*d]
+    const dy=s.height(-1281.22,-78.92)-.4428
+    post(-1279.95,-79.47,.048,4.74+s.height(-1279.95,-79.47)-.43055,ivory)
+    post(-1281.22,-78.92,.038,3.63+dy,steel)
+    const plate=(u:number,v:number,d=0):P=>[-1281.22-.974*u-.226*d,3.076+v+dy,-78.92+.226*u-.974*d]
     m.box(plate(0,0,.052),.048,1.09,.046,steel)
     for(const y of [-.27,.27]){
       const p=(u:number,v:number,d=.103)=>plate(u,y+v,d)
@@ -2365,8 +2451,60 @@ function farmWing(s:SurfaceData,b:LotSurfaces,write?:Lettering){
   }
 }
 
+// Rebuild the former contacts only for a save on the revised lane.
+// The street shared a few cut cells with the foot of the old flight.
+const formerSoles=new WeakMap<SurfaceData,{lane:Float32Array;court:Float32Array;height:(x:number,z:number)=>number}>()
+function priorContacts(s:SurfaceData){
+  const cached=formerSoles.get(s)
+  if(cached)return cached
+  const t=s.west!.survey,cut=new Map<number,number>(),fall=.044
+  for(let x=-1300;x<=-1264;x+=2)for(let z=-118;z<=-86;z+=2){
+    const k=(z-t.shape.z)/2*t.cols+(x-t.shape.x)/2,h=t.grid[k]
+    const y=Math.round(100*stairBed(x,z,h*.01,fall))
+    if(y!==h)cut.set(k,h-y)
+  }
+  const height=(x:number,z:number)=>t.height(x,z,t.grid,cut)
+  const prior:SurfaceData=Object.create(t,{height:{value:height}})
+  const deck:number[]=[]
+  let lane=new Float32Array()
+  roads(prior,()=>undefined,(_,v)=>{lane=new Float32Array(v)})
+  gallery(prior,new LotSurfaces(undefined,deck,[]),undefined,fall)
+  const contacts={lane,court:new Float32Array(deck),height}
+  formerSoles.set(s,contacts)
+  return contacts
+}
+
+// Return the old support Y. The caller still has to match the saved
+// sole and check clearance at the current face. Skip ambiguous edges.
+export function priorEngineeringSole(s:SurfaceData,x:number,z:number,levels=s.levels(x,z)){
+  if(!s.west?.court||x<=-1300||x>=-1264||z<=-118||z>=-62)return
+  if(levels.length===1&&levels[0].id.startsWith('surface.ground.')){
+    // Only the last six metres of 865860591.0 run on the roadbed
+    // alone. Stay inside the lane and stop at the crossing.
+    const dx=x+1285.76,dz=z+81.55,l=Math.hypot(6.25,14.9)
+    const t=(6.25*dx+14.9*dz)/l,d=(14.9*dx-6.25*dz)/l
+    if(t<10||t>=l||Math.abs(d)>2.2)return
+    const old=s.west.survey.height(x,z)
+    if(levels[0].y-old>.025001)return old
+    return
+  }
+  const visible=levels.filter(q=>!q.id.startsWith('surface.ground.'))
+  if(visible.length!==1)return
+  const {id,y}=visible[0]
+  const road=id.startsWith('surface.hs2-engineering-road-')
+  if(!road&&(!id.startsWith('surface.hs2-engineering-deck-')||z<=stairNorth||z>=stairSouth))return
+  if(y>=mid-.001||y<s.height(x,z)-.005)return
+  const prior=priorContacts(s),p=road?prior.lane:prior.court
+  let old=formerSole(p,x,z)
+  if(old===undefined)return
+  // SurfaceData.levels coalesces samples at the end of the taper.
+  const floor=prior.height(x,z)
+  if(road&&Math.abs(old-floor)<.005)old=floor
+  if(y-old>.025001)return old
+}
+
 export function build(s:SurfaceData,lot:Factory,place?:Place,write?:Lettering){
-  roads(s,lot,place)
+  roads(s,lot,place,true)
   const deck:number[]=[],walls:number[]=[]
   const zone=(p:P,label:string)=>new LotSurfaces(lot(p,label),deck,walls)
   const rotunda=zone([cx,4,cz],'工程学院 · 弧形玻璃门厅')

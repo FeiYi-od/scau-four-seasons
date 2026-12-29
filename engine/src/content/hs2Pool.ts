@@ -10,6 +10,7 @@ import type {Place} from './huashanGate'
 import {sportsLanding as level,fenceX} from './huashanSports'
 import {stadiumRoadX} from './huashanStadium'
 import {updateCosts} from './roadCrossing'
+import {formerSole} from './hs2StreetGrade'
 import {fieldBank,fieldKerb,fieldShop} from './huashanAthletics'
 
 const sat=(t:number)=>Math.max(0,Math.min(1,t))
@@ -509,10 +510,72 @@ function trackBlend(z:number){
 export const formerWall=(x:number,z:number)=>x===-1362&&z>=-127.5&&z<=-126.5
 export const poolFine=()=>0
 
+// F0794–0814, W06X. The crown is beside the last engineering
+// piers. Delay the fall without moving the cross street or landing.
+// F0817–0836, W07G. Ease the descent along the pool and carry it
+// into the bend. Meet the original tiled threshold before the gate.
+// The values adjust the 2 m grid in metres. Distance runs toward the gate.
+const poolFalls:[number,number,number][]=[
+  [44,0,0],[56,-0.217,-0.013],[64,-0.389,-0.023],
+  [72,-0.546,-0.013],[80,-0.598,0.005],[88,-0.449,0.032],
+  [96,-0.085,0.052],[104,0.399,0.055],[110,0.642,0.022],
+  [117,0.706,-0.005],[124,0.614,-0.019],[132,0.452,-0.02],
+  [137,0.354,-0.018],[144,0.256,-0.009],[150,0.221,0],
+  [163,0.388,0.017],[174,0.54,0.011],[179,0.563,-0.009],
+  [186,0.265,-0.055],[190,0.079,-0.013],[196,0.02,-0.01],
+  [198,0,0]
+]
+function poolFall(z:number){
+  const u=-z
+  if(u<=44||u>=198)return 0
+  let j=1
+  while(u>poolFalls[j][0])j++
+  const [a,h,m]=poolFalls[j-1],[b,k,n]=poolFalls[j]
+  const span=b-a,t=(u-a)/span
+  return mix(h,k,smooth(t))+span*t*(1-t)*((1-t)*m-t*n)
+}
+function poolShift(x:number,z:number){
+  if(x<=-1380||x>=-1354||z>=-44||z<=-198)return 0
+  // Taper outside both verges. The last court posts are raised
+  // with their plinths. The flat pool floor stays on its own datum.
+  const south=mix(smooth((x+1372)/2),smooth((x+1380)/10),smooth((-z-116)/12))
+  const west=mix(south,smooth((x+1370)/2),smooth((-z-132)/2))
+  const east=mix(smooth((-1358-x)/4),smooth((-1354-x)/6),smooth((-z-60)/10))
+  return poolFall(z)*west*east
+}
+// Recover the previous drive at its original triangulation. The long
+// cross-sections at the bend interpolate several 2 m cells, so applying
+// the offset directly at a saved foot misses the former concrete.
+const formerDrives=new WeakMap<SurfaceData,{deck:Float32Array;height:(x:number,z:number)=>number}>()
+function formerDrive(s:SurfaceData){
+  const cached=formerDrives.get(s)
+  if(cached)return cached
+  const cut=new Map<number,number>(),t=s.shape
+  for(let x=-1378;x<=-1356;x+=2)for(let z=-196;z<=-46;z+=2){
+    const dy=Math.round(poolShift(x,z)*100)
+    if(dy)cut.set((z-t.z)/t.step*s.cols+(x-t.x)/t.step,dy)
+  }
+  const height=(x:number,z:number)=>s.height(x,z,s.grid,cut)
+  const prior:SurfaceData=Object.create(s,{height:{value:height}})
+  let deck=new Float32Array()
+  driveStrip(prior,(id,v)=>{if(id==='hs2-pool-drive-deck')deck=new Float32Array(v)})
+  const contact={deck,height}
+  formerDrives.set(s,contact)
+  return contact
+}
+export function priorPoolSole(s:SurfaceData,x:number,z:number,shoulder=false){
+  if(!s.west?.court||x<=-1370||x>=-1354||z>=-44||z<=-198)return
+  const prior=formerDrive(s)
+  return shoulder?prior.height(x,z):formerSole(prior.deck,x,z)
+}
+export function grade(x:number,z:number,old:number){
+  return bedLevel(x,z,old)+poolShift(x,z)
+}
+
 // The old 2 m bank cut through road 865860596.0 at the pool walk.
 // Round off its trough. Keep the 3.6 m footway sloping down inside
 // the open gate, apart from the nearly level three-way intersection.
-export function grade(x:number,z:number,old:number){
+function bedLevel(x:number,z:number,old:number){
   // The toe of the old engineering wall sat on the east wheel path.
   // Its separate 50 cm residuals are removed by poolFine below.
   if(x===-1362&&z===-126)return -.084
@@ -543,12 +606,12 @@ const course=[[-189.13,-2.72],[-184,-2.58],[-179,-2.28],[-174,-1.94],[-169,-1.57
   [-164,-1.22],[-159,-.88],[-154,-.54],[-149,-.20],[-144,.08],[-139,.26],[poolZ,.346]]
 function coping(x:number,z:number){
   // The first three bays turn west along the lane to Hall 20.
-  if(x<poolX-.65)return mix(.886,.346,sat((x-corner)/(poolX-corner)))
+  if(x<poolX-.65)return mix(.886,.346,sat((x-corner)/(poolX-corner)))+poolShift(x,-132)
   for(let i=1;i<course.length;i++){
     const [a,y]=course[i-1],[b,h]=course[i]
-    if(z<=b)return mix(y,h,sat((z-a)/(b-a)))
+    if(z<=b)return mix(y,h,sat((z-a)/(b-a)))+poolFall(z)
   }
-  return .346
+  return .346+poolFall(poolZ)
 }
 
 // F1271–72. The inset service rooms and stonework at Four now have
@@ -573,8 +636,8 @@ function fourReturn(p:Float32Array,i:number){
 // of the tile face. Move the entire fixture, including the light arm and
 // the physical base. Both destinations are in the same 32 m tiles.
 const courtLights=[
-  {page:'surface.hsreal-lamp.-43.-3',x:-1368.07,z:-71.08,dx:-.97,dy:.545},
-  {page:'surface.hsreal-lamp.-43.-4',x:-1368.46,z:-105.28,dx:-.43,dy:.545}
+  {page:'surface.hsreal-lamp.-43.-3',x:-1368.07,z:-71.08,dx:-.97,dy:.545+poolFall(-71.08)},
+  {page:'surface.hsreal-lamp.-43.-4',x:-1368.46,z:-105.28,dx:-.43,dy:.545+poolFall(-105.28)}
 ]
 
 // The legacy retaining wall has a box and its two horizontal courses
@@ -719,7 +782,7 @@ export function meshes(root:T.Group,grade:WestGrade){
           if(x>poolLine(z,1)-.03&&x<poolLine(z,3)+.03){
             const h=poolBed(grade.surface,x,z)
             if(r===172||r===177){drop[i]=1;continue}
-            if(p.getY(i)<h+.34&&p.getY(i)>h-.67){
+            if(p.getY(i)<h+.34-Math.min(0,poolShift(x,z))&&p.getY(i)>h-.67){
               p.setY(i,Math.min(p.getY(i),h+.014))
               continue
             }
@@ -824,15 +887,15 @@ export function meshes(root:T.Group,grade:WestGrade){
 // Reuse four nearby courtyard trees in the gaps seen at 06:37. The
 // two on the west grow in the raised strip behind the green mesh.
 const trunks=[
-  [-1339.4,-108.7,-1369.54,-111.32,6.82,15.82,1,.502],
-  [-1346.4,-177,-1369.28,-120.5,4.54,11.45,0,.494],
+  [-1339.4,-108.7,-1369.54,-111.32,6.82,15.82,1,.458],
+  [-1346.4,-177,-1369.28,-120.5,4.54,11.45,0,.481],
   [-1347.6,-110.4,-1361.486,-114.66,5.15,11.74,0,-.021],
   [-1390.9,-108.5,-1361.604,-127.91,3.4,7.35,0,-.03]
 ]
 export function tree(x:number,z:number):[number,number,number,number,number,number]|undefined{
   // The two green crowns bracket the mesh in F0768 and F0786. Keep
   // the mature trunk at the bend behind the fence and on the verge.
-  if(Math.abs(x+1368.3)<.025&&Math.abs(z+80.5)<.025)return [-1369.41,-80.5,6.92,12.68,1,.506]
+  if(Math.abs(x+1368.3)<.025&&Math.abs(z+80.5)<.025)return [-1369.41,-80.5,6.92,12.68,1,.51]
   if(Math.abs(x+1372.12)<.025&&Math.abs(z+62.53)<.025)return [-1372.12,-62.53,5.75,12.82,1,-.064]
   if(Math.abs(x+1358)<.025&&Math.abs(z+47.9)<.025)return [-1358,-47.9,4.57,10.4,0,-.064]
   if(x< -1391||x> -1339||z< -177.1||z> -108.4)return
@@ -952,10 +1015,11 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
       (p[i+2]===-6937||p[i+2]===-6875))p[i]--
     const x=ox+p[i]*q,z=oz+p[i+2]*q
     // F0788–94. Two short remnants of the former kerb run parallel
-    // to the new verge. Leave the stepped entrance and its drain alone.
+    // to the new verge. The outer tip swings to rail = -1366.17845
+    // at Z -78.711. Leave the stepped entrance and its drain alone.
     const rail=x-.05*(z+70),y=oy+q*p[i+1]
     if(band>0&&z> -79.53&&z< -68.03&&y>2.03&&y<2.34&&
-      (rail> -1366.53&&rail< -1366.20||rail> -1362.21&&rail< -1361.90)&&
+      (rail> -1366.53&&rail< -1366.17||rail> -1362.21&&rail< -1361.90)&&
       (k===40&&ink[j]===153&&ink[j+1]===149&&ink[j+2]===138||
         k===41&&ink[j]===126&&ink[j+1]===119&&ink[j+2]===106)){
       const h=Math.round((s.height(x,z)-.095-oy)/q)
@@ -1655,7 +1719,11 @@ function backWall(s:SurfaceData,part:Strip){
   }
   const groundStrip=(z:number,x:number):P=>{
     const rise=.018*smooth((-116-z)/4)*smooth((z+128)/3)
-    return [x,s.height(x,z)+.028+rise,z]
+    // The original split granite at No. 33 reaches above the low
+    // point between the two wall returns. Bed only the wall-side
+    // corners, keeping the verge at the concrete joint unchanged.
+    const lip=.028*smooth((x+1361.90)/.55)*smooth((z+76.29)/.89)*smooth((-73.61-z)/.89)
+    return [x,s.height(x,z)+.028+rise+lip,z]
   }
   // The shared concrete meets grass directly. Leave the approach to
   // the two returns flush, including the former stair apron at Z -125.

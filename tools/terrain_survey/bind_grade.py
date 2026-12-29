@@ -399,10 +399,12 @@ def packet(live, changes, splits):
     }
 
 
-def huashan_rows(fresh, prior):
+def huashan_rows(fresh, prior, control=None):
     """Refresh Huashan and Yuehan joins without regenerating the other sites."""
     for name in ("geometry", "sitefit", "relief"):
         need(fresh[name] == prior[name], f"stale Huashan base: {name}")
+        if control is not None:
+            need(control[name] == prior[name], f"stale Huashan control: {name}")
 
     def here(row):
         # The HS-031 upper entrance was cut by the building apron pass.
@@ -456,6 +458,33 @@ def huashan_rows(fresh, prior):
             # Rear lawn abutting the split path and tree wells at No. 2.
             ("bbe36219e726030f", 25, 727),
             ("bbe36219e726030f", 37, 1303),
+            # The pool crest, Engineering descent and hall bend touch
+            # part of each adjoining tile. Check the exact fragments
+            # against paired captures so the rest of each tile stays fixed.
+            ("0cbe0eeb08a75987", 36, 4049),
+            ("0cbe0eeb08a75987", 51, 5221),
+            ("0cbe0eeb08a75987", 57, 5810),
+            ("0cdf392238a88543", 0, 0),
+            ("0cdf392238a88543", 5, 253),
+            ("0cdf392238a88543", 7, 263),
+            ("16331e904034bd96", 34, 2249),
+            ("2a9b00164854346d", 4, 386),
+            ("47e72438f3984a44", 25, 22202),
+            ("4f332c0618fa229f", 15, 1497),
+            ("4f332c0618fa229f", 17, 1519),
+            ("4f332c0618fa229f", 19, 1572),
+            ("4f332c0618fa229f", 23, 1916),
+            ("63a978b7546dacd5", 6, 3079),
+            ("63a978b7546dacd5", 10, 4690),
+            ("b277fda4f6ba7c17", 20, 1247),
+            ("e3bcf5f49f0abdb0", 26, 2735),
+            ("e3bcf5f49f0abdb0", 27, 2742),
+            ("e3bcf5f49f0abdb0", 36, 3110),
+            ("fc78bb2e6fadca5b", 46, 3575),
+            ("fc78bb2e6fadca5b", 51, 3937),
+            ("fc78bb2e6fadca5b", 56, 4168),
+            ("fc78bb2e6fadca5b", 57, 4175),
+            ("fc78bb2e6fadca5b", 58, 4180),
         }:
             return True
         _, x, _, z, _ = row["frame"]
@@ -487,6 +516,29 @@ def huashan_rows(fresh, prior):
             need(not row["fans"] and not row.get("rebates"), "missing Huashan split")
         else:
             fresh["rows"].append(row)
+    if control is not None:
+        # Fit the base and the revised road with the same tools. Keep
+        # signed rows where this machine produced identical contacts on
+        # both passes. A half-mm rounding difference from another host
+        # must not alter a distant join. Preserve the signed row order.
+        before, after = index(control["rows"]), index(fresh["rows"])
+        need(any(here(row) for row in before.values()), "empty Huashan control")
+        for key, row in before.items():
+            if not here(row):
+                need(row == old.get(key), f"control outside Huashan {key}")
+            elif key in old:
+                need(row["frame"] == old[key]["frame"], "moved Huashan control block")
+        for key, row in old.items():
+            if key not in before:
+                need(here(row) and not row["fans"] and not row.get("rebates"), "incomplete Huashan control")
+        result = old.copy()
+        for key in before:
+            if key not in after:
+                result.pop(key, None)
+        for key, row in after.items():
+            if row != before.get(key):
+                result[key] = row
+        fresh["rows"] = list(result.values())
     return fresh
 
 
@@ -510,7 +562,10 @@ def assemble(args, work):
     propagate(client, changes, moves)
     seat_seven(client, changes, splits)
     if getattr(args, "huashan_from", None):
-        return huashan_rows(packet(client, changes, splits), read(args.huashan_from))
+        control = getattr(args, "huashan_control", None)
+        return huashan_rows(
+            packet(client, changes, splits), read(args.huashan_from), read(control) if control else None
+        )
     seat_gym(client, changes, splits)
     seat_apron(client, changes, splits)
     seat_slope(client, changes, splits, sweep)
@@ -540,13 +595,19 @@ def main():
         "--huashan-from", type=Path,
         help="update only the Huashan and Yuehan blocks of an existing signed gradeJoins.json",
     )
+    parser.add_argument(
+        "--huashan-control", type=Path,
+        help="scoped re-bake of the unedited base with the same tools, for comparison",
+    )
     args = parser.parse_args()
+    if args.huashan_control and not args.huashan_from:
+        parser.error("--huashan-control requires --huashan-from")
     for k, v in vars(args).items():
         if v is not None:
             setattr(args, k, v.absolute())
     with tempfile.TemporaryDirectory(dir=os.environ.get("WUSHAN_SCRATCH")) as tmp:
         result = assemble(args, Path(tmp))
-    with args.out.open("x") as file:
+    with args.out.open("x", encoding="utf-8", newline="\n") as file:
         file.write(json.dumps(result, separators=(",", ":"), allow_nan=False) + "\n")
 
 
