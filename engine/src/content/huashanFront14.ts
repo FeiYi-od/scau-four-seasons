@@ -3,6 +3,7 @@ import type {SurfaceData,ContactPage} from './surface'
 import type {Point as P} from './xiyuanWest'
 import type {Place} from './huashanGate'
 import {onRoad} from './huashanAvenue'
+import {wallHeight} from './hs2Rise45'
 
 export const axis14='613986269.0'
 const mix=(a:number,b:number,f:number)=>a+(b-a)*f
@@ -61,15 +62,24 @@ export const lights14=[
 export const guards14=[200.8,202.33,203.86,207.2,208.71,210.22,224.81,226.02,230.43,231.7,247.62,249.61] as const
 // The parking apron is set back behind the pavement and opens at the break in the kerb.
 const recess14=(a:number)=>1.54*ease((a-193.6)/6.1)*ease((212.78-a)/5.15)
-const entry14=(a:number)=>1-ease((a-161.36)/3.64)
+// The two sides meet different kerbs. The west kerb ties into the
+// tactile slabs first; the east one narrows gently past the stair foot.
+const inside14=(a:number,b:number)=>b-.426*(1-ease((a-161.36)/6.1))*Math.max(0,1-(b+6.765)/3.075)
+const entry14=(a:number)=>1-ease((a-161.36)/13.1)
+// The old inside slab toes fall a few centimetres short of the new
+// edge near the dropped kerb. Carry only the outer asphalt row below it.
+function column14(a:number,k:number){
+  return -6.765+8.20*k/16-(k===0?.142*ease((a-152)/5)*ease((176-a)/4):0)
+}
 const drive14=(a:number)=>ease((a-200.08)/1.9)*ease((209.04-a)/1.77)
 const approach=(a:number)=>Math.max(
   ease((2.26-Math.abs(a-205.53))/.76),ease((2.66-Math.abs(a-228.25))/.59))
 
-// Two centreline breaks at s=199.06 and 205.83 and the road vanishing
-// points in frames 185–189 constrain these signed transverse offsets.
-const bend14=[0,.321,.291,-.538,-.875,-.987,-.825,-.489,.125,.694,1.028,1.128,1.028,.794,.421,.098,0]
-const slope14=[0,.188,-.735,-.564,-.221,.027,.245,.467,.618,.453,.205,-.011,-.172,-.302,-.399,-.202,0]
+// 12:20–12:26. The centre line swings left just once past the stairs.
+// Cubic offsets every 3 m, with the same position and tangent from 186
+// onwards, including both breaks at 199.06 and 205.83 by the shelter.
+const bend14=[0,-.084,-.313,-.614,-.859,-.955,-.825,-.489,.125,.694,1.028,1.128,1.028,.794,.421,.098,0]
+const slope14=[0,-.162,-.287,-.292,-.184,.01,.245,.467,.618,.453,.205,-.011,-.172,-.302,-.399,-.202,0]
 function stripeShift14(s:number){
   if(s<=168||s>=216)return 0
   const k=Math.floor((s-168)/3),u=(s-168)/3-k
@@ -95,13 +105,16 @@ export function front14(s:SurfaceData){
   // removes corners in the paint without changing either road tie-in.
   const locate=(a:number,b:number):P=>{
     const p=road.at(a,b)
-    if(a>157&&a<163){
+    if(a<152||a>220)return p
+    // Round the approach on the carriageway only. Keep the existing
+    // alignment at the stone wall and at the back of the pavement.
+    const carriage=ease((4.052-b)/1.44)
+    if(a>157&&a<163&&carriage<1){
       const v=ease((a-157)/1.8)*ease((163-a)/1.8)
       const l=road.at(a-1.72,b),r=road.at(a+1.72,b)
-      const x=p[0]+v*(l[0]+r[0]-2*p[0])*.25,z=p[2]+v*(l[2]+r[2]-2*p[2])*.25
-      return [x,s.height(x,z),z]
+      p[0]+=v*(l[0]+r[0]-2*p[0])*.25
+      p[2]+=v*(l[2]+r[2]-2*p[2])*.25
     }
-    if(a<165||a>220)return p
     const h=3.6,k=Math.floor((a-165)/h),j=165+h*k,r=(a-j)/h
     const weights=[(1-r)**3,4-6*r*r+3*r**3,1+3*r+3*r*r-3*r**3,r**3]
     let x=0,z=0
@@ -112,12 +125,13 @@ export function front14(s:SurfaceData){
     // Ease the centre through the joint at 213.48. Preserve the two
     // fixed outer slab lines on both sides of the road.
     const centre=ease((3.91-b)/4.9)*ease((b+6.765)/2.1)
-    const w=ease((a-165)/2.67)*Math.max(ease((213.01-a)/4.9),centre*ease((220-a)/4.9))
+    const start=mix(ease((a-165)/2.67),ease((a-152)/4),carriage)
+    const w=start*Math.max(ease((213.01-a)/4.9),centre*ease((220-a)/4.9))
     x=mix(p[0],x,w);z=mix(p[2],z,w)
     return [x,s.height(x,z),z]
   }
   const lane=(a:number,b:number,h=0):P=>{
-    const p=locate(a,offset14(a,b))
+    const p=locate(a,offset14(a,inside14(a,b)))
     return [p[0],p[1]+.102+h,p[2]]
   }
   const floor=(a:number,b:number,h=0):P=>{
@@ -173,7 +187,7 @@ export function front14(s:SurfaceData){
   }
   const section=(a:number):P[]=>{
     const pts:P[]=[]
-    for(let k=0;k<=16;k++)pts.push(lane(a,-6.765+8.20*k/16-.426*entry14(a)*Math.max(0,1-k/6)))
+    for(let k=0;k<=16;k++)pts.push(lane(a,column14(a,k)))
     pts.push(floor(a,1.466,-.009),floor(a,1.619),floor(a,1.634,-.013),
         floor(a,2.85,-.007),floor(a,4.10))
     return pts
@@ -182,11 +196,18 @@ export function front14(s:SurfaceData){
   // surveyed break. At s=161.36 all 17 carriageway corners are shared.
   const approachLane=(a:number,b:number,h=0):P=>{
     const u=ease((a-153.72)/7.64),k=(b+6.765)/8.20*16
-    const end=offset14(161.36,b-.426*Math.max(0,1-k/6))
+    const end=offset14(161.36,inside14(161.36,b))
     const v=1-ease((a-139)/14.72)
-    const start=-7.53-.774*v+(9.935+.347*v)*k/16
+    // The older approach is wider on the west side of the centre line.
+    // Carry the wheel surface to the measured toes of the existing slabs.
+    const taper=Math.min(1,Math.max(0,(139-a)/5.3)),turn=ease((130-a)/4)
+    const skew=mix(-.31,-.126,k/16)*taper-mix(.264,.235,k/16)*turn
+    const start=-7.53-.774*v+(9.935+.347*v)*k/16+skew
     const p=locate(a,mix(start,end,u))
-    return [p[0],p[1]+.102+.049*(1-u)+h,p[2]]
+    // streets-9 is 116 mm above bare earth here. Restore wheel support
+    // beneath that mesh, then meet the old approach height over 4 m.
+    const rise=.116*ease((a-126)/6.5)+.032*ease((a-139)/4)-.049*u
+    return [p[0],p[1]+.003+rise+h,p[2]]
   }
   // The existing parcel wall and its white rail end at the last post
   // (-1002.79, -413.39). Bridge only the remaining four and a half metres.
@@ -195,7 +216,7 @@ export function front14(s:SurfaceData){
     const v=.152-.101*k-d
     const x=mix(-1002.935-.734*v,end[0]+.407*(.152-v),u)
     const z=mix(-413.280+.679*v,end[2]-.913*(.152-v),u)
-    return [x,6.492+(1.252+.531*u)*k,z]
+    return [x,6.492+mix(wallHeight,1.783,u)*k,z]
   }
   const crest=(u:number,v:number):P=>{
     const [x,y,z]=corner(u,1,v*5.13)
@@ -225,6 +246,33 @@ export function front14(s:SurfaceData){
   return {road,lane,floor,shed,section,wall,corner,crest,outer,court,approachLane,bay,returnHigh,returnWall,returnTurf,railPosts,guard}
 }
 export type Front14=ReturnType<typeof front14>
+// Both edge chains face inwards. Trim the navigation correction by
+// distance to the real asphalt boundary, never by a threshold in height.
+// The 22 cm margin includes the overlap under the old inside kerb.
+const bendEdges=new WeakMap<SurfaceData,[P,P][]>()
+export function front14Pavement(s:SurfaceData,x:number,z:number){
+  if(x< -1077||x> -988||z< -439||z> -349)return
+  const edges=bendEdges.get(s)
+  if(!edges)return
+  let gap=Infinity,inside=false
+  for(const [a,b] of edges){
+    const u=x-a[0],v=z-a[2]
+    if(Math.abs(u)>7||Math.abs(v)>7)continue
+    const dx=b[0]-a[0],dz=b[2]-a[2]
+    const t=Math.max(0,Math.min(1,(u*dx+v*dz)/(dx*dx+dz*dz)))
+    const d=(u-t*dx)**2+(v-t*dz)**2
+    if(d<gap){gap=d;inside=dx*v-dz*u>0}
+  }
+  // The return slab and its physical shoulder are already graded. A
+  // second, X-based fade here put wheels between the slab and the soil.
+  const lane=inside?ease((Math.sqrt(gap)-.22)/.36):0
+  if(!lane&&x> -1060)return
+  const levels=s.levels(x,z)
+  const slab=levels.find(q=>q.id.startsWith('surface.huashan-return-3.'))
+  if(slab)return slab.y
+  const road=levels.find(q=>/^surface\.xiyuan-junction-hill14-([0-3]|inlet)\./.test(q.id))
+  if(lane&&road)return mix(s.height(x,z),road.y,lane)
+}
 // Existing hsapron-streets-9 slab toes. Do not overpaint the raised
 // tactile paving or change the edge of the original kerb.
 const outsideWidth14=[[189.4,6.93],[192,6.98],[195,7.035],[198,7.12],
@@ -239,7 +287,10 @@ function shoulder14(f:Front14,a:number){
 }
 type Quad=(a:P,b:P,c:P,d:P,j:number,u:number)=>void
 export function streetPanels14(f:Front14,visit:Quad){
-  const row=(k:number)=>Array.from({length:17},(_,j)=>f.approachLane(139+22.36*k/66,-6.765+8.2*j/16))
+  const row=(k:number)=>{
+    const a=139+22.36*k/66
+    return Array.from({length:17},(_,j)=>f.approachLane(a,column14(a,j)))
+  }
   let last=row(0)
   for(let i=1;i<=66;i++){
     const b=row(i)
@@ -364,19 +415,58 @@ export function front14Contacts(s:SurfaceData,edges:Map<ContactPage,Float32Array
   const f=front14(s)
   lowerBank14(s,f)
   alignStreetTrees14(s)
-  // Existing tree in the raised terrace behind the original wall.
-  const k=544*6,t=s.trees
-  if(Math.abs(t[k]+993.8)<.032&&Math.abs(t[k+2]+398.9)<.032){
-    const plate=s.levels(t[k],t[k+2]).find(q=>q.id.includes('hsreal-east-steps.'))
-    if(plate)t[k+1]=plate.y-.104
-  }
+  // The terrace tree is seated on the revised triangle after assembly.
   const groups:number[][]=[[],[],[],[]]
+  const boundary:[P,P][]=[]
+  // The visible approach up to 139 remains the original GLB. Join its
+  // contact exactly at the first 17 corners without adding a second skin.
+  const inlet:number[]=[]
+  const row=(u:number)=>Array.from({length:17},(_,i)=>f.approachLane(u,column14(u,i),-.003))
+  let prev=row(126)
+  for(let i=1;i<=26;i++){
+    const next=row(126+i*.5)
+    for(let k=0;k<16;k++)inlet.push(...prev[k],...prev[k+1],...next[k+1],...prev[k],...next[k+1],...next[k])
+    boundary.push([prev[0],next[0]],[next[16],prev[16]])
+    prev=next
+  }
+  place('xiyuan-junction-hill14-inlet',inlet,true)
+  // The return shoulder begins at 255.40 and the carriageway at 257.
+  // Both contacts sit flush with their visible slabs. Remove the 3 mm
+  // offset on shared vertices before the first of the two joints.
+  const seat=(u:number)=>.003*(1-ease((u-253.8)/1.6))
   streetPanels14(f,(a,b,c,d,j,u)=>{
-    const h=j<16||j===25?.003:.021
-    const at=([x,y,z]:P):P=>[x,y-h,z]
-    groups[Math.max(0,Math.min(3,Math.floor((u-165.01)/23)))].push(...at(a),...at(b),...at(c),...at(a),...at(c),...at(d))
+    if(j===0||j===15)boundary.push(j===0?[a,d]:[c,b])
+    const road=j<16||j===25
+    const at=([x,y,z]:P,h:number):P=>[x,y-h,z]
+    const left=road?seat(u-.4):.021,right=road?seat(u):.021
+    const p=at(a,left),q=at(b,left),r=at(c,right),t=at(d,right)
+    groups[Math.max(0,Math.min(3,Math.floor((u-165.01)/23)))].push(...p,...q,...r,...p,...r,...t)
   })
+  // returnSlabs carries these same lanes to the avenue. Its contact
+  // and display are coincident, including the first row at 257.
+  for(let i=0;i<5;i++){
+    const a=257+i*1.625,b=a+1.625
+    boundary.push([f.lane(a,-6.765),f.lane(b,-6.765)],[f.lane(b,1.435),f.lane(a,1.435)])
+  }
+  bendEdges.set(s,boundary)
   groups.forEach((g,i)=>place('xiyuan-junction-hill14-'+i,g,true))
+  // The old footpath crossed the lane before reaching the stairs.
+  // Only these four grid centres are at least half a metre inside the
+  // asphalt. Keep the walking costs and the path on the raised slabs.
+  const roads=s.roads!
+  // Beyond the shelter the historic routing axis passes within
+  // 1.435 m of the raised kerb. Retain the walking cost on the slabs,
+  // but mark their cells as footpath so rides stay on the asphalt.
+  for(let x=-1074;x<=-1032;x++)for(let z=-441;z<=-419;z++){
+    const k=roads.cell(x,z)
+    if(k<0||!roads.cost[k]||roads.cost[k]&128)continue
+    const {s:a,t:b}=f.road.project(x,z)
+    if(a>=215&&a<=255.4&&b>=1.435&&b<=4.10)roads.cost[k]|=128
+  }
+  for(const [x,z,cost] of [[-998,-386,17],[-998,-387,15],[-999,-387,15],[-998,-388,15]]){
+    const k=roads.cell(x,z),{s:a,t:b}=f.road.project(x,z)
+    if(a>159&&a<162&&b>.8&&b<1.9&&roads.cost[k]===(128|cost))roads.cost[k]=cost
+  }
   // Deactivate the superseded top layer of the original slabs under
   // the new surface only. The outside blind tiles stay independent.
   const pages=new Set<ContactPage>()
@@ -389,8 +479,14 @@ export function front14Contacts(s:SurfaceData,edges:Map<ContactPage,Float32Array
     let change=false
     for(let i=0;i<p.length;i+=3){
       const x=p[i],z=p[i+2],{s:a,t:b}=f.road.project(x,z)
-      if(a<161.28||a>=257||b< -6.79||b>4.104)continue
-      const low=b>offset14(a,1.44)?f.floor(a,b,-.053)[1]:s.height(x,z)+.068
+      if(a<156.8||a>=257||b>4.104||b<(a<189.41?-7.36:-6.79))continue
+      // The approach is already carried by the new deck. Keep the raised
+      // edge of the original inside slabs, including the tighter radius
+      // by the drain, and drop just the old asphalt contacts below it.
+      const y=s.height(x,z)
+      if(a<161.28&&(b>2.31||b< -7.15||p[i+1]>y+.128))continue
+      if(a<189.41&&b< -6.54&&p[i+1]>y+.159)continue
+      const low=b>offset14(a,1.44)?f.floor(a,b,-.053)[1]:y+.068
       if(p[i+1]>low){p[i+1]=low;change=true}
     }
     if(change)edges.set(page,p)

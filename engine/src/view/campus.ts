@@ -19,7 +19,7 @@ import {DetailStream} from './detailPackets'
 import {roadCourses,type CourseParts} from './grounds/roadCourses'
 import {hasReturns,returnIndex} from './grounds/returnCourses'
 import {groundCourses,laneBatch} from './grounds/lanes'
-import {soilFans} from './grounds/soilFans'
+import {poolWalkReserve,soilFans} from './grounds/soilFans'
 import {encloseRims} from './grounds/groundRims'
 import {historyHall} from './historyHall/fit'
 import {adminHall} from './adminHall/fit'
@@ -49,6 +49,7 @@ import {type Sprays} from '../adapters/siteSprays'
 import {plantingFor,type SitePlantings} from '../adapters/sitePlantings'
 import type {Precipitation} from './precipitation'
 import {ApronStream} from './aprons'
+import {lamp as roundaboutLamp} from '../content/hs2East'
 import {gradeFragment} from './grounds/gradeFragment'
 import {fitSongshan,songshanReserve} from './grounds/songshan'
 import {settleGrade,gradeReserve} from './grounds/gradeJoins'
@@ -256,7 +257,7 @@ export class Landscape{
     this.index=new RegionIndex(atlas.pages.map((row,ordinal)=>({
       ordinal,steel:contacts.west?stairSteel(row[11]):undefined,course:course(row[11],row[0]),returns:(!this.courses||this.courses.retained(ordinal))&&hasReturns(relief?.groundEdges,row[11],row[0]),
       approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
-      row,reserved:row[3]+songshanReserve(contacts,row[11])+gradeReserve(atlas,contacts,row[11])+(this.courses?.reserve(row[11])??0)+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+plinthReserve(row[11])+channelReserve(atlas,row[11])+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
+      row,reserved:row[3]+songshanReserve(contacts,row[11])+gradeReserve(atlas,contacts,row[11])+poolWalkReserve(contacts,row[11])+(this.courses?.reserve(row[11])??0)+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+plinthReserve(row[11])+channelReserve(atlas,row[11])+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
         (this.hall?.reserve(row[11])??0)+(this.admin?.reserve(row[11])??0)+(this.parapets?.reserve(row[11])??0)+
         (this.screen?.reserve(row[11])??0)+(this.court?.reserve(row[11])??0)+(this.eaves?.reserve(row[11])??0)+(row[0]===0?allowance(row[3]):0),
       box:measured(row[11],encloseRims(this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]),
@@ -364,8 +365,10 @@ export class Landscape{
       this.contacts.layers?.roadbed?.render(e.row[11],chunks.length,n,position)
       let foot=this.gate?.fit(e.row[11],chunks.length,part,position,this.paints[material])??
         eastLabPlinth(this.contacts,e.row[11],chunks.length,part,this.paints[material])
-      if(e.row[0]===1&&material===0&&ink instanceof Uint8Array)
+      if(e.row[0]===1&&material===0&&ink instanceof Uint8Array){
+        if(this.contacts.west?.court)roundaboutLamp(position,ink,x,y,z,step,e.row[0])
         roadLamps(position,ink,x,y,z,step,'scene.wsp#1/'+e.row[1]+'/'+e.row[2]+'@'+e.row[11],n,this.street.add)
+      }
       if(material===0)alignJoints(this.contacts.shape.joins,position,x,y,z,step)
       if(material===0&&ink instanceof Uint8Array)this.contacts.layers?.fit?.render(e.row[11],chunks.length,n,position,ink)
       if(material===0&&ink instanceof Uint8Array)fitPitch(e.row[11],chunks.length,part,position,ink)

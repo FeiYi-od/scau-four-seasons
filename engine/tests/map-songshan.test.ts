@@ -6,6 +6,7 @@ import {loadSources} from '../src/content/load'
 import {exactArrival} from '../src/content/places'
 import {surfaceFor} from '../src/content/surface'
 import {diningTop} from '../src/content/songshan'
+import {priorDistrict} from '../src/content/districtRevision'
 import {simulationKey} from '../src/content/compatibility'
 import {dist,look,plane} from '../src/kernel/math'
 import {vehicleQ} from '../src/systems/riding'
@@ -17,6 +18,14 @@ import type {Vec} from '../src/content/schema'
 
 const campus=compile(loadSources('campus'),'campus'),s=surfaceFor(campus)!
 const lobby='district.ss002.entry',hall='district.ss002.hall',plaza='district.ss001.entry'
+function beforeSongshan(){
+  const refits=loadSources('campus').find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.entrance)
+  const parent=refits.reverse().reduce((d,g)=>priorDistrict(d,g.district!,g.from[0]).parent,campus)
+  const other=(r:{id:string})=>parent.index[r.id]?.pack!=='campus.songshan'
+  const key=simulationKey({...parent,entities:parent.entities.filter(other),paths:parent.paths.filter(other)})
+  assert.equal(key,'58a678f7264b63d18aec40e70b174d6825996985b0323719264b583a4ba2d72a')
+  return key
+}
 const own=campus.entities.filter(e=>campus.index[e.id].pack==='campus.songshan')
 const chairs=own.filter(e=>/^ss002\.west\.table\.\d+\.[we][123]$/.test(e.id))
 const site=(id:string)=>own.find(e=>e.id===id)!
@@ -160,8 +169,7 @@ test('Songshan / refit only unclaimed market bikes on a pre-apron save',()=>{
     }
     const save=w.save()
     save.version='1'.repeat(64)
-    save.compatibility=simulationKey({...campus,entities:campus.entities.filter(e=>!own.includes(e)),
-      paths:campus.paths.filter(p=>campus.index[p.id]?.pack!=='campus.songshan')})
+    save.compatibility=beforeSongshan()
     assert.equal(w.resume(save),'upgrade')
     for(const id of ids){
       const bay=w.physics.fleet.fittedBay(id)!
@@ -180,8 +188,7 @@ test('Songshan / refit only unclaimed market bikes on a pre-apron save',()=>{
 test('Songshan / restore displaced pedestrians without accepting a buried terrain hit',()=>{
   const w=new World(campus,true)
   try{
-    const before=simulationKey({...campus,entities:campus.entities.filter(e=>!own.includes(e)),
-      paths:campus.paths.filter(p=>campus.index[p.id]?.pack!=='campus.songshan')})
+    const before=beforeSongshan()
     const cases:[number,number,string][]=[[-320,83.9,plaza],[-365.64,121,lobby],[-372.3,101.18,lobby]]
     for(const [x,z,gate] of cases){
       w.run({type:'travel',id:gate});w.advance(15)

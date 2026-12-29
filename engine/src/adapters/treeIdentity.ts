@@ -7,7 +7,21 @@ import type {Vec} from '../content/schema'
 // need to find the *current* cell, including transplants across tile edges.
 export const treeID=(x:number,z:number)=>'ground.tree.'+Math.round(x*10)+'.'+Math.round(z*10)
 type Move={id:string;alias?:string;earlier?:string;priorStreet?:string;street?:boolean;from:Vec;owner:string;source:string}
-type Index={origins:ReadonlyMap<number,Move>;moved:ReadonlyMap<string,number>}
+type Index={origins:ReadonlyMap<number,Move>;moved:ReadonlyMap<string,number>;retired:ReadonlySet<number>}
+// Saved decimetre addresses of the Huashan stock before the second
+// field pass. Some roots were already in fitted planters, so the first
+// signed site and the last published map differ. These are lookup keys,
+// never new placements. Keep only the rows that changed address.
+const priorHuashan:readonly [number,number,number][]=[
+  [324,-11754,-5512],[372,-11396,-5026],[374,-11695,-5674],
+  [4396,-11840,-5497],[4402,-12275,-6252],[4440,-11583,-5543],
+  [4441,-11470,-5565],[4443,-11702,-5268],[4444,-11437,-5711],
+  [4480,-11199,-1694],[4803,-8557,-5366],[4843,-8056,-1641],
+  [8450,-12144,-6007],[8451,-12101,-5932],[8452,-12058,-5856],
+  [8479,-11512,-5160],[8482,-11605,-5681],[8846,-8048,-1577],
+  [11974,-12187,-6083],[11975,-11978,-5698],[11977,-12230,-6185],
+  [12019,-11669,-5528],[12440,-8100,-1408]
+]
 export function streetTreeHistory(s:SurfaceData){
   const street=[...(s.layers?.relief?.spec.transplants??[])]
   // hs1113/layers.py folded the west palm's two previous relocations
@@ -77,11 +91,30 @@ function index(s:SurfaceData){
       moved.set(address,row)
     }
   }
-  const result={origins,moved}
+  const retired=new Set<number>()
+  if(s.west?.court){
+    const keep=(row:number,address:string)=>{
+      const other=moved.get(address)
+      if(other!==undefined&&other!==row)throw Error('Ambiguous Huashan tree address '+address)
+      moved.set(address,row)
+    }
+    for(const [row,x,z]of priorHuashan)keep(row,'ground.tree.'+x+'.'+z)
+    // At the entrance three archived stems were replaced by shrubs.
+    // Keep their addresses without ever inserting them into forest bins.
+    for(const row of [323,327,4397]){
+      const i=row*6,x=s.trees[i],z=s.trees[i+2]
+      if(s.forest.get(s.cell(x,z))?.includes(i))continue
+      keep(row,treeID(x,z))
+      retired.add(row)
+    }
+  }
+  const result={origins,moved,retired}
   cache.set(s,result)
   return result
 }
 export const treeOrigins=(s:SurfaceData)=>index(s).origins
+export const retiredTrees=(s:SurfaceData)=>index(s).retired
+export const registeredTree=(s:SurfaceData,address:string)=>index(s).moved.get(address)
 
 // Resolve only the explicit tree address. Avoid a second array of all
 // campus coordinates. A rounded decimetre can straddle a 32 m boundary.

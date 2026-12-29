@@ -4,6 +4,10 @@
 // lakeside doorways. Retain the way IDs used by the navigation archive.
 import type {SurfaceData} from './surface'
 import type {XZ} from './roads'
+import {brickCourses,interpolate,local} from './hs2Survey'
+import {aisle,apronFoot,apronBack} from './hs2Apron'
+import {roadPoint} from './huashanAvenue'
+
 import type {Vec} from './schema'
 import {back,beds,lowerGallery,treeBox} from './huashanGarden'
 
@@ -59,9 +63,34 @@ export function pedestrianFloor(s:SurfaceData,x:number,z:number){
   return y
 }
 
+// The two No. 17 approaches cross both lanes at grade. Split the exact
+// intersections after fitting, preserving every surveyed lane vertex.
+// No proximity snapping, and no links to other streets or raised decks.
+function crossAvenue(s:SurfaceData,walk:XZ[]){
+  for(const id of ['1062376769.0','871201137.0']){
+    const lane=s.roads?.meta.roads.find(q=>q[0]===id)?.[4]
+    if(!lane)continue
+    crossing:for(let i=1;i<walk.length;i++){
+      const [x,z]=walk[i-1],dx=walk[i][0]-x,dz=walk[i][1]-z
+      for(let j=1;j<lane.length;j++){
+        const a=lane[j-1],b=lane[j],u=b[0]-a[0],v=b[1]-a[1]
+        const det=dx*v-dz*u
+        if(Math.abs(det)<1e-8)continue
+        const t=((a[0]-x)*v-(a[1]-z)*u)/det,f=((a[0]-x)*dz-(a[1]-z)*dx)/det
+        if(t<=0||t>=1||f< -1e-8||f>1+1e-8)continue
+        const p:XZ=f<1e-8?a:f>1-1e-8?b:[a[0]+u*f,a[1]+v*f]
+        if(p!==a&&p!==b)lane.splice(j,0,p)
+        walk.splice(i,0,[...p])
+        break crossing
+      }
+    }
+  }
+}
+
 export function linkDormWalks(s:SurfaceData){
   const roads=s.roads
   if(!roads)return
+  const fitted=s.west?.court??s.layers?.fit?.file.sha256==='de5e09c3a8095a6c2f332d2a9a5c59ab8fa8ecf42392033f1197da7b01cf70ba'
   for(const [id,,,,line] of roads.meta.roads){
     const key=id.startsWith('hs.walk.')?id.slice(8):id,points=walks[key]
     if(key==='parcel.arcade'&&line.length===25&&line[21][0]===-985.4){
@@ -69,6 +98,34 @@ export function linkDormWalks(s:SurfaceData){
       line.splice(21,3,[-983.96,-283.429],[-983.96,-286.43],[-983.96,-288.41])
     }
     if(points)line.splice(0,line.length,...points.map(([x,z]):XZ=>[x,z]))
+    if(fitted&&(id==='hs.path.d17-s'||key==='d17-18.3')){
+      // Both walks meet on the same tread. Start the return 16 cm
+      // short of the riser so the standing capsule clears its edge.
+      line[id==='hs.path.d17-s'?line.length-1:0]=[-1118.122,-509.24]
+    }
+    if(id==='hs.path.d17-court'&&fitted){
+      // Stay on the nine surveyed treads, then round the glazed room.
+      const at=(k:number,t:number):XZ=>{
+        const [x,,z]=local(k,t,0)
+        return [x,z]
+      }
+      const k=38.5,toe=interpolate(brickCourses.flat(),k,1)
+      // Leave room to stand in front of the entrance frame at the far end.
+      line.splice(2,line.length-2,at(k,1.81),at(k,toe-.206),
+        ...Array.from({length:9},(_,i)=>at(k,toe+(i+.5)*3.7/9)),
+        at(k,8.5),at(31,9.04),at(31,14.5),at(37.8,14.5),[-1153.787,-528.999])
+      crossAvenue(s,line)
+    }
+    if(id==='hs.path.d17-s'&&fitted){
+      const {t}=apronFoot(aisle)
+      const at=(v:number):XZ=>{
+        const [x,,z]=roadPoint(s,aisle,v)
+        return [x,z]
+      }
+      // Sample inside each flat, clear of the separately quantised seams.
+      line.splice(2,1,at(t+2.68),at(t+.22),at(apronBack-.27))
+      crossAvenue(s,line)
+    }
     // Mount after the 19 entrances and the avenue lanes have been fitted.
     // Restore only empty cells on the surveyed line, retaining old flags.
     const avenue=id==='1062376769.0'

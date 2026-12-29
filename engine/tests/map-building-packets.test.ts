@@ -13,12 +13,13 @@ import {treeID,treeOrigins,treePoint} from '../src/adapters/treeIdentity'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {dist} from '../src/kernel/math'
+import {checkTreeSeat,treeSeats} from './fixtures/hs2-trees'
 import {buildingParents} from './fixtures/preArt'
 import {witnesses} from '../scripts/inspection/buildings/witness'
 
 await ready()
 const source=loadSources('campus'),d=compile(source,'campus'),s=surfaceFor(d)!
-const groups=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.asset==='buildings')
+const groups=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.asset==='buildings'&&!r.district.entrance)
 const sites=JSON.parse(readFileSync('content/authoring/districts/index.json','utf8')).sites as
   {id:string;buildingGroup?:string;asset:string;owner:string;name:string;codes:string[];parcel:string;anchors:string[]}[]
 const fresh=sites.filter(r=>r.buildingGroup)
@@ -77,6 +78,18 @@ test('installed parcels / two directions on each road and stair run, no hidden r
         assert(level.offset!=null&&Math.abs(level.offset)<.012,q.id+' '+level.q)
         assert(level.kind?.startsWith('surface.buildings-')||level.kind?.startsWith('surface.sitefit-'),q.id+' '+level.kind)
       }
+      if(q.id==='HS-042'){
+        // The north roof moved with the recessed frontage. The last
+        // three survey points still cover the retained south slab.
+        // Check the new third storey directly above all three as well.
+        assert.equal(q.roof.length,6)
+        assert.equal(q.stops.length,6)
+        for(const level of q.roof)assert(level.kind?.startsWith('surface.buildings-hs042-roof.'))
+        for(const {q:[x,,z],levels} of q.roof.slice(3)){
+          assert(levels.some(p=>p.id.startsWith('surface.hs2-teach-two-deck-')&&Math.abs(p.y-14.173)<.012),
+            'HS-042 third storey '+[x,z])
+        }
+      }
       const paths=runs.filter(r=>r.name.startsWith(q.id+'/'))
       assert(paths.length>=4&&paths.filter(r=>r.back).length*2===paths.length)
     }
@@ -104,7 +117,10 @@ test('installed parcels / address history survives transplantation without dupli
     const origin=roots.get(row)!
     // Four original trees now have the No. 17 upper court under their roots.
     assert(!s.isWet(x,z),String(row))
-    if([1028,9045,9083,12680].includes(row)){
+    if(row===966&&s.west?.court){
+      // HS-037 retains its address after the tree moves to the graded food-college verge.
+      checkTreeSeat(s,treeSeats.find(([id])=>id===row)!)
+    }else if([1028,9045,9083,12680].includes(row)){
       assert(s.levels(x,z).some(p=>p.id.startsWith('surface.buildings-ls017-walk.')&&Math.abs(y-p.y)<.006),String(row))
     }else assert(Math.abs(y-s.height(x,z))<.035,String(row))
     assert.equal(s.forest.get(s.cell(x,z))!.filter(n=>n===6*row).length,1)
@@ -122,8 +138,37 @@ test('installed parcels / address history survives transplantation without dupli
 
 test('installed parcels / exact predecessor, previous ground sets, no unsigned claim',()=>{
   const fixtures=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.fixturesOnly)
-  assert.deepEqual([...groups,...fixtures].flatMap(g=>g.from),buildingParents)
+  const refits=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.entrance)
+  assert.deepEqual([...groups,...fixtures,...refits].flatMap(g=>g.from),buildingParents)
   let current=d
+  for(const g of [...refits].reverse()){
+    const row=g.district!,key=g.from[0]
+    assert.equal(current.compatibility,g.to)
+    const bad=(change:Partial<typeof row>)=>priorDistrict(current,{...row,...change},key)
+    assert.throws(()=>bad({previousLayer:'f'.repeat(64)}),/invalid-checkpoint-district/)
+    assert.throws(()=>bad({entrance:{...row.entrance!,target:[0,0,0]}}),/invalid-checkpoint-district/)
+    assert.throws(()=>bad({aisle:[[-1216,-181,3.1,2.993094]]}),/invalid-checkpoint-district/)
+    current=priorDistrict(current,row,key).parent
+    assert.equal(current.compatibility,key)
+    if(row.entrance!.site==='js'){
+      const junction=row.entrance!.points.length===13?2.82:3.79
+      assert.deepEqual(current.entities.find(e=>e.id==='campus.js.north')!.p,[-685.0251,junction===2.82?2.82:3.7906,-122.4055])
+      const routes=current.paths.filter(r=>r.site==='js')
+      assert.equal(routes.length,6)
+      for(const path of routes)assert.deepEqual(path.points[0],[-685,junction,-122])
+      assert.equal(routes.find(r=>r.destination==='campus.js.hall')!.points.length,6)
+      assert.equal(routes.find(r=>r.destination==='campus.js.west')!.points.length,17)
+    }else if(row.entrance!.site==='art24'){
+      assert.deepEqual(current.entities.find(e=>e.id==='district.art24.entry')!.p,[-614.55,1.84,-263.15])
+      assert.deepEqual(current.entities.find(e=>e.id==='district.hs031.arrival')!.p,[-827.9978,1.2601,-175.6806])
+      const paths=current.paths.filter(p=>p.site==='art24')
+      assert.equal(paths.length,4)
+      for(const p of paths)assert.deepEqual(p.points[6],[-614.55,1.84,-263.15])
+    }else{
+      assert.equal(row.entrance!.site,'hs031')
+      assert.deepEqual(current.entities.find(e=>e.id==='district.hs031.arrival')!.p,[-828.1622,1.1363,-169.8629])
+    }
+  }
   for(const g of [...fixtures].reverse()){
     const row=g.district!,key=g.from[0]
     assert.equal(current.compatibility,g.to)

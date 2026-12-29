@@ -9,6 +9,47 @@ import {roadLinks} from '../scripts/inspection/sitefit/roadLinks'
 import {replayLinks,selectLinks} from '../scripts/inspection/sitefit/roadLinksReplay'
 import {roadSources} from '../scripts/inspection/sitefit/roadLinksSupport'
 
+test('Huashan / walk from the south landing of 45 onto both arms of Huashan Road and back',async()=>{
+  const game=compile(loadSources('campus'),'campus'),s=surfaceFor(game)!
+  const {links}=roadLinks(new RoadPlanner(s,game.entities),roadSources(),{ids:['1062376773.0']})
+  const junction=links.find(r=>r.key==='1062376773.0|613986269.0#0')
+  assert(junction)
+  const approach=junction.a.arms[0]
+  const [x,z]=approach.xz
+  const paving=s.levels(x,z).find(p=>p.id.startsWith('surface.hsreal-lower-paving.'))
+  assert(paving&&paving.y>s.height(x,z)+.20)
+  assert(Math.abs(s.roadHeight(x,z)-paving.y)<.005,'selected soil under the stair landing')
+  assert.equal(junction.state,'shared')
+  const [result]=await replayLinks(game,[junction])
+  assert.equal(result.turns?.length,2)
+  for(const {first} of result.turns!){
+    assert.equal(first?.stage,'complete')
+    assert.equal(first?.air,0)
+    assert(first?.forward.reachable&&first.reverse.reachable)
+    assert(first.nearest.every(m=>m!==null&&m<.3))
+  }
+})
+
+test('Huashan / walk from both road arms through the west entrance of 7 and back',async()=>{
+  const game=compile(loadSources('campus'),'campus'),s=surfaceFor(game)!
+  const {links}=roadLinks(new RoadPlanner(s,game.entities),roadSources(),{ids:['hs.link.d07.2']})
+  const junction=links.find(r=>r.key==='852603770.0|hs.link.d07.2#0')
+  assert(junction)
+  assert.equal(junction.state,'shared')
+  const [result]=await replayLinks(game,[junction])
+  assert.deepEqual(result.turns?.map(t=>t.dirs[0]).sort(),[-1,1])
+  // Both plans succeeded even when a parked scooter blocked the walk.
+  // Require one uninterrupted trip to the spur and back from each arm.
+  for(const {first} of result.turns!){
+    assert(first)
+    assert.deepEqual(first.blockedBy,[])
+    assert.equal(first.stage,'complete')
+    assert.equal(first.air,0)
+    assert(first.forward.reachable&&first.reverse.reachable)
+    assert(first.nearest.length&&first.nearest.every(m=>m!==null&&m<.3))
+  }
+})
+
 test('road links / replay the two approaches without projecting a bridge frame onto a low path',async()=>{
   const game=compile(loadSources('campus'),'campus'),src=roadSources()
   const report=roadLinks(new RoadPlanner(surfaceFor(game)!,game.entities),src,{ids:['188244779.0','884012022.0']})

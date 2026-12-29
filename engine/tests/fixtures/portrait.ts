@@ -37,9 +37,23 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
     // checkpoint reader, before restoring the earlier individual bays.
     const revision=prior.find(i=>i.atlas)?.upgrades?.find(q=>q.reliefHistory)?.reliefHistory?.revision
     if(!revision)throw Error('Missing historic Huashan approaches')
+    // The earlier atlas predates the shifted plot outlines and raised
+    // travel stops. Its original outlines still live in the source index.
+    const outlines:{id:string;p:Vec;base:number;shape:number[][][][];floorsHint?:string}[]=
+      JSON.parse(readFileSync('content/campus/plots.json','utf8'))
     for(const input of prior){
       const pack=input.data as Pack
       for(const e of pack.entities??[]){
+        const site=revision.alignment?.positions[e.id]
+        if(site){
+          e.p=[...site]
+          if(e.plot){
+            const original=outlines.find(o=>o.id===e.id)
+            if(!original||site.some((v,i)=>v!==original.p[i]))throw Error('Missing historic plot '+e.id)
+            const {shape,base,floorsHint}=original
+            Object.assign(e.plot,{shape,base,floorsHint})
+          }
+        }
         const row=revision.entities[e.id]
         if(!row)continue
         e.p=[...row.p]

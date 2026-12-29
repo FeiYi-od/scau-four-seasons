@@ -5,7 +5,8 @@
 import type {Lot} from './xiyuanWest'
 import {beds,treeBox,lowerGallery,back} from '../content/huashanGarden'
 import {eastSite,edgeX,dressedGround} from '../content/huashanEastGround'
-import {eastX,eastZ,hallAxis,hallPoint,hallGallery,hallLevel,bayStation,sevenLine,sevenPoint,cycleRow,cyclePose} from '../content/huashanEastSetback'
+import {nineCameraBase} from '../content/huashanSeven'
+import {eastX,eastZ,hallAxis,hallPoint,hallGallery,hallLevel,bayStation,sevenLine,sevenPoint,sevenDrop,cycleRow,cyclePose} from '../content/huashanEastSetback'
 type P=[number,number,number]
 type Plane=(u:number,t:number,h:number)=>P
 type Write=(m:Lot,label:string,at:(u:number,v:number)=>P,ink:number)=>void
@@ -20,7 +21,8 @@ function plaque(m:Lot,write:Write,p:Plane,text:string,z:number,h:number){
   m.pipe(p(-.101,z,h),p(-.162,z,h),r,0xe7e7da,28,true)
   m.pipe(p(-.165,z,h),p(-.177,z,h),r-.034,0x354f84,28,true)
   const w=text==='10'?.229:text==='11'?.256:text.length===1?.435:.33
-  write(m,text,(a,b)=>p(-.183,z+(text==='7'?-1:1)*(a-(text.length-1)*.5)*w,h+(text==='10'?.168-b*.346:text==='11'?.199-b*.417:.242-b*.511)),ivory)
+  const d=text==='9'||text==='10'?-.201:-.183
+  write(m,text,(a,b)=>p(d,z+(text==='7'?-1:1)*(a-(text.length-1)*.5)*w,h+(text==='10'?.168-b*.346:text==='11'?.199-b*.417:text==='9'?.301-b*.634:.242-b*.511)),ivory)
 }
 // The lower original wall had a recessed blank panel in each bay. Fill
 // only up to its own piers. Preserve the floor, returns and roof slabs.
@@ -30,8 +32,44 @@ function gable(m:Lot,q:typeof walls[number],p:Plane,write:Write){
     m.quad(p(d,a,l),p(d,b,l),p(d,b,h),p(d,a,h),col,k)
   const stone=n===9?0xb68d7e:n===10?0xbc9581:0xb99182
   const end=lo+3.15*(levels-1)
-  pane(0,w,y-.72,end,-.062,stone)
-  pane(0,w,y-.68,y+.38,-.083,0x83897d,88)
+  pane(0,w,n===9?lo-.76:y-.72,end,-.062,stone)
+  pane(0,w,y-.68,n===9?y+.014:y+.38,-.083,0x83897d,88)
+  if(n===9){
+    // 11:34–11:38. The opaque west end below the number has pale gold
+    // infill panels and a dark clerestory. The width is fixed by the two
+    // existing jambs. Mullion spacing under the tree crowns is estimated.
+    const a=.607,b=w-.607,sill=y+.014,head=lo-.76
+    const frame=0x9e9986,dark=0x514c40
+    pane(a,b,sill,head,-.056,dark,105)
+    for(let j=0;j<8;j++){
+      const l=a+(b-a)*j/8,r=a+(b-a)*(j+1)/8
+      const tint=[0xb9a478,0xb39f74,0xbaa77e,0xbfaa80][j%4]
+      for(const [low,high] of [[sill+.042,1.558],[1.613,2.677]])
+        pane(l+.026,r-.026,low,high,-.069,tint,105)
+      pane(l+.026,r-.026,2.768,head-.043,-.071,j%3?0x585447:0x665f4e,105)
+      m.box(p(-.082,l,(sill+head)*.5),.046,head-sill,.043,frame)
+      pane(l+.004,l+.018,sill+.047,head-.046,-.111,0xcfcbba,105)
+    }
+    m.box(p(-.082,b,(sill+head)*.5),.046,head-sill,.043,frame)
+    for(const t of [sill+.019,1.586,2.719,head-.02]){
+      m.beam(p(-.101,a,t),p(-.101,b,t),.068,t===2.719?.084:.049,frame)
+      pane(a,b,t-.023,t-.008,-.138,dark,105)
+    }
+    // The deeper ceramic pier turns the corner under the open rails.
+    // A green notice and red cabinet are visible on its west face.
+    pane(-.052,.628,y-.26,lo-.398,-.242,ivory)
+    for(const t of [-.052,.628])m.quad(p(-.242,t,y-.26),p(.016,t,y-.26),
+      p(.016,t,lo-.398),p(-.242,t,lo-.398),plaster,106)
+    pane(.044,.531,1.866,2.159,-.249,0xe6e5db,105)
+    pane(.045,.532,2.028,2.159,-.255,0x387358,105)
+    pane(.043,.203,1.869,2.031,-.256,0x387358,105)
+    for(const h of [1.919,1.963])pane(.247,.493,h,h+.016,-.259,dark,105)
+    m.box(p(-.303,.289,.989),.136,.803,.517,0xaba89a)
+    pane(.061,.518,.62,1.36,-.376,0x9d342f,105)
+    m.box(p(-.385,.468,1.013),.022,.089,.024,steel)
+    m.pipe(p(-.29,.572,1.393),p(-.29,.572,3.372),.027,0xbbb5a5,6)
+    m.pipe(p(-.29,.572,3.372),p(-.29,.018,3.477),.027,0xbbb5a5,6)
+  }
   for(const a of [0,w-.6]){
     pane(a,a+.6,y-.57,end,-.097,ivory)
     for(const b of [a,a+.6])
@@ -51,7 +89,9 @@ function gable(m:Lot,q:typeof walls[number],p:Plane,write:Write){
     // The upper courses and the native profile meet at the same cap.
     if(j>0)pane(.48,w-.395,h+.127,h+.758,-.487,stone)
   }
-  plaque(m,write,p,''+n,n===11?6.99:w*(n===10?.626:.58),n===11?3.43:lo+(n===10?1.687:1.64))
+  // F1384–89 and F1395–96 put the No. 9 disc above the shutter,
+  // slightly nearer the white corner pier than the middle mullion.
+  plaque(m,write,p,''+n,n===11?6.99:w*(n===10?.626:.624),n===11?3.43:lo+(n===10?1.687:1.86))
   if(n===10){
     // Small black on white building plate and meter on the service pier
     // are distinct from the circular number behind the palm in B030.
@@ -340,12 +380,13 @@ type Facing=(m:Lot,start:number,end:number,at:(s:number,y:number,d:number)=>P,hi
 export function eastSeven(m:Lot,write:Write,rubble:Facing){
   const prev=m.finishKind;m.finishKind=105
   // Bracket, cabinet and two lenses on the post next to the tiled nose.
-  const post=(d:number,h:number,s=0):P=>[-1053.3-.786*d+.618*s,h,-277.9-.618*d-.786*s]
-  m.box(post(0,-.362),.26,.087,.26,0x817e72)
-  m.box(post(-.159,2.674),.239,.553,.206,0xd7d7cb)
-  for(let j=0;j<6;j++)m.beam(post(-.233,2.595+j*.035,.111),post(-.103,2.595+j*.035,.111),.019,.009,0x888b80)
-  m.pipe(post(0,3.334),post(.82,3.334),.026,ivory,9)
-  for(const [d,h] of [[.014,3.681],[.8,3.47]]){
+  const [px,py,pz]=nineCameraBase
+  const post=(d:number,h:number,s=0):P=>[px-.786*d+.618*s,py+h,pz-.618*d-.786*s]
+  m.box(post(0,.0435),.26,.087,.26,0x817e72)
+  m.box(post(-.159,3.0795),.239,.553,.206,0xd7d7cb)
+  for(let j=0;j<6;j++)m.beam(post(-.233,3.0005+j*.035,.111),post(-.103,3.0005+j*.035,.111),.019,.009,0x888b80)
+  m.pipe(post(0,3.7395),post(.82,3.7395),.026,ivory,9)
+  for(const [d,h] of [[.014,4.0865],[.8,3.8755]]){
     m.pipe(post(d,h-.15),post(d,h),.029,ivory,7)
     m.beam(post(d-.065,h),post(d+.069,h),.195,.108,0xedece6)
     m.beam(post(d-.068,h-.009,.107),post(d+.071,h-.009,.107),.027,.101,0x222828)
@@ -360,7 +401,7 @@ export function eastSeven(m:Lot,write:Write,rubble:Facing){
   const under=(width:number,side:boolean)=>{
     const pt:Plane=(u,t,h)=>side?p(t,u,h):p(u,t,h)
     const bays=Math.round(width/3.83)
-    m.quad(pt(0,-.78,2.12),pt(width,-.78,2.12),pt(width,-.78,5.38),pt(0,-.78,5.38),0x4c4e49,105)
+    m.quad(pt(0,-.78,2.12),pt(width,-.78,2.12),pt(width,-.78,5.38),pt(0,-.78,5.38),side?0x4c4e49:0x8f927c,105)
     m.quad(pt(0,-1.87,5.37),pt(width,-1.87,5.37),pt(width,-.75,5.37),pt(0,-.75,5.37),0xb1ad9f)
     if(side){
       m.beam(pt(0,-1.11,5.585),pt(width,-1.11,5.585),1.42,.468,ivory)
@@ -368,11 +409,14 @@ export function eastSeven(m:Lot,write:Write,rubble:Facing){
     }
     for(let j=0;j<bays;j++){
       const a=j*width/bays,b=(j+1)*width/bays
-      m.quad(pt(a+.215,-.816,2.22),pt(b-.23,-.816,2.22),pt(b-.23,-.816,4.88),pt(a+.215,-.816,4.88),0x434a4b)
+      m.quad(pt(a+.215,-.816,2.22),pt(b-.23,-.816,2.22),pt(b-.23,-.816,4.88),pt(a+.215,-.816,4.88),side?0x434a4b:0xaaa98a)
       for(const x of [a+.39,.5*(a+b),b-.51])
-        m.beam(pt(x-.034,-.84,3.57),pt(x+.034,-.84,3.57),.084,2.678,0x888d85)
+        m.beam(pt(x-.034,-.84,3.57),pt(x+.034,-.84,3.57),.084,pt(x,-.84,4.9)[1]-pt(x,-.84,2.22)[1],0x888d85)
       m.beam(pt(a+.197,-.928,4.43),pt(b-.23,-.928,4.43),.082,.091,0x8d9285)
-      m.beam(pt(a-.215,-1.343,3.779),pt(a+.215,-1.343,3.779),.43,3.328,plaster)
+      const drop=sevenDrop(pt(a,-1.343,2.13)[0])
+      const base=pt(a,-1.343,2.115)[1]-drop,head=pt(a,-1.343,5.443)[1]
+      const pier=(u:number)=>{const v=pt(u,-1.343,2.115);v[1]=(base+head)/2;return v}
+      m.beam(pier(a-.215),pier(a+.215),.43,head-base,plaster)
       m.beam(pt(a-.292,-1.343,5.23),pt(a+.292,-1.343,5.23),.59,.354,ivory)
       m.beam(pt(a,-1.436,5.26),pt(b,-1.436,5.26),.282,.255,0xbcb9ab)
     }
@@ -385,20 +429,24 @@ export function eastSeven(m:Lot,write:Write,rubble:Facing){
   const dst=sevenLine
   for(const i of [0,dst.length-1]){
     const [x,z,s,t]=dst[i]
-    m.quad([x,-2.154,z],p(s,t,-2.154),p(s,t,2.128),[x,2.128,z],0x858477,104)
-    m.beam([x,2.084,z],p(s,t,2.084),.258,.121,0xbcb8a9)
+    const drop=sevenDrop(x)
+    m.quad([x,-2.154,z],p(s,t,-2.154),p(s,t,2.128),[x,2.128-drop,z],0x858477,104)
+    m.beam([x,2.084-drop,z],p(s,t,2.084),.258,.121,0xbcb8a9)
   }
   for(let k=0;k+1<dst.length;k++){
     const [x,z,s,t]=dst[k],[X,Z,S,T]=dst[k+1]
     const len=Math.hypot(X-x,Z-z),u=(X-x)/len,v=(Z-z)/len
-    const at=(l:number,y:number,d:number):P=>[x+u*l-v*d,y-.86,z+v*l+u*d]
-    m.quad(at(0,-1.31,0),at(len,-1.31,0),at(len,2.969,0),at(0,2.969,0),0x66695e)
-    rubble(m,0,len,at,()=>2.938)
-    m.beam(at(-.058,2.958,-.076),at(len+.058,2.958,-.076),.283,.119,0xbcb9a9)
+    const at=(l:number,y:number,d:number):P=>[x+u*l-v*d,y-.86-sevenDrop(x+u*l),z+v*l+u*d]
+    const west=x<=-1067.322
+    m.quad(at(0,-1.31,0),at(len,-1.31,0),at(len,2.969,0),at(0,2.969,0),west?0x5b544c:0x66695e)
+    if(west)m.rubble(0,len*1.24,(l,h,d)=>at(l/1.24,h/1.24,d),()=>2.938*1.24,.656)
+    else rubble(m,0,len,at,()=>2.938)
+    m.beam(at(-.058,2.958,-.076),at(len+.058,2.958,-.076),west?.177:.283,.119,0xbcb9a9)
     const far=p(S,T,2.128),near=p(s,t,2.128)
-    if(s===S&&t===T)m.tri(at(0,2.983,0),at(len,2.983,0),near,0x6a7949,4)
+    if(west)m.quad(at(0,2.983,0),at(len,2.983,0),far,near,0xa09a88,104)
+    else if(s===S&&t===T)m.tri(at(0,2.983,0),at(len,2.983,0),near,0x6a7949,4)
     else m.quad(at(0,2.983,0),at(len,2.983,0),far,near,0x6a7949,4)
-    for(let d=.09;d<len;d+=.215+m.rand()*.21){
+    for(let d=.09;!west&&d<len;d+=.215+m.rand()*.21){
       m.plant(at(d,2.941,-.274),.29+m.rand()*.17,2)
       if(k!==0||d<3.0)m.plant(at(d,3.07,-.577),.46+m.rand()*.235,3)
     }

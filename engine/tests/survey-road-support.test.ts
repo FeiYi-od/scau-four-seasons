@@ -85,6 +85,9 @@ test('survey / removing the optional packet restores the original hydrography an
     writeFileSync(oldBridge,JSON.stringify(swapped))
     assert.throws(()=>compileAtlas(oldBridge),/Rebake relief for changed sources/)
     assert.equal(a.layers?.relief,undefined)
+    assert.deepEqual(a.wet,b.wet)
+    assert.deepEqual(base.wet,a.wet)
+    assert.deepEqual(installed.wet,b.wet)
     assert.equal(roadSupport(a,-355.34,344.2).water,true)
     assert.equal(roadSupport(a,163.5,501.27).id,undefined)
     assert.equal(a.trees.length,b.trees.length)
@@ -219,6 +222,16 @@ test('survey / removing the optional packet restores the original hydrography an
       assert.equal(layer.entries?.heights.get(i),next-old)
       survey[i]=old
     }
+    // Four dry samples also lie on the Huanghe West verge. Its 11–23 m
+    // transition blends the survey into the road profile before rounding
+    // to centimetres. Pin both surveys and both finished heights, including
+    // the middle sample where the full centimetre survives. The finished
+    // values come from the -906 to -879 m station chord and the -768 m
+    // station, with the 4.95 m half-width and the 1.2% rise beyond it.
+    const verge=new Map([
+      [821669,[-74,-73,-59,-59]],[821670,[-83,-82,-63,-62]],
+      [821671,[-93,-92,-65,-65]],[828133,[83,82,126,126]]
+    ])
     const changes=Buffer.alloc(2*survey.length)
     let moved=0,roots=0
     for(let i=0;i<survey.length;i++){
@@ -239,7 +252,16 @@ test('survey / removing the optional packet restores the original hydrography an
       }else{
         const delta=survey[i]-a.grid[i]
         assert.ok(Math.abs(delta)<=300)
-        assert.equal(base.grid[i]-installed.grid[i],a.grid[i]-b.grid[i])
+        const profile=verge.get(i)
+        if(profile){
+          const [bare,relief,off,on]=profile
+          assert.deepEqual([a.grid[i],survey[i],b.grid[i]],[bare,relief,relief])
+          assert.deepEqual([base.grid[i],installed.grid[i]],[off,on])
+          const x=a.shape.x+i%a.cols*a.shape.step,z=a.shape.z+Math.floor(i/a.cols)*a.shape.step
+          assert.equal(Math.round(100*base.west.delta(x,z)),off-bare)
+          assert.equal(Math.round(100*installed.west.delta(x,z)),on-relief)
+          verge.delete(i)
+        }else assert.equal(base.grid[i]-installed.grid[i],a.grid[i]-b.grid[i])
         changes.writeInt16LE(delta,2*i)
         moved++
       }
@@ -251,6 +273,7 @@ test('survey / removing the optional packet restores the original hydrography an
     assert.equal(bank.size,0)
     assert.equal(ways.size,0)
     assert.equal(courts.size,0)
+    assert.equal(verge.size,0)
     assert.equal(moved,59638)
     const local=new Map(entry?.trees.map(r=>[r.tree,r]))
     if(entry)assert.deepEqual([...local.keys()].sort((u,v)=>u-v),[662,3077,10675,15988,15989,16060])
@@ -305,5 +328,17 @@ test('survey / removing the optional packet restores the original hydrography an
     assert.equal(roots-1,1260+(resurveyed?1:0))
     assert.equal(a.roads?.meta.roads.length,637)
     assert.deepEqual(a.roads?.meta.roads,b.roads?.meta.roads)
+    // The permanent west flight at Seven keeps its two landings when
+    // the optional walking grid is absent.
+    assert.equal(base.roads?.walk,undefined)
+    assert(installed.roads?.walk)
+    const spur=base.roads?.meta.roads.find(r=>r[0]==='hs.link.d07.2')?.[4]
+    assert(spur)
+    assert.deepEqual(spur[7],[-1089.0584,-256.6467])
+    assert.deepEqual(spur[10],[-1095.1291,-259.5483])
+    for(const s of [base,installed]){
+      assert(Math.abs(s.roadHeight(...spur[7])-.637)<.001)
+      assert(Math.abs(s.roadHeight(...spur[10])-2.67)<.001)
+    }
   }finally{rmSync(temp,{recursive:true,force:true})}
 })

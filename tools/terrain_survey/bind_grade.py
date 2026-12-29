@@ -31,7 +31,7 @@ from paved_walks import split
 from review_plantings import inside_box, overlap
 from street_clearance import constraints
 from west_bank_grade import seat as seat_bank
-from west_walks import Draw, asset_decks, need, read, run_client, ticks
+from west_walks import Draw, asset_decks, inner_walks, need, read, run_client, ticks
 
 TICKS = 2000
 # Clearance above the numerical grid. The larger tolerance is used during
@@ -215,10 +215,20 @@ def targets(live, changes, args, work):
     manifest = read(work / "manifest.json")
     need(live.meta["authoringWorld"] == manifest["world"], "wrong GLB geometry")
     cuts = read(Path(__file__).with_name("planting_checks.json"))
+    paths = inner_walks(args.client)
+    # Bind the two sides of No. 3 independently, even though their
+    # retired GLB triangles were stored in the same entry mesh.
+    replacement = {
+        ("hsporch-entries-mesh", -1214): paths[0],
+        ("hslane-entries-mesh", -1169): paths[1],
+        ("hslane-entries-mesh", -1111): paths[2],
+    }
     patches = []
     for r, ids in zip(cuts, live.soil(cuts), strict=True):
         lo, hi = np.array(r["bounds"]).reshape(2, 3)
         _, paving, _ = asset_decks(work, manifest, r)
+        key = (r["node"], lo[0])
+        paving = replacement.pop(key, paving)
         deck = paving[inside_box(paving, lo, hi)]
         if not len(ids) or not len(deck):
             continue
@@ -231,6 +241,7 @@ def targets(live, changes, args, work):
         soil = soil / TICKS
         ground, parents = signed_work(soil, deck)
         patches.append((r, ids, deck, soil, ground.copy(), parents))
+    need(not replacement, "unmatched rear walk survey")
     return patches
 
 
@@ -388,6 +399,149 @@ def packet(live, changes, splits):
     }
 
 
+def huashan_rows(fresh, prior, control=None):
+    """Refresh Huashan and Yuehan joins without regenerating the other sites."""
+    for name in ("geometry", "sitefit", "relief"):
+        need(fresh[name] == prior[name], f"stale Huashan base: {name}")
+        if control is not None:
+            need(control[name] == prior[name], f"stale Huashan control: {name}")
+
+    def here(row):
+        # The HS-031 upper entrance was cut by the building apron pass.
+        # Its stair fans lie at Z=-178, beyond the street survey. Keep
+        # them intact even though the parent mesh straddles the verge.
+        if (row["page"], row["chunk"], row["fragment"]) == ("468c68157665a5e9", 19, 9671):
+            return False
+        # The double stair at the west gate and the two east laboratory
+        # aprons share corners with tiles rooted beyond the curb survey.
+        # The laboratory walk turns east beyond x=-910 at the first
+        # lamp and tree. The track walk also meets the retaining wall
+        # behind Engineering. Keep each exception at fragment scope.
+        if (row["page"], row["chunk"], row["fragment"]) in {
+            ("3b1e156dbffcd536", 22, 6705),
+            ("68893366d528e7fa", 31, 794),
+            ("6914cbdeaac57835", 22, 473),
+            ("6914cbdeaac57835", 36, 1491),
+            ("6914cbdeaac57835", 38, 1560),
+            ("0cbe0eeb08a75987", 41, 4431),
+            ("0cbe0eeb08a75987", 46, 4748),
+            # The widened pool lane reaches two tiles west of the old
+            # strip. The civil engineering walk, activity turn and north
+            # link meet shared tiles beyond its eastern edge. Whitelist
+            # only fragments whose common corners change in both paired
+            # captures, never the whole building or adjoining hillside.
+            ("0cbe0eeb08a75987", 35, 4006),
+            ("16331e904034bd96", 23, 1876),
+            ("2a9b00164854346d", 11, 626),
+            ("2a9b00164854346d", 21, 1114),
+            ("2a9b00164854346d", 22, 1123),
+            ("2a9b00164854346d", 23, 1131),
+            ("2a9b00164854346d", 29, 1241),
+            ("2a9b00164854346d", 31, 1279),
+            ("45b12c1284970227", 6, 2486),
+            ("45b12c1284970227", 19, 10794),
+            ("45b12c1284970227", 22, 12437),
+            ("45b12c1284970227", 23, 12511),
+            ("63a978b7546dacd5", 9, 4378),
+            ("6e41ed219c9175e2", 19, 582),
+            ("7aefdfa1867f9dff", 16, 13217),
+            ("994f1c998812d374", 18, 7805),
+            ("ac982aa1b5e06eea", 0, 0),
+            ("ac982aa1b5e06eea", 1, 5),
+            ("ac982aa1b5e06eea", 2, 27),
+            ("ac982aa1b5e06eea", 12, 465),
+            ("ac982aa1b5e06eea", 13, 479),
+            ("ac982aa1b5e06eea", 26, 1152),
+            ("bbe36219e726030f", 3, 22),
+            ("bbe36219e726030f", 10, 126),
+            ("bbe36219e726030f", 39, 1338),
+            # Rear lawn abutting the split path and tree wells at No. 2.
+            ("bbe36219e726030f", 25, 727),
+            ("bbe36219e726030f", 37, 1303),
+            # The pool crest, Engineering descent and hall bend touch
+            # part of each adjoining tile. Check the exact fragments
+            # against paired captures so the rest of each tile stays fixed.
+            ("0cbe0eeb08a75987", 36, 4049),
+            ("0cbe0eeb08a75987", 51, 5221),
+            ("0cbe0eeb08a75987", 57, 5810),
+            ("0cdf392238a88543", 0, 0),
+            ("0cdf392238a88543", 5, 253),
+            ("0cdf392238a88543", 7, 263),
+            ("16331e904034bd96", 34, 2249),
+            ("2a9b00164854346d", 4, 386),
+            ("47e72438f3984a44", 25, 22202),
+            ("4f332c0618fa229f", 15, 1497),
+            ("4f332c0618fa229f", 17, 1519),
+            ("4f332c0618fa229f", 19, 1572),
+            ("4f332c0618fa229f", 23, 1916),
+            ("63a978b7546dacd5", 6, 3079),
+            ("63a978b7546dacd5", 10, 4690),
+            ("b277fda4f6ba7c17", 20, 1247),
+            ("e3bcf5f49f0abdb0", 26, 2735),
+            ("e3bcf5f49f0abdb0", 27, 2742),
+            ("e3bcf5f49f0abdb0", 36, 3110),
+            ("fc78bb2e6fadca5b", 46, 3575),
+            ("fc78bb2e6fadca5b", 51, 3937),
+            ("fc78bb2e6fadca5b", 56, 4168),
+            ("fc78bb2e6fadca5b", 57, 4175),
+            ("fc78bb2e6fadca5b", 58, 4180),
+        }:
+            return True
+        _, x, _, z, _ = row["frame"]
+        return (
+            (-1340 <= x <= -1040 and -322 <= z <= -155)
+            or (-610 <= x <= -575 and -435 <= z <= -335)
+            or (-914 <= x <= -595 and -174 <= z <= -98)
+            # Ziwei West (hospital and lower court), then lab 45.
+            or (-1180 <= x <= -910 and -613 <= z <= -539)
+            or (-1016 <= x <= -934 and -396 <= z <= -280)
+        )
+
+    def index(rows):
+        result = {(r["page"], r["chunk"], r["fragment"]): r for r in rows}
+        need(len(result) == len(rows), "duplicate grade block")
+        return result
+
+    old, new = index(prior["rows"]), index(fresh["rows"])
+    need(any(here(row) for row in new.values()), "empty Huashan capture")
+    for key, row in new.items():
+        if not here(row):
+            need(row == old.get(key), f"change outside Huashan {key} at {row['frame']}")
+        elif key in old:
+            need(row["frame"] == old[key]["frame"], "moved Huashan block")
+    for key, row in old.items():
+        if key in new:
+            continue
+        if here(row):
+            need(not row["fans"] and not row.get("rebates"), "missing Huashan split")
+        else:
+            fresh["rows"].append(row)
+    if control is not None:
+        # Fit the base and the revised road with the same tools. Keep
+        # signed rows where this machine produced identical contacts on
+        # both passes. A half-mm rounding difference from another host
+        # must not alter a distant join. Preserve the signed row order.
+        before, after = index(control["rows"]), index(fresh["rows"])
+        need(any(here(row) for row in before.values()), "empty Huashan control")
+        for key, row in before.items():
+            if not here(row):
+                need(row == old.get(key), f"control outside Huashan {key}")
+            elif key in old:
+                need(row["frame"] == old[key]["frame"], "moved Huashan control block")
+        for key, row in old.items():
+            if key not in before:
+                need(here(row) and not row["fans"] and not row.get("rebates"), "incomplete Huashan control")
+        result = old.copy()
+        for key in before:
+            if key not in after:
+                result.pop(key, None)
+        for key, row in after.items():
+            if row != before.get(key):
+                result[key] = row
+        fresh["rows"] = list(result.values())
+    return fresh
+
+
 def assemble(args, work):
     sys.path.insert(0, str(args.root / "scripts/inspection/sitefit"))
     client = Draw(args.client, True)
@@ -407,6 +561,11 @@ def assemble(args, work):
     seat_shoulders(client, changes, moves, splits, work)
     propagate(client, changes, moves)
     seat_seven(client, changes, splits)
+    if getattr(args, "huashan_from", None):
+        control = getattr(args, "huashan_control", None)
+        return huashan_rows(
+            packet(client, changes, splits), read(args.huashan_from), read(control) if control else None
+        )
     seat_gym(client, changes, splits)
     seat_apron(client, changes, splits)
     seat_slope(client, changes, splits, sweep)
@@ -432,12 +591,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "client", "survey", "fixed", "out"):
         parser.add_argument("--" + name, required=True, type=Path)
+    parser.add_argument(
+        "--huashan-from", type=Path,
+        help="update only the Huashan and Yuehan blocks of an existing signed gradeJoins.json",
+    )
+    parser.add_argument(
+        "--huashan-control", type=Path,
+        help="scoped re-bake of the unedited base with the same tools, for comparison",
+    )
     args = parser.parse_args()
+    if args.huashan_control and not args.huashan_from:
+        parser.error("--huashan-control requires --huashan-from")
     for k, v in vars(args).items():
-        setattr(args, k, v.absolute())
+        if v is not None:
+            setattr(args, k, v.absolute())
     with tempfile.TemporaryDirectory(dir=os.environ.get("WUSHAN_SCRATCH")) as tmp:
         result = assemble(args, Path(tmp))
-    with args.out.open("x") as file:
+    with args.out.open("x", encoding="utf-8", newline="\n") as file:
         file.write(json.dumps(result, separators=(",", ":"), allow_nan=False) + "\n")
 
 

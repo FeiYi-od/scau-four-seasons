@@ -1,22 +1,40 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
 import {loadSources} from '../../src/content/load'
+import {priorJiaosan} from '../../src/content/districtRevision'
 import type {Pack} from '../../src/content/schema'
 
 // Real published simulation immediately before LS-027. The removed
 // predecessor layer is supplied by each historical atlas fixture.
-export const beforeArt='dbfdd4e2dc8130bd45f9b8f989479c1db3b749ffe3486e4d4e60320767d38755'
-export const beforeRelief='21caa25e851fd8adbbc329be593a752a3e3ab56924a092b7f8acd7d0281aaf7b'
+export const beforeArt='5929d25abc816a3d94b20406a5d61c9b39fe432388a1fc78418dbabf5a0d73d7'
+export const beforeRelief='d9d95c55b42964ad2d440b2eabb057e72a4d8f4489c63d8019f50066ed96ac47'
 export const buildingParents=[
-  'f7c58873827c3a88d14fbc508f474af27625f85b861c657a1efe82885742aa96',
-  '772bce412be6bab7a8c12478181a44d487bd27bfa7a8c465c7b454ca99ba49ff',
-  '0ddda84b2da81e03c2196f9e29a9c22a94353b336a7a094580d1b12ec7c239a6'
+  '0ddbcfc4e0cf0b9ab89f85beb98f1e15e4f5e630ac8933e417ad5c5fd29efbad',
+  '7c0157538c6269b850f4c02459ceac2e802d2cb0892c6bb61b5f778b53830b89',
+  '58a678f7264b63d18aec40e70b174d6825996985b0323719264b583a4ba2d72a',
+  '2ad5948aeeedb24da1aece6d09ba6e9cf0d0a5035bedd436d43bf0d3714da971',
+  'dc820f7f6a6342d9aefc870d46e0aaf2903a2b7218119ee2484fdd20cb1f9683',
+  '34da64d51f20a3eeb35f6c3ad5c92df42699c42a8cc15f4dae1726eb7f12d456',
+  '8bbf9a6d0869131101baed133010d30173a64445ed5bfbf353384b1b130ddea7'
 ]
 
 export function beforeArtSources(){
   const inputs=loadSources('campus'),source=inputs.find(r=>r.atlas)!
+  // Remove post-release road corrections as well as the district packets.
+  const aisle=source.upgrades!.find(g=>g.district?.entrance)!.district!.aisle!
+  for(const pack of inputs)for(const e of (pack.data as Pack).entities??[]){
+    if(!e.id.startsWith('fleet.street.'))continue
+    for(const v of e.ride?.access?.trail??[]){
+      const old=aisle.find(([x,z,,h])=>v[0]===x&&v[2]===z&&v[1]===h)
+      if(old)v[1]=old[2]
+    }
+  }
   const packs=new Set(['campus.art24'])
   const world=source.data as Pack
+  for(const rule of [...source.upgrades!].reverse()){
+    const entrance=rule.district?.entrance
+    if(entrance?.site==='js')Object.assign(world,priorJiaosan({entities:world.entities,paths:world.paths!},entrance))
+  }
   const plot=world.entities.find(e=>e.id==='campus.plot.613986253')!.plot!
   assert.equal(plot.entries.length,4)
   for(const r of source.upgrades!)

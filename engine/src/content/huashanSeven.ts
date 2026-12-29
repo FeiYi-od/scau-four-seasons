@@ -3,6 +3,9 @@
 // different crossfalls. Share the two fillets with the support surface.
 import type {Point as P} from './xiyuanWest'
 import type {SurfaceData} from './surface'
+// F1384–86 and F1395–98. The two cameras share a post on the island
+// facing No. 9. Keep the flange and contact shaft on the same footing.
+export const nineCameraBase:P=[-1048.845,-.302,-280.371]
 type Quad=(a:P,b:P,c:P,d:P,c0:number,k:number,hit?:'step'|'wall')=>void
 export function sevenCorner(g:SurfaceData,put:Quad){
   const move=([x,y,z]:P,h:number):P=>[x,y+h,z]
@@ -59,10 +62,10 @@ export function sevenCorner(g:SurfaceData,put:Quad){
   put(l[0],l[1],l[2],l[3],0x819657,4,'step')
   for(const [i,j] of [[1,2],[2,3],[3,0]])
     put(l[i],l[j],lower(l[j]),lower(l[i]),0x849857,4)
-  // B034–035 white camera post sits just behind the outer kerb.
-  const axis=(j:number,y:number):P=>[-1053.30+.075*Math.cos(j*Math.PI/5),y,-277.9+.075*Math.sin(j*Math.PI/5)]
+  const [px,py,pz]=nineCameraBase
+  const axis=(j:number,h:number):P=>[px+.075*Math.cos(j*Math.PI/5),py+h,pz+.075*Math.sin(j*Math.PI/5)]
   for(let j=0;j<10;j++)
-    put(axis(j,-.40),axis(j+1,-.40),axis(j+1,3.72),axis(j,3.72),0xe4e3dc,105,'wall')
+    put(axis(j,0),axis(j+1,0),axis(j+1,4.12),axis(j,4.12),0xe4e3dc,105,'wall')
   // The inner face ends at the wall and drops to the existing path at
   // its far end. Close the earlier daylight gap along this return.
   const toe:P[]=[[-1065.593,-.700,-286.122],[-1068.37,-.627,-281.222],

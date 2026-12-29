@@ -9,3 +9,4 @@
 *.mjs text eol=lf
 *.py text eol=lf
 *.csv -text
+/scripts/inspection/sitefit/overflight.cpp text eol=lf

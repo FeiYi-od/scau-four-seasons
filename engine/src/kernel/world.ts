@@ -49,7 +49,7 @@ import {startCycle,tickSky,selectPace,forecast} from '../systems/clock'
 import {advanceWeather,fairWeather,tractionLoss,type Climate,type Season} from '../systems/weather'
 import {Rhythm} from '../systems/rhythm/session'
 import {actorDecision,actorState,type ActorContext} from '../systems/actor'
-import {upgrade,recoverApron,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
+import {checkpointRule,upgrade,recoverApron,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
 import {parkAtEntries} from './entryUpgrade'
 import {Applications} from '../systems/apps'
 import {openingStride,stride} from '../systems/stride'
@@ -236,6 +236,51 @@ export class World{
     this.recording={version:def.version,ticks:0,steps:[]}
     const spawn=this.landing(this.defs.get(def.spawn)!)
     this.physics=new Physics(def,spawn.p)
+    // Keep landing, guidance and the simulated actor on the same installed
+    // surface. Never amend the shared definition or a saved actor here.
+    const west=this.physics.stream?.data.west
+    if(west)for(const [i,e] of this.anchors.entries()){
+      const [x,,z]=e.p,y=west.travelFoot(e.id,x,z)
+      if(y===undefined)continue
+      const live:Entity={...e,p:[x,y,z]}
+      this.anchors[i]=live
+      this.defs.set(e.id,live)
+    }
+    // The shared entrance to the four Teaching II bays follows the
+    // lower Engineering road and then climbs back to the parking apron.
+    // Keep the authored turns and the original signed vehicle catalogue.
+    const street=this.physics.stream?.data
+    if(west&&street&&street.levels(-1216,-180).some(q=>q.id.startsWith('surface.hs2-engineering-road-'))){
+      const aisle=([x,,z]:Vec):Vec=>{
+        const road=street.levels(x,z).find(q=>q.id.startsWith('surface.hs2-engineering-road-'))
+        return [x,road?.y??street.height(x,z),z]
+      }
+      for(const [i,e] of this.rides.entries()){
+        const ride=e.ride,access=ride?.access
+        if(!e.id.startsWith('fleet.street.teaching-')||!ride?.cabin||!access?.trail?.length)continue
+        const trail=access.trail.map(aisle)
+        // The apron falls across the back wheels of the hatch and
+        // sedan. Seat each axle at the midpoint of its two contacts.
+        const yaw=e.yaw??0,oldPitch=ride.parkPitch??0
+        const foot=vehicleFoot(e.p,ride,yaw,oldPitch),half=ride.cabin.track/2
+        const axle=(z:number)=>{
+          const wheel=(x:number)=>aisle(vadd(foot,toVehicle([x,0,z],yaw,oldPitch)))[1]
+          return (wheel(-half)+wheel(half))/2
+        }
+        const front=ride.frontHub![2],back=ride.rearHub![2],yf=axle(front),yb=axle(back)
+        const pitch=Math.asin((yf-yb)/(back-front))
+        foot[1]=yf+front*Math.sin(pitch)
+        const p=vehicleBody(foot,ride,yaw,pitch)
+        const live:Entity={...e,p,ride:{...ride,parkPitch:pitch,access:{...access,trail,entry:trail[trail.length-1]}}}
+        // This is the installed parking pose. Subsequent warps and saves
+        // are compared with it, including a return to the original stall.
+        const q=vehicleQ(yaw,pitch)
+        this.physics.warp(e.id,p,q)
+        this.physics.fleet.fitBay(live,q,pitch)
+        this.rides[i]=live
+        this.defs.set(e.id,live)
+      }
+    }
     this.resident=residentTransfers(this.physics)
     this.locality=new Locality(def,this.physics.stream?.data.roads)
     this.seats=new SeatIndex(ents,this.physics)
@@ -273,7 +318,7 @@ export class World{
   // that fact until a real drive or warp changes a physics transform.
   private waterParking?:Set<string>
   private spatial?:Space
-  get space(){return this.spatial??=new Space(this)}
+  get space():Space{return this.spatial??=new Space(this)}
   get actor(){return this.state.actor}
   private driveType?:typeof WristDrive
   private reel?:WristDrive
@@ -3468,7 +3513,7 @@ export class World{
     if(input?.format!==1||input.map!==this.def.id)return 'incompatible'
     if(input.version===this.def.version)return 'exact'
     if(this.def.compatibility&&input.compatibility===this.def.compatibility)return 'presentation'
-    if(this.def.upgrades?.some(u=>u.from.includes(input.compatibility??'')))return 'upgrade'
+    if(checkpointRule(this.def,input))return 'upgrade'
     return 'incompatible'
   }
   // Explicit player migration only. Transactions and recordings still

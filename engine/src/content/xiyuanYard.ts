@@ -2,6 +2,7 @@
 // Upper service court of Xiyuan. Axes are the same metric stations used by
 // the opposite retaining wall. The garage return, track of the shutter,
 // grated channel and bin groups were triangulated in the uphill footage.
+import {approach,courtBowls,inSheet,roadLevel} from './hs2Survey'
 import type {Point as P,WestGrade} from './xiyuanWest'
 
 type Place=(name:string,xyz:number[],support?:boolean)=>void
@@ -49,6 +50,14 @@ export function yardTree(x:number,z:number):[number,number]|undefined{
   if(Math.abs(x+1192.50)<.035&&Math.abs(z+529.10)<.035)return [-1200.185,-536.439]
 }
 const wing:Frame=(s,y,t)=>at(s,y,t+.053*(s-109.85))
+// The guard room turns as one rigid piece, including its four collider
+// planes. The adjoining garage and its recessed sliding door do not turn.
+const oldAngle=12.481500409885264*Math.PI/180
+const roomAxis:Frame=(u,h,v)=>{
+  const [x,,z]=p(u,h,v),dx=x+1192.962979874617,dz=z+535.292018617459
+  const c=Math.cos(oldAngle),s=Math.sin(oldAngle)
+  return [-1195.68509293+c*dx+s*dz,h,-537.44323651-s*dx+c*dz]
+}
 const room={l:11.21,u:15.16,a:9.58,b:14.46}
 const planters=[2.16,4.301,6.536,8.771].map((v,i)=>{
   const u=15.64+(i===3?.168:0)
@@ -102,13 +111,16 @@ export function yardContacts(grade:WestGrade,place:Place){
   porch(grade,deck)
   steelStair(grade,deck,(a,b,c,d)=>edges.push(...a,...b,...c,...a,...c,...d))
   const {l,u,a,b}=room
-  side(p,l,a,u,a,.14,4.797)
-  side(p,l,b,u,b,.14,4.797)
-  side(p,l,a,l,b,.14,4.797)
-  side(p,u,a,u,b,.14,4.797)
-  side(p,l+.25,depth,l+.25,a,.14,4.01)
-  for(const [s,t,r] of planters){
-    const q=yard(at,s,t,ground(grade,at(s,0,t)),r*.84,r*.84)
+  const frame=grade.court?roomAxis:p
+  side(frame,l,a,u,a,.14,4.797)
+  side(frame,l,b,u,b,.14,4.797)
+  side(frame,l,a,l,b,.14,4.797)
+  side(frame,u,a,u,b,.14,4.797)
+  side(frame,l+.25,depth,l+.25,a,.14,4.01)
+  for(const [i,[s,t,r]] of planters.entries()){
+    const [x,y,z]=courtBowls[i]
+    const q=grade.court?yard((a,h,b)=>[x+a,h,z],0,0,y-.025,.396,.396):
+      yard(at,s,t,ground(grade,at(s,0,t)),r*.84,r*.84)
     for(let i=0;i<4;i++)strip(q[i],q[(i+1)%4],.76,edges)
   }
   for(const [a,b] of boxes){
@@ -730,7 +742,7 @@ function loadingFacade(m:Part){
     }
   }
 }
-function guardRoom(m:Part){
+function guardRoom(m:Part,p:Frame){
   // Low guard room behind the garage. Rear side aligned to the nine
   // vertical brick recesses in the outward view from Huashan Road.
   const {l,u,a,b}=room
@@ -796,7 +808,7 @@ function guardRoom(m:Part){
     const q=p(x,0,v)
     return lift(q,ground(m.grade,q)+.114)
   }
-  for(let i=0;i<18;i++)for(let j=0;j<22;j++){
+  if(!m.grade.court)for(let i=0;i<18;i++)for(let j=0;j<22;j++){
     const q=(x:number,v:number)=>groundPoint(l+.223+(u+1.68-l-.223)*x/18,depth+(b-depth)*v/22)
     m.quad(q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1),i<10?0x696659:0xb9b2a2,107)
   }
@@ -811,7 +823,7 @@ function guardRoom(m:Part){
   m.pipe(spigot,lift(spigot,.533),.031,tin,7)
   m.pipe(lift(spigot,.533),p(w+.192,spigot[1]+.533,.674),.027,steel,7,true)
   // The tape runs through the four stone bowls without crossing the road.
-  for(let i=1;i<planters.length;i++){
+  if(!m.grade.court)for(let i=1;i<planters.length;i++){
     const atPot=(j:number)=>{
       const [s,t]=planters[j]
       return paved(m.grade,s,t,.745)
@@ -851,8 +863,27 @@ function apronJoint(gr:WestGrade,deck:Build,m?:Part){
   }
 }
 function turningLane(m:Part){
-  const gr=m.grade
-  const pt=(s:number,t:number,h=.162)=>paved(gr,s,t,h)
+  const fittings=m,gr=m.grade
+  const pt=(s:number,t:number,h=.162)=>{
+    const q=paved(gr,s,t,h)
+    if(gr.court){
+      const [k,v]=approach(q[0],q[2])
+      const y=roadLevel(q[0],q[2])
+      if(y!==undefined)q[1]=Math.min(q[1],y-.081)
+      else if(k>=58.5&&k<=68.8&&v< -24&&v>=-28.6)q[1]-=h+.021
+    }
+    return q
+  }
+  if(gr.court){
+    const original=m
+    m=Object.create(original) as Part
+    m.quad=(a,b,c,d,col,kind)=>{
+      if(!inSheet(a,b,c,d))original.quad(a,b,c,d,col,kind)
+    }
+    m.tri=(a,b,c,col,kind)=>{
+      if(!inSheet(a,b,c,c))original.tri(a,b,c,col,kind)
+    }
+  }
   const mix=(a:number,b:number,f:number)=>a+(b-a)*f
   // Join the two lanes exactly where the main-road surface starts.
   // These stations meet avenueFrame(6,-2.16), (6,2.236), (6,7.09).
@@ -939,27 +970,30 @@ function turningLane(m:Part){
     }
   }
   // Planters and short striped posts tucked against the end wall.
+  m=fittings
   m.finishKind=104
-  for(const [s,t,r] of planters){
-    const center=pt(s,t,.11)
+  for(const [i,[s,t,r]] of planters.entries()){
+    const [x0,y0,z0]=courtBowls[i]
+    const center:P=gr.court?[x0,y0,z0]:pt(s,t,.11)
+    const v=(a:number,b:number,h:number):P=>gr.court?[center[0]+a,h,center[2]+b]:at(s+a,h,t+b)
     const stack=(y:number,h:number,r:number,ink:number)=>m.pipe(lift(center,y),lift(center,y+h),r,ink,12,true)
     stack(0,.106,r*.53,0x9f9684)
     stack(.095,.234,r*.316,0xb6ac94)
     stack(.301,.139,r*.719,0xc8bfa7)
     stack(.42,.123,r*.963,0xbfb29d)
-    stack(.529,.076,r,0xd0c5ac)
+    stack(.529,gr.court?.151:.076,r,0xd0c5ac)
     for(let j=0;j<14;j++){
       const phi=j*Math.PI/7,x=Math.cos(phi),z=Math.sin(phi)
-      m.pipe(at(s+.32*x,center[1]+.321,t+.32*z),at(s+.433*x,center[1]+.517,t+.433*z),.061,0xc5b99e,6)
+      m.pipe(v(.32*x,.32*z,center[1]+.321),v(.433*x,.433*z,center[1]+.517),.061,0xc5b99e,6)
     }
-    stack(.603,.012,r*.876,0x554c3e)
+    stack(gr.court?.608:.603,.012,r*.876,0x554c3e)
     for(let j=0;j<9;j++){
-      const phi=j*2.4,v=.245*Math.sqrt(j/9)
-      const top=at(s+v*Math.cos(phi),center[1]+.604,t+v*Math.sin(phi))
+      const phi=j*2.4,d=.245*Math.sqrt(j/9)
+      const top=v(d*Math.cos(phi),d*Math.sin(phi),center[1]+(gr.court?.617:.604))
       m.plant(top,.196+.164*Math.cos(j*1.313)**2,j%2?2:5)
     }
   }
-  for(const s of [139.176,143.432]){
+  if(!gr.court)for(const s of [139.176,143.432]){
     const q=pt(s,13.73-.19*(s-138.14),.126)
     for(let i=0;i<5;i++)m.pipe(lift(q,i*.103),lift(q,(i+1)*.103),.067,i%2?0x2d2925:0xd8b853,8,i===4)
   }
@@ -974,6 +1008,6 @@ export function yardFittings(m:Part){
   upperServiceWindows(m)
   loadingFacade(m)
   turningLane(m)
-  guardRoom(m)
+  guardRoom(m,m.grade.court?roomAxis:p)
   m.finishKind=prior
 }
