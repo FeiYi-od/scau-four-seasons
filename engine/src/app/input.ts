@@ -930,7 +930,8 @@ export class Controls{
   private turnBy(dx:number,dy:number,touch:boolean){
     const d=screenDelta(dx,dy)
     const x=d.x*(touch?.0063:.00345)*this.sensitivity,y=d.y*(touch?.0038:.0026)*this.sensitivity
-    if(touch||this.view.phoneLens)this.pan(x,y)
+    // Phone drags are explicit gestures even while normal mouse look is suspended.
+    if(touch||this.phoneWalk||this.view.phoneLens)this.pan(x,y)
     else this.mousePan.add(x,y)
   }
   sampleMouse(){

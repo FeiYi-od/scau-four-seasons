@@ -83,7 +83,7 @@ async function check(name){
   console.log(name,run.start.engine,before.hint,before.vehicleId,run.start.visit.p.map(n=>+n.toFixed(3)))
   if(probe)return
   assert.equal(before.candidate,id,'Wrong or missing prompt for parked vehicle')
-  await k.press(rear?'f':'e')
+  await k.press(rear?'Shift+f':'e')
   await wait(()=>{const s=wushanNext.game();return !!s.trip||s.ride},null,3000)
   await wait(()=>{const s=wushanNext.game();return s.ride&&!s.trip})
   const seat=await capture('seated')

@@ -289,7 +289,7 @@ async function capture(route){
   }else if(drive){
    const press=async key=>{await k.press(key);await stamp(key)}
    const rear=route==='rear'
-   await press(rear?'f':'e')
+   await press(rear?'Shift+f':'e')
    await wait(()=>wushanNext.game().ride)
    await page.waitForTimeout(430)
    if(!rear){

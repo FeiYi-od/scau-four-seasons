@@ -194,6 +194,8 @@ async function start(){
     const duration=n+fraction-previousFraction
     if(!Number.isSafeInteger(n)||n<0||n>900||!Number.isFinite(fraction)||fraction<0||fraction>1||duration<0)
       throw Error('Invalid capture interval')
+    // Manual frames have no RAF to consume the buffered desktop turn.
+    if(capture&&!playback)input.sampleMouse()
     if(playback){
       if(n&&fraction<1){playback.advance(n-1);view.remember();playback.advance(1)}
       else playback.advance(n)
