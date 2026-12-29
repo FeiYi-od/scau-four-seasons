@@ -325,7 +325,28 @@ test('survey / removing the optional packet restores the original hydrography an
     const dz=layer.at(move[4]/100,move[6]/100)
     assert(Math.abs(dz-.0175)<1e-6)
     assert(Math.abs(b.trees[k+1]-a.trees[k+1]-dz)<.00001)
-    assert.equal(roots-1,1260+(resurveyed?1:0))
+    // The five-site packet moves existing trees, so compare the inherited
+    // count at the old locations. Only the south lane tree 13379 crosses
+    // onto the survey. Check its measured correction, not just the count.
+    const arrivals=b.layers!.cuts!.sites.filter(row=>['heishan90','heyuan77','piaoxiang73'].includes(row.asset))
+      .flatMap(row=>row.trees??[])
+    assert.deepEqual(arrivals.map(t=>t[0]).sort((u,v)=>u-v),
+      [3819,7380,7466,7880,7881,9600,11389,13379,15694,15695])
+    let addedRoots=0
+    for(const relocation of arrivals){
+      const [id,x,,z]=relocation,offset=id*6
+      const [u,h,v]=a.trees.subarray(offset,offset+3)
+      assert.deepEqual([u,h,v].map(n=>Math.round(n*100)),relocation.slice(4))
+      assert.equal(layer.at(x/100,z/100)-layer.at(x/100,z/100,'entries'),0)
+      const rise=layer.at(u,v)-layer.at(u,v,'entries')
+      if(id===13379){
+        assert.deepEqual(relocation,[13379,-25740,-466,48670,-25129,-473,49269])
+        assert(Math.abs(rise-.00345)<1e-6)
+        addedRoots++
+      }else assert.equal(rise,0)
+      assert(Math.abs(b.trees[offset+1]-h-rise)<.00001)
+    }
+    assert.equal(roots-1-addedRoots,1260+(resurveyed?1:0))
     assert.equal(a.roads?.meta.roads.length,637)
     assert.deepEqual(a.roads?.meta.roads,b.roads?.meta.roads)
     // The permanent west flight at Seven keeps its two landings when
