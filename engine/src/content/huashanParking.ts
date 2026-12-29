@@ -7,6 +7,8 @@ import {courtY} from './huashanLakeside'
 import {wagon19,westPad19} from './huashanNineteen'
 // Stationary cars on the two verges. The motor pool, keys and driveable
 // vehicle identities are independent. Dimensions use the existing GLBs.
+// The No. 14 return crosses the original navigation line.
+const sedan14=['sedan',-1063.413,-431.412,290.30,1.853,5.008,1.465,1.393,0xf3f2ef] as const
 const stalls=[
   ['wagon',-1126.09,-405.32,240.45,1.938,4.841,1.799,1.3605,0xf2f2ef],
   ['hatch',-1117.01,-392.47,139.90,1.824,4.658,1.536,1.326,0xcc3433],
@@ -33,7 +35,7 @@ const stalls=[
   ['sedan',-1086.748,-426.022,189.61,1.853,5.008,1.465,1.393,0x454648],
   ['hatch',-1181.500,-401.300,59.52,1.824,4.658,1.536,1.326,0x56575a],
   ['sedan',-1009.5,-297.52,274,1.853,5.008,1.465,1.393,0x777974],
-  ['sedan',-1063.413,-431.412,290.30,1.853,5.008,1.465,1.393,0xf3f2ef],
+  sedan14,
   ['wagon',-1083.879,-358.187,126.5,1.938,4.841,1.799,1.3605,0x202327],
   // A123–129. The silver car faces east beyond the white lamp.
   ['wagon',-1128.675,-329.109,100.582,1.938,4.841,1.799,1.3605,0x9b9da1],
@@ -56,7 +58,15 @@ function tyrePatch(p:Float32Array,x:number,z:number){
       return p[i+1]*(1-l-r)+p[i+4]*l+p[i+7]*r
   }
 }
-export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32Array>){
+// A surveyed bay can be derived from a road station. Keep the asset
+// vocabulary fixed while allowing positions measured along that edge.
+export type ParkedCar={
+  asset:typeof stalls[number][0]|'cove'
+  x:number;y:number;z:number;color:number;yaw:number;tilt:number;roll:number
+  hull:number[];width:number;length:number;axle:number;w:number
+  slab?:boolean;atCourt?:boolean;inLane?:boolean;crossover?:boolean;silverEstate?:boolean;rearSpare?:boolean
+}
+export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32Array>):ParkedCar[]{
   const drive:Float32Array[]=[]
   if(edges)for(const [row,p] of edges){
     if(row.kind==='huashan-12-deck'||row.kind==='huashan-quay-deck')drive.push(p)
@@ -105,6 +115,7 @@ export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32
       const l=p(u,v,-.19),m=p(r,t,-.19),n=p(r,t,height*.88),d=p(u,v,height*.88)
       hull.push(...l,...m,...n,...l,...n,...d)
     }
-    return {asset,x,y,z,color,yaw,tilt,roll:Math.atan(cross),hull,width,length,axle,w,atCourt}
+    return {asset,x,y,z,color,yaw,tilt,roll:Math.atan(cross),hull,width,length,axle,w,atCourt,
+      inLane:x===sedan14[1]&&z===sedan14[2]}
   })
 }

@@ -58,6 +58,14 @@ export function endSeven(x:number,z:number){
   if(x> -1059.31||x< -1091.02||z> -259.03||z< -279.43)return 0
   return unit((x+1091)/16.7)*unit((-259.03-z)/5.84)
 }
+// The first gallery soffit in F1364–67 is about 4.2 m above the
+// survey datum. Register the south arcade, leaving the rear frontage,
+// the street, the base slab and the roof survey at their own levels.
+export function sevenLevel(x:number,z:number,y:number){
+  if(x< -1091||x> -1059.31||z< -279.43||z> -267.7||y<2.14||y>23)return y
+  const face=unit((x+1091)/5.4)*unit((-267.7-z)/4.9)
+  return y-1.148*face*unit((y-2.14)/3.18)*unit((23-y)/14.1)
+}
 // Preserve all source identifiers. The high wing, screen walls and the
 // lower returns are authored in different batches of the same parcel.
 export function eastContact(row:ContactPage,p:Float32Array){
@@ -94,7 +102,7 @@ export function eastContact(row:ContactPage,p:Float32Array){
       else if(court)p[i]=eastX(x,z)
       if(seven){
         const a=endSeven(x,z)
-        if(a){p[i]=x-1.53*a;p[i+2]=z+2.14*a}
+        if(a){p[i]=x-1.53*a;p[i+1]=sevenLevel(x,z,p[i+1]);p[i+2]=z+2.14*a}
       }
     }
   }
@@ -105,14 +113,23 @@ export const cycleRow=Array.from({length:14},(_,i)=>[-1041.28+i*.658,-282.956-.0
 export function cyclePose(g:SurfaceData,i:number){
   const [x,z]=cycleRow[i],angle=.29+.093*Math.sin(i*11)
   const cs=Math.cos(angle),sn=Math.sin(angle)
-  const h=(d:number)=>g.height(x+sn*d,z+cs*d)+.099
+  const h=(d:number)=>{
+    const a=x+sn*d,b=z+cs*d
+    // The finished forecourt is attached after the original hulls.
+    // On this survey the two tyres meet its crossfall independently.
+    if(g.west?.court){
+      const tile=g.levels(a,b).find(q=>q.id.startsWith('surface.xiyuan-parcel-parking.'))
+      if(tile)return tile.y
+    }
+    return g.height(a,b)+.099
+  }
   const a=h(-.51),b=h(.51)
   return (u:number,t:number,y:number):Point=>[x+cs*u+sn*t,(a+b)*.5+(b-a)*t/1.02+y,z-sn*u+cs*t]
 }
 export function sevenPoint(s:number,t:number,y:number):Point{
   const x=-1063.557-.98648*s+.187*t,z=-276.72+.16376*s+.98236*t
   const a=endSeven(x,z)
-  return [x-1.53*a,y,z+2.14*a]
+  return [x-1.53*a,sevenLevel(x,z,y),z+2.14*a]
 }
 // Wall toe in world space, followed by the local u,v station on the
 // open undercroft. The original wall stopped several metres uphill.
@@ -121,7 +138,15 @@ export const sevenLine=[
   [-1062.249,-277.18,.06,.03],[-1063.107,-278.882,.06,.03],
   [-1064.368,-280.287,.06,.03],[-1065.786,-281.228,.45,.03],
   [-1067.322,-281.576,2.35,.03],[-1071.224,-280.614,6.74,.03],
-  [-1077.427,-277.314,12.77,.03],[-1085.124,-275.183,20.8,.03]]
+  // F1363–68. Recess the toe behind the two whitewashed trees and
+  // the charging cabinets. The last return meets the end of the bank.
+  [-1077.427,-275.43,12.77,.03],[-1081.91,-274.67,17.24,.03],
+  [-1087.125,-275.45,20.8,.03]]
+// F1363–68. The coping drops on the west return behind the lockers.
+// Keep the corner facing the main street at its surveyed height.
+export function sevenDrop(x:number){
+  return .616*unit((-1067.322-x)/3.902)+.073*unit((-1081.91-x)/5.215)
+}
 export function eastExtras(g:SurfaceData,place:Place){
   eastSiteContact(g,place)
   const ledges:number[]=[],balustrades:number[]=[]
@@ -196,6 +221,10 @@ export function eastExtras(g:SurfaceData,place:Place){
   // veranda. Retain the accessible approach at the end of its short arm.
   const line=sevenLine
   const q=(i:number):Point=>[line[i][0],-2.154,line[i][1]]
-  for(let i=1;i<line.length;i++)wall(garden,q(i-1),q(i),4.31)
+  for(let i=1;i<line.length;i++){
+    const a=q(i-1),b=q(i)
+    const top=([x,,z]:Point):Point=>[x,2.156-sevenDrop(x),z]
+    garden.push(...a,...b,...top(b),...a,...top(b),...top(a))
+  }
   place('huashan-east-stone',garden)
 }

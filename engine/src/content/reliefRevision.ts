@@ -3,6 +3,56 @@ import type {Vec,WorldDef} from './schema'
 import {streetPaths,type SourceAccess,type StreetAccess} from './reliefAccess'
 import {simulationKey} from './compatibility'
 
+type SiteRelease={from:string;positions:Record<string,Vec>}
+type Alignment=SiteRelease&{parent:string;previews?:SiteRelease[];earlier?:{parent:string;playable:SiteRelease[]}}
+
+// A site adjustment can only move an unassigned plot marker or correct
+// a travel stop on its existing column. No body, bay, route or other
+// component is taken from a receipt. Sign the entire reconstructed map.
+export function sitePositions(out:WorldDef,positions:Record<string,Vec>,allowed=positions){
+  const invalid=()=>Error('invalid-checkpoint-site')
+  if(!positions||typeof positions!=='object'||Array.isArray(positions))throw invalid()
+  const edits=new Map(Object.entries(positions))
+  if(!edits.size)throw invalid()
+  const entities=out.entities.map(e=>{
+    if(!edits.has(e.id))return e
+    const p=edits.get(e.id)!
+    edits.delete(e.id)
+    if(!Object.hasOwn(allowed,e.id)||!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||
+       Object.keys(e).some(k=>!['id','name','p','tags','plot','anchor'].includes(k)))throw invalid()
+    if(e.plot){
+      if(e.anchor||e.plot.entries.length||e.plot.inventory.length||e.plot.site)throw invalid()
+      return {...e,p,plot:{...e.plot,base:p[1]}}
+    }
+    if(!e.anchor?.travel||e.anchor.transfer||p[0]!==e.p[0]||p[2]!==e.p[2]||
+       Math.abs(p[1]-e.p[1])>.2)throw invalid()
+    return {...e,p}
+  })
+  if(edits.size)throw invalid()
+  return entities
+}
+
+// Rebuild both official baselines and each playable preview independently.
+// The mounted saves already include relief. Only the old unmounted parent
+// needs that operation when restored in the fully mounted world.
+export function siteReleases(out:WorldDef,r:Alignment,mounted:boolean){
+  const invalid=()=>Error('invalid-checkpoint-site')
+  const entities=sitePositions(out,r.positions),atlas=out.atlas
+  if(!atlas?.layers?.length||r.previews!==undefined&&!Array.isArray(r.previews))throw invalid()
+  const base=mounted?{...atlas,layers:atlas.layers.slice(0,-1)}:atlas
+  if(simulationKey({...out,entities,atlas:base})!==r.parent)throw invalid()
+  if(!mounted)return [r.parent]
+  if(simulationKey({...out,entities})!==r.from)throw invalid()
+  const playable=[r.from]
+  for(const preview of r.previews??[]){
+    if(!preview||simulationKey({...out,entities:sitePositions(out,preview.positions,r.positions)})!==preview.from)
+      throw invalid()
+    playable.push(preview.from)
+  }
+  return playable
+}
+
+
 // A relocated entrance changes both the view target and its last walk
 // segment. Reconstruct ONLY that segment for the previous map digest.
 // The runtime always sees the new route. No old physics state is accepted
@@ -33,6 +83,7 @@ export function priorApproaches(out:WorldDef,rows?:PriorApproach[]):SourceAccess
 // baked into the survey, so applying the old plan in play would lift it twice.
 export type ReliefRevision={
   parent:string;from:string;cover:string;layers:Record<string,string>
+  alignment?:Alignment
   entities:Record<string,{p:Vec;target?:Vec;entry?:Vec;stand?:Vec}>
   paths:Record<string,number[]>;points:Vec[];access:StreetAccess
 }
@@ -51,7 +102,7 @@ export function priorSurvey(out:WorldDef,r:ReliefRevision){
   const previous={...atlas,cover:{...atlas.cover,sha256:r.cover},layers}
   const edits=new Map(Object.entries(r.entities)),routes=new Map(Object.entries(r.paths))
   const after:SourceAccess={
-    entities:out.entities.map(e=>{
+    entities:(r.alignment?sitePositions(out,r.alignment.positions):out.entities).map(e=>{
       const row=edits.get(e.id)
       if(!row)return e
       edits.delete(e.id)

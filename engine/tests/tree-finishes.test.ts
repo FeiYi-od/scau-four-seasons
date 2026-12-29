@@ -17,10 +17,59 @@ import profiles from '../src/view/botany/treeProfiles.json'
 import {survey,matchCrowns} from '../scripts/inspection/library/tree-check'
 import {indexProfile,regionsFor} from '../scripts/inspection/library/tree-profile'
 import {sourcePages} from '../scripts/inspection/library/catalog'
+import {westTrees} from '../src/view/xiyuanWest'
+import {checkNorthBank,checkSeat,checkTreeSeat,newStems,treeSeats,unplantedStock} from './fixtures/hs2-trees'
 
 test('tree kit / paint follows the two measured trunks and the rebuilt verge is free of faceted duplicates',()=>{
   const {surface}=compileAtlas('content/campus/atlas.json')
   const painted=trunkPaint(surface)
+  const second=surface.west?.court?treeSeats:[]
+  // The original 436 surveyed slots plus 53 additional stock
+  // trees. The checkpoint's 328 has an explicit natural bark finish.
+  assert.equal(second.length,surface.west?.court?489:0)
+  // f0137–0139 show the pair of white collars beside the hospital ramp.
+  assert.equal(second.filter(row=>row[4]!==null).length,surface.west?.court?385:0)
+  assert.equal(second.filter(row=>row[4]!==null&&row[4]>0).length,surface.west?.court?384:0)
+  assert.deepEqual([...unplantedStock.keys()],[323,327,4397])
+  assert.equal(second.filter(([id])=>!unplantedStock.has(id)).length,surface.west?.court?486:0)
+  assert.equal(second.filter(([id])=>!unplantedStock.has(id)&&id!==328&&id!==4441).length,surface.west?.court?484:0)
+  assert.equal(new Set(second.map(row=>row[0])).size,second.length,'duplicate tree in the second survey')
+  for(const seat of second){
+    checkTreeSeat(surface,seat)
+    const [row,,,,wash]=seat
+    if(wash===null)assert(!painted.has(row),'paint on bare trunk '+row)
+    else assert.equal(painted.get(row),wash,'white collar '+row)
+  }
+  // Supplemental trees are sent to the renderer separately from the registry.
+  if(surface.west?.court){
+    const authored=westTrees(surface.west)
+    assert.equal(newStems.length,175)
+    assert.equal(authored.length,57+newStems.length)
+    assert.equal(authored.slice(57).filter(t=>t.white>0).length,137)
+    checkNorthBank(surface,authored[224])
+    // The relocated boulevard tree now stands on soil beyond the tile edge.
+    assert.deepEqual(surface.levels(-793.2,-121.28465).map(q=>q.id),['surface.ground.-25.-4'])
+    // Downhill contacts at the trunk perimeter. The two bank trees and
+    // the stem by Two all have considerably more cover at the centre.
+    for(const [row,radius,step,deck,mm] of [
+      [8313,.2628,16,'hs2-outer-1-deck-1',73],
+      [11821,.3429,19,'hs2-outer-1-deck-1',89],
+      [11865,.22005,15,'hs2-inner-walk2-deck-0',84]
+    ] as const){
+      const [x,y,z]=surface.trees.subarray(row*6,row*6+3),angle=step*Math.PI/12
+      const at=surface.levels(x+radius*Math.cos(angle),z+radius*Math.sin(angle))
+      assert(at.some(p=>p.id.startsWith('surface.'+deck+'.')&&
+        Math.abs(p.y-y-mm*.001)<=.0051),'downhill root '+row)
+    }
+    assert.deepEqual(surface.levels(-981.59,-350.16).map(q=>q.id),['surface.ground.-31.-11'])
+    for(const [i,seat] of newStems.entries()){
+      const {p,h,white,code}=authored[57+i]
+      checkSeat(surface,'supplement '+i,p,seat)
+      if(seat[7]!==undefined)assert.equal(code,seat[7],'supplement species '+i)
+      assert.equal(white,seat[3],'supplement collar '+i)
+      assert(white>=0&&white<h,'supplement height '+i)
+    }
+  }
   // The Huashan frontage uses existing survey rows, separate from the
   // two parcel trunks and newly planted trees. Check the measured bands
   // against their actual final positions and the live forest index.
@@ -34,13 +83,16 @@ test('tree kit / paint follows the two measured trunks and the rebuilt verge is 
     [16258,-1258.14,-368.25,1.11],[4333,-1244.8,-374.6,1.07],
     [548,-1008.49551,-416.58478,1.18],[4607,-1046.012,-416.169,1.12],[8584,-1056.192,-419.935,1.08],
     [481,-1063.354,-422.584,1.14],[8583,-1070.799,-425.338,1.07],
+    ...second.flatMap(([row,x,,z,wash])=>wash===null?[]:[[row,x,z,wash]]),
     [8581,-1049.6,-332.72,1.23],[4602,-1036.18,-304.4,1.1],[4551,-1050.106,-316.144,1.19],
     [16268,-1057.934,-325.882,1.25],[16267,-1046.618,-309.604,1.17]
   ]
   for(const [row,u,v,wash] of huashan){
     const [x,,z,,height]=surface.trees.subarray(row*6,row*6+5)
-    assert.ok(Math.hypot(x-u,z-v)<.001&&wash>0&&wash<height,'trunk '+row)
-    assert.equal(surface.forest.get(surface.cell(x,z))?.filter(k=>k===row*6).length,1,'tree cell '+row)
+    assert.ok(Math.hypot(x-u,z-v)<.001&&wash<height,'trunk '+row)
+    if(row===328)assert.equal(wash,0,'natural checkpoint trunk')
+    else assert.ok(wash>0,'painted trunk '+row)
+    assert.equal(surface.forest.get(surface.cell(x,z))?.filter(k=>k===row*6).length??0,unplantedStock.has(row)?0:1,'tree cell '+row)
   }
   assert.deepEqual([...painted],[[542,1.337],[604,1.337],
     ...surface.saplings.flatMap(({wash},i)=>wash?[[surface.shape.trees+i,wash]]:[]),

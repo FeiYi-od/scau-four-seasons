@@ -8,6 +8,7 @@ import {fenceX,gateAxis,gatePoint,gateReturn} from '../src/content/huashanGate'
 import {sportsLanding} from '../src/content/huashanSports'
 import type {Vec} from '../src/content/schema'
 import {look,plane} from '../src/kernel/math'
+import {RADIUS} from '../src/kernel/protocol'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {driver} from '../scripts/qa/path-driver'
@@ -19,7 +20,7 @@ const near=(x:number,y:number,epsilon=.006)=>assert(Math.abs(x-y)<epsilon,`${x} 
 const book=(u:number,d:number):Vec=>[-1301.34148-.82328624*u-.56762643*d,0,-272.16729+.56762643*u-.82328624*d]
 function ground([x,,z]:Vec):Vec{
   const h=s.height(x,z)
-  const levels=s.levels(x,z).filter(l=>/^surface\.(huashan-entry|hs-lakeside-yard-1|hs-lakeside-book-steps)\./.test(l.id))
+  const levels=s.levels(x,z).filter(l=>/^surface\.(huashan-entry|hs2-pool-drive-deck-\d+|hs-lakeside-yard-1|hs-lakeside-book-steps)\./.test(l.id))
   return [x,Math.max(h,...levels.map(l=>l.y)),z]
 }
 function walkBoth(n:number,at:(t:number)=>Vec){
@@ -68,5 +69,17 @@ test('Huashan / recessed bookstore forecourt reaches both stair feet behind the 
   walkBoth(10,u=>book(0,4.42-5.411*u))
   for(const [a,b,c,d] of [[-6.96,.382,-11.10,.055],[7,.284,11.58,-.468]]){
     walkBoth(22,u=>book(a+(c-a)*(1.3*u-.12),b+(d-b)*(1.3*u-.12)))
+  }
+})
+
+test('Huashan / a level passage separates each bookstore stair from its column',()=>{
+  // Cross the foot of each flight at right angles. The whole footprint
+  // has to fit on the low paving between the rail and the outer column.
+  for(const [a,b,c,d] of [[-6.96,.382,-11.10,.055],[7,.284,11.58,-.468]]){
+    const length=Math.hypot(c-a,d-b),x=(c-a)/length,z=(d-b)/length
+    const across=(t:number,u=0)=>book(a+x*(u-.54)-z*t,b+z*(u-.54)+x*t)
+    for(let i=-10;i<=10;i++)for(const u of [-RADIUS,0,RADIUS])
+      near(ground(across(i/10,u))[1],-4.732,.002)
+    walkBoth(20,t=>across(2*t-1))
   }
 })

@@ -35,6 +35,8 @@ def discovered_case(path):
             "*-bank.test.ts", "*-bed.test.ts", "*-contour.test.ts", "*-grade.test.ts", "*-plaza.test.ts", "*-driveway.test.ts", "*-porch.test.ts",
             "*-root.test.ts", "*-road.test.ts", "*-parapets.test.ts", "*-rim.test.ts", "*-junction.test.ts", "*-walls.test.ts", "*-deck.test.ts", "road-*.test.ts", "library-screen.test.ts", "library-stairs.test.ts",
             "authored-finishes.test.ts", "mounted-finishes.test.ts", "detail-packets.test.ts",
+            "hs2-*.test.ts", "huashan-*.test.ts", "sand.test.ts", "sand-*.test.ts",
+            "site-upgrade.test.ts", "art24.test.ts", "southwest-walk.test.ts",
             "qilin-*.test.ts", "poyang-*.test.ts", "observatory-*.test.ts", "history-hall.test.ts", "admin-hall.test.ts", "witness-head.test.ts",
         )):
             return "node"
@@ -151,6 +153,8 @@ def terrain_scope(path):
                                  "engine/content/packs/campus.", "engine/content/packs/eastlab.",
                                  "engine/content/packs/ts13.", "engine/content/packs/huize."))
     runtime = path.startswith((
+        "engine/src/content/hs2", "engine/src/view/hs2", "engine/src/systems/sand",
+        "engine/src/app/southwestGraphics.", "engine/next/src/project.", "models/southwest-walk/",
         "engine/src/content/huashan", "engine/src/content/xiyuan", "engine/src/view/huashan", "engine/src/view/xiyuan",
         "engine/src/content/landscape", "engine/src/content/compileAtlas", "engine/src/content/contact", "engine/src/content/site",
         "engine/src/content/surface", "engine/src/content/road", "engine/src/content/elevation",

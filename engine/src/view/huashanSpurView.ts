@@ -87,7 +87,8 @@ function bendPaint(geo:BufferGeometry,g:WestGrade){
     const w=Math.min(1,(s-52)/10,(159.91-s)/13)
     if(r===21){
       if(s<=114)asphalt.add(k)
-      c.setXYZ(k,.08235+.152*w,.0902+.143*w,.09412+.135*w)
+      if(g.court)c.setXYZ(k,.08235+.024*w,.0902+.021*w,.09412+.021*w)
+      else c.setXYZ(k,.08235+.152*w,.0902+.143*w,.09412+.135*w)
     }else{
       if(s<112&&t< -2.39&&t> -4.74)paint.push(k)
       c.setXYZ(k,.863+.012*w,.478+.184*w,.047+.172*w)
@@ -123,7 +124,22 @@ function bendPaint(geo:BufferGeometry,g:WestGrade){
 }
 
 const shifted=new WeakSet<BufferGeometry>()
-const pieces=/^(hsparcel-(bank-[12]|parcel-[125]|east-6)|hscourts-entries-(mesh|scene)|hscanopy-ten-[56]|hsquay-bank-20|hsreturns-(bank-17|parcel-17|streets-verge)|hsmosaic-parcel-18|hsapron-streets-9)$/
+const pieces=/^(hsparcel-(bank-[12]|parcel-[125]|east-6)|hscourts-entries-(mesh|scene)|hscanopy-ten-[56]|hsquay-bank-20|hsreturns-(bank-17|parcel-17|streets-verge)|hsmosaic-parcel-18|hsapron-streets-9|hsmosaic-streets-18)$/
+// 11:53–11:59. The old yellow ribbons are separate faces on bank-1.
+// Their height crosses the fitted road at several points. Retain the
+// island, speed cushion and kerbs. The inlaid lines are in spurPaving.
+function retireStripes(g:BufferGeometry){
+  const p=g.getAttribute('position'),c=g.getAttribute('color'),idx=g.index
+  if(!p||!c||!idx||g.groups.length)return
+  const paint=(j:number)=>Math.round(c.getX(j)*255)===220&&Math.round(c.getY(j)*255)===131&&
+    Math.round(c.getZ(j)*255)===14&&p.getX(j)>-988.05&&p.getX(j)<-967.1&&p.getZ(j)>-299.3&&p.getZ(j)<-287.7
+  const kept:number[]=[]
+  for(let i=0;i<idx.count;i+=3){
+    const a=idx.getX(i),b=idx.getX(i+1),d=idx.getX(i+2)
+    if(!paint(a)||!paint(b)||!paint(d))kept.push(a,b,d)
+  }
+  if(kept.length===idx.count-214*3)g.setIndex(kept)
+}
 export function spurMeshes(root:Group,g:WestGrade){
   forecourtCycles(root,g)
   const delta=spurDelta(g.surface),detail=uphillDetail(g.surface)
@@ -133,7 +149,9 @@ export function spurMeshes(root:Group,g:WestGrade){
     if(!o.isMesh||shifted.has(o.geometry))return
     const geo=o.geometry
     shifted.add(geo)
+    if(obj.name==='hsparcel-bank-1')retireStripes(geo)
     const v=geo.getAttribute('position')
+    const crest=obj.name==='hsparcel-bank-2'?geo.getAttribute('color'):undefined
     let changed=obj.name==='hsapron-streets-9'&&bendPaint(geo,g)
     for(let j=0;j<v.count;j++){
       if(obj.name==='hsparcel-bank-1'){
@@ -150,8 +168,21 @@ export function spurMeshes(root:Group,g:WestGrade){
         const y=crestPad(v.getX(j),v.getY(j),v.getZ(j))
         if(y!==v.getY(j)){v.setY(j,y);changed=true}
       }
-      const d=delta(v.getX(j),v.getZ(j))
-      if(d>0){v.setY(j,v.getY(j)+d);changed=true}
+      // The last few metres also carry the old export's fan of dark
+      // asphalt. Use its own height just as on the contact mesh. The
+      // coarser soil grid lets this bed rise through the new edge line.
+      const asphalt=crest&&v.getX(j)>-972&&v.getZ(j)<-296&&
+        crest.getX(j)<.09&&crest.getY(j)<.095&&crest.getZ(j)<.099
+      const d=delta(v.getX(j),v.getZ(j),asphalt?v.getY(j):undefined)
+      if(d!==0){v.setY(j,v.getY(j)+d);changed=true}
+      // The old asphalt under the tiled mouth has a second, coarser
+      // triangulation. At the two breaks in crossfall it emerged up to
+      // 25 mm above the tile. Recess only the buried part of this bed.
+      if(obj.name==='hsquay-bank-20'){
+        const x=v.getX(j),z=v.getZ(j)
+        const w=Math.min(1,(x+989.58)/.51,(-986.68-x)/.46,(z+294.45)/.52,(-288.56-z)/.47)
+        if(w>0){v.setY(j,v.getY(j)-.038*w);changed=true}
+      }
     }
     if(changed){
       v.needsUpdate=true
@@ -161,6 +192,32 @@ export function spurMeshes(root:Group,g:WestGrade){
   })
 }
 
+// The return lane meets the parcel bank on a skew. The old taper
+// stops about a metre inside the surveyed left edge and exposes the
+// planted slope under the wheel track. Follow the actual slab to its
+// edge, over the apron and back to the existing brickwork.
+function returnShoulder(m:Lot){
+  const s=m.grade.surface,main=onRoad(s,'613986269.0')
+  const row=(u:number):P[]=>{
+    const t=Math.max(0,Math.min(1,(u-66)/11))
+    const edge=-8.13-1.04*t*t*(3-2*t)
+    const tip=Math.min(1,(u-74)/2,(93-u)/2)
+    return [0,.25,.5,.75,1].map((k):P=>{
+      const [x,,z]=main.at(u,edge+.01+1.57*k)
+      return [x,s.roadHeight(x,z)+.009*tip,z]
+    })
+  }
+  let previous=row(74)
+  for(let i=1;i<=76;i++){
+    const next=row(74+i*.25)
+    for(let k=1;k<next.length;k++)
+      m.quad(previous[k-1],previous[k],next[k],next[k-1],0x65686a,5)
+    const toe=(p:P):P=>[p[0],p[1]-.21,p[2]]
+    m.quad(previous[0],next[0],toe(next[0]),toe(previous[0]),0x777368,5)
+    previous=next
+  }
+}
+
 // The visual road surface shares the original fine-grained tyre contact.
 // Reuse the original speed cushion at the foot of the incline.
 export function spurPaving(m:Lot){
@@ -168,14 +225,17 @@ export function spurPaving(m:Lot){
   const point=(u:number,t:number):P=>{
     const [a,y,b]=r.at(u,t)
     const x=a+Math.min(0,u)*.993989,z=b-Math.min(0,u)*.109418
-    const h=s.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y??y+.105
-    const crown=t>.81&&u<2.64?.007*Math.min(1,(2.64-u)*2):u>15.4&&u<17.8?.005:0
-    return [x,h+.014+crown,z]
+    // The through lane takes over from the older parcel bed at the crest.
+    const h=u>21?s.roadHeight(x,z):s.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y??y+.105
+    const crown=u>15.4&&u<17.8?.005:0
+    const bed=.014-.008*Math.min(1,Math.max(0,(u-20.5)/1.2))
+    return [x,h+bed+crown,z]
   }
-  const coarse=[-2.739,-2.584,-2,-1,0,1,2,2.584,2.739]
-  const fine=[...coarse.slice(0,3),...Array.from({length:36},(_,i)=>-1.875+i*.125),2.584,2.739]
+  const inside=[-2.739,-2.597,-2.482],outside=[2.482,2.597,2.739]
+  const coarse=[...inside,-2,-1,0,1,1.5,2,2.25,...outside]
+  const fine=[...inside,-2,...Array.from({length:35},(_,i)=>-1.875+i*.125),...outside]
   // A158–161. The last metre of the tiled square used to cover the first
-  // asphalt strip. Share its exact edge, including the sharp crossfall.
+  // asphalt strip. Share its exact edge across the shoulder.
   const seam=fine.map(t=>point(-1.12,t))
   const tile=(x:number,z:number):P=>{
     const h=s.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y??s.height(x,z)+.095
@@ -184,20 +244,20 @@ export function spurPaving(m:Lot){
   const low=(x:number)=>-299.54+.557*(x+998.25)
   const join=-988.25
   const left=Array.from({length:19},(_,i)=>tile(join,low(join)+(-287.51-low(join))*i/18))
-  // The square has 18 spans across its width, the ramp has 40. Keep
+  // The square has 18 spans across its width, the ramp has 41. Keep
   // every vertex on both profiles, including the short left shoulder.
   let i=0,j=0
   while(i<left.length-1||j<seam.length-1){
     const a=left[i],b=seam[j]
     const advance=i<left.length-1&&(j===seam.length-1||left[i+1][2]<seam[j+1][2])
-    m.tri(a,advance?left[++i]:seam[++j],b,0xe5d7ce,80)
+    m.tri(a,advance?left[++i]:seam[++j],b,0xe1dcd4,110)
   }
   // Continue the two narrow shoulders to the existing service apron.
   for(const t of [-2.739,2.739]){
     const edge=(x:number)=>tile(x,t<0?low(x):-287.51)
     let a=point(-1.12,t)
-    if(t<0)m.tri(edge(join),a,edge(a[0]),0xe5d7ce,80)
-    else m.tri(edge(join),edge(a[0]),a,0xe5d7ce,80)
+    if(t<0)m.tri(edge(join),a,edge(a[0]),0xe1dcd4,110)
+    else m.tri(edge(join),edge(a[0]),a,0xe1dcd4,110)
     for(let j=1;a[0]< -987.25&&j<=8;j++){
       const b=point(-1.12+.105*j,t)
       if(b[0]> -987.25){
@@ -206,26 +266,50 @@ export function spurPaving(m:Lot){
         b[2]=a[2]+(b[2]-a[2])*f
         b[0]=-987.25
       }
-      if(t<0)m.quad(edge(a[0]),a,b,edge(b[0]),0xe5d7ce,80)
-      else m.quad(edge(a[0]),edge(b[0]),b,a,0xe5d7ce,80)
+      if(t<0)m.quad(edge(a[0]),a,b,edge(b[0]),0xe1dcd4,110)
+      else m.quad(edge(a[0]),edge(b[0]),b,a,0xe1dcd4,110)
       a=b
     }
   }
-  const strip=(a:number,b:number,n:number,edge:number[])=>{
-    let last=edge.map(t=>point(a,t))
+  // F1425–33. The square tiles continue across the foot of the
+  // incline. The rubber still crosses at the original station.
+  // The white line turns away from the kerb at the grass nose.
+  const tileEnd=.14
+  const strip=(a:number,b:number,n:number,edge:number[],tiles=false)=>{
+    const section=(u:number)=>{
+      const bow=tiles?0:.184*Math.sin(Math.PI*Math.min(1,(u-tileEnd)/3.84))**2
+      // As the island begins, draw the lines in towards the ends of
+      // the rubber. Leave the flared section at the plaza untouched.
+      const inset=.172*Math.min(1,Math.max(0,(u-2.24)/2.6))
+      return edge.map((t,i)=>point(u,i===1||i===2?t+bow+inset:
+        i===edge.length-3||i===edge.length-2?t-inset:t))
+    }
+    let last=section(a)
     for(let j=1;j<=n;j++){
-      const u=a+(b-a)*j/n,row=edge.map(t=>point(u,t))
+      const u=a+(b-a)*j/n,row=section(u)
       for(let i=1;i<edge.length;i++){
-        const yellow=u>.15&&u<19.8&&(i===1||i===edge.length-1)
-        m.quad(last[i-1],last[i],row[i],row[i-1],yellow?0xefd579:0xa09e97,yellow?105:107)
+        if(tiles){
+          m.quad(last[i-1],last[i],row[i],row[i-1],0xe1dcd4,110)
+          continue
+        }
+        // 11:53–12:01. The tile ends at the dark bitumen. A pale
+        // edge line runs around the inside of the bend, the shop apron
+        // has an open lip until the right grass shoulder starts.
+        const paint=i===2?u<20.25:i===edge.length-2&&u>4.84&&u<21.57
+        m.quad(last[i-1],last[i],row[i],row[i-1],paint?(i===2?0xf1efdf:0xe6d5a2):0x727575,paint?105:5)
       }
       last=row
     }
   }
-  // Match the sharper transverse fall at the mouth of the ramp.
-  strip(-1.12,2.24,32,fine)
-  strip(2.24,23.23,96,[...coarse.slice(0,6),1.5,2,2.3,2.584,2.739])
+  // Carry the fine section across the tile to asphalt join.
+  strip(-1.12,tileEnd,12,fine,true)
+  strip(tileEnd,2.24,20,fine)
+  // Match the intersecting carriageway across the short crest.
+  const crest=23.23-9*(23.23-2.24)/96
+  strip(2.24,crest,87,coarse)
+  strip(crest,23.23,36,fine)
   const draw=(a:P,b:P,c:P,d:P,ink:number,k:number)=>m.quad(a,b,c,d,ink,k)
   uphillDetail(s).build(draw,draw)
   plazaRamp(draw,draw)
+  returnShoulder(m)
 }

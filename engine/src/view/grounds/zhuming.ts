@@ -54,6 +54,18 @@ export function isZhumingTurf(key:string,ink:Uint8Array,a:number){
     zhumingPages.has(key)&&ink.subarray(a+4,a+12).every((v,k)=>v===ink[a+k%4])
 }
 
+// The fitted swatch is shared with ordinary meadow. Only the signed
+// source faces on this rendering copy have a ceiling after WestGrade.
+const ceilings=new WeakMap<Int16Array,number[]>()
+export function capZhumingTurf(p:Int16Array){
+  const limits=ceilings.get(p)
+  if(!limits)return
+  for(let i=0;i<limits.length;i+=2){
+    const j=limits[i]
+    p[j]=Math.min(p[j],limits[i+1])
+  }
+}
+
 export function zhumingTurf(s:SurfaceData,key:string,part:Fragment,p:Int16Array,ink:Uint8Array,
     offsets?:ReadonlyMap<number,number>){
   // The authoring survey also visits these fragments before terrain is
@@ -62,6 +74,7 @@ export function zhumingTurf(s:SurfaceData,key:string,part:Fragment,p:Int16Array,
   if(!s.layers?.relief||!zhumingPages.has(key))return
   const [count,x,y,z,q,kind]=part
   if(kind!==0||q!==.001&&q!==.0005)return
+  const limits:number[]=[]
   let skin:{position:Int16Array;ink:Uint8Array}|undefined
   for(let i=0,a=0;i<9*count;i+=9,a+=12){
     if(!isZhumingTurf(key,ink,a))continue
@@ -74,7 +87,11 @@ export function zhumingTurf(s:SurfaceData,key:string,part:Fragment,p:Int16Array,
       // The baked residual covers long faces spanning a change of slope.
       // See scripts/inspection/entries/zhuming.ts. Apply on both LODs.
       const mm=offsets.get(lawnCorner(east,south))??0
-      const h=Math.min(p[j+1],Math.round((top-y)/q))-mm*(.001/q)
+      const drop=mm*(.001/q)
+      const h=Math.min(p[j+1],Math.round((top-y)/q))-drop
+      // The grade moves the support but cannot lift an already buried
+      // edge above its original WSP height less the crossing residual.
+      limits.push(j+1,p[j+1]-drop)
       if(h< -32768)throw Error('Zhuming turf outside page')
       skin.position[j+1]=h
       // Reuse the meadow's material and normal field on the rendering
@@ -82,5 +99,6 @@ export function zhumingTurf(s:SurfaceData,key:string,part:Fragment,p:Int16Array,
       skin.ink[b]=153;skin.ink[b+1]=183;skin.ink[b+2]=97;skin.ink[b+3]=4
     }
   }
+  if(skin)ceilings.set(skin.position,limits)
   return skin
 }

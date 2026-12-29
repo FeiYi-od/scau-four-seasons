@@ -8,6 +8,7 @@ import {compile} from '../src/content/compiler'
 import {GroundRims,rimReplacement,type RimBlock,type RimParent} from '../src/content/groundRims'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
+import {gradeFragment} from '../src/view/grounds/gradeFragment'
 import {finishRims} from '../src/view/grounds/groundRims'
 import joins from '../src/view/grounds/gradeJoins.json'
 import type {Fragment} from '../src/view/pageGeometry'
@@ -234,6 +235,68 @@ test('Paving profiles / distinguish seams from double coverage, even with differ
   assert.throws(()=>wall([[5,0,-1],[9,0,-1],[9,0,-9]],'C'),/Overlapping/)
 })
 
+// Engineering 33 straddles two native resolutions on the slope towards
+// the pool. Only Y changes. A shared half-mm corner on the finer side
+// is seated on the adjacent 2 mm page after the change of road grade.
+function poolRim([page,chunk]:RimBlock){
+  if(page==='0cbe0eeb08a75987'&&chunk===51)return 'fine'
+  if(page==='47e72438f3984a44'&&chunk===11)return 'coarse'
+}
+type Bed=ReturnType<ReturnType<typeof groundProjection>>
+function poolBed(r:RimBlock,fragment:number,part:Fragment,signed:Bed,bed:Bed){
+  const fine=poolRim(r)==='fine'
+  const [,ox,,oz,q]=part
+  assert.equal(fragment,fine?5221:9370)
+  assert.deepEqual(part.slice(0,5),fine?[532,-1363,3,-72,.0005]:[3216,-1383,12,-73,.002])
+  const owners=new Set(r[6].map(cmd=>cmd[1])),position=bed.position.slice()
+  const joined=joins.rows.filter(row=>row.page===r[0]&&row.chunk===r[1])
+  assert.equal(joined.length,fine?1:0)
+  const welds=new Set<number>(),seen=new Set<string>()
+  if(fine){
+    const [row]=joined
+    assert.equal(row.fragment,fragment)
+    assert.deepEqual(row.frame,part.slice(0,5))
+    assert.deepEqual(row.fans,[])
+    for(const [k,id,x,y,z,paint,to] of row.corners){
+      assert.equal(originalFace(Math.floor(k/3),part[0],signed.parents),id)
+      assert.equal(paint,0xb5ad9900)
+      assert.deepEqual([...bed.ink.slice(4*k,4*k+4)],source(paint))
+      assert.deepEqual([...position.slice(3*k,3*k+3)],[x,y,z])
+      assert(!welds.has(k)&&y!==to&&Math.abs(y-to)<=2)
+      const original=signed.position[3*k+1]
+      assert(original%4===0)
+      const dy=live.west!.delta(ox+x*q,oz+z*q)
+      assert.equal(y,original+Math.round(dy/q))
+      assert.equal(to,original+4*Math.round(dy/.002))
+      position[3*k+1]=to
+      welds.add(k)
+      seen.add([x,y,z].join(','))
+    }
+    assert.deepEqual([welds.size,seen.size],[137,39])
+  }
+  const parents=new Set<number>()
+  let moved=0,seated=0
+  for(let k=0;k<signed.position.length/3;k++){
+    const id=originalFace(Math.floor(k/3),part[0],signed.parents)
+    if(!owners.has(id))continue
+    const i=3*k,x=ox+q*signed.position[i],z=oz+q*signed.position[i+2]
+    const delta=live.west!.delta(x,z)
+    assert(Math.abs(delta-(live.height(x,z)-s.height(x,z)))<1e-9)
+    assert.equal(position[i],signed.position[i])
+    assert.equal(position[i+2],signed.position[i+2])
+    assert.equal(bed.position[i+1],signed.position[i+1]+Math.round(delta/q))
+    if(delta){
+      assert(x>=-1368.8&&x<=-1360.8&&z>=-96&&z<=-60.2)
+      assert(delta>=-.600001&&delta<=-.079999)
+      parents.add(id)
+      moved++
+      if(welds.has(k))seated++
+    }
+  }
+  assert.deepEqual([parents.size,moved,seated],fine?[24,1362,134]:[17,1395,0])
+  return {...bed,position}
+}
+
 // A finished street and an adjacent verge can share a WSP block. Build the
 // expected display independently of the runtime grader. Only these two
 // surveyed patches may differ, and neither may touch a paving owner.
@@ -327,8 +390,21 @@ test('Paving profiles / every installed cut partitions its own bed exactly with 
       const terminal=render?.(chunk,fragment,part,position.slice(),ink.slice())
       const r=targets.get(chunk)
       if(!r)continue
+      const pool=poolRim(r)
       if(terminal){
-        const expected=projectedBed(r,fragment,part,now)
+        // Survey cuts precede the film pass. Grade only a copy so the
+        // independent rim checks below still use the signed survey.
+        const graded={...now,position:now.position.slice(),ink:now.ink.slice()}
+        gradeFragment(live.west,part,ref.bounds[0],graded.position,graded.ink)
+        const expected=pool?poolBed(r,fragment,part,now,graded):projectedBed(r,fragment,part,graded)
+        // Neither the local rise nor a neighbouring lawn may repaint a donor or a child.
+        const reserved=new Set(r[6].map(cmd=>cmd[1]))
+        for(let i=0;i<now.position.length/9;i++){
+          if(!reserved.has(originalFace(i,part[0],now.parents)))continue
+          // The two pool blocks have their own XYZ checks against the changed contact bed above.
+          if(!pool)assert.deepEqual(expected.position.slice(i*9,i*9+9),now.position.slice(i*9,i*9+9),page+'/'+chunk+' protected corners '+i)
+          assert.deepEqual(expected.ink.slice(i*12,i*12+12),now.ink.slice(i*12,i*12+12),page+'/'+chunk+' protected colour '+i)
+        }
         assert.deepEqual(terminal.position,expected.position,page+'/'+chunk+' rendered corners')
         assert.deepEqual(terminal.ink,expected.ink,page+'/'+chunk+' rendered colour')
         assert.deepEqual(terminal.parents,expected.parents,page+'/'+chunk+' pick addresses')
@@ -378,7 +454,10 @@ test('Paving profiles / every installed cut partitions its own bed exactly with 
               assert(s.inBounds(x,z)&&!s.omitted(cell)&&!s.isWet(x,z),tag+' no ground bed')
               const y=weights.reduce((sum,w,l)=>sum+w*source[l][2],0)/area
               const bed=s.height(x,z)*2000
-              if(terminal)assert.equal(live.height(x,z)*2000,bed,tag+' live contact')
+              if(terminal){
+                if(pool)assert(Math.abs(live.height(x,z)-s.height(x,z)-live.west!.delta(x,z))<1e-9,tag+' live contact')
+                else assert.equal(live.height(x,z)*2000,bed,tag+' live contact')
+              }
               assert(p[2]>=y-1e-6&&p[2]-y<=500+1e-6&&y-bed<=160+1e-6,tag+' unsafe grade')
               belowBefore=Math.max(belowBefore,bed-y)
               belowAfter=Math.max(belowAfter,bed-p[2])
@@ -422,6 +501,34 @@ test('Paving profiles / every installed cut partitions its own bed exactly with 
   t.diagnostic('Checked '+owners.length+' sources, '+vertices+' colour samples and '+skirts+' verticals')
   t.diagnostic('Maximum vertex depth below bed from '+(belowBefore/2).toFixed(2)+' to '+(belowAfter/2).toFixed(2)+' mm')
   if(already.length)t.diagnostic('Pre-existing overlaps ('+already.length+'): '+already.join(', '))
+})
+
+test('Engineering 33 / both distant meshes bury the retired kerb below the F0794 concrete',()=>{
+  const reader=new SpatialPages(atlas,'.'),x=-1366.614,z=-78.711
+  const seen:number[]=[]
+  for(const [page,chunk,band,indices] of [
+    ['0cbe0eeb08a75987',51,1,[1228,1234,1235,1237]],
+    ['a83caca92bc1d033',12,2,[498,501,503]]
+  ] as const){
+    const ref=reader.locate({page,chunk,sourceFace:0})
+    assert.equal(ref.bounds[0],band)
+    const project=groundProjection(atlas,live,ref.bounds)
+    for(const b of reader.blocks(ref)){
+      const [,ox,oy,oz,q,material]=b.part
+      if(material||!(b.ink instanceof Uint8Array))continue
+      const {position:p,ink}=project(b.chunk,b.fragment,b.part,b.position.slice(),b.ink.slice())
+      if(b.chunk!==chunk)continue
+      for(const k of indices){
+        assert.deepEqual([ox+q*p[k*3],oz+q*p[k*3+2]],[x,z])
+        assert.deepEqual([...ink.slice(4*k,4*k+4)],[126,119,106,41])
+        seen.push(oy+q*p[k*3+1])
+      }
+    }
+  }
+  assert.equal(seen.length,7)
+  assert.equal(new Set(seen).size,1)
+  assert(Math.abs(seen[0]-live.height(x,z)+.095)<.00026)
+  assert(live.roadHeight(x,z)>seen[0]+.15)
 })
 
 test('Engineering 33 / the same apron meets both western lips without retiring the street below',()=>{

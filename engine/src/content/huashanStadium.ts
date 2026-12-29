@@ -9,7 +9,7 @@ import {westCut19} from './huashanNineteen'
 // not the 'athletics' turnstiles at the opposite end of this sidewalk.
 const smooth=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t)
 const mix=(a:number,b:number,t:number)=>a+t*(b-a)
-const road=(z:number)=>z>-301?-1326.2+.0128*(z+301):
+export const stadiumRoadX=(z:number)=>z>-301?-1326.2+.0128*(z+301):
   z>-331?-1326.2-(z+301)*1.3/30:-1324.9-Math.min(0,Math.max(-18.52,z+331))*2.07/18.52
 const lip=gatePoint(gateAxis,3.42)
 export const gateZ=-349.25,half=2.586,run=4.28,count=14
@@ -21,7 +21,7 @@ const topY=(z:number)=>mix(lip[1],top,smooth((-330.45-z)/15.14))
 
 export function stadiumSection(data:SurfaceData,z:number){
   const tail=Math.max(0,turn-z)
-  const x=road(z)-2.301-.347*tail,y=data.height(x,z)+.096
+  const x=stadiumRoadX(z)-2.301-.347*tail,y=data.height(x,z)+.096
   // The fenced bank turns with the west passage. Set the curb 1.38 m
   // clear of its centre and tie the far end back into the existing ground.
   const fade=smooth((tail-5.07)/2.95)
@@ -81,8 +81,7 @@ export function stadiumContacts(data:SurfaceData,put:Place){
       bars.push(...a,...b,...c,...a,...c,...d)
     }
   })
-  const below=([x,y,z]:P):P=>[x,y-.063,z]
-  stadiumJunction(data,(a,b,c,d)=>quad(below(a),below(b),below(c),below(d)))
+  stadiumJunction(data,quad)
   put('huashan-stadium-verge',slope,true)
   put('huashan-stadium-gate',bars)
 }
@@ -97,12 +96,16 @@ export function stadiumJunction(data:SurfaceData,visit:(a:P,b:P,c:P,d:P)=>void){
     // A091 and B086. Keep the apron within the original 4.60 m road
     // until it meets the second carriageway. A wider edge here cut two
     // concrete triangles through the planted corner beside the lake.
-    const bank=road(z)+2.27
+    const bank=stadiumRoadX(z)+2.27
     const right=mix(bank,-1318.38-.1118*(z+349.52),smooth((-347.92-z)/1.24))
     const x=mix(left-.047,right,k/14)
     const neck=smooth((-342-z)/1.48)*smooth((z+355.5)/1.29)
-    const shoulder=smooth((14-k)/2.74)
-    return [x,data.height(x,z)-.042+.185*neck*shoulder,z]
+    const shoulder=smooth((14-k)/(1.06+1.68*smooth((-348.4-z)/1.45)))
+    // The two old returns reach +106 mm across the turn. Raise the
+    // common riding and visible surface here only. Keep +80 mm on
+    // the straight and fade below the exposed +66 mm concrete.
+    const turnLift=.034*smooth((-345.45-z)/2.1)*smooth((z+354.6)/2.1)
+    return [x,data.height(x,z)-.105+(.185+turnLift)*neck*shoulder,z]
   }
   for(let i=0;i<36;i++)for(let k=0;k<14;k++){
     visit(at(i,k),at(i,k+1),at(i+1,k+1),at(i+1,k))

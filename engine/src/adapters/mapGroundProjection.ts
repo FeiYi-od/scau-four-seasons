@@ -70,7 +70,7 @@ export function groundProjection(atlas:Atlas,s:SurfaceData,box:Page,trial?:Retur
       if(bank){position=bank.position;ink=bank.ink;parents=bank.parents}
     }
     seatTurf(atlas,planting,key,chunk,part,position,ink)
-    gradeFragment(s.west,part,band,position,ink)
+    gradeFragment(s.west,part,band,position,ink,true,key,chunk,fragment)
     const seated=settleGrade(atlas,s,key,chunk,fragment,part,position,ink,parents)
     if(seated){position=seated.position;ink=seated.ink;parents=seated.parents}
     return {position,ink,parents,backdrop,source}

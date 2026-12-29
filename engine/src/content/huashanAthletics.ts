@@ -11,6 +11,14 @@ const mix=(a:number,b:number,f:number)=>a+(b-a)*f
 const up=([x,y,z]:P,h:number):P=>[x,y+h,z]
 const ground=(z:number)=>-4.88-.032*(z-center)
 const end=(z:number)=>-1328.36+.075*(z-center)
+// F0863–68 and F0908–13. Distances in X from the old 3.25 m
+// through lane to the two independently observed lines of kerb.
+// The bookshop footway meets the existing apron at Z -247.696.
+const ease=(u:number)=>{const t=sat(u);return t*t*(3-2*t)}
+export const fieldBank=(z:number)=>1.39*ease((z+259)/8.14)*ease((-239.61-z)/6.45)
+export const fieldKerb=(z:number)=>-1337.66-.398*(z+239.61)-fieldBank(z)
+export const fieldShop=(z:number)=>(1.326+.822*ease((z+247.696)/6.1))*
+  ease((z+259)/5.1)*ease((-233.92-z)/3.69)
 export function fieldGrade(x:number,z:number,h:number){
   if(z< -284.48||z> -260||x<fx(z)-1.1||x>end(z)+.6)return h
   const gap=Math.abs(z-center)-half,r=(x-fx(z))/(end(z)-fx(z))
@@ -78,16 +86,32 @@ export function fieldDrive(height:(x:number,z:number)=>number,m?:Lot,place?:Plac
       const verge=([,y,z]:P,r:number,k:number):P=>{
         const fend=sign<0?-284.43:-239.61
         const f=mix(z,fend,k),back=fx(f)
-        const curb=sign<0?-1328.075+.147*(f+284.59):Math.min(-1327.22,end(f))
+        // The south return meets 865860585.0 diagonally. Keep the
+        // planted bank and its contact triangles west of the wheel
+        // tracks. The last edge meets the paved walk from the pool.
+        const curb=sign<0?-1328.075+.147*(f+284.59):
+          Math.min(-1327.22,end(f),f< -259?-1329.943-.552*(f+259):fieldKerb(f))
         const toe=mix(end(z),curb,sat(k*4))
-        const x=mix(back,toe,r)
+        const bank=sign>0?ease((k-.43)/.128):0
+        const rear=toe-2.04
+        const section=r<.75?mix(back,rear,r/.75):r<.95?mix(rear,toe-.142,(r-.75)*5):mix(toe-.142,toe,(r-.95)*20)
+        const x=mix(mix(back,toe,r),section,bank)
         const floor=height(x,f)-.014
         const blend=sat(k*(sign<0?5:12))
-        const cross=sign<0?r:sat(r*1.05)
+        const paved=sign>0?sat((f+255)/8):0
+        const cross=sign<0?r:mix(sat(r*1.05),r,paved)
         const slope=mix(wallY(f)+.033,height(toe,f)+.074,cross)
         const reach=sign<0?sat((1-k)*5):1
-        const shaped=mix(floor,Math.max(floor,slope+.045*Math.sin(Math.PI*r)),reach)
-        return [x,mix(y-.023,shaped-(m?0:.025),blend),f]
+        const shaped=mix(floor,Math.max(floor,slope+.045*(1-paved)*Math.sin(Math.PI*r)),reach)
+        const old=mix(y-.023,shaped-(m?0:.025*(1-paved)),blend)
+        if(sign<0||f<=-254.7)return [x,old,f]
+        // Keep the rim ten centimetres above the carriageway. Return
+        // the bank to the fixed footings beyond a 1.88 m tiled strip.
+        const shelf=ease((f+254.7)/3.1)*ease((-239.61-f)/3.84)
+        const lip=Math.max(height(toe,f),height(toe+fieldBank(f),f)-.014)+.168
+        const top=lip+.004*(toe-x)
+        const verge=mix(wallY(f)+.033,top,sat((x-back)/(toe-back-2.04)))
+        return [x,mix(old,Math.max(floor,verge),shelf),f]
       }
       if(m)m.quad(a,b,up(b,-.85),up(a,-.85),0x9a9586)
       // Cap the cut across the last outside pier.
@@ -100,7 +124,9 @@ export function fieldDrive(height:(x:number,z:number)=>number,m?:Lot,place?:Plac
       const n=sign<0?10:46
       for(let j=0;j<n;j++){
         const l=j/n,r=(j+1)/n
-        panel(verge(a,u,l),verge(b,v,l),verge(b,v,r),verge(a,u,r),0x97a96c,true,true)
+        const paved=sign>0&&j>=26&&i>=15
+        const tile=i===19?0xbbb8a9:(i+j)%3?0xb1b2a7:0xabaea5
+        panel(verge(a,u,l),verge(b,v,l),verge(b,v,r),verge(a,u,r),paved?tile:0x97a96c,true,!paved)
         if(m&&i===19){
           const p=verge(b,v,l),q=verge(b,v,r)
           m.quad(p,q,up(q,-.32),up(p,-.32),0x908b7b,105)

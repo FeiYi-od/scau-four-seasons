@@ -23,12 +23,71 @@ function stream(key:string){
   })
 }
 
+test('Fitted terrain / the lawn and path below the twin stairs stay welded under the Huashan kerb',()=>{
+  const blocks=stream('3b1e156dbffcd536')
+  const points=[...[0,162,252,286,834,856].map(i=>blocks[18]!.xyz(i)),
+    ...[118,149,181].map(i=>blocks[22]!.xyz(i))]
+  for(const p of points)assert.deepEqual(p,points[0])
+  const [x,y,z]=points[0].map(q=>q/2000)
+  assert.equal(x,-1169)
+  assert.equal(z,-528.3)
+  assert(y<s.roadHeight(x,z)-.05)
+})
+
 test('Fitted terrain / both sides of the west dining court share the final world lattice',()=>{
   const a=stream('71e29a91ebbbfa2b')[43]!,b=stream('eae1f3c59df19bc3')[19]!
   assert.deepEqual([a.part[4],b.part[4]],[.0005,.002])
   for(const [i,j] of [[315,314*3+2],[316,637*3],[317,314*3],[322,639*3],
     [324,314*3],[325,637*3],[328,639*3+1]])assert.deepEqual(a.xyz(i),b.xyz(j))
   assert(a.xyz(315)[1]<-6000)
+})
+
+test('Fitted terrain / veterinary asphalt and hall lawn keep one material per triangle and a welded rim',()=>{
+  const vet=stream('3b1e156dbffcd536')[18]!,hall=stream('45b12c1284970227')[6]!
+  function finish(block:typeof vet,face:number,colour:number){
+    assert.equal(originalFace(face,block.part[0],block.parents),face)
+    const pixels=new DataView(block.ink.buffer,block.ink.byteOffset+12*face,12)
+    for(let i=0;i<12;i+=4)assert.equal(pixels.getUint32(i),colour)
+  }
+  finish(vet,418,0x797b7705)
+  finish(hall,766,0x99b76104)
+  finish(hall,770,0xaa947a00)
+  // Shared corners in half-millimetres after the Hall 8 approach was
+  // lowered. The lawn and paving must meet along the same buried edge.
+  const a=hall.xyz(770*3),b=hall.xyz(770*3+2)
+  assert.deepEqual(a,[-1933600,3976,-463000])
+  assert.deepEqual(b,[-1933000,3872,-458400])
+  assert.deepEqual(hall.xyz(766*3+1),a)
+  assert.deepEqual(hall.xyz(766*3+2),b)
+  for(let i=0;i<=16;i++){
+    const [x,h,z]=a.map((v,k)=>(v+(b[k]-v)*i/16)/2000)
+    assert(Math.abs(h-s.height(x,z))<.004)
+    const y=s.roadHeight(x,z)
+    assert(s.levels(x,z).some(q=>q.id.startsWith('surface.hs2-hall-deck-')&&
+      q.y-h>.10&&q.y-h<.13&&Math.abs(q.y-y)<.004))
+  }
+})
+
+test('Fitted terrain / the fine lawn follows the unsplit No. 3 path without XZ gaps',()=>{
+  const block=stream('b3405fd77b75ca5d')[16]!
+  const {position:p,ink,part}=block
+  assert.equal(part[4],.001)
+  // Read endpoints from the path itself. Each of its three long sides
+  // has eight interior lawn samples on a 1 mm grid, with repeated corners.
+  for(const [face,side] of [[83,0],[129,2],[128,0]]){
+    const a=face*9+side*3,b=face*9+((side+1)%3)*3
+    const x=p[a],z=p[a+2],dx=p[b]-x,dz=p[b+2]-z
+    assert.ok(Math.abs(dx)>3000)
+    const samples=new Set<number>()
+    for(let i=0,j=0;i<p.length;i+=3,j+=4){
+      if(ink[j+3]!==4||ink[j]!==153||ink[j+1]!==183||ink[j+2]!==97)continue
+      const u=p[i]-x,v=p[i+2]-z
+      if(u/dx<=0||u/dx>=1||Math.abs(v-dz*u/dx)>1)continue
+      assert.equal(dx*v,dz*u,'path '+face+' at lawn corner '+i/3)
+      samples.add(u)
+    }
+    assert.equal(samples.size,8,'path '+face)
+  }
 })
 
 test('Fitted terrain / every mounted corner and odd fan maps to its original source and pigment',()=>{
@@ -79,7 +138,7 @@ test('Fitted terrain / every mounted corner and odd fan maps to its original sou
 
 test('Fitted terrain / the actual rear lawns and the track follow support, including between vertices',()=>{
   const doors=stream('7997b193e9d3e16b')[1]!,track=stream('63a978b7546dacd5')[14]!
-  function check(block:typeof doors,parent:number,x:number,z:number){
+  function check(block:typeof doors,parent:number,x:number,z:number,cover?:[string,number,number?,number?]){
     const hits:number[]=[],{part,position,parents,ink}=block
     const u=Math.round(x*2000),v=Math.round(z*2000)
     for(let face=0;face<position.length/9;face++){
@@ -95,15 +154,33 @@ test('Fitted terrain / the actual rear lawns and the track follow support, inclu
     const label='parent '+parent+' at '+[x,z]
     assert(hits.length,'missing turf '+label)
     assert(Math.max(...hits)-Math.min(...hits)<.0005,'split turf '+label)
+    // Where paving covers the old embankment, pin the top and backing
+    // independently. The level street crosses the old cut at variable
+    // depths. Parents 162 and 173 are now completely under the approach.
+    if(cover){
+      const [id,y,turf,soil]=cover,top=s.levels(x,z).at(-1)
+      assert(top&&top.id===id&&Math.abs(top.y-y)<.001,label+' wrong deck')
+      assert(hits[0]<s.height(x,z)&&top.y-hits[0]>.20,label+' exposed backing')
+      if(turf===undefined||soil===undefined)assert(top.y-hits[0]<.34,label+' wrong backing')
+      else{
+        assert(Math.abs(hits[0]-turf)<.001,label+' retired turf changed')
+        assert(Math.abs(s.height(x,z)-soil)<.001&&top.y>soil,label+' wrong subgrade')
+      }
+      return
+    }
     const difference=s.height(x,z)-hits[0]
     assert(difference>=-.008&&difference<.03,label+' differs from support by '+difference+' m')
   }
   for(const [x,z] of [[-1151.5,-305.5],[-1151.5,-305],[-1151.5,-304.5],
     [-1151,-306],[-1151,-305.5],[-1151,-305]])check(doors,80,x,z)
-  check(doors,173,-1104.5,-291)
-  check(doors,162,-1105.5,-290.5)
-  check(doors,162,-1105,-289.5)
-  check(track,285,-1342,-237)
+  const walk='surface.hs2-inner-door2-deck.-35.-10'
+  check(doors,162,-1105.5,-290.5,[walk,-.933011,-1.534,-1.455])
+  check(doors,162,-1105,-289.5,['surface.hs2-inner-walk5-deck-3.-36.-10',-.918218,-1.486,-1.3125])
+  check(track,285,-1342,-237,['surface.hs2-pool-1-deck-2.-43.-8',-3.656515])
+  assert.equal(s.levels(-1343.25,-238.25).length,1)
+  check(doors,173,-1104.5,-291,[walk,-.931525,-2.249124,-2.0175])
+  check(doors,162,-1107,-292.5,[walk,-1.100136,-2.191,-2.0575])
+  check(track,285,-1343.25,-238.25)
 })
 
 test('Fitted terrain / a stale parent, colour or corner never partially edits a page',()=>{

@@ -46,6 +46,10 @@ def adapt(model, parts, ground):
     from inspection.buildings.coplanar import resolve, resolve_seated
     original = {part.key: part for part in keep}
     keep, edits = resolve(keep, spec)
+    if spec['id'] == 'HS-031':
+        from .hs031_portal import calibrate
+        original, keep, spec = calibrate(original, keep, edits, spec, ground)
+        model.spec = spec
     apron = Apron(ground, spec)
     keep = apron.build(keep)
     priority = [key for group in spec["contacts"].values() for key in group]
@@ -182,7 +186,7 @@ def compose(out, sources, measurements, specs):
         file = model.save(out)
         counts = contacts(model, layer, bodies)
         card = register(out, pack, model, file, layer, bodies, ground)
-        replacement, prior = retire(fd, spec, file)
+        replacement, prior = retire(fd, model.spec, file)
         layer["placements"].append(replacement)
         receipt = dict(id=code, asset=file, ground=audit, contact=counts, prior=prior, **card)
         rows.append(receipt)

@@ -99,6 +99,7 @@ function along(x:number,y:number,z:number,g:SurfaceData){
 export function eastSite(g:SurfaceData,put:Quad,garden:Quad=put){
   courtSidewalk(g,put)
   sevenCorner(g,put)
+  const verge:P[]=[]
   for(let j=0;j+1<rim.length;j++){
     if(rim[j][2]<-302.158)continue
     if(rim[j][2]>=-281.833)break
@@ -115,9 +116,13 @@ export function eastSite(g:SurfaceData,put:Quad,garden:Quad=put){
       put(l.at(.018/l.width,0),r.at(.018/r.width,0),r.at(v,0),l.at(u,0),tint,104,'step')
       // Match the white-tile forecourt right through the road mouth.
       const z=(l.at(0,0)[2]+r.at(0,0)[2])*.5
+      if(z> -284.895){
+        if(!verge.length)verge.push(l.at(1,0))
+        verge.push(r.at(1,0))
+      }
       const forecourt=z>-299.54&&z< -281.83
-      const tan=forecourt?0xe4dbd1:b[2]>-299.64?0xc3b4a1:b[2]< -328?0x9aaba0:0xc9bda8
-      put(l.at(u,0),r.at(v,0),r.at(1,0),l.at(1,0),tan,forecourt?80:106,'step')
+      const tan=forecourt?0xe3dfd9:b[2]>-299.64?0xc3b4a1:b[2]< -328?0x9aaba0:0xc9bda8
+      put(l.at(u,0),r.at(v,0),r.at(1,0),l.at(1,0),tan,forecourt?110:106,'step')
       // Thin grout lines stop at the pavement edge.
       const s=at(i-.022)
       put(s.at(0,.003),r.at(0,.003),r.at(v,.003),s.at(.143/s.width,.003),0x888578,105)
@@ -132,25 +137,7 @@ export function eastSite(g:SurfaceData,put:Quad,garden:Quad=put){
       put([a[0],y,a[2]],[b[0],y,b[2]],b,a,ink,kind,block?'wall':undefined)
     }
   }
-  // A low tiled edge separates the planted corner from the 9/8 walk.
-  // It follows the slope without a solid bank across the basement lights.
-  const bend=[[-1045.81,-278.31],[-1042.61,-278.31],[-1041.72,-278.285],
-    [-1041.31,-277.94],[-1041.11,-277.34],[-1041.11,-275.22]]
-  for(let k=0;k+1<bend.length;k++){
-    const [x,z]=bend[k],[X,Z]=bend[k+1]
-    const n=Math.ceil(Math.hypot(X-x,Z-z)/.39)
-    const pt=(j:number,d:number,h:number):P=>{
-      const a=mix(x,X,j/n),b=mix(z,Z,j/n)
-      const angle=(k+Math.min(j/n,1))*Math.PI/10
-      return [a+d*Math.sin(angle),g.height(a,b)+h,b-d*Math.cos(angle)]
-    }
-    for(let i=0;i<n;i++){
-      const j=i+1
-      for(const d of [-.09,.09])
-        put(pt(i,d,-.09),pt(j,d,-.09),pt(j,d,.331),pt(i,d,.331),0xdedace,106,'wall')
-      put(pt(i,.09,.331),pt(j,.09,.331),pt(j,-.09,.331),pt(i,-.09,.331),0xeae7db,106,'step')
-    }
-  }
+  nineVerge(g,put,verge.reverse())
 
   // Road-visible, rounded white tile border to the right of the SUV.
   const rail=(a:number,t:number):P=>[-1038.568-.536*Math.cos(a),t,-313.785+.536*Math.sin(a)]
@@ -164,6 +151,51 @@ export function eastSite(g:SurfaceData,put:Quad,garden:Quad=put){
   tenApron(g,put)
   gardenCourt(garden)
   wingStairs(put,lowerGallery)
+}
+
+// 11:34–11:38. The stone edging runs along the back of the walk and
+// returns behind the blue scooters. Match the end of sevenCorner and
+// the first cut in parcelParking. Keep the entire paved width clear.
+function nineVerge(g:SurfaceData,put:Quad,path:P[]){
+  const tip=path.pop()!
+  const [x0,y0,z0]=path[path.length-1]
+  const x1=-1045.12,z1=-282.055
+  const parking=(x:number,z:number):P=>[x,g.height(x,z)+.108,z]
+  // Round the planted nose. The two ends are tangent to the pavement
+  // and to the straight bicycle edge, with a small flare of tiles inside.
+  const slope=(tip[2]-z0)/(tip[0]-x0)
+  const lerp=(a:P,b:P,u:number):P=>[mix(a[0],b[0],u),mix(a[1],b[1],u),mix(a[2],b[2],u)]
+  const toe=(i:number)=>i<=4?lerp([x0,y0,z0],tip,i/4):lerp(tip,parking(x1,-283.33),(i-4)/4)
+  for(let k=1;k<=8;k++){
+    const a=path[path.length-1],p=toe(k),u=(p[0]-x0)/(x1-x0)
+    const z=mix(z0,z1,u*u*(3-2*u))+slope*(x1-x0)*u*(1-u)*(1-u)
+    const b:P=[p[0],mix(y0,g.height(x1,z1)+.108,u),z]
+    if(k===1)put(a,b,lerp(b,p,.5),p,0xe3dfd9,110,'step')
+    else put(a,b,p,toe(k-1),0xe3dfd9,110,'step')
+    path.push(b)
+  }
+  for(let i=1;i<=21;i++)path.push(parking(x1+i*.566,z1))
+  const row=([x,h,z]:P)=>{
+    const lip=.087*t((-1033.22-x)/.84)
+    const back=x+.081*t((-1046.8-x)/3.68)
+    const end=Math.max(z+1.034,-281.019)
+    const turf=(u:number):P=>{
+      const v=mix(z+.127,end,u)
+      const ground=g.height(back,v)-.038
+      const bed=ground+.158*t((-281.55-v)/.45)
+      return [back,Math.max(bed,mix(h+lip-.017,ground,u)),v]
+    }
+    return [[x,h-.074,z],[x,h+lip,z],[back,h+lip,z+.127],turf(0),turf(.48),turf(1)] as P[]
+  }
+  let a=row(path[0])
+  for(let k=1;k<path.length;k++){
+    const b=row(path[k])
+    put(a[0],a[1],b[1],b[0],0x8e897f,104,'wall')
+    put(a[1],a[2],b[2],b[1],k%4?0xb7b2a6:0xafa99e,104,'step')
+    put(a[2],a[3],b[3],b[2],0x989488,104)
+    for(let i=3;i<5;i++)put(a[i],a[i+1],b[i+1],b[i],0x92af5e,4,'step')
+    a=b
+  }
 }
 // The open pavement runs between the parking and the entrance. Grass
 // continues around the gable and stops at the parcel plaza. Keep the
@@ -229,17 +261,26 @@ function lowerGarden(g:SurfaceData){
   }
   // Remove the old ridge in front of the lower parcel-room wall.
   // Keep both abutting roads and the upper court.
-  for(let z=-280;z<=-270;z+=2)for(let x=-1046;x<=-1032;x+=2){
+  for(let z=-280;z<=-268;z+=2)for(let x=-1046;x<=-1032;x+=2){
     const i=(z-h.z)/h.step*g.cols+(x-h.x)/h.step
     if(g.wet[i>>3]&(1<<(i&7))||g.roads?.bridge(x,z))continue
     const rise=t((z+274)/5.89),edge=t((x+1046)/14)
-    const level=-.398+.445*edge+.018*(z+280)+rise*rise*(.201+2.009*edge)
+    // F1392–96. The flared roots below No. 9 stand on one low lawn.
+    // The rise starts behind the tiled planting wall. Keep the existing
+    // crossing at Z -266 and the ramp at the west end of the wall.
+    const original=-.398+.445*edge+.018*(z+280)+rise*rise*(.201+2.009*edge)
+    const toe=-.398+.445*edge+.018*(z+280)+.047*t((z+274)/4)
+    const landing=z===-268?.604+.346*edge:toe
+    const level=mix(original,landing,t((x+1046)/2)*t((-1031-x)/3))
     g.grid[i]=Math.min(g.grid[i],Math.round(level*100))
   }
   for(let i=0;i<g.trees.length;i+=6){
     const x=g.trees[i],z=g.trees[i+2]
     if(x>=-1073.9&&x< -1062.1&&z> -281.9&&z< -274.1)
       g.trees[i+1]=Math.min(g.trees[i+1],g.height(x,z)-.061)
+    // The return tree was registered before this lawn was lowered.
+    if(i===4550*6&&Math.abs(x+1045.27)<.012&&Math.abs(z+268.87)<.012)
+      g.trees[i+1]=g.height(x,z)-.071
   }
 }
 export function eastSiteContact(g:SurfaceData,place:(kind:string,p:number[],support?:boolean,street?:[number,number])=>void){
@@ -264,6 +305,16 @@ export function eastSiteContact(g:SurfaceData,place:(kind:string,p:number[],supp
 // The last two rows of the lower-paving GLB and its contact page share
 // the same lip. Preserve the original grade at the door and ramp ends.
 export function nineToe(x:number,y:number,z:number){
+  // At the west corner of No. 9 the last three 1 m paving columns
+  // still climbed to the pre-setback wall, leaving a white triangular
+  // fin in the lawn. Tie their buried ends to the surveyed garden grid.
+  // The visible path and both wheels of the end scooter are at Z < -282.
+  if(x>=-1033.001&&x<=-1030.999&&z>=-281.001&&z<=-278.999&&y<=1.532){
+    const row=(a:number,b:number,c:number)=>x<=-1032?mix(a,b,x+1033):mix(b,c,x+1032)
+    const h=row(-.045,.05,.445)
+    const bed=z<=-280?mix(row(.165,.26,.315),h,z+281):mix(h,row(.035,.065,.46),z+280)
+    return Math.min(y,bed-.057)
+  }
   if(x< -1047||x> -1031.19||z< -282.031||z> -278.77||y>1.532)return y
   const u=t((x+1046)/14),mixing=t((z+282.031)/1.94)*t((-1031.19-x)/.81)*t((x+1047)/1.4)
   const floor=-.298+.445*u+.018*(z+280)

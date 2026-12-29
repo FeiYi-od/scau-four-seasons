@@ -1,0 +1,331 @@
+{
+  "site": "LS-013",
+  "status": "R74.4 地形试装已复测",
+  "installed": false,
+  "original_audit": {
+    "scope": "原样取件检查，不代表候选已装配或通过入库验收。",
+    "margin_m": 26.0,
+    "schema": 1,
+    "site": "LS-013",
+    "source": {
+      "file": "Wushan-R74.4.blend",
+      "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+      "bytes": 3756618205
+    },
+    "edited": {
+      "file": "site.blend",
+      "sha256": "3a2df61fc1cd894993c2a2c448616a1300f19cebae4a4610764c67e36d0e775c",
+      "bytes": 48070306
+    },
+    "manifestSha256": "072f2af4da111c11a470e492c798763f362edab135959e5840adf093e1a8513a",
+    "issues": [],
+    "changes": [],
+    "ok": true,
+    "summary": {
+      "editable": 3,
+      "references": 33,
+      "dependencies": 0,
+      "changed": 0,
+      "info": 0,
+      "warning": 0,
+      "error": 0
+    }
+  },
+  "evidence": [
+    {
+      "source": "手持录像 · 珠江路（自东始往返）.mov",
+      "details": [
+        "02:17 红满堂西侧及东入口",
+        "02:35 向西看沿路立面",
+        "04:55 洪泽路口向东看楼号圆牌",
+        "04:57、04:59 北立面和窗格"
+      ]
+    },
+    {
+      "source": "https://www.openstreetmap.org/way/383469181",
+      "details": [
+        "主仓对应楼体轮廓与方位"
+      ]
+    }
+  ],
+  "verification": {
+    "candidate": {
+      "objects": 199,
+      "bbox": [
+        0.299054,
+        0.798082,
+        0.045144,
+        0.897891
+      ],
+      "top_z_m": 19.3248,
+      "approaches": {
+        "west": {
+          "samples": 3240,
+          "max_step_m": 0.15965,
+          "width_m": 1.04,
+          "clear_height_m": 2.0
+        },
+        "east": {
+          "samples": 3429,
+          "max_step_m": 0.14,
+          "width_m": 1.04,
+          "clear_height_m": 2.0
+        }
+      }
+    },
+    "before": {
+      "matched_cameras_and_sun": true,
+      "source_objects": 3
+    },
+    "host": {
+      "west": {
+        "x": -19.701,
+        "local_y_m": [
+          -2.845,
+          0.925
+        ],
+        "verge_world_z_m": [
+          2.142255,
+          2.253229
+        ],
+        "step_m": [
+          0.061067,
+          0.172041
+        ],
+        "samples": 101
+      },
+      "east": {
+        "x": 20.0405,
+        "local_y_m": [
+          -3.93,
+          1.59
+        ],
+        "verge_world_z_m": [
+          3.765549,
+          3.924357
+        ],
+        "step_m": [
+          0.009939,
+          0.168747
+        ],
+        "samples": 101
+      },
+      "west_conflict_above_threshold_m": 1.147,
+      "north_retained": [
+        [
+          "承托与接地踏步",
+          [
+            -732.019165,
+            -81.825264,
+            3.188015
+          ],
+          [
+            -728.777039,
+            -79.556343,
+            3.839796
+          ]
+        ],
+        [
+          "防滑刻边",
+          [
+            -731.488342,
+            -79.635384,
+            3.556489
+          ],
+          [
+            -729.278198,
+            -79.586975,
+            3.563488
+          ]
+        ]
+      ],
+      "south_retained": [
+        [
+          "承托与接地踏步",
+          [
+            -732.214966,
+            -98.961578,
+            2.405652
+          ],
+          [
+            -728.972778,
+            -95.762741,
+            3.839796
+          ]
+        ],
+        [
+          "防滑刻边",
+          [
+            -731.724854,
+            -98.930946,
+            3.009596
+          ],
+          [
+            -729.503662,
+            -97.952614,
+            3.503496
+          ]
+        ]
+      ]
+    }
+  },
+  "blockers": [],
+  "tour_seconds": null,
+  "scope": "installed 表示是否已交付运行时，地形副本实测另列于 terrainFit。",
+  "originalReferences": [
+    {
+      "id": "wsp.4a47779383e01a1eb15dd36f",
+      "name": "参照 R74 · 场坪 · 台阶基座与分层侧壁"
+    },
+    {
+      "id": "wsp.5f0864df775860b20c1c9277",
+      "name": "参照 R74 · 场坪 · 开口踏步与铺地收边"
+    },
+    {
+      "id": "wsp.756dff8be04ed774c217114a",
+      "name": "参照 R74 · 坡地台基 · 压顶与勒脚"
+    },
+    {
+      "id": "wsp.7ca24d719ca87ff85bcb03b7",
+      "name": "参照 R74 · 坡地台基 · 立面至地基"
+    },
+    {
+      "id": "wsp.7a1a8a5548f7d66d2d374bae",
+      "name": "参照 R74 · 建筑外墙 · 水平散水"
+    },
+    {
+      "id": "wsp.ea15e6a69d22d3860a62c7e9",
+      "name": "参照 R74 · 路缘构造 · 路牙、边沟与排水箅"
+    },
+    {
+      "id": "wsp.92b2abdb11b6ba815ecf1180",
+      "name": "参照 R74 · 门廊 · 承托与接地踏步"
+    },
+    {
+      "id": "wsp.3a75460455c248ea1ce258ff",
+      "name": "参照 R74 · 门廊 · 防滑刻边"
+    },
+    {
+      "id": "wsp.6e6b9550552f565fabaf30db",
+      "name": "参照 R74.2 · 坡地楼梯 · 圆管扶手与踏步底座"
+    },
+    {
+      "id": "wsp.9de4c257d21dcb06c4861c72",
+      "name": "参照 五山地貌 · DSM 滤波与场坪修正"
+    },
+    {
+      "id": "wsp.e43275d10855d32dea5ada4a",
+      "name": "参照 校园车行道"
+    },
+    {
+      "id": "wsp.0c287795855795399368bf32",
+      "name": "参照 路缘石及慢行带"
+    }
+  ],
+  "pending": [
+    "主仓正式装配与游戏端双向通行复核。"
+  ],
+  "terrainFit": {
+    "assembly": {
+      "removed": [
+        "屋面25 ｜ 教学科研楼 ｜ 383469181",
+        "教学科研楼 ｜ 383469181",
+        "检修层 ｜ 383469181"
+      ],
+      "retiredOnlyWithinPlot": {
+        "R74 · 建筑外墙 · 水平散水": {
+          "vertices": 24,
+          "triangles": 8
+        },
+        "R74 · 坡地台基 · 立面至地基": {
+          "vertices": 872,
+          "triangles": 1308
+        },
+        "R74 · 坡地台基 · 压顶与勒脚": {
+          "vertices": 1224,
+          "triangles": 1836
+        },
+        "R74 · 门廊 · 承托与接地踏步": {
+          "vertices": 104,
+          "triangles": 156
+        },
+        "R74 · 门廊 · 防滑刻边": {
+          "vertices": 40,
+          "triangles": 60
+        },
+        "R74.2 · 坡地楼梯 · 圆管扶手与踏步底座": {
+          "vertices": 480,
+          "triangles": 880
+        },
+        "R74 · 地形收口 · 山坡墙脚与临水驳岸": {
+          "vertices": 8,
+          "triangles": 12
+        },
+        "R74 · 地形收口 · 转折石压顶": {
+          "vertices": 8,
+          "triangles": 12
+        }
+      },
+      "oldConflictM": 1.147,
+      "newApron": "LS-013 · 分坡散水"
+    },
+    "verification": {
+      "west": {
+        "samples": 3294,
+        "maxStepM": 0.16,
+        "widthM": 1.04,
+        "clearHeightM": 2.0
+      },
+      "east": {
+        "samples": 3537,
+        "maxStepM": 0.14,
+        "widthM": 1.04,
+        "clearHeightM": 2.0
+      },
+      "newConflictM": 0.0,
+      "riserRangesM": {
+        "west": [
+          0.06107,
+          0.17204
+        ],
+        "east": [
+          0.00994,
+          0.16875
+        ]
+      },
+      "minNorthSillAboveDsmM": 0.07106,
+      "apronTopFaceCenters": 8496,
+      "minApronFaceCenterAboveDsmM": 0.01809,
+      "apronTestPoints": 10052,
+      "apronTopBottomRangeM": [
+        -0.14,
+        0.045
+      ]
+    },
+    "scope": "R74.4 真实地形剪裁参照，在新副本装入并保存后重新打开。原样取件、独立候选及未撤换的旧参照诊断见 verification。",
+    "campusCheck": {
+      "scene": "00 · R74.4 五山地形巡看",
+      "scope": "整校工作场景中，装配脚本单独记录的十五号楼几何结果与裁窗复测逐项一致。未在运行时接入。",
+      "scriptSha256": "767b55c9a9b18dcd3d0a8ed4e95c755b9539fcf3f2dc84fa74313889880c1572",
+      "inputCandidateSha256": "729de9d570a94905b36ed6b4d3f1d9fe9d6a8266029f9d30a50ec9729ccf9236",
+      "sameInstallationCountsAndMeasurements": true,
+      "unchangedWorldAndMeshSha256": {
+        "五山地貌 · DSM 滤波与场坪修正": "ceed16705a3ed382615b843e72a1fd4a42bb93044835bcde08a375928ee53464",
+        "校园车行道": "7d4a9eb58686a73b73a9a829da191d74fabfd689fae10303f75ffcf7712a7419",
+        "路缘石及慢行带": "9b74ddeb8f2cbd7464189ba1de06231288f664d0995715197b042f511260985f",
+        "人行道与连通路径": "82bb517652b9980a1e2d45b35b0bca6322f4177975d2a3fee7902fc43e6625e9",
+        "车道缘面": "0e9a566110189e50e459aa5dd77db4a05f5eb8e2f655c0e95bd4db92858e250c"
+      }
+    }
+  },
+  "campusReopen": {
+    "source": "Wushan-R74.4.blend",
+    "sourceSha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+    "scene": "00 · R74.4 五山地形巡看",
+    "sourceSceneObjects": 25192,
+    "trialSceneObjects": 29703,
+    "scope": "三处模型同装于整校工作副本。另存后重新读取三处集合与相关地形、建筑、道路、植被点层复验。对象总数仅用于识别本次联合检查。",
+    "allMeasurementsMatch": "terrainFit.verification",
+    "preserved": "terrainFit.campusCheck.unchangedWorldAndMeshSha256"
+  }
+}
