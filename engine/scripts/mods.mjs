@@ -46,6 +46,13 @@ export async function buildMods({emit,manifest,def,defines={},disabled=[]}){
           ...(entry==='command'?[(await import('../optional/command/package.mjs')).commandPlugin(
             outing.__OUTING_SKYLINE__,def,manifest.files[manifest.maps.campus.overflight]
           )]:[]),
+          ...(entry==='night'?[{name:'night-session',setup(ctx){
+            ctx.onResolve({filter:/^\.\/session$/},()=>({path:'session',namespace:'night'}))
+            ctx.onLoad({filter:/.*/,namespace:'night'},async()=>{
+              const {default:compile}=await import('../experiences/wushan-after-dark/phone.cjs')
+              return {contents:await compile()}
+            })
+          }}]:[]),
           {name:'shared-physics',setup(ctx){
             ctx.onResolve({filter:/^@dimforge\/rapier3d-compat$/},()=>({path:'physics',namespace:'engine'}))
             ctx.onLoad({filter:/.*/,namespace:'engine'},()=>({contents:'export default hostPhysics'}))

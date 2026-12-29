@@ -301,7 +301,7 @@ const legal=[...outputFiles.filter(f=>f.path.endsWith('.LEGAL.txt')).map(f=>f.te
   ...(maps.includes('campus')?['content/campus/CREDITS.md','content/campus/LICENSE-MIT','content/campus/LICENSE']:[]),
   ...(manifest.characters?.length||maps.includes('campus')?['art/NOTICE.md']:[]),
   ...(manifest.records?['art/ripple/NOTICE.md']:[]),
-  ...(modular?['optional/NOTICE.md','optional/convoy/NOTICE.md','optional/art/NOTICE.md','optional/carry/NOTICE.md','optional/breakout/NOTICE.md','optional/bag/NOTICE.md','optional/command/NOTICE.md']:[]),
+  ...(modular?['optional/NOTICE.md','optional/convoy/NOTICE.md','optional/art/NOTICE.md','optional/carry/NOTICE.md','optional/breakout/NOTICE.md','optional/bag/NOTICE.md','optional/command/NOTICE.md','optional/night/NOTICE.md','experiences/wushan-after-dark/licenses/CAST.md']:[]),
   ...(manifest.atelierSteps?['docs/hold-motion.md','docs/ual-motion.md','docs/style100-motion.md']:[]),
   ...(manifest.atelier?['art/atelier/NOTICE.md','art/atelier/upstream/LICENSE.ASSETS.md']:[]),
   // The trolley is rebuilt in the client. Both the file and HTTP edition
