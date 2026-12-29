@@ -2,12 +2,6 @@
 // Rebuilt from the 193–205 s pan. The paper layout is a likeness; numbers
 // are generated in matched pairs from verified names, not transcribed OCR.
 // OSM © contributors, ODbL. See README for the complete data provenance.
-import geo from '../../src/campus/terrain74/inputs/geo/base.json' with {type:'json'}
-import streams from '../../src/campus/terrain74/inputs/geo/streams.json' with {type:'json'}
-import plots from '../../engine/content/campus/plots.json' with {type:'json'}
-import lakes from '../../engine/content/campus/hydrology.json' with {type:'json'}
-import locations from '../../engine/content/campus/locations.json' with {type:'json'}
-
 const sans='"Microsoft YaHei","Noto Sans SC",sans-serif'
 const face='"Noto Serif SC","STSong","SimSun",serif'
 const world=(x,north)=>[1214+x*.476,479-north*.329]
@@ -19,11 +13,11 @@ const shorten=s=>s.replace('原国立中山大学乙组膳堂（香园、华农�
   .replace('泰山区学生宿舍','泰山宿舍').replace('燕山区研究生宿舍','燕山研究生宿舍')
   .replace('启林北学生宿舍','启林北宿舍').replace('启林南学生宿舍','启林南宿舍')
   .replace(/（.{6,}）/,'').replace(/ · /g,'')
-const known=plots.filter(p=>p.name&&!/待核|配套|住宅|教学科研楼|所在楼|未命名|临时|通用/.test(p.name))
-const main=locations.filter(p=>['西南门','华农牌坊','紫荆桥西','六一运动场东看台','华农酸奶文化馆','南区游泳馆北侧'].includes(p.name))
-const named=[...main,...known.filter(p=>!/学生宿舍|研究生宿舍/.test(p.name)),
-  ...known.filter(p=>/学生宿舍|研究生宿舍/.test(p.name))]
-export function indexPlan(){
+export function indexPlan(plots,locations){
+  const known=plots.filter(p=>p.name&&!/待核|配套|住宅|教学科研楼|所在楼|未命名|临时|通用/.test(p.name))
+  const main=locations.filter(p=>['西南门','华农牌坊','紫荆桥西','六一运动场东看台','华农酸奶文化馆','南区游泳馆北侧'].includes(p.name))
+  const named=[...main,...known.filter(p=>!/学生宿舍|研究生宿舍/.test(p.name)),
+    ...known.filter(p=>/学生宿舍|研究生宿舍/.test(p.name))]
   const dots=[],seen=new Set()
   for(const p of named){
     const title=shorten(p.name)
@@ -46,7 +40,7 @@ export function indexPlan(){
   return dots.sort((p,q)=>Math.floor(p.x/175)-Math.floor(q.x/175)||p.y-q.y)
 }
 
-export function drawPlan(g,size,signature){
+export function drawPlan(g,size,signature,{geo,streams,plots,lakes,rows}){
   g.save()
   g.scale(size/2048,size/2048)
   g.fillStyle='#f6f7f2';g.fillRect(0,0,2048,1024)
@@ -157,7 +151,6 @@ export function drawPlan(g,size,signature){
     g.fillStyle='#ffffff40';g.fillRect(u-32,v-26,64,25)
     g.restore()
   }
-  const rows=indexPlan()
   // Keep labels off numbered keys. Try both sides of a lake's centre line.
   const free=(x,y,w,r=0)=>!rows.some(({a,b})=>{
     const dx=a-x,dy=b-y
@@ -235,22 +228,37 @@ export function drawPlan(g,size,signature){
   g.restore()
 }
 
-let cached
-export function planSurface(T,high){
-  const size=high?8192:4096
-  if(!cached||cached.width!==size){
-    cached=document.createElement('canvas')
-    cached.width=size;cached.height=size/2
-    const canvas=cached
-    const logo=document.getElementById('campus-signature')
-    drawPlan(canvas.getContext('2d'),size,logo)
-    if(logo&&!logo.naturalWidth)logo.addEventListener('load',()=>{
-      drawPlan(canvas.getContext('2d'),size,logo);map.needsUpdate=true
-    },{once:true})
-  }
-  const map=new T.CanvasTexture(cached)
+
+export const planPath=sha256=>'campus/southwest-plan.json.'+sha256.slice(0,12)+'.gz'
+export function planWidth(view,clear){
+  const supported=view.renderer.capabilities.maxTextureSize
+  const limit=view.compact||view.fast||view.software?2048:clear?8192:4096
+  return Math.min(limit,supported)
+}
+
+// The physical board is immediate. Paint its full sheet only once, when
+// the local resource has been verified. Reuse it through lighting changes.
+export function boardMaterial(T,size,files,read){
+  const canvas=document.createElement('canvas')
+  canvas.width=size;canvas.height=size/2
+  const g=canvas.getContext('2d')
+  g.save();g.scale(size/512,size/512)
+  g.fillStyle='#f6f7f2';g.fillRect(0,0,512,256)
+  g.font='bold 46px sans-serif';g.textAlign='center';g.fillStyle='#135641'
+  g.fillText('校园总平面图',256,144)
+  g.restore()
+  const map=new T.CanvasTexture(canvas)
   map.name='西南门 · 校园总平面图'
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=16
-  return new T.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:map,
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+  const material=new T.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:map,
     emissiveIntensity:.18,color:0xe1e1df,roughness:.71,metalness:0})
+  const path=Object.keys(files).find(p=>p.startsWith('campus/southwest-plan.')&&p===planPath(files[p].sha256))
+  const ready=path?read(path).then(bytes=>{
+    const data=JSON.parse(new TextDecoder().decode(bytes))
+    const logo=document.getElementById('campus-signature')
+    const redraw=()=>{drawPlan(g,size,logo,data);map.needsUpdate=true}
+    redraw()
+    if(logo&&!logo.naturalWidth)logo.addEventListener('load',redraw,{once:true})
+  }).catch(error=>console.warn('西南门导览牌暂未载入',error)):Promise.resolve()
+  return {material,ready}
 }

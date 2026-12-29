@@ -2,7 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadBlueWhale} from './blueWhale.mjs'
-import {indexPlan} from './campusPlan.mjs'
+import {planAssets,planPath} from './planAssets.mjs'
+import {siteGzip} from '../../engine/scripts/siteGzip.mjs'
+import {createHash} from 'node:crypto'
+import {planWidth} from './campusPlan.mjs'
+import {freeToUse} from './index.mjs'
 import {motion,gateX,gateZ,clearance,halfGap} from './gate.mjs'
 import {pavement,onPaving,width,outer} from './footway.mjs'
 import {parkingHeight} from './courtyard.mjs'
@@ -13,8 +17,36 @@ test('a standard campus build never requests uninstalled parking assets',async()
   assert.equal(loaded,undefined)
   assert.equal(reads,0)
 })
+test('the printed map respects the mobile and software texture budget',()=>{
+  const view={renderer:{capabilities:{maxTextureSize:8192}}}
+  assert.equal(planWidth(view,false),4096)
+  assert.equal(planWidth(view,true),8192)
+  for(const flag of ['compact','fast','software'])assert.equal(planWidth({...view,[flag]:true},true),2048)
+  view.renderer.capabilities.maxTextureSize=1024
+  assert.equal(planWidth(view,true),1024)
+})
+test('the web sign path carries the packed content fingerprint before .gz',()=>{
+  const raw=Buffer.from(JSON.stringify(planAssets()))
+  const packed=siteGzip(raw,{level:9})
+  const hash=createHash('sha256').update(packed).digest('hex')
+  assert.match(planPath(hash),/^campus\/southwest-plan\.json\.[a-f0-9]{12}\.gz$/)
+  assert.equal(planPath(hash).split('.').at(-2),hash.slice(0,12))
+})
+test('the gate leaves the primary action to passengers, items, vehicles and conversations',()=>{
+  const no=()=>undefined, actor={}
+  const host={actor,state:{},parcelPrompt:no,focus:no,panelFocus:no,seatChoice:no,hailable:no,
+    rhythm:{focus:no},society:{errands:{target:no,greeting:no},touch:no}}
+  assert(freeToUse(host,no))
+  for(const name of ['riding','seated','held','loading','righting','transition','device','stumble'])
+    assert(!freeToUse({...host,actor:{[name]:true}},no),name)
+  for(const name of ['focus','panelFocus','seatChoice','parcelPrompt','hailable'])
+    assert(!freeToUse({...host,[name]:()=>true},no),name)
+  assert(!freeToUse({...host,movement:{handsBusy:()=>true}},no))
+  assert(!freeToUse({...host,state:{social:{reply:{}}}},no))
+  assert(!freeToUse(host,()=>true))
+})
 test('all 11 printed index columns have unique, separated keys',()=>{
-  const keys=indexPlan()
+  const keys=planAssets().rows
   assert.equal(keys.length,164)
   assert.equal(new Set(keys.map(p=>p.title)).size,164)
   assert.ok(keys.some(p=>p.title==='西南门'))

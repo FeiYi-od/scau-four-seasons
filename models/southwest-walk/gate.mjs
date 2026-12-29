@@ -11,8 +11,8 @@ export function clearance(side,a,x,z){
   const along=Math.min(width,Math.max(0,px*Math.cos(a)+pz*Math.sin(a)))
   return Math.hypot(px-along*Math.cos(a),pz-along*Math.sin(a))
 }
-export function motion(){
-  let fraction=0,goal=0,waiting=false
+export function motion(open=false){
+  let fraction=open?1:0,goal=fraction,waiting=false
   const angle=t=>swing*t*t*(3-2*t)
   return {
     toggle(){goal=1-goal;waiting=false},
@@ -86,29 +86,50 @@ function bars({T,root,box,rod,mesh,sign},side){
   for(const i of [-1,1])for(const j of [-1,1])
     rod([x+i*(w*.5-.05),1.31+j*.373,-.093],[x+i*(w*.5-.05),1.31+j*.373,-.102],.012,edge,10)
 }
-export function gate(make,block,ground,group){
-  const y=ground(gateX,gateZ)-.007, flow=motion()
+export function gate(make,block,ground,group,actor){
+  const y=ground(gateX,gateZ)-.007
+  // Old save files can put the player in what used to be a clear opening.
+  // Fit the leaves to that arrival, never relocate the player.
+  function arrival({p:[x,h,z],riding},angle){
+    if(Math.abs(h-y)>=2.5||Math.hypot(x-gateX,z-gateZ)>5)return
+    const margin=a=>Math.min(clearance(1,a,x,z),clearance(-1,a,x,z))
+    if(margin(angle)>=(riding?1.25:.45))return
+    return margin(swing)>margin(0)
+  }
+  let flow=motion(arrival(actor,0))
   const halves=[1,-1].map(side=>{
     const kit=make()
     bars(kit,side)
-    const node=kit.finish(),start=pose(side,0)
+    const node=kit.finish(),start=pose(side,flow.state().angle)
+    node.rotation.y=start.yaw
     node.position.set(gateX-side*halfGap,y,gateZ)
     node.name=side>0?'小五山宿舍 · 西扇':'小五山宿舍 · 东扇'
     group.add(node)
-    const skin=block(start.x,y+1.406,start.z,width,2.71,.116,0)
+    const skins=block(start.x,y+1.406,start.z,width,2.71,.116,start.yaw)
     return a=>{
       const p=pose(side,a)
       node.rotation.y=p.yaw
-      skin.setTranslation({x:p.x,y:y+1.406,z:p.z})
-      skin.setRotation({x:0,y:Math.sin(p.yaw/2),z:0,w:Math.cos(p.yaw/2)})
+      for(const skin of skins){
+        skin.setTranslation({x:p.x,y:y+1.406,z:p.z})
+        skin.setRotation({x:0,y:Math.sin(p.yaw/2),z:0,w:Math.cos(p.yaw/2)})
+      }
     }
   })
   return {
-    state:flow.state,toggle:flow.toggle,
+    state:()=>flow.state(),toggle:()=>flow.toggle(),
+    restored(actor){
+      const open=arrival(actor,flow.state().angle)
+      if(open===undefined)return false
+      flow=motion(open)
+      for(const apply of halves)apply(flow.state().angle)
+      return true
+    },
     near:([x,h,z])=>Math.abs(h-y)<2.5&&Math.hypot(x-gateX,z-gateZ)<6.5,
     step(dt,actor,riding){
-      if(flow.step(dt,[[actor[0],actor[2],riding?1.13:.37]]))
-        for(const apply of halves)apply(flow.state().angle)
+      const people=Math.abs(actor[1]-y)<2.5?[[actor[0],actor[2],riding?1.13:.37]]:[]
+      if(!flow.step(dt,people))return false
+      for(const apply of halves)apply(flow.state().angle)
+      return true
     }
   }
 }

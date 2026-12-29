@@ -9,5 +9,7 @@ export function installSouthwest(options:{
   files: Record<string,unknown>
   read: (path:string)=>Promise<ArrayBuffer>
   capture: boolean
+  contacts?: NonNullable<Awaited<ReturnType<typeof import('../../engine/next/src/project').connect>>>['contacts']
   active: ()=>boolean
-}): {step(dt:number):void; inspect():unknown; ready(): Promise<void> | undefined} | undefined
+  primaryBusy: ()=>boolean
+}): {use():boolean; frameFrom(eye?:number[]):void; step(dt:number):void; inspect():unknown; ready(): Promise<void> | undefined} | undefined

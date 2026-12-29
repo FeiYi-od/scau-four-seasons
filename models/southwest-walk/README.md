@@ -32,7 +32,7 @@
 
 - 按录像 03:13–03:25 的扫视重画总平面图，保留左上角学校标识、右上角指北针、左下阶梯状索引和西南门标注。沿用引擎的校徽校名矢量图，标识权利归原权利人所有。底图读取 terrain74/inputs/geo、plots、hydrology 和 locations。为适配实物牌面，横纵方向分别缩放。索引从项目已命名地点选取并重新编号，图上和表内一一对应。部分楼栋和小字无法从视频确认，图牌仅供游戏内浏览。
 - 地图数据与版本见 [校园数据署名](../../engine/content/campus/CREDITS.md) 和 [输入记录](../../engine/content/campus/upstream.json)。© [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。补充建筑来自 Shi 等 East Asian Buildings（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）及 [Overture Maps](https://overturemaps.org/)。
-- 使用 `?quality=clear` 或截图模式，且显卡支持 8192 宽纹理时生成 8192 × 4096 贴图。其他情况下使用 4096 × 2048。标牌使用本地系统字体和程序绘制的漆木、铜面、反光底与金箔。不同系统上的字形可能略有区别。
+- 在校园构建阶段只提取导览图用到的轮廓和标注，作为独立的 `campus/southwest-plan.json.<压缩包 SHA-256 前 12 位>.gz` 存入带校验的资源目录。到达沿线再读取，离线版本走同一目录。桌面默认 4096 × 2048，`?quality=clear` 可用 8192 × 4096，触屏、快速画质和软件渲染上限为 2048 × 1024。标牌使用本地系统字体和程序绘制的漆木、铜面、反光底与金箔。
 - 绿篱、花箱和林下草本共用叶片图集和底层阴影。停车台、台阶与推车槽共用混凝土材质，并在草根采样时排除硬铺面。
 - 小蓝车位复用 [蓝鲸号 v1.1.0](https://github.com/FeiYi-od/scau-four-seasons/releases/tag/blue-whale-v1.1.0) 加厚前挡版。近景共享原几何和贴花，整排离镜头 24 米后切换简化索引，108 米外隐藏。只替换此区域的展示车，不改租车模板、可骑车辆或小黄。模型文件不随源码提交。
 
@@ -43,7 +43,7 @@
 ```sh
 npm ci
 npm run typecheck
-node --import tsx --test ../models/southwest-walk/southwest.test.mjs tests/door-sweep.test.ts tests/grass-stream.test.ts tests/entry.test.ts
+node --import tsx --test tests/southwest-walk.test.ts tests/southwest-gate.test.ts tests/door-sweep.test.ts tests/grass-stream.test.ts tests/entry.test.ts
 WUSHAN_OUTPUT=dist node scripts/build.mjs --map=campus --dev --blue-whale="/path/to/blue-whale.glb"
 node scripts/serve.mjs
 ```
@@ -61,7 +61,9 @@ node scripts/serve.mjs
 - 宿舍院内 `?quality=clear#here_-6015_-3598_0_0_927`
 - 宿舍傍晚 `?quality=clear#here_-6015_-3508_180_0_1113`
 
-门扇与 Rapier 碰撞体使用相同的铰链角。人物进入转动范围时暂停，离开后续转。状态仅在本局本地保留，未接联机同步或存档。支路横杆保持静态。停车台和台阶接触面局部添加，既有道路和林间台阶继续使用主地图碰撞。未重烘导航、航拍远景或全校地形包。
+门扇与两套控制器的 Rapier 查询共用铰链角。人物进入转动范围时暂停，离开后续转。穿过开口的旧位置首次载入时会让门保持开启。手持物品、乘车、对话或附近有其他主要交互时优先保留原操作。门状态仅在本局本地保留，未接联机同步或存档。支路横杆保持静态。停车台和台阶接触面局部添加，既有道路和林间台阶继续使用主地图碰撞。未重烘导航、航拍远景或全校地形包。
+
+用带 `--movement-web` 的本地整站复测两种控制器、触屏和图牌。在仓根执行 `BASE=http://127.0.0.1:4187/play.html node models/southwest-walk/check.mjs`，将地址换成实际预览入口。可在命令末尾传入 `desktop`、`classic`、`touch` 或 `plan` 单测。
 
 ## 开发构建实测
 

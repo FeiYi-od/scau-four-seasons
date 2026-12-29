@@ -193,6 +193,20 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
      input.bind(native,hud,view,runtime.game,blocked,activity.prompt,campusControl)
    },
    campusInput(){return campusControl()&&!blocked()},
+   // Late-mounted campus fixtures need the same narrow-phase shape in the
+   // fitted motor's static query world. Only publish after a full pose batch.
+   contacts:{
+     add(id:string,shape:Parameters<typeof w.physics.attachSkin>[1]){
+       const g=runtime.game().g,c=g.world.createCollider(shape)
+       g.names.set(c.handle,id)
+       return c
+     },
+     publish(){
+       const g=runtime.game().g
+       g.world.step()
+       g.generation++
+     }
+   },
    overlays(){present();if(blocked())input.clear()}
  }
 }

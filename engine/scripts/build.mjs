@@ -88,6 +88,11 @@ function media(path,expected){
   return key
 }
 manifest.player=media('models/player.bin.gz')
+if(maps.includes('campus')){
+  const {planAssets,planPath}=await import('../../models/southwest-walk/planAssets.mjs')
+  const packed=siteGzip(Buffer.from(JSON.stringify(planAssets())),{level:dev?2:9})
+  payload(planPath(hash(packed)),packed)
+}
 // Optional local model for the southwest parking row. Use the regular
 // manifest and offline payloads so unmodified builds request no extra files.
 const whale=process.argv.find(arg=>arg.startsWith('--blue-whale='))

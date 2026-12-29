@@ -7,6 +7,7 @@ import {trail} from './trail.mjs'
 import {alley} from './alley.mjs'
 
 import {loadBlueWhale} from './blueWhale.mjs'
+import {boardMaterial,planWidth} from './campusPlan.mjs'
 
 // Keep rental templates and yellow bays untouched. The two levels of the
 // blue row use identical placement, sharing the release's vertex buffers.
@@ -66,13 +67,25 @@ function parking(T,GLTFLoader,models,ground,block,scene,files,read){
   return ready
 }
 
-export function installSouthwest({T,R,GLTFLoader,merge,w,view,models,capture,active,files,read}){
+// Use the host's input edge, after menus and conversations. Never swallow a
+// dismount, held item, nearby interaction or the fitted motor's boarding key.
+export function freeToUse(w,primaryBusy){
+  const a=w.actor,s=w.state
+  if(a.riding||a.seated||a.transition||a.righting||a.loading||a.held||a.device||a.racket||
+    a.tether||a.flight||a.water?.swimming||a.stumble||s.ragdoll||s.social?.reply||s.badminton||
+    s.football||s.training||w.movement?.handsBusy?.()||w.passengerSeat||w.guestFleet?.seat)return false
+  return !(primaryBusy()||w.floorTransfer||w.courtPartner||w.parcelPrompt()||w.focus()||
+    w.panelFocus()||w.seatChoice()||w.society.errands.target()||w.society.errands.greeting()||
+    w.society.touch()||w.hailable()||w.rhythm.focus(w)||w.binRide?.target())
+}
+
+export function installSouthwest({T,R,GLTFLoader,merge,w,view,models,capture,active,files,read,contacts,primaryBusy}){
   const map=w.physics.stream?.data
   if(w.def.id!=='campus'||!map)return
   const ground=(x,z)=>map.height(x,z)
   const isDark=()=>w.state.hour>=18.15||w.state.hour<6
-  let number=0,door,decor,dark,ready,vehicles
-  const high=view.renderer.capabilities.maxTextureSize>=8192&&(capture||new URLSearchParams(location.search).get("quality")==="clear")
+  let number=0,door,decor,dark,ready,vehicles,board,camera,owner
+  const width=planWidth(view,new URLSearchParams(location.search).get('quality')==='clear')
   const group=new T.Group()
   group.name='西南门至小五山宿舍'
   const block=(x,y,z,a,b,c,angle=0)=>{
@@ -80,64 +93,75 @@ export function installSouthwest({T,R,GLTFLoader,merge,w,view,models,capture,act
       throw Error('Invalid southwest placement '+[x,y,z,a,b,c,angle])
     const shape=R.ColliderDesc.cuboid(a*.5,b*.5,c*.5).setTranslation(x,y,z)
       .setRotation({x:0,y:Math.sin(angle*.5),z:0,w:Math.cos(angle*.5)}).setFriction(.76)
-    return w.physics.attachSkin('southwest.walk.'+(++number),shape).collider
+    const id='southwest.walk.'+(++number)
+    const skins=[w.physics.attachSkin(id,shape).collider]
+    if(contacts)skins.push(contacts.add(id,shape))
+    return skins
   }
 
   function decorate(){
     dark=isDark()
     // Lighting changes do not remount physics or reset the gate.
     const ctx=workshop(T,merge,ground,decor?()=>{}:block,dark)
-    ctx.high=high
+    ctx.board=board.material
     courtyard(ctx);trail(ctx);entrance(ctx);alley(ctx)
     if(decor){
       const mats=new Set()
       group.remove(decor)
       for(const mesh of decor.children){mesh.geometry.dispose();mats.add(mesh.material)}
-      for(const m of mats){m.map?.dispose();m.dispose()}
+      for(const m of mats)if(m!==board.material){m.map?.dispose();m.dispose()}
     }
     decor=ctx.finish()
     group.add(decor)
   }
   function mount(){
+    board=boardMaterial(T,width,files,read)
     decorate()
-    ready=parking(T,GLTFLoader,models,ground,block,group,files,read).then(v=>{vehicles=v})
-    door=gate(()=>workshop(T,merge,ground,block,dark),block,ground,group)
+    ready=Promise.all([parking(T,GLTFLoader,models,ground,block,group,files,read),board.ready]).then(([v])=>{vehicles=v})
+    owner=w.actor
+    door=gate(()=>workshop(T,merge,ground,block,dark),block,ground,group,owner)
+    contacts?.publish()
     view.scene.add(group)
   }
   const button=document.createElement('button')
   button.type='button';button.hidden=true
   button.style.cssText='position:fixed;z-index:35;left:50%;bottom:19%;transform:translateX(-50%);padding:10px 18px;color:#fff9e9;background:#154c44f2;border:1px solid #ffffff65;border-radius:12px;box-shadow:0 3px 14px #14291e30;font:bold 15px "Microsoft YaHei",sans-serif;white-space:nowrap;cursor:pointer'
   document.body.append(button)
-  const canUse=()=>door?.near(w.actor.p)&&active()&&!w.actor.seated
-  function toggle(e){
-    if(!canUse())return
-    e.preventDefault();e.stopImmediatePropagation()
-    if(!e.repeat)door.toggle()
+  const canUse=()=>door?.near(w.actor.p)&&active()&&freeToUse(w,primaryBusy)
+  function use(){
+    if(!canUse())return false
+    door.toggle()
+    return true
   }
-  addEventListener('keydown',e=>{
-    if(e.code==='KeyE'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,[contenteditable]'))toggle(e)
-  },true)
   button.addEventListener('pointerdown',e=>e.stopPropagation())
-  button.addEventListener('click',toggle)
+  button.addEventListener('click',use)
+  const local=([x,,z])=>x> -850&&x< -389&&z>180&&z<640
   function refresh(){
-    const [x,,z]=w.actor.p
-    const near=x> -850&&x< -389&&z>180&&z<640
-    if(!door&&(near||capture))mount()
-    group.visible=near||capture
+    const near=local(w.actor.p)||!!camera&&local(camera)
+    if(!door&&near)mount()
+    // A load replaces the actor object. Ordinary walking must never
+    // auto-open the gate or change the outcome of a closing sweep.
+    if(door&&owner!==w.actor){
+      owner=w.actor
+      if(door.restored(owner))contacts?.publish()
+    }
+    group.visible=near
     if(door&&group.visible&&dark!==isDark())decorate()
     button.hidden=capture||!canUse()
     if(button.hidden)return
     const {waiting,goal}=door.state()
-    const caption=waiting?'门扇前有人，请让开':goal?'E　关闭宿舍铁门':'E　打开宿舍铁门'
+    const caption=waiting?'门扇前有人，请让开':(view.compact?'':'E　')+(goal?'关闭宿舍铁门':'打开宿舍铁门')
     if(button.textContent!==caption)button.textContent=caption
   }
   refresh()
   return {
+    use,
+    frameFrom(eye){camera=eye;refresh()},
     step(dt){
       refresh()
-      if(door)door.step(dt,w.actor.p,w.actor.riding)
+      if(door?.step(dt,w.actor.p,w.actor.riding||w.movement?.ridingLocal?.()))contacts?.publish()
     },
-    inspect:()=>({gate:door?.state(),vehicles,colliders:number,dark,high}),
+    inspect:()=>({gate:door?.state(),vehicles,colliders:number,dark,high:width===8192,width}),
     ready:()=>ready
   }
 }

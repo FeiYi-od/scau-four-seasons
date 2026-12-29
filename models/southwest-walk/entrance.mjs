@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 import {foliage} from './foliage.mjs'
-import {planSurface} from './campusPlan.mjs'
 // 西南门 · 现有门柱、花坛、西岗亭、蒲葵和校门路面均沿用原场景。
 // 局部坐标取自 src/campus/entrance.py；u 向东，v 沿粤汉路向北。
 import {gateYaw,c,s,gate,width,outer,start,end,pavement} from './footway.mjs'
@@ -337,7 +336,7 @@ function signs(ctx) {
   board.slab(0,.482,0,3.743,.029,.511,0x9e907f)
   board.slab(0,1.393,0,3.597,1.84,.122,trim)
   board.slab(0,1.393,.061,3.521,1.766,.011,0x202423)
-  board.face(0,1.393,.067,3.49,1.745,planSurface(T,ctx.high))
+  board.face(0,1.393,.067,3.49,1.745,ctx.board)
   for (const s of [-1,1]) {
     board.slab(s*1.779,1.393,.071,.041,1.834,.041,trim)
     board.slab(0,1.393+s*.898,.071,3.548,.04,.041,trim)

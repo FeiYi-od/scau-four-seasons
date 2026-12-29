@@ -1,7 +1,5 @@
-import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {installSouthwest} from '../../../models/southwest-walk/index.mjs'
 import R from '@dimforge/rapier3d-compat'
 import {ModSpace} from '../mods/runtime'
 import * as gfx from '../mods/graphics'
@@ -144,9 +142,19 @@ async function start(){
     await mods.restore()
     addEventListener('pagehide',()=>mods.stop())
   }
-  const southwest=installSouthwest({T,R,GLTFLoader,merge:mergeGeometries,w,view,models:data.models,capture,
-    files:manifest.files,read:inflate,
-    active:()=>!hud.paused&&!view.phone&&!playback&&!mods?.inActivity})
+  // The independent workshop has neither the campus models nor their data.
+  const southwest=__MODULAR__&&mapId==='campus'?
+    (await import('../../../models/southwest-walk/index.mjs')).installSouthwest({
+      T:await import('./southwestGraphics'),R,GLTFLoader,merge:mergeGeometries,w,view,models:data.models,capture,
+      files:manifest.files,read:inflate,contacts:control?.contacts,
+      active:()=>input.active&&!input.editing&&!hud.paused&&!view.phone&&!view.phoneLens&&!view.transit?.active&&
+        !input.replying()&&!playback&&!mods?.inActivity&&!hud.roomHandoff?.()&&!hud.roomRide?.(),
+      primaryBusy:()=>!!hud.movement?.()?.actions.some(a=>a.id==='use')
+    }):undefined
+  if(southwest){
+    const previous=input.onMovementKey
+    input.onMovementKey=code=>code==='KeyE'&&southwest.use()||!!previous?.(code)
+  }
   function stepCampus(){
     if(!control||control.campusInput())input.tick(DT)
     southwest?.step(DT)
@@ -239,7 +247,9 @@ async function start(){
   }
   const api={
     ...(capture?{renderSteps,southwest:southwest?.inspect,southwestReady:southwest?.ready,deviceImage:()=>view.activePlayer.display.snapshot(),
-      devicePending:()=>hud.phone.displayPending,frameFrom:view.frameFrom.bind(view),audio:{ready:()=>audioReady,inspect:()=>hud.sound.inspect(),begin:()=>hud.sound.begin(),finish:()=>hud.sound.finish()},
+      devicePending:()=>hud.phone.displayPending,
+      frameFrom:(pose:Parameters<View['frameFrom']>[0])=>{view.frameFrom(pose);southwest?.frameFrom(pose?.eye)},
+      audio:{ready:()=>audioReady,inspect:()=>hud.sound.inspect(),begin:()=>hud.sound.begin(),finish:()=>hud.sound.finish()},
       review:(record:Recording)=>{
       if(mods?.inActivity||!input.active)throw Error('dismiss-phone')
       playback=new Playback(w,record,initial)
