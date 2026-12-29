@@ -35,8 +35,7 @@ test('Jiaosan / only the surveyed lawn copies in the original fragment are lower
 
 test('Jiaosan / the north walk, both wings and the road cover the original lawn without opening the edge',()=>{
   const def=compile(loadSources('campus'),'campus'),atlas=def.atlas!,s=surfaceFor(def)!
-  const reader=new SpatialPages(atlas,'.'),ref=reader.locate({page:north.page,chunk:11,sourceFace:56})
-  const project=groundProjection(atlas,s,ref.bounds)
+  const reader=new SpatialPages(atlas,'.')
   const lots:Lot[]=[],walk=new T.Group()
   for(const build of [third.build,boulevard])build(s,p=>{
     if(Math.abs(p[0]+685)>56)return
@@ -48,6 +47,9 @@ test('Jiaosan / the north walk, both wings and the road cover the original lawn 
   walk.updateMatrixWorld(true)
   const points=[
     [-685.052872,-120.340189,3.6146],[-685,-120.70,3.4444],[-684.901,-120.376,3.5734],
+    // The narrow strip on the player's left belongs to a second page.
+    [-684.7,-120.65,3.4391],[-684.77,-120.72,3.4116],[-684.699,-121.04,3.2808],
+    [-684.7,-125.95,1.612],[-678.79,-125.832,1.6132],[-694.83,-126.15,1.5948],
     [-681.802,-121.8,2.3585],[-683.068,-121.988,2.5636],
     // Test both sides of the raised planting edge. Its exact X rounds
     // from -690.080299 to -690.080 in the packed 2 mm render mesh.
@@ -55,36 +57,52 @@ test('Jiaosan / the north walk, both wings and the road cover the original lawn 
     [-681.036,-123.968,1.7176,0xb49b8c],[-680.996,-123.968,1.7787,0x889150],
     [-690.5,-122.4,3.0181],[-690.5,-126.4,1.5961],[-690.5,-126.23,1.5953]
   ].map(([x,z,y,color])=>({x,z,y,color,ray:new T.Raycaster(new T.Vector3(x,y+.2,z),new T.Vector3(0,-1,0)),soil:-Infinity}))
-  const copies=north.limits.map(()=>0)
+  const apron=[[-685,-118.4,3.898],[-687,-118.7,3.8814],[-689,-118.9,3.857],[-683,-118.04,3.9135]]
+    .map(([x,z,y])=>({x,z,y,ray:new T.Raycaster(new T.Vector3(x,y+.2,z),new T.Vector3(0,-1,0)),brick:-Infinity}))
   const hit=new T.Vector3()
   let curb=0
-  for(const {chunk,fragment,part,position,ink} of reader.blocks(ref)){
-    if(part[5]||!(ink instanceof Uint8Array))continue
-    const {position:p,ink:c}=project(chunk,fragment,part,position.slice(),ink.slice())
-    if(chunk!==11)continue
-    const [,ox,oy,oz,q]=part
-    const v=(i:number)=>new T.Vector3(ox+p[i]*q,oy+p[i+1]*q,oz+p[i+2]*q)
-    for(let i=0,k=0;i<p.length;i+=3,k+=4){
-      const rgb=c[k]*65536+c[k+1]*256+c[k+2]
-      if(rgb===0xb5ad99&&p[i]===5750&&p[i+1]===-4716&&p[i+2]===-7700)curb++
-      if(rgb!==0x99b761||c[k+3]!==4)continue
-      const j=north.limits.findIndex(([x,,z])=>p[i]===x&&p[i+2]===z)
-      if(j>=0){
-        assert.equal(p[i+1],north.limits[j][3],'unseated lawn corner '+j)
-        copies[j]++
+  for(const source of [north,north.fan]){
+    const ref=reader.locate({page:source.page,chunk:source.chunk,sourceFace:38})
+    const project=groundProjection(atlas,s,ref.bounds)
+    const copies=source.limits.map(()=>0)
+    for(const {chunk,fragment,part,position,ink} of reader.blocks(ref)){
+      if(part[5]||!(ink instanceof Uint8Array))continue
+      const {position:p,ink:c}=project(chunk,fragment,part,position.slice(),ink.slice())
+      if(chunk!==source.chunk)continue
+      const [,ox,oy,oz,q]=part
+      const v=(i:number)=>new T.Vector3(ox+p[i]*q,oy+p[i+1]*q,oz+p[i+2]*q)
+      for(let i=0,k=0;i<p.length;i+=3,k+=4){
+        const rgb=c[k]*65536+c[k+1]*256+c[k+2]
+        if(rgb===0xb5ad99&&p[i]===5750&&p[i+1]===-4716&&p[i+2]===-7700)curb++
+        if(i%9===0&&rgb===0xa87d6b){
+          const a=v(i),b=v(i+3),d=v(i+6)
+          for(const point of apron)if(point.ray.ray.intersectTriangle(a,b,d,false,hit))
+            point.brick=Math.max(point.brick,hit.y)
+        }
+        if(rgb!==0x99b761||c[k+3]!==4)continue
+        const j=source.limits.findIndex(([x,,z])=>p[i]===x&&p[i+2]===z)
+        if(j>=0){
+          assert.equal(p[i+1],source.limits[j][3],'unseated lawn corner '+source.page+'/'+j)
+          copies[j]++
+        }
+        if(i%9)continue
+        const a=v(i),b=v(i+3),d=v(i+6)
+        for(const point of points)if(point.ray.ray.intersectTriangle(a,b,d,false,hit))
+          point.soil=Math.max(point.soil,hit.y)
       }
-      if(i%9)continue
-      const a=v(i),b=v(i+3),d=v(i+6)
-      for(const point of points)if(point.ray.ray.intersectTriangle(a,b,d,false,hit))
-        point.soil=Math.max(point.soil,hit.y)
     }
+    // Include the split skirt endpoints and fine fan emitted by settleGrade.
+    assert.deepEqual(copies,source===north?[4,4,3,5,8,2,3,5,4,6,2,2,4,7,2,7,2,3,6,9,2,2]:[1,5,3,3,4,2])
   }
   assert.equal(curb,3,'preserve the original road skirt')
-  // Count raw corners, including the two coincident skirt endpoints
-  // at (-679,-122.2) omitted by the visible-triangle capture.
-  assert.deepEqual(copies,[3,5,8,2,3,5,4,6,2,2,7,2,7,2,3,9,2,2])
+  for(const {x,z,y,ray,brick} of apron){
+    assert(Math.abs(brick-y)<.001,'brick missing '+[x,z])
+    assert(s.levels(x,z).some(t=>t.id.startsWith('surface.hs2-third-walk1-deck')))
+    assert(!ray.intersectObject(walk,true).some(t=>t.object instanceof T.Mesh&&t.face&&
+      t.object.geometry.getAttribute('ink').array[t.face.a*4+3]===4),'lawn over brick '+[x,z])
+  }
   for(const {x,z,y,color,ray,soil} of points){
-    const id=z< -126?'surface.hs2-boulevard-deck':'surface.hs2-third-walk1-deck'
+    const id=z< -125.8?'surface.hs2-boulevard-deck':'surface.hs2-third-walk1-deck'
     const support=s.levels(x,z).find(t=>t.id.startsWith(id))
     const tile=ray.intersectObject(walk,true).find(t=>Math.abs(t.point.y-y)<.001)
     const detail=JSON.stringify({x,z,y,soil,support,tile:tile?.point.y})
