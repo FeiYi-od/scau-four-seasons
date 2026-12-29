@@ -182,7 +182,7 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
     }
     const turf=rendered&&!plan?seatTurf(atlas,grove,key,chunk,part,position,ink):undefined
     if(rendered&&!plan){
-      gradeFragment(s.west,part,band,position,ink,!unbedded)
+      gradeFragment(s.west,part,band,position,ink,!unbedded,key,chunk,fragment)
       const seated=unseated?undefined:settleGrade(atlas,s,key,chunk,fragment,part,position,ink,parents)
       if(seated){position=seated.position;ink=seated.ink;parents=seated.parents}
       const campus=fitSongshan(atlas,s,key,chunk,part,position,ink,parents)

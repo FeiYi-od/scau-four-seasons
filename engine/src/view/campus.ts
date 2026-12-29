@@ -442,7 +442,7 @@ export class Landscape{
       // Consume signed seam coordinates before applying a local grade.
       const turf=seatTurf(this.atlas,this.planting,e.row[11],chunks.length,part,position,ink)
       if(turf)turfIndices.set(chunks.length,turf)
-      gradeFragment(this.contacts.west,part,e.row[0],position,ink)
+      gradeFragment(this.contacts.west,part,e.row[0],position,ink,true,e.row[11],chunks.length,n)
       const joined=settleGrade(this.atlas,this.contacts,e.row[11],chunks.length,n,part,position,ink,split)
       if(joined){
         position=joined.position;ink=joined.ink;split=joined.parents
