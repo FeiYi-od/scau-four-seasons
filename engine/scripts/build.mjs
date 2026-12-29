@@ -88,6 +88,16 @@ function media(path,expected){
   return key
 }
 manifest.player=media('models/player.bin.gz')
+// Optional local model for the southwest parking row. Use the regular
+// manifest and offline payloads so unmodified builds request no extra files.
+const whale=process.argv.find(arg=>arg.startsWith('--blue-whale='))
+if(whale&&maps.includes('campus')){
+  const {parkingAssets}=await import('../../models/southwest-walk/blueWhaleAssets.mjs')
+  for(const [key,bytes] of await parkingAssets(whale.slice('--blue-whale='.length))){
+    const packed=siteGzip(bytes,{level:dev?2:9})
+    payload(key+hash(packed).slice(0,12)+'.gz',packed)
+  }
+}
 // Optional player models are independent of the resident atlas below.
 if(maps.includes('campus')&&!disabled.includes('campus.people')&&!process.argv.includes('--no-cast'))
   manifest.characters=(await import('./art/cast.mjs')).shipCast(media)

@@ -1,3 +1,7 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {installSouthwest} from '../../../models/southwest-walk/index.mjs'
 import R from '@dimforge/rapier3d-compat'
 import {ModSpace} from '../mods/runtime'
 import * as gfx from '../mods/graphics'
@@ -140,8 +144,12 @@ async function start(){
     await mods.restore()
     addEventListener('pagehide',()=>mods.stop())
   }
+  const southwest=installSouthwest({T,R,GLTFLoader,merge:mergeGeometries,w,view,models:data.models,capture,
+    files:manifest.files,read:inflate,
+    active:()=>!hud.paused&&!view.phone&&!playback&&!mods?.inActivity})
   function stepCampus(){
     if(!control||control.campusInput())input.tick(DT)
+    southwest?.step(DT)
     mods?.beforeStep()
     const events=w.step()
     mods?.afterStep(events)
@@ -230,7 +238,7 @@ async function start(){
       image:image?view.renderer.domElement.toDataURL('image/jpeg',.925):undefined}
   }
   const api={
-    ...(capture?{renderSteps,deviceImage:()=>view.activePlayer.display.snapshot(),
+    ...(capture?{renderSteps,southwest:southwest?.inspect,southwestReady:southwest?.ready,deviceImage:()=>view.activePlayer.display.snapshot(),
       devicePending:()=>hud.phone.displayPending,frameFrom:view.frameFrom.bind(view),audio:{ready:()=>audioReady,inspect:()=>hud.sound.inspect(),begin:()=>hud.sound.begin(),finish:()=>hud.sound.finish()},
       review:(record:Recording)=>{
       if(mods?.inActivity||!input.active)throw Error('dismiss-phone')
