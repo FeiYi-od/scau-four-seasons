@@ -1,0 +1,226 @@
+{
+  "site": "LS-013",
+  "status": "独立候选",
+  "installed": false,
+  "original_audit": {
+    "scope": "原样取件检查，不代表候选已装配或通过入库验收。",
+    "margin_m": 26.0,
+    "schema": 1,
+    "site": "LS-013",
+    "source": {
+      "file": "Wushan-R74.4.blend",
+      "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+      "bytes": 3756618205
+    },
+    "edited": {
+      "file": "site.blend",
+      "sha256": "3a2df61fc1cd894993c2a2c448616a1300f19cebae4a4610764c67e36d0e775c",
+      "bytes": 48070306
+    },
+    "manifestSha256": "072f2af4da111c11a470e492c798763f362edab135959e5840adf093e1a8513a",
+    "issues": [],
+    "changes": [],
+    "ok": true,
+    "summary": {
+      "editable": 3,
+      "references": 33,
+      "dependencies": 0,
+      "changed": 0,
+      "info": 0,
+      "warning": 0,
+      "error": 0
+    }
+  },
+  "evidence": [
+    {
+      "source": "手持录像 · 珠江路（自东始往返）.mov",
+      "details": [
+        "02:17 红满堂西侧及东入口",
+        "02:35 向西看沿路立面",
+        "04:55 洪泽路口向东看楼号圆牌",
+        "04:57、04:59 北立面和窗格"
+      ]
+    },
+    {
+      "source": "https://www.openstreetmap.org/way/383469181",
+      "details": [
+        "主仓对应楼体轮廓与方位"
+      ]
+    }
+  ],
+  "protected": [
+    {
+      "id": "wsp.4a47779383e01a1eb15dd36f",
+      "name": "参照 R74 · 场坪 · 台阶基座与分层侧壁"
+    },
+    {
+      "id": "wsp.5f0864df775860b20c1c9277",
+      "name": "参照 R74 · 场坪 · 开口踏步与铺地收边"
+    },
+    {
+      "id": "wsp.756dff8be04ed774c217114a",
+      "name": "参照 R74 · 坡地台基 · 压顶与勒脚"
+    },
+    {
+      "id": "wsp.7ca24d719ca87ff85bcb03b7",
+      "name": "参照 R74 · 坡地台基 · 立面至地基"
+    },
+    {
+      "id": "wsp.7a1a8a5548f7d66d2d374bae",
+      "name": "参照 R74 · 建筑外墙 · 水平散水"
+    },
+    {
+      "id": "wsp.ea15e6a69d22d3860a62c7e9",
+      "name": "参照 R74 · 路缘构造 · 路牙、边沟与排水箅"
+    },
+    {
+      "id": "wsp.92b2abdb11b6ba815ecf1180",
+      "name": "参照 R74 · 门廊 · 承托与接地踏步"
+    },
+    {
+      "id": "wsp.3a75460455c248ea1ce258ff",
+      "name": "参照 R74 · 门廊 · 防滑刻边"
+    },
+    {
+      "id": "wsp.6e6b9550552f565fabaf30db",
+      "name": "参照 R74.2 · 坡地楼梯 · 圆管扶手与踏步底座"
+    },
+    {
+      "id": "wsp.9de4c257d21dcb06c4861c72",
+      "name": "参照 五山地貌 · DSM 滤波与场坪修正"
+    },
+    {
+      "id": "wsp.e43275d10855d32dea5ada4a",
+      "name": "参照 校园车行道"
+    },
+    {
+      "id": "wsp.0c287795855795399368bf32",
+      "name": "参照 路缘石及慢行带"
+    }
+  ],
+  "verification": {
+    "candidate": {
+      "objects": 199,
+      "bbox": [
+        0.299054,
+        0.798082,
+        0.045144,
+        0.897891
+      ],
+      "top_z_m": 19.3248,
+      "approaches": {
+        "west": {
+          "samples": 3240,
+          "max_step_m": 0.15965,
+          "width_m": 1.04,
+          "clear_height_m": 2.0
+        },
+        "east": {
+          "samples": 3429,
+          "max_step_m": 0.14,
+          "width_m": 1.04,
+          "clear_height_m": 2.0
+        }
+      }
+    },
+    "before": {
+      "matched_cameras_and_sun": true,
+      "source_objects": 3
+    },
+    "host": {
+      "west": {
+        "x": -19.701,
+        "local_y_m": [
+          -2.845,
+          0.925
+        ],
+        "verge_world_z_m": [
+          2.142255,
+          2.253229
+        ],
+        "step_m": [
+          0.061067,
+          0.172041
+        ],
+        "samples": 101
+      },
+      "east": {
+        "x": 20.0405,
+        "local_y_m": [
+          -3.93,
+          1.59
+        ],
+        "verge_world_z_m": [
+          3.765549,
+          3.924357
+        ],
+        "step_m": [
+          0.009939,
+          0.168747
+        ],
+        "samples": 101
+      },
+      "west_conflict_above_threshold_m": 1.147,
+      "north_retained": [
+        [
+          "承托与接地踏步",
+          [
+            -732.019165,
+            -81.825264,
+            3.188015
+          ],
+          [
+            -728.777039,
+            -79.556343,
+            3.839796
+          ]
+        ],
+        [
+          "防滑刻边",
+          [
+            -731.488342,
+            -79.635384,
+            3.556489
+          ],
+          [
+            -729.278198,
+            -79.586975,
+            3.563488
+          ]
+        ]
+      ],
+      "south_retained": [
+        [
+          "承托与接地踏步",
+          [
+            -732.214966,
+            -98.961578,
+            2.405652
+          ],
+          [
+            -728.972778,
+            -95.762741,
+            3.839796
+          ]
+        ],
+        [
+          "防滑刻边",
+          [
+            -731.724854,
+            -98.930946,
+            3.009596
+          ],
+          [
+            -729.503662,
+            -97.952614,
+            3.503496
+          ]
+        ]
+      ]
+    }
+  },
+  "blockers": [
+    "受保护的水平散水高出新西门槛 1.147 米，南北原有踏步及坡地台基保持不变。整校装配前须单独核对与处理共用几何，禁止直接替换。"
+  ],
+  "tour_seconds": null
+}
