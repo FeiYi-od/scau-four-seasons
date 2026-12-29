@@ -5,6 +5,7 @@ import type {World} from './world'
 type Floor={id:string,y:number}
 const west='surface.hsreal-1113-west-floor.'
 const room='surface.huashan-13-slab.'
+const wall='surface.huashan-13-wall.'
 
 // The collision shell is absent from levels(). Check the physical
 // support, including in gaps where the only archived level is a roof.
@@ -22,10 +23,30 @@ export function huashanCourtFoot(w:World,held:string[]){
   if(!hit||Math.abs(hit.y-y)>.04)return
   const levels=s.levels(x,z)
   const inside=levels.some(q=>q.id.startsWith(room)&&Math.abs(q.y-.93)<.005)
-  if(!huashanCourtFooting(hit)&&!(inside&&hit.id.startsWith(west)&&Math.abs(hit.y-.6)<.005))return
+  const buried=huashanCourtFooting(hit)
+  if(!buried){
+    // The centre ray can miss the new sill while the capsule intersects
+    // the slab edge or a projecting pier. Only remove those two contacts
+    // when proving that the old landing was otherwise unobstructed.
+    if(!hit.id.startsWith(west)||Math.abs(hit.y-.6)>.005)return
+    const blocked=p.standBlocker(foot,ignore)
+    if(!blocked||!blocked.startsWith(room)&&!blocked.startsWith(wall))return
+    const added=(s.pages.get(s.cell(x,z))??[]).map(r=>r.key)
+      .filter(id=>id.startsWith(room)||id.startsWith(wall))
+    const prior=[...ignore,...added]
+    if(p.standBlocker(foot,prior))return
+    // Retreat towards the open court (+Z) on the same flat paving.
+    // Never cross a gap or another obstacle to get around a closed door.
+    for(let i=1;i<=26;i++){
+      const at:Vec=[x,hit.y+.015,z+i*.025]
+      const support=p.support(at,.05,.07,ignore)
+      if(support?.id!==hit.id||Math.abs(support.y-hit.y)>.005||p.waterAt(at))break
+      if(!p.standBlocker(at,ignore,0,.012)&&p.clearStandingSegment(foot,at,prior))return at
+    }
+  }
   // Keep XZ only above the first open-air landing. A closed room or
   // a blocked landing should use the outdoor arrival instead.
-  const floor=!inside&&levels.find(q=>q.y>=-2.22)
+  const floor=buried&&!inside&&levels.find(q=>q.y>=-2.22)
   if(floor&&floor.y>=.59&&floor.y<=1.08&&
      (floor.id.startsWith(west)||floor.id.startsWith('surface.hs17-floor.'))){
     const top:Vec=[x,floor.y+.015,z]

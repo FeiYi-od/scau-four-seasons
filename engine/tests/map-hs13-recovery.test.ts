@@ -13,6 +13,10 @@ await ready()
 const def=compile(loadSources('campus'),'campus')
 const yard='campus.hs.yard'
 const below:Vec=[-1082.4,-2.188,-388.9]
+const published={
+  version:'2b1522d856d39957b03cc43d6ac168788ed1ac590b13da3dfba8b712f23a3f96',
+  compatibility:'388683afc63dbc0aa259e7cc69dfb10887067ce881fbc8d5e1e155cd2e003111'
+}
 
 // Before the fix a shared pin on the footing was accepted. After
 // settling the player and lastSafe both had a sole height of -2.18792.
@@ -123,6 +127,49 @@ test('HS13 / old landing under the new room slab returns to the outdoor arrival 
     const legit=stranded(w,[-1091.7,-1.728,-384.61])
     assert.equal(w.resume(legit),'exact')
     assert.deepEqual(w.actor.p,legit.state.actor.p)
+  }finally{w.dispose()}
+})
+
+test('HS13 / retreat from a new sill or pier only on the original west landing',()=>{
+  const w=new World(def,true)
+  try{
+    w.run({type:'travel',id:yard})
+    w.advance(45)
+    const p=w.physics,skip=['player']
+    for(const [x,z] of [[-1097,-391.95],[-1097,-391.8],[-1097.45,-391.65]]){
+      const foot:Vec=[x,.612,z],base=stranded(w,foot)
+      w.load(base)
+      const original=p.support(foot,.05,.07,skip)!.id
+      assert.match(original,/^surface\.hsreal-1113-west-floor\./)
+      assert.match(p.standBlocker(foot,skip)!,/^surface\.huashan-13-(slab|wall)\./)
+      for(const save of [base,{...base,...published}]){
+        const before=structuredClone(save)
+        assert.equal(w.resume(save),save===base?'exact':'upgrade')
+        assert.deepEqual(save,before)
+        const at=w.actor.p
+        assert.equal(at[0],x)
+        assert(at[2]>z&&at[2]-z<.35)
+        assert.equal(p.support(at,.05,.07,skip)?.id,original)
+        assert.equal(p.standBlocker(at,skip),null)
+        assert.deepEqual(w.state.lastSafe.p,at)
+        assert.deepEqual(w.actor.returnPoint?.p,at)
+        w.advance(24)
+        assert(w.actor.grounded&&dist(w.actor.p,at)<.01)
+      }
+    }
+    // Adjacent clear paving, lower court, the room and its roof, and
+    // two walkable floors sharing the same stair column must stay put.
+    const clear:Vec[]=[[-1097,.612,-391.55],[-1091.7,-1.728,-384.61],
+      [-1097,.942,-393],[-1097,14.032,-393],[-1078.9,.962,-393.22],[-1078.9,4.132,-393.22]]
+    for(const at of clear){
+      const base=stranded(w,at)
+      for(const save of [base,{...base,...published}]){
+        assert.equal(w.resume(save),save===base?'exact':'upgrade')
+        assert.deepEqual(w.actor.p,at)
+        assert.equal(p.standBlocker(at,skip),null)
+        assert(p.support(at,.05,.07,skip))
+      }
+    }
   }finally{w.dispose()}
 })
 
