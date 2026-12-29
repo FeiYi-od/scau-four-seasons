@@ -47,7 +47,7 @@ def compile_site(target, sources, *, baseline=False):
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         shell = Path(tmp) / "shell"
         subprocess.run([sys.executable, "-I", "-B", str(ROOT / "tools/landing/build.py"),
-                        "--out", str(shell), "--player-build", meta["build"]],
+                        "--out", str(shell)],
                        check=True)
         # Assemble a temporary input tree. Release.verify copies only files
         # addressed by this build, never node_modules, unlisted files or logs.

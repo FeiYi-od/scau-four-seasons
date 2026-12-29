@@ -225,7 +225,7 @@ jobs:
           args=()
           if [[ -n "$CATALOGUE" ]]; then args+=(--art "$CATALOGUE"); fi
           python3 -I tools/gamekit/capacity.py --site "$RUNNER_TEMP/site" \
-            --tree "$tree" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+            --check-downloads --tree "$tree" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 首页、影集、起点搜索与真实游戏启动
         id: browser
         run: |

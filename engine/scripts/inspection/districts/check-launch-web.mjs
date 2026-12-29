@@ -52,9 +52,10 @@ try{
       return el?.dataset.id===id&&el.naturalWidth>0&&!el.hasAttribute('aria-busy')
     },id)
     // A cached shared URL may have a stale version. Never forward it to the player.
-    await p.goto(url+'?quality=clear&v=old&debug=1')
-    const build=await p.locator('html').getAttribute('data-build')
-    const target=game+'?quality=clear'+(build?'&v='+build:'')+'#'
+    await p.goto(url+'?quality=clear&v=old&debug=1&v=older#'+first)
+    assert.equal(p.url(),url+'?quality=clear&debug=1#'+first)
+    assert.equal(await p.locator('html').getAttribute('data-build'),null)
+    const target=game+'?quality=clear#'
     await image(first)
     await p.waitForLoadState('networkidle')
     const css=style?assets.get(prefix+style.slice(2)).length:0
@@ -127,7 +128,7 @@ try{
       await image(menu.find(site=>site.main.startsWith('district.qilin32.')).main)
       await p.goto(url+'#'+first)
       await image(first)
-      assert.equal(await p.locator('#play').getAttribute('href'),game+(build?'?v='+build:'')+'#'+first)
+      assert.equal(await p.locator('#play').getAttribute('href'),game+'#'+first)
       await p.keyboard.press('ArrowRight')
       await image(nextPoint)
     }

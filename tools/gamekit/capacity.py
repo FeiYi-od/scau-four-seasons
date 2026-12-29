@@ -87,6 +87,20 @@ def distribution(sizes):
     return dict(result.most_common())
 
 
+def downloads(paths):
+    """Keep the live motion attribution ZIPs and tiny legacy bookmarks on the site."""
+    for path, size in paths.items():
+        key = path.lower()
+        if re.fullmatch(r"motion/sources\.[0-9a-f]{12}\.zip", key):
+            continue
+        if key.startswith("archive/") and key.rsplit("/", 1)[-1] in {
+                "index.html", ".nojekyll", "credits.txt"} and size <= 65536:
+            continue
+        if (key.startswith(("archive/", "downloads/")) or
+                key.endswith((".zip", ".7z", ".rar", ".tar", ".tar.gz", ".tar.xz", ".tgz", ".blend"))):
+            yield path
+
+
 def measure(site, baseline=None):
     """Overlay by exact path. An absent older hash still consumes space until retired."""
     existing = baseline if baseline is not None else {}
@@ -95,6 +109,9 @@ def measure(site, baseline=None):
     report = dict(budget=BUDGET, files=len(site), bytes=sum(site.values()), projected=total,
                   headroom=BUDGET-total, categories=distribution(merged),
                   largest=sorted(merged.items(), key=lambda pair: (-pair[1], pair[0]))[:12])
+    # Unchanged paths on the remote are still counted but don't penalise new submissions.
+    report["downloads"] = sorted(p for p in downloads(site) if site[p] != existing.get(p))
+    report["downloadBytes"] = sum(site[p] for p in report["downloads"])
     if baseline is not None:
         delta = {p: n-existing.get(p, 0) for p, n in site.items() if n != existing.get(p, 0)}
         report.update(existing=sum(existing.values()), additional=total-sum(existing.values()),
@@ -126,6 +143,9 @@ def markdown(result):
         lines.append(f'对照 gh-pages <code>{r["baseline"][:12]}</code>。')
     if "warning" in r:
         lines.append("**未取得完整线上基线。只列候选包大小，整站余量未知，请在完整 Pages 副本复核。**")
+    if r.get("downloads"):
+        lines.append(f'**含 {len(r["downloads"])} 个待迁出文件，共 {mib(r["downloadBytes"])}。'
+                     '请将历史站点、下载包和建模母件放到 GitHub Releases。**')
     if r["headroom"] < 0:
         lines.append("**超过 1 GB 预算。先检查旧版本和重复资源，复核实际发布目录。**")
     elif "warning" not in r and r["headroom"] < BUDGET // 10:
@@ -148,6 +168,7 @@ def main():
     cli.add_argument("--art", type=Path, help="同时叠加单独生成的美术库 web 目录")
     cli.add_argument("--report", type=Path, help="另存 JSON，含最大的文件和增长项")
     cli.add_argument("--check", action="store_true", help="发布前核对整站，超过预算时退出非零")
+    cli.add_argument("--check-downloads", action="store_true", help="检查新增下载包，线上清单不完整时仍检查本次产物")
     args = cli.parse_args()
     try:
         current = folder(args.site)
@@ -176,6 +197,8 @@ def main():
             with args.report.open("x", encoding="utf-8") as f:
                 json.dump(report, f, ensure_ascii=False, indent=2)
                 f.write("\n")
+        if (args.check or args.check_downloads) and report["downloads"]:
+            cli.exit(1, "官网不能新增历史版本、下载包或建模母件，请改用 GitHub Releases 并提供校验值\n")
         if args.check and report["headroom"] < 0:
             cli.exit(1, "站点超出预算，请先核对后再发布\n")
     except (ValueError, OSError) as e:

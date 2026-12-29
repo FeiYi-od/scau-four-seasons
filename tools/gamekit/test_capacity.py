@@ -43,6 +43,20 @@ class Capacity(unittest.TestCase):
                      "art/preview/inputs.json", "archive/d6991615be2b/data/"+"1"*24+".bin"]:
             self.assertIsNone(retire.MANAGED.fullmatch(name))
 
+    def test_downloads_belong_on_releases_not_pages(self):
+        live = {"motion/sources.0123456789ab.zip": 400, "archive/old/index.html": 237,
+                "archive/old/credits.txt": 1200, "archive/old/.nojekyll": 0,
+                "maps/campus.123.json.gz": 55, "404.html": 4000}
+        self.assertEqual(capacity.measure(live)["downloads"], [])
+        bad = {"archive/old/data/a.bin": 200, "Downloads/latest.bin": 1, "latest.ZIP": 2,
+               "art/new.blend": 50, "motion/custom.zip": 9, "archive/other/index.html": 70000}
+        report = capacity.measure({**live, **bad})
+        self.assertEqual(report["downloads"], sorted(bad))
+        self.assertEqual(report["downloadBytes"], sum(bad.values()))
+        self.assertIn("GitHub Releases", capacity.markdown(report))
+        self.assertEqual(capacity.measure(bad, bad)["downloads"], [])
+        self.assertEqual(capacity.measure({"latest.ZIP": 3}, bad)["downloads"], ["latest.ZIP"])
+
     def test_metadata_rejects_partial_duplicate_or_negative(self):
         rows = [dict(path=n, type="blob", mode="100644", size=50) for n in ("index.html", "play.html")]
         data = dict(tree=rows, truncated=False, sha="e" * 40)
@@ -218,6 +232,8 @@ class Pages(unittest.TestCase):
         current = sum(capacity.folder(self.root).values())
         with patch.object(capacity, "BUDGET", current + 10):
             stage.preflight(self.root, {"archive/name/prior.zip": 3, "new": 10})
+            with self.assertRaisesRegex(ValueError, "GitHub Releases"):
+                stage.preflight(self.root, {"download.zip": 1})
             with self.assertRaisesRegex(ValueError, "未写入"):
                 stage.preflight(self.root, {"new": 11})
         self.assertFalse(self.git("status", "--porcelain"))

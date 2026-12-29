@@ -11,12 +11,18 @@
 
 ## 选择玩法
 
+[校园应用目录](../optional/catalog.json)有六款可选应用。第一次进入校园时都未安装。用 `#apps/` 加下表中的完整标识可以直达详情，例如 `#apps/wushan.night`。
+
 | 应用与标识 | 安装后 | 停用与退出 |
 | --- | --- | --- |
 | [清运列车](collection.md) `campus.convoy` | 去西北广场接桶、乘桶。朋友各占一只，跟着司机走 | 离开房间再改开关。释放桶列和座位，普通清运车、分类桶和倒车推桶留在校园 |
 | [五山突围](../optional/breakout/README.md) `wushan.breakout` | 单人彩弹。先选落点，再离机、开伞、搜集和撤离 | 还原位置、物品、镜头、控制器和操作记录。仓库与已结算成绩独立保留。中途刷新或卸载不续局，带入与当局物品会丢失 |
 | [双腕飞索](tether.md) `campus.tether` | 原地佩戴，或在「活动」选双腕试飞 | 释放绳索、输入和提示。保留服装、佩戴偏好和挑战成绩 |
 | [校园背包](../optional/bag/NOTICE.md) `campus.bag` | 19 处补给点。找相机、胶卷，存放沿途物品 | 联机或独立对局时暂停，回校后恢复。背包与突围仅共享物品组件，库存分开 |
+| [五山兵棋](../optional/command/README.md) `wushan.command` | 点「进入备战」，单人指挥分队，在作战地图和三维实景间切换 | 点左上角返回图标退出演习，恢复入场前的校园状态 |
+| [五山怪谈](../experiences/wushan-after-dark/README.md) `wushan.night` | 离开房间、结束活动，放下手中物品并站稳后点「进入夜班」。五卷单人故事，含惊吓与突然音效，可切换低刺激 | 按 P 或点右上角「返回校园」。保留章节进度，停用或卸载也会保留物证 |
+
+「随身物品」`wushan.inventory` 随校园背包或五山突围一起安装，没有独立图标。「漫游手册」已内置，打开手机底栏的「应用」即可找到。[共建玩法示例](../../game/README.md)供开发者在本地选装，不会出现在官网的应用空间里。
 
 点名称看详情，点「安装」立即启用。下载时可以回到桌面，图标上的圆环显示进度。点它回到详情可取消下载。安装后，桌面和底栏「应用」会同步增加同一枚图标。轻点打开，长按或右键进入详情，也可按 Shift + F10。暂停和停用的图标会显示暂停标记，点进详情可查看原因、启用或确认卸载。卸载后图标随即移除。桌面第二排、应用空间和详情右上角都有 GitHub。查看共建链接后返回原页签，应用列表会保留之前的滚动位置。
 
@@ -119,4 +125,4 @@ BASE=http://127.0.0.1:4396/play.html node scripts/outing/drop.mjs
 node scripts/qa/mod-offline.mjs
 ```
 
-详细边界和验收见 [贡献指南](../../CONTRIBUTING.md)、[清运](collection.md)、[背包](../optional/bag/NOTICE.md)、[飞索](tether.md)、[突围](../optional/breakout/README.md)。
+详细边界和验收见 [贡献指南](../../CONTRIBUTING.md)、[清运](collection.md)、[背包](../optional/bag/NOTICE.md)、[飞索](tether.md)、[突围](../optional/breakout/README.md)、[兵棋](../optional/command/README.md)、[怪谈](../experiences/wushan-after-dark/README.md)。

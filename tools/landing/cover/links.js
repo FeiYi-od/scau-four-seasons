@@ -1,8 +1,6 @@
 function campusLink(path,quality){
   const dest=new URL(path,location.href);
-  const build=document.documentElement.dataset.build;
   if(quality==='clear')dest.searchParams.set('quality','clear');
-  if(build)dest.searchParams.set('v',build);
   return dest;
 }
 function followCampusLink(){

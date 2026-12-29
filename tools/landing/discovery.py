@@ -3,9 +3,11 @@
 from html import escape, unescape
 import json
 import os
+from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+CLEAN_URL = Path(__file__).with_name("clean-url.js").read_text(encoding="utf-8")
 NAME = "游历五山"
 REPO = "https://github.com/KevinYoung-Kw/scau-wushan"
 HOME = "《游历五山》是一款由社区共建的开源 3D 网页游戏。在浏览器里游历华南农业大学，骑小蓝、打球、找宿舍，或在 GitHub 一起搭建校园。"
@@ -82,7 +84,7 @@ def describe_player(path):
     if len(title) != 1 or len(summary) != 1 or 'rel="canonical"' in page:
         raise ValueError("游戏入口应只有一个标题和一段简介")
     tags = meta("play.html", unescape(title[0]), unescape(summary[0]))
-    page = page.replace("</title>", "</title>\n" + tags, 1)
+    page = page.replace("</title>", "</title>\n" + tags + '\n<meta name="wushan-fallback" content="404.html">' + f"\n<script>{CLEAN_URL}</script>", 1)
     path.write_bytes(page.encode())
 
 
