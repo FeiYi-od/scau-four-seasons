@@ -24,7 +24,9 @@ export function sevenApproach(s:SurfaceData){
   const foot=(x:number,z:number):Vec=>[x,s.roadHeight(x,z),z]
   const corners=walk.map(([x,z])=>foot(x,z))
   if(Math.abs(corners[6][1]-.637)>.025||Math.abs(corners[9][1]-2.67)>.025)return
-  const anchor:XZ=[-1082.30405,-244.685175]
+  // The perpendicular from the court crosses a parked scooter. Enter
+  // through the gap between the two bays from the street midpoint.
+  const anchor:XZ=[-1079.8,-243.475]
   street[4].splice(i+1,0,anchor)
   spur[4]=[anchor,...walk]
 

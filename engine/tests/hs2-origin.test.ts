@@ -14,10 +14,11 @@ import {build,drape} from '../src/content/hs2Origin'
 import {build as checkpoint,drape as dressGate} from '../src/content/hs2Checkpoint'
 import {gradeFurnishings,Lot} from '../src/view/xiyuanWest'
 import type {Vec} from '../src/content/schema'
-import {look} from '../src/kernel/math'
+import {look,plane} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {parkingPose} from '../src/systems/chassis'
+import {driver} from '../scripts/qa/path-driver'
 
 const def=compile(loadSources('campus'),'campus')
 const s=surfaceFor(def)!
@@ -281,5 +282,39 @@ test('Ziwei West / asphalt emerges flush with the end of the fork',()=>{
       if(depth>.38)assert.equal(raw[1],0,'raised a buried face')
       else assert(gap>.005&&gap<.013,'low asphalt at '+[x,z,gap])
     }
+  }
+})
+
+// Follow the full spur, including the tread above the upper parking bay.
+test('Huashan 17 / both walks have clear return points and the south apron carries both directions',async()=>{
+  await ready()
+  const line=(id:string)=>s.roads!.meta.roads.find(r=>r[0]===id)![4]
+  const lane=line('hs.path.d17-s')
+  assert.deepEqual(lane.at(-1),line('hs.walk.d17-18.3')[0])
+  const path=lane.map(([x,z])=>surface([x,0,z]))
+  assert(path.at(-1)![1]-path[0][1]>1.4)
+  for(const route of [path,path.slice().reverse()]){
+    const w=new World(def,true)
+    try{
+      const [x,y,z]=route[0],goal=route.at(-1)!
+      const [u,v]=line('hs.path.d17-court').at(-1)!
+      assert(!w.physics.standBlocker([u,s.roadHeight(u,v)+.018,v],['player']))
+      const events=w.run({type:'visit',p:[x,y+.018,z],yaw:look(route[0],route[1])})
+      assert(!events.some(e=>e.type==='command.rejected'))
+      w.advance(15)
+      let crossed=false
+      driver(w,'',(cmd,ticks)=>{
+        w.request(cmd,'agent')
+        for(let i=0;i<ticks;i++){
+          for(const e of w.step())
+            assert(!['actor.blocked','actor.jumped','actor.recovered','actor.travelled','command.rejected'].includes(e.type),e.type+' '+e.target)
+          assert(w.actor.grounded,'air over the apron at '+w.actor.p)
+          const [a,,b]=w.actor.p
+          if(Math.hypot(a+1132,b+494.5)<.25)crossed=true
+        }
+      }).walk(route)
+      assert(crossed,'missed the parking apron seam')
+      assert(plane(w.actor.p,goal)<.17&&Math.abs(w.actor.p[1]-goal[1])<.07)
+    }finally{w.dispose()}
   }
 })

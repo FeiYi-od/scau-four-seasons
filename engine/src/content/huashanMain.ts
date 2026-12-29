@@ -4,7 +4,7 @@
 import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import type {SurfaceData} from './surface'
-import {approach,local,roadLevel} from './hs2Survey'
+import {approach,local,roadLevel,entryT,atEntry} from './hs2Survey'
 import {roadPoint} from './huashanAvenue'
 import {entranceSill,entranceContacts} from './xiyuanPortal'
 import {hall16Walk} from './huashanSixteen'
@@ -210,6 +210,15 @@ function dormPad(data:SurfaceData,s:number,k:number):P{
   const f=Math.max(0,Math.min(1,(l-t)/(l+depth)))
   const lip=lerp(road,3.46,f+.082*f*(1-f))
   p[1]=s>75?lerp(lip,marketSection(data,77,false).point(l-t)[1],blend((s-75)/2)):lip
+  // The survey clipped the old ramp halfway up, leaving a metre-high
+  // lip across d17-s. Tie the two exposed rows to the street edge.
+  // Keep the upper parking bays and their wheel seats on the flat.
+  if(s>62&&s<69&&(k===5/12||k===6/12)&&surveyed(data)){
+    const [u]=approach(p[0],p[2])
+    const w=blend((s-62)/1.5)*blend((69-s)/1.5)
+    const q=k===5/12?atEntry(u,entryT(u,1)):local(u,5.38,3.372)
+    return [lerp(p[0],q[0],w),lerp(p[1],q[1],w),lerp(p[2],q[2],w)]
+  }
   return p
 }
 function parkingSeat(data:SurfaceData,s:number,t:number){

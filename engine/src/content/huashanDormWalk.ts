@@ -64,6 +64,7 @@ export function pedestrianFloor(s:SurfaceData,x:number,z:number){
 export function linkDormWalks(s:SurfaceData){
   const roads=s.roads
   if(!roads)return
+  const court=s.west?.court??s.layers?.fit?.file.sha256==='de5e09c3a8095a6c2f332d2a9a5c59ab8fa8ecf42392033f1197da7b01cf70ba'
   for(const [id,,,,line] of roads.meta.roads){
     const key=id.startsWith('hs.walk.')?id.slice(8):id,points=walks[key]
     if(key==='parcel.arcade'&&line.length===25&&line[21][0]===-985.4){
@@ -71,8 +72,12 @@ export function linkDormWalks(s:SurfaceData){
       line.splice(21,3,[-983.96,-283.429],[-983.96,-286.43],[-983.96,-288.41])
     }
     if(points)line.splice(0,line.length,...points.map(([x,z]):XZ=>[x,z]))
-    if(id==='hs.path.d17-court'&&
-        (s.west?.court??s.layers?.fit?.file.sha256==='de5e09c3a8095a6c2f332d2a9a5c59ab8fa8ecf42392033f1197da7b01cf70ba')){
+    if(court&&(id==='hs.path.d17-s'||key==='d17-18.3')){
+      // Both walks meet on the same tread. Start the return 16 cm
+      // short of the riser so the standing capsule clears its edge.
+      line[id==='hs.path.d17-s'?line.length-1:0]=[-1118.122,-509.24]
+    }
+    if(court&&id==='hs.path.d17-court'){
       // Stay on the nine surveyed treads, then round the glazed room.
       // The high side of the apron meets the first retained stair at 4.83 m.
       const at=(k:number,t:number):XZ=>{
@@ -80,9 +85,10 @@ export function linkDormWalks(s:SurfaceData){
         return [x,z]
       }
       const k=38.5,toe=interpolate(brickCourses.flat(),k,1)
+      // Leave room to stand in front of the entrance frame at the far end.
       line.splice(2,line.length-2,at(k,1.81),at(k,toe-.206),
         ...Array.from({length:9},(_,i)=>at(k,toe+(i+.5)*3.7/9)),
-        at(k,8.5),at(31,9.04),at(31,14.5),at(37.8,14.5),[-1153.93,-529.065])
+        at(k,8.5),at(31,9.04),at(31,14.5),at(37.8,14.5),[-1153.787,-528.999])
     }
     // Mount after the 19 entrances and the avenue lanes have been fitted.
     // Restore only empty cells on the surveyed line, retaining old flags.

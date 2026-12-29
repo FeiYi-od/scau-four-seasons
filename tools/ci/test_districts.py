@@ -134,6 +134,13 @@ class DistrictChecks(unittest.TestCase):
         self.assertEqual(json.loads(values["manual"]), ["yanshan/hospital"])
         self.assertEqual(json.loads(values["uncovered"]), [])
 
+    def test_huashan_camera_path_runs_in_the_district_job(self):
+        self.put("huashan/film_routes/teaching1.json", "{}")
+        self.put("huashan/film_routes/test_boulevard.py", "print('checked camera path')")
+        out = self.check()
+        self.assertIn("checked camera path", out)
+        self.assertNotIn("未登记", out)
+
     def test_nested_python_extra_test_covers_nested_dir(self):
         # 把测试登记为 EXTRA_TESTS 的嵌套路径 zone/nested/test.py，coverage 应视为已覆盖；
         # 用临时复制的 checker 替换登记表，避免改仓库里的真实登记。
