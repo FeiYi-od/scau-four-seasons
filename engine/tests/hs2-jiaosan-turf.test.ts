@@ -59,6 +59,24 @@ test('Jiaosan / the north walk, both wings and the road cover the original lawn 
   ].map(([x,z,y,color,face])=>({x,z,y,color,face,ray:new T.Raycaster(new T.Vector3(x,y+.2,z),new T.Vector3(0,-1,0)),soil:-Infinity}))
   const apron=[[-685,-118.4,3.898],[-687,-118.7,3.8814],[-689,-118.9,3.857],[-683,-118.04,3.9135]]
     .map(([x,z,y])=>({x,z,y,ray:new T.Raycaster(new T.Vector3(x,y+.2,z),new T.Vector3(0,-1,0)),brick:-Infinity}))
+  // A vertical survey alone cannot see under the raised east end.
+  // Replay pixels in the 1280 x 740 entry and after a 2 m walk.
+  const oblique=(eye:[number,number,number],pixels:number[][])=>{
+    const camera=new T.PerspectiveCamera(56,1280/740,.045,330)
+    camera.position.set(...eye)
+    camera.rotation.set(-.061,3.12813963,0,'YXZ')
+    camera.updateMatrixWorld()
+    return pixels.map(([x,y])=>{
+      const ray=new T.Raycaster()
+      ray.setFromCamera(new T.Vector2(x/640-1,1-y/370),camera)
+      return {x,y,ray,brick:Infinity}
+    })
+  }
+  const entry:[number,number,number]=[-685.195,4.850157,-127.617297]
+  const near:[number,number,number]=[-685.222181,5.669216,-125.596147]
+  const plinth=[...oblique(entry,[[30,448],[100,460],[240,443],[280,433],[340,427]]),
+    ...oblique(near,[[50,580]])]
+  const paving=oblique(near,[[780,522],[1030,525],[1100,530],[1123,518]])
   const hit=new T.Vector3()
   let curb=0
   for(const source of [north,north.fan]){
@@ -78,6 +96,8 @@ test('Jiaosan / the north walk, both wings and the road cover the original lawn 
           const a=v(i),b=v(i+3),d=v(i+6)
           for(const point of apron)if(point.ray.ray.intersectTriangle(a,b,d,false,hit))
             point.brick=Math.max(point.brick,hit.y)
+          for(const point of paving)if(point.ray.ray.intersectTriangle(a,b,d,true,hit))
+            point.brick=Math.min(point.brick,point.ray.ray.origin.distanceTo(hit))
         }
         if(rgb!==0x99b761||c[k+3]!==4)continue
         const j=source.limits.findIndex(([x,,z])=>p[i]===x&&p[i+2]===z)
@@ -95,6 +115,16 @@ test('Jiaosan / the north walk, both wings and the road cover the original lawn 
     assert.deepEqual(copies,source===north?[4,4,3,5,8,2,3,5,4,6,2,2,4,7,2,7,2,3,6,9,2,2]:[1,5,3,3,4,2])
   }
   assert.equal(curb,3,'preserve the original road skirt')
+  for(const {x,y,ray} of plinth){
+    const wall=ray.intersectObject(walk,true)[0]
+    assert(wall?.object instanceof T.Mesh&&wall.face,'open forecourt '+[x,y])
+    const colors=wall.object.geometry.getAttribute('ink').array,k=wall.face.a*4
+    assert.equal(colors[k]*65536+colors[k+1]*256+colors[k+2],0x956753,'missing masonry '+[x,y])
+  }
+  for(const {x,y,ray,brick} of paving){
+    const tile=ray.intersectObject(walk,true)[0]
+    assert(Number.isFinite(brick)&&(!tile||tile.distance>brick+.008),'pavement over brick '+[x,y])
+  }
   for(const {x,z,y,ray,brick} of apron){
     assert(Math.abs(brick-y)<.001,'brick missing '+[x,z])
     assert(s.levels(x,z).some(t=>t.id.startsWith('surface.hs2-third-walk1-deck')))
