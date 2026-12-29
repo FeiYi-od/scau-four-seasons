@@ -140,10 +140,10 @@ class DistrictChecks(unittest.TestCase):
         checker = self.root / "tools/ci/check_districts.py"
         checker.parent.mkdir(parents=True, exist_ok=True)
         source = CHECK.read_text(encoding="utf-8")
-        old = '"taishan": ("shop_test.py", "zhiyuan_test.py"),'
+        old = '"taishan": ("shop_test.py", "zhiyuan_test.py", "piaoxiang_north_gate/test_config.py"),'
         assert old in source
         checker.write_text(source.replace(
-            old, '"taishan": ("shop_test.py", "zhiyuan_test.py", "shop_extra/unit_test.py"),'),
+            old, '"taishan": ("shop_test.py", "zhiyuan_test.py", "piaoxiang_north_gate/test_config.py", "shop_extra/unit_test.py"),'),
             encoding="utf-8")
         self.put("taishan/shop_extra/unit_test.py")
         self.put("taishan/shop_extra/extra.py")
@@ -234,8 +234,8 @@ class DistrictChecks(unittest.TestCase):
         self.assertEqual(json.loads(values["manual"]),
                          ["history/jiaosan", "huashan/dorm_12_13", "taishan/eastpool",
                           "taishan/express", "taishan/maker18", "taishan/northfield",
-                          "taishan/shop_super62", "taishan/weststand", "taishan/zijing_east",
-                          "yanshan/hospital"])
+                          "taishan/piaoxiang_north_gate", "taishan/shop_super62",
+                          "taishan/weststand", "taishan/zijing_east", "yanshan/hospital"])
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
 
