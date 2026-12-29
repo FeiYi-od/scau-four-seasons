@@ -250,24 +250,39 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   hoi.dismissReport();ground(false);mapZoom.cancel();g.big=false;g.mode='';
   const {i,j,aim,label}=shot;
   g.watchMan=j==null?null:{i,j,quick:true};
-  f.go(aim.x,aim.z,j==null?14:9.35,aim.yaw+.61,j==null?.27:.214,i);
+  f.glide(aim.x,aim.z,j==null?14:9.35,aim.yaw+.61,j==null?.27:.214,i);
   toast('前线镜头 · '+label+'　'+(g.team?'红':'蓝')+String(shot.u.slot+1).padStart(2,'0')+(j==null?'':' / '+(j+1)+' 号')+'　J 换镜头 · M 地图',2650)
  }
  function focus(i=selected().i){
-  if(g.watchMan?.quick)g.watchMan=null;
+  if(g.watchMan?.quick&&g.watchMan.i!==i)g.watchMan=null;
   ground(false);
   let u=g.s.u[i];if(!u||u.dead||u.hidden)return toast('请先选择在场分队');
-  g.big=false;g.mode='';f.go(u.x,u.z,u.k===2?8.6:12.6,u.yaw+.49,u.k===2?.245:.195,i)
+  // An infantry squad's simulation anchor may be empty ground. Lock the
+  // shot to a living member, retaining any explicit choice from the roster.
+  let aim=u;
+  if(!g.lab&&u.t===g.team&&u.k===2&&u.foot?.length){
+   const a=u.foot,watch=g.watchMan?.i===i?g.watchMan.j:-1;
+   let j=0,best=Infinity;
+   for(let k=0;k<a.length;k+=7){
+    if(a[k]===watch){j=k;break}
+    const delta=(a[k+1]*.01-u.x)**2+(a[k+2]*.01-u.z)**2;
+    if(delta<best){best=delta;j=k}
+   }
+   if(watch!==a[j])g.watchMan={i,j:a[j],quick:true};
+   aim={x:a[j+1]*.01,z:a[j+2]*.01,yaw:a[j+3]*.01}
+  }
+  g.big=false;g.mode='';f.glide(aim.x,aim.z,u.k===2?8.6:12.6,aim.yaw+.49,u.k===2?.245:.195,i)
  }
  const campus=()=>!g.lab&&isCampus(g.s.rules);
  const homeD=()=>Math.max(1930,Math.min(3600,3120*innerHeight/innerWidth));
- function wide(x,z,d){
+ function wide(x,z,d,animate=false){
   if(x==null){
    if(g.s.battle){centerLine(g.s);x=g.mx;z=g.mz0;d=250}
    else if(campus()){x=0;z=-160;d=homeD()}
    else{x=g.team?-551:innerWidth>1180?-649:-628;z=-135;d=228}
   }
-  g.big=false;g.mode='';f.go(x,z,d??228,Math.PI,d>=105?.225:.55)
+  const travel=animate&&!g.big?f.glide:f.go;
+  g.big=false;g.mode='';travel(x,z,d??228,Math.PI,d>=105?.225:.55)
  }
  const mapZoom=createMapZoom(g,campus);
  let returnMap=null;
@@ -641,9 +656,9 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    a.cd=0;B.fire(g.s,a,e,true);return
   }
   if(id==='in'||id==='out'){const m=id==='in'?.72:1/.72;if(g.big)return zoomMap(m);return zoomField(m)}
-  if(id==='north'){r.angle=Math.PI;r.tracking=false;return}
+  if(id==='north'){f.stopZoom();r.angle=Math.PI;r.tracking=false;return}
   if(id==='follow')return g.selected.some(i=>g.s.u[i]&&!g.s.u[i].out&&!g.s.u[i].dead)?focus():toast('请先选择在场分队');
-  if(id==='wide')return wide();
+  if(id==='wide')return wide(null,null,null,true);
   if(id==='orient')return orient();
   if(id==='map'||id==='expand')return toggle();
   if(id==='reach'){g.reach=!g.reach;return}

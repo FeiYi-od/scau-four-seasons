@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {makeTrooper} from './trooper.js';
+import {makeTrooper,kitScale} from './trooper.js';
 import {strideMeters,crawlMeters,ease} from './trooperIK.js';
 import {footShadows} from './footShadows.js';
 import {diff} from './sim.js';
@@ -50,10 +50,10 @@ export function createCrowd(sc,P){
  // Blend adjacent baked positions and normals per instance. An entire
  // moving formation uses one draw per team, even with independent phases.
  const posed=[];
- function patrol(k,kind){
-  const index=k*3+kind;
+ function patrol(k,kind,style=0){
+  const index=(k*4+style)*3+kind;
   if(posed[index])return posed[index];
-  const model=makeTrooper(k,true),skin=model.root.children[0],v=new T.Vector3();
+  const model=makeTrooper(k,true,style),skin=model.root.children[0],v=new T.Vector3();
   const crawl=kind===2,n=kind?8:4,weights=new Float32Array(n);
   function sample(i){
    const phase=(i-1)*2*Math.PI/n;
@@ -72,7 +72,7 @@ export function createCrowd(sc,P){
   }
   skin.skeleton.dispose();
   const m=new T.InstancedMesh(geo,skin.material,2304);
-  m.name='Field / infantry '+k+' / '+kind;
+  m.name='Field / infantry '+k+' / '+kind+' / '+style;
   // Three sizes the weight texture from count on first use.
   m.sample={morphTargetInfluences:weights};m.setMorphAt(0,m.sample);
   m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -82,7 +82,7 @@ export function createCrowd(sc,P){
   const blend=ease((time-p.poseAt)/(p.pose===4?.54:.36));
   const lowering=blend<1&&(p.pose>=3||p.before>=3);
   const kind=lowering?0:p.crawl&&p.speed>.08?2:p.pose>=3||p.speed<.12?0:1;
-  const m=patrol(p.u.t,kind),w=m.sample.morphTargetInfluences;
+  const m=patrol(p.u.t,kind,p.style),w=m.sample.morphTargetInfluences;
   w.fill(0);
   if(kind){
    const q=p.stride*w.length/(2*Math.PI),j=Math.floor(q),t=q-j;
@@ -110,8 +110,8 @@ export function createCrowd(sc,P){
   jobs[k]=models(k,false);
   if(Object.hasOwn(partHeight,k))damaged[k]=models(k,true)
  }
- function place(m,x,y,z,yaw,pitch=0,h=1){
-  temp.position.set(x,y,z);temp.rotation.set(pitch,yaw,0,'YXZ');temp.scale.y=h;
+ function place(m,x,y,z,yaw,pitch=0,h=1,w=1){
+  temp.position.set(x,y,z);temp.rotation.set(pitch,yaw,0,'YXZ');temp.scale.set(w,h,w);
   temp.updateMatrix();m.setMatrixAt(m.count++,temp.matrix)
  }
  const stats={foot:0,rigs:0,instanced:0,works:0,obstacles:0,damaged:0};
@@ -123,7 +123,11 @@ export function createCrowd(sc,P){
   for(let i=0;i<a.length;i+=7){
    const id=u.i*16+a[i],x=a[i+1]/100,z=a[i+2]/100;
    let p=cache.get(id);
-   if(!p){p={id,j:a[i],stride:(id*.618%1)*6.283,speed:0,x,z,yaw:a[i+3]/100,last:-50};cache.set(id,p)}
+   if(!p){
+    // Stable across camera cuts, sorting, pauses and returning from the map.
+    const style=Math.imul(id^(u.t*31337),0x9e3779b1)>>>30;
+    p={id,style,j:a[i],stride:(id*.618%1)*6.283,speed:0,x,z,yaw:a[i+3]/100,last:-50};cache.set(id,p)
+   }
    const dt=time-p.last;
    if(prev)while(j<prev.length&&prev[j]<a[i])j+=7;
    const blend=prev&&j<prev.length&&prev[j]===a[i]&&Math.abs(prev[j+1]-a[i+1])+Math.abs(prev[j+2]-a[i+2])<500;
@@ -213,7 +217,8 @@ export function createCrowd(sc,P){
     let actor=p.actor;
     if(!actor||actor.owner!==p){
      actor=pool[k].find(q=>q.stamp!==frame);
-     if(!actor){actor=makeTrooper(k,true);pool[k].push(actor);sc.add(actor.root)}
+     if(!actor){actor=makeTrooper(k,true,p.style);pool[k].push(actor);sc.add(actor.root)}
+     else actor.setStyle(p.style);
      if(actor.owner)actor.owner.actor=null;
      actor.owner=p;p.actor=actor;actor.stamp=frame;p.snap=true
     }
@@ -222,10 +227,11 @@ export function createCrowd(sc,P){
     actor.lastDraw=frame;
     shadows.add(p,actor)
    }else if(d<(low?32:70)){
-    place(animate(p,s.time),x,y,z,a);shadows.add(p)
+    const scale=kitScale(p.style);
+    place(animate(p,s.time),x,y,z,a,0,scale,scale);shadows.add(p)
    }else{
     const stride=Math.cos(p.stride+.16)*.452*Math.min(1,p.speed*.86);
-    const scale=p.pose===2?.85:p.pose===1?.94:1;
+    const scale=kitScale(p.style)*(p.pose===2?.85:p.pose===1?.94:1);
     place(bodies[k],x,y,z,a,0,scale);
     for(const l of [-1,1])place(legs[k],x+l*Math.cos(a)*.105,y+.84*scale,z-l*Math.sin(a)*.105,a,stride*l,scale)
    }
@@ -261,6 +267,7 @@ export function createCrowd(sc,P){
   }}
  }
  function dispose(){
+  if(preparing)cancelAnimationFrame(preparing);
   for(const m of layers){m.removeFromParent();m.dispose();m.geometry.dispose()}
   material.dispose();shadows.dispose();
   for(const {root} of pool.flat()){root.removeFromParent();root.traverse(o=>o.skeleton?.dispose())}
@@ -269,6 +276,23 @@ export function createCrowd(sc,P){
  // Two pose layouts (four standing transitions and eight stride samples).
  // Build them while the command map loads so that warm() can link both GPU
  // programs asynchronously. Walking and crawling use the same program.
- function prepare(){patrol(0,0);patrol(0,1)}
+ // Finish the remaining kits in small slices while the native shaders
+ // compile. A view that closes during warmup must leave no scheduled work.
+ let preparing=0,started=false;
+ function prepare(){
+  if(started)return;
+  started=true;patrol(0,0);patrol(0,1);
+  if(typeof requestAnimationFrame!=='function')return;
+  let index=0;
+  function more(){
+   const until=performance.now()+5;
+   do{
+    const i=index++,kit=Math.floor(i/3);
+    patrol(kit>>2,i%3,kit%4)
+   }while(index<24&&performance.now()<until);
+   preparing=index<24?requestAnimationFrame(more):0
+  }
+  preparing=requestAnimationFrame(more)
+ }
  return {draw,dispose,stats,focus,prepare}
 }

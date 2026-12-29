@@ -19,8 +19,8 @@ export function legSolver(parts,skin,root){
    X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3(),basis=new T.Matrix4(),
    parent=new T.Quaternion(),boot=new T.Euler(0,0,0,'YXZ');
  const hip=parts[0],feet=[{},{}],origin=root.position;
- const scale=skin.scale.x;
  return function legs(delta,phase,speed,move,run,knee,prone,crouch,pull,snap,ground){
+  const scale=skin.scale.x;
   const upright=1-knee-prone,walk=move*upright,stance=.565-.225*run;
   const span=strideMeters(speed)/scale,worldYaw=root.rotation.y+hip.rotation.y;
   const sn=sin(worldYaw),cs=cos(worldYaw),sp=sin(hip.rotation.y),cp=cos(hip.rotation.y);

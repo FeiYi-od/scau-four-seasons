@@ -2,6 +2,7 @@
 // Buildings are original, immutable Wushan fragments in horizon.js.
 import * as T from 'three';
 import {buildings} from './horizon.js';
+import {sceneryFade} from './sceneryFade.js';
 import {campusLOD} from './campusLODData.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -133,16 +134,19 @@ export function campusTerrain(view,P,image,horizon,damage){
  const buildingsLOD=footprints(),terrain=relief(P,view.compact||view.software);
  const {shadows}=buildingsLOD,sun=new T.Vector3(.45,.81,-.3).normalize();
  const uniforms={
-   sun:{value:sun},day:{value:1},cloud:{value:0},high:{value:0},span:{value:0},
+   wsFar:{value:0},sun:{value:sun},day:{value:1},cloud:{value:0},high:{value:0},span:{value:0},
    aerial:{value:image},shade:{value:shadows.map},haze:{value:sky.fog.color},flying:{value:0}
  };
  const ground=new T.Mesh(terrain,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})),edge=margin();
  const items=[ground,edge];
  for(const [i,o] of items.entries()){
    o.name=i?'Wushan / extent':'Wushan / campus relief';
-   o.visible=false;o.renderOrder=i?1000:16;
+   o.visible=false;o.renderOrder=i?1000:-91;
    scene.add(o)
  }
+ const fadeLayer=sceneryFade(view,uniforms.wsFar,ground,damage);
+ const streamAt=new T.Vector3(),pivot=new T.Vector3();
+ let anchor=null;
  const before={far:camera.far,near:camera.near,sky:sky.update,land:land?.update};
  let enabled=false,span=0,remote=false;
  const stats={polygons:buildingsLOD.count,triangles:terrain.index.count/3+(horizon?.meta.total||0),remote:false,visible:false};
@@ -167,10 +171,18 @@ export function campusTerrain(view,P,image,horizon,damage){
    return value
  };
  if(before.land)land.update=function(eye,v,time,indoors){
-   // The native stream accepts an off-stage hint. This stops all-campus
-   // requests from the long lens and re-plans on return to a street view.
-   const result=before.land.call(this,eye,v,time,indoors||remote);
-   facades?.sync(ground.visible,remote||indoors);
+   // Native streaming uses distance from the eye. At altitude that would
+   // unload a whole district at once. Move only the streaming origin toward
+   // the subject. Projection, world transforms and picking stay untouched.
+   let source=eye;
+   if(ground.visible&&!remote&&!indoors&&span>95){
+     if(!anchor||Object.getPrototypeOf(anchor)!==eye)
+       anchor=Object.create(eye,{position:{value:streamAt}});
+     streamAt.copy(eye.position).lerp(pivot,step(span,95,208));source=anchor
+   }
+   const result=before.land.call(this,source,v,time,indoors||remote);
+   fadeLayer.connect();
+   facades?.sync(ground.visible,uniforms.wsFar.value>0||indoors);
    if(enabled&&!remote&&land.colors?.veil){
      const a=land.colors.veil.value,f=step(span,94,202);
      a.x*=1-f*.79;a.y*=1-f*.77;a.z*=1-f*.93
@@ -187,15 +199,25 @@ export function campusTerrain(view,P,image,horizon,damage){
      if(far!==camera.far){camera.far=far;camera.updateProjectionMatrix()}
    }
    const visible=enabled&&!!image.image;
-   remote=!!horizon&&visible&&span>=272;
+   const small=view.compact||view.software;
+   const end=small?263:366;
+   const mix=visible&&facades?step(span,small?110:175,end):0;
+   remote=mix>=.999999;
+   stats.blend=uniforms.wsFar.value=remote?1:mix;
+   if(visible&&!remote){
+    const reach=land?.range?.[0]??240;
+    const lift=Math.min(.78*reach,span*.76);
+    pivot.set(x,P.height(x,z)+lift,z)
+   }
    ground.visible=visible;edge.visible=visible&&span>136&&!plane;
    uniforms.flying.value=plane?1:0;
    stats.visible=visible;stats.remote=remote;
    if(!visible)return;
    uniforms.span.value=span;
-   uniforms.high.value=step(d,184,271)
+   uniforms.high.value=mix
  }
  function dispose(){
+   fadeLayer.dispose();
    for(const o of items){o.removeFromParent();o.material.dispose();o.geometry.dispose()}
    facades?.dispose();shadows.map.dispose();sky.update=before.sky;
    if(before.land)land.update=before.land;

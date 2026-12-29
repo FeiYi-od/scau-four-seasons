@@ -450,6 +450,7 @@ export function makeDemolition(view,P){
     }
     for(const m of batches)flush(m.instanceMatrix,m.count)
   }
+  update.bindSite=m=>bind(m,u,seen,view.renderer)
   update.bindHorizon=m=>bind(m,u,seen,view.renderer,true)
   update.reset=()=>{if(!disposed)reset()}
   update.dispose=()=>{

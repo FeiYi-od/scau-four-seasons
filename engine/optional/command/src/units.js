@@ -636,7 +636,7 @@ function vehicle(kind,team,number=kind+1){
  update();
  return {root,muzzle:spark.muzzle,update}
 }
-export function makeUnit(type,team,number){return type===2?makeTrooper(team):vehicle(type,team,number)}
+export function makeUnit(type,team,number,member=0){return type===2?makeTrooper(team,false,(number+member)&3):vehicle(type,team,number)}
 export function releaseUnitAssets(){
  releaseArmor();releaseTrooperAssets();
  for(let g of [...cache.values(),...prims.values()])g.dispose();

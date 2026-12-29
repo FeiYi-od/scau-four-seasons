@@ -1,5 +1,5 @@
 import {cameraBoom} from './cameraBoom.js';
-import {advance,fieldPitch,fieldFov,shiftPivot,smooth} from './zoom.js';
+import {advance,fieldPitch,fieldFov,shiftPivot,smooth,createCameraMove,followTurn} from './zoom.js';
 import {boundsFor} from './battlefield.js';
 import {frontIds} from './breakthrough.js';
 import {createCrowd} from './crowd.js';
@@ -31,11 +31,12 @@ export function createField(view,P,{session,horizon}={}){
  const sc=view.scene,cam=view.camera,ray=new T.Raycaster();
  const aircraft=airRenderer(sc,cam),drops=makeDropFX(sc);
  const rig={flight:-1,x:-669,z:-131,d:12.6,desired:12.6,angle:2.055,tilt:.195,follow:1,tracking:true};
- const zoom={velocity:0,point:null};
+ const zoom={velocity:0,point:null},move=createCameraMove(rig),orbit={rate:0};
  let floorY,boom=1,followed=-1,resetLens=true;
  const lens=cameraBoom(P);
- function stopZoom(){rig.desired=rig.d;zoom.point=null;zoom.velocity=0}
+ function stopZoom(){move.cancel();rig.desired=rig.d;zoom.point=null;zoom.velocity=0}
  function zoomTo(d,cursor,damage){
+  move.cancel();
   rig.desired=d;
   if(!cursor||Math.max(rig.d,d)<=20){zoom.point=null;return}
   const {x,y}=cursor,aspect=innerWidth/innerHeight;
@@ -70,7 +71,7 @@ export function createField(view,P,{session,horizon}={}){
      const group=new T.Group(),members=[];
      group.name='Field / '+u.t+' / '+slot;
      for(let j=0;j<(u.k===2?4:1);j++){
-       const actor=makeUnit(u.k,u.t,slot%64+1);group.add(actor.root);members.push(actor);
+       const actor=makeUnit(u.k,u.t,slot%64+1,j);group.add(actor.root);members.push(actor);
      }
      entry=pool[slot]={group,members};
    }
@@ -108,7 +109,7 @@ export function createField(view,P,{session,horizon}={}){
    const q=suspension(obj,u,clock,o.rotation.x,o.rotation.z,damped);
    obj.update(dt,u.v,gun,u.flash/.16,clock,distance,q,ground.height)
  }
- let framing=0,banking=0,lookDown=0,shake=0,lastBlast=0,watched=null,watchHeight=1.1;
+ let framing=0,banking=0,lookDown=0,shake=0,lastBlast=0,watched=null,watchHeight=1.45;
  function draw(game,dt){
   P.use?.(game.s);
   quality(game,dt);
@@ -153,11 +154,13 @@ export function createField(view,P,{session,horizon}={}){
   const oldWatch=watched;
   watched=crowd.focus(s,reset,unit,watch?.j);
   const changeWatch=oldWatch?.i!==watched?.i||oldWatch?.j!==watched?.j;
-  if(selected&&!plane){
+  const flying=move.tick(dt,watched||selected);
+  if(!flying&&selected&&!plane&&rig.follow>=0){
    const subject=watched||selected;
    rig.x=subject.x;rig.z=subject.z;
-   if(rig.tracking)rig.angle+=diff(subject.yaw+.49,rig.angle)*(1-Math.exp(-dt*2*(1-smooth(28,46,rig.d))))
-  }
+   if(rig.tracking)rig.angle+=followTurn(orbit,diff(subject.yaw+.49,rig.angle),rig.d,dt);
+   else orbit.rate=0
+  }else orbit.rate=0;
 
   const fall=followDrop(s,plane);
   let {x,z,d,angle}=rig;
@@ -177,18 +180,18 @@ export function createField(view,P,{session,horizon}={}){
   let pitch=clamp(rig.tilt+lift,.115,1.545);
   if(framing>0)pitch+=(lookDown-pitch)*framing;
   if(fall)pitch+=Math.min(1,fall.q*3)*(.71+.19*fall.q-pitch);
-  const level=ground.height(x,z),fresh=reset||floorY==null||followed!==rig.follow||changeWatch;
+  const level=ground.height(x,z),fresh=reset||floorY==null||!flying&&(followed!==rig.follow||changeWatch);
   if(fresh||fall||plane||Math.abs(level-floorY)>20)floorY=level;
   else floorY+=(level-floorY)*(1-Math.exp(-dt*18));
   if(fresh)boom=1;
   followed=rig.follow;
-  const height=watched?.pose===4?.43:watched?.pose===3?.86:watched?.pose===2?.95:1.1;
+  const height=selected?.k!==2?1.45:watched?.pose===4?.43:watched?.pose===3?.86:watched?.pose===2?.95:1.1;
   watchHeight=fresh?height:watchHeight+(height-watchHeight)*(1-Math.exp(-dt*8));
-  let h=fall?fall.y:plane?plane.y+(plane.k===2?1.08:1.86):floorY+(selected?.k===2?watchHeight:1.45),target=new V(x,h,z);
+  let h=fall?fall.y:plane?plane.y+(plane.k===2?1.08:1.86):floorY+watchHeight,target=new V(x,h,z);
   let eye=new V(-Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),-Math.cos(angle)*Math.cos(pitch)).multiplyScalar(d).add(target);
   // A free close-up of a squad deserves the same protection as a follow.
   // Keep the unrestricted overview when the pivot itself is inside a roof.
-  if(!plane&&!lab&&(selected||d<=205&&lens.outside(target,s.damage))){
+  if(!plane&&!lab&&(selected&&!flying||d<=205&&lens.outside(target,s.damage))){
    boom=lens.solve(target,eye,d,dt,s.damage,fresh||resetLens)
   }else{lens.reset();boom=1}
   resetLens=false;
@@ -264,16 +267,22 @@ export function createField(view,P,{session,horizon}={}){
   ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam);
   let e=ray.ray.origin,p=ray.ray.at(Math.max(600,cam.far*1.8),new V());return P.hit(e.x,e.y,e.z,p.x,p.y,p.z,damage)
  }
+ function glide(x,z,d,angle=0,pitch=.45,follow=-1){
+   if(rig.flight>=0)return go(x,z,d,angle,pitch,follow);
+   stopZoom();
+   move.start(x,z,d,angle,pitch,follow);
+   view.landscape.prepareArrival([x,P.height(x,z),z])?.catch(()=>{})
+ }
  function go(x,z,d,angle=0,pitch=.45,follow=-1){
    resetLens=true;
-   stopZoom();floorY=null;boom=1;
+   stopZoom();orbit.rate=0;floorY=null;boom=1;
    Object.assign(rig,{flight:-1,x,z,d,desired:d,angle,tilt:pitch,follow,tracking:follow>=0});
    view.landscape.prepareArrival([x,P.height(x,z),z])?.catch(()=>{});
  }
  let disposed=false;
  function dispose(){
   if(disposed)return;disposed=true;
-  crowd.dispose();drops.dispose();aircraft.dispose();timber.dispose();grove.dispose();damage.dispose();fx.dispose();roads.dispose?.();campus?.dispose();weather.dispose();quality.dispose();lamps.dispose();
+  crowd.dispose();drops.dispose();aircraft.dispose();timber.dispose();grove.dispose();campus?.dispose();damage.dispose();fx.dispose();roads.dispose?.();weather.dispose();quality.dispose();lamps.dispose();
   const trash=new Set();
   for(const pool of pools)for(const entry of pool)if(entry){
    entry.group.removeFromParent();
@@ -294,5 +303,5 @@ export function createField(view,P,{session,horizon}={}){
   if(saved.focus===undefined)delete view.commandFocus;else view.commandFocus=saved.focus;
   cam.far=saved.far;cam.fov=saved.fov;cam.updateProjectionMatrix();
  }
- return {rig,groundHeight:ground.height,prepareInfantry:crowd.prepare,lightingReady:lamps.ready,airMaterial:aircraft.material,personnel:crowd.stats,draw,project,pick,go,stopZoom,zoomTo,dispose,camera:cam,get watched(){return watched},get aircraft(){return aircraft.state},get aerial(){return campus?.stats},grove:grove.stats,lighting:lamps.state,wrecks:fx.wreckStats}
+ return {rig,groundHeight:ground.height,prepareInfantry:crowd.prepare,lightingReady:lamps.ready,airMaterial:aircraft.material,personnel:crowd.stats,draw,project,pick,go,glide,stopZoom,zoomTo,dispose,camera:cam,get watched(){return watched},get aircraft(){return aircraft.state},get aerial(){return campus?.stats},grove:grove.stats,lighting:lamps.state,wrecks:fx.wreckStats}
 }

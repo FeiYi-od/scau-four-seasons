@@ -27,6 +27,57 @@ export function advance(state,value,target,dt){
  state.velocity=(v-w*k*h)*decay;
  return value*Math.exp(-step)
 }
+// A shortest path in the (ground position, camera distance) half-plane.
+// A straight zoom changes distance exponentially. A long lateral move
+// automatically rises above intervening blocks before diving to the subject.
+// The live rig remains the displayed pose, including on an interruption.
+export function createCameraMove(r){
+ let move;
+ function cancel(){
+  if(!move)return;
+  if(r.follow===move.follow){r.follow=-1;r.tracking=false}
+  move=null
+ }
+ function start(x,z,d,angle,tilt,follow){
+  const from={x:r.x,z:r.z,d:r.d,angle:r.angle,tilt:r.tilt};
+  const turn=Math.atan2(Math.sin(angle-r.angle),Math.cos(angle-r.angle));
+  const span=Math.hypot(x-r.x,z-r.z);
+  const length=Math.acosh(1+(span*span+(d-r.d)**2)/(2*d*r.d));
+  const duration=clamp(.21+length*.172+Math.abs(turn)*.071,.24,1.95);
+  move={from,x,z,d,tilt,turn,length,duration,elapsed:0,follow};
+  r.follow=follow;r.tracking=follow>=0;r.desired=r.d
+ }
+ function tick(dt,subject){
+  if(!move)return false;
+  const m=move,a=m.from;
+  if(r.follow!==m.follow||r.flight>=0||m.follow>=0&&!subject){cancel();return false}
+  const t=smooth(0,1,(m.elapsed+=clamp(dt,0,.04))/m.duration);
+  let distance=m.d,k=t;
+  if(t<1&&m.length>1e-6){
+   const left=Math.sinh((1-t)*m.length)/a.d,right=Math.sinh(t*m.length)/m.d;
+   distance=Math.sinh(m.length)/(left+right);
+   k=right/(left+right)
+  }
+  const x=subject?.x??m.x,z=subject?.z??m.z;
+  r.x=t===1?x:a.x+(x-a.x)*k;r.z=t===1?z:a.z+(z-a.z)*k;
+  r.d=r.desired=distance;r.angle=a.angle+m.turn*t;
+  r.tilt=t===1?m.tilt:a.tilt+(m.tilt-a.tilt)*t;
+  if(t===1)move=null;
+  return true
+ }
+ return {start,tick,cancel,get active(){return !!move}}
+}
+
+// Keep the subject centred without copying each change of weapon bearing.
+// Limit automatic orbit only. Pointer-driven turns never pass through here.
+export function followTurn(state,error,d,dt){
+ const h=clamp(dt,0,.05);
+ const influence=1-smooth(28,46,d);
+ const demand=clamp(error*2.35,-1.26,1.26)*influence;
+ state.rate+=(demand-state.rate)*(1-Math.exp(-9.5*h));
+ return state.rate*h*influence
+}
+
 export function fieldPitch(d,campus){
  // Smooth the change in pitch near ground level and at the campus overview.
  const high=Math.log(d/17),edge=Math.log(115/17);

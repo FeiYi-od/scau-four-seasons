@@ -42,6 +42,9 @@ export function launch(host,files,styles){
    for(const [name,blob] of data)if(!name.endsWith('.bin')&&!name.endsWith('.dat'))urls.set(name,URL.createObjectURL(blob));
    assetBundle(urls);
    const [raw,nav,paths]=await Promise.all(['campus.dat','foot-campus.bin','path.bin'].map(async name=>new Uint8Array(await table.get(name).arrayBuffer())));
+   const city=table.get('skyline.bin');
+   const exterior=city?new Uint8Array(await city.arrayBuffer()):null;
+   if(exterior&&exterior.length%28)throw Error('校园外景数据长度不符');
    table.clear();data.length=0;
    if(disposed)return;
    const bytes=unpackCampus(raw);
@@ -53,7 +56,7 @@ export function launch(host,files,styles){
    const config=await resolveGameMenu(menu);
    if(disposed)return; if(!config||config.entry==='back')return host.exit();
    const view=host.view,world=host.world;
-   const horizon=null;
+   const horizon=exterior?.length?{raw:exterior,meta:{total:exterior.length/28}}:null;
    if(disposed)return;
    start=play({view,world,config,bytes,nav,paths,horizon,session:{manualFrame:true,simWorker:true}});
    const pending=document.createElement('p');

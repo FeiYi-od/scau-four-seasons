@@ -7,11 +7,13 @@ import {fileURLToPath} from 'node:url'
 const here=path.dirname(fileURLToPath(import.meta.url))
 const src=path.join(here,'src')
 const read=file=>fs.readFileSync(file,'utf8')
-export function commandPlugin(){
+export function commandPlugin(skyline){
  return {name:'command',setup(ctx){
   ctx.onResolve({filter:/^\.\/runtime$/},args=>args.resolveDir===here?{path:'command',namespace:'command'}:undefined)
   ctx.onLoad({filter:/.*/,namespace:'command'},async()=>{
    const files={}
+   // The outing compiler already gzip-compressed the exterior. Reuse its bytes.
+   if(skyline)files['skyline.bin']=[1,JSON.parse(skyline),'application/octet-stream']
    function add(name,raw,type){
     const compress=!/\.(webp|ogg)$/.test(name)
     files[name]=[+compress,(compress?gzipSync(raw,{level:9}):raw).toString('base64'),type]

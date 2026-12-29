@@ -81,10 +81,11 @@ export async function warm(view,draw,status,mark,omit=new Set(),airMaterial){
    objects.push(sample);prepared.add(airMaterial)
   }
   // A building can enter the wide view for the first time far from spawn.
-  // Link one copy of each always-resident facade/prop material up front.
+  // Link one copy of each resident material, including named campus sites
+  // outside the initial frustum. First zoom must not compile a whole building.
   for(const root of scene.children){
    if(omit.has(root))continue;
-   if((root.isGroup&&!root.name&&root.visible)||/^(campus\.crossing\.|Wushan \/ (campus relief|extent|skyline)|Z-20$|UH-1H$|F-16C$)/.test(root.name)){
+   if((root.isGroup&&(!root.name&&root.visible||/^五山[_\s]*·/.test(root.name)))||/^(campus\.crossing\.|Wushan \/ (campus relief|extent|skyline)|Z-20$|UH-1H$|F-16C$)/.test(root.name)){
     root.traverse(o=>{
      if(!o.isMesh||!o.material||prepared.has(o.material))return;
      prepared.add(o.material);objects.push(o)

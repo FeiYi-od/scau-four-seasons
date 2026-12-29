@@ -383,17 +383,30 @@ function contact(){
  shadow.rotation.x=-PI/2;shadow.position.set(0,.019,.035);return shadow
 }
 const flareGeo=new T.OctahedronGeometry(1),flareMat=new T.MeshBasicMaterial({color:0xffca6d,toneMapped:false,blending:T.AdditiveBlending,transparent:true,depthWrite:false});
-let serial=[0,0];
-export function makeTrooper(team=0,batched=false){
- const variant=(serial[team]++)%4,phase0=.21*variant+team*.065;
- const root=new T.Group(),low=createGeometry(team,true,0),high=createGeometry(team,false,variant);
- root.name='Patrol '+(team?'R':'B')+(variant+1);
+const stature=[1,.982,1.017,.993];
+export const kitScale=style=>stature[style];
+export function makeTrooper(team=0,batched=false,style=0){
+ let variant=style;
+ const root=new T.Group(),phase0=.21*variant+team*.065;
+ let low=createGeometry(team,true,variant),high=createGeometry(team,false,variant);
  const skin=new T.SkinnedMesh(high,uniform(team));
  skin.name='Infantry';skin.castShadow=skin.receiveShadow=true;
  const parts=rig.map(([,x,y,z])=>{const b=new T.Bone();b.position.set(x,y,z);return b});
  rig.forEach(([parent],i)=>(parent<0?skin:parts[parent]).add(parts[i]));
  skin.bind(new T.Skeleton(parts));skin.boundingSphere=new T.Sphere(new V(0,.8,0),1.7);
- skin.scale.setScalar([1,.982,1.017,.993][variant]);
+ // Geometry belongs to the soldier's kit. A pooled skeleton can serve a
+ // different person next frame without inheriting its previous uniform.
+ function setStyle(next){
+  if(variant!==next){
+   const coarse=skin.geometry===low;
+   variant=next;
+   low=createGeometry(team,true,next);high=createGeometry(team,false,next);
+   skin.geometry=coarse?low:high
+  }
+  root.name='Patrol '+(team?'R':'B')+(next+1);
+  skin.scale.setScalar(kitScale(next))
+ }
+ setStyle(variant);
  const [hip,spine,head,arms]=parts;
  const muzzle=new T.Group(),flashMesh=new T.Mesh(flareGeo,flareMat);
  muzzle.position.set(.098,.012,.817);flashMesh.position.z=.117;
@@ -403,7 +416,8 @@ export function makeTrooper(team=0,batched=false){
  let phase=phase0,gait=0,crawl=0,previous=null,crouch=0,shoulder=0,knee=0,prone=0,move=0;
  let targetPose=0,startKnee=0,startProne=0,elapsed=0,duration=.36,feet;
  function update(dt=0,speed=0,gunAngle=0,flash=0,clock=0,distance=0,strideClock,pose=0,snap=false,creep=false,ground){
-  if(distance>24)skin.geometry=low;
+  if(snap)skin.geometry=distance>22.5?low:high;
+  else if(distance>24)skin.geometry=low;
   else if(distance<21)skin.geometry=high;
   if(shade)shade.visible=distance<58;
   skin.castShadow=distance<49;
@@ -466,7 +480,7 @@ export function makeTrooper(team=0,batched=false){
   }
  }
  update();
- return {root,muzzle,update,get feet(){return feet},get prone(){return prone},get knee(){return knee}}
+ return {root,muzzle,update,setStyle,get feet(){return feet},get prone(){return prone},get knee(){return knee}}
 }
 
 // A brigade-only match keeps every rig in the crowd pool, outside the
@@ -475,6 +489,6 @@ export function releaseTrooperAssets(){
  for(const asset of cache.values()){
   asset.map?.dispose();asset.roughnessMap?.dispose();asset.dispose()
  }
- cache.clear();colours.clear();serial.fill(0);
+ cache.clear();colours.clear();
  contactGeometry.dispose();flareGeo.dispose();flareMat.dispose()
 }

@@ -26,3 +26,7 @@ test('command / shared tickets, sector time bank and contested final objective',
 test('command / campus grade follows the host before streaming, including obstacle vertices',()=>{
   load('../command/src/verifyGrade13.cjs')
 })
+
+test('command / smooth camera travel and persistent soldier appearance',()=>{
+  return load('../command/src/verifyCameraContinuity.cjs')
+})
