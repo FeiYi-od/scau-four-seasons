@@ -1,0 +1,419 @@
+/* PLA Joint Operations Command Center Palette
+ * Pine Green (陆军松枝绿): #2B3B2E / #1D281F / #3D5241
+ * Bayi Red   (八一正红):   #B81C22 / #D42B30
+ * Brass Gold (军徽金):     #C8A24A / #E3C372
+ * Blue Force (蓝军战术蓝): #1F5E8C / #4A95C9
+ * Map Paper  (军用标图白): #EFECE2
+ */
+body.hoi-mode{
+  --pla-pine:#253328;
+  --pla-pine-dk:#18221a;
+  --pla-pine-hi:#334637;
+  --pla-line:#465c4b;
+  --pla-red:#b81c22;
+  --pla-red-hi:#d62b32;
+  --pla-blue:#266999;
+  --pla-blue-hi:#54a3db;
+  --pla-gold:#c8a24a;
+  --pla-gold-hi:#e5c573;
+  --pla-paper:#efece2;
+  --pla-muted:#a9b5a6;
+}
+
+body.hoi-mode #hq,
+body.hoi-mode #frontDesk,
+body.hoi-mode #dock,
+body.hoi-mode #inspect,
+body.hoi-mode #mission,
+body.hoi-mode #guideBar,
+body.hoi-mode .tabs,
+body.hoi-mode #nav,
+body.hoi-mode #tac:not(.big){display:none!important}
+
+/* PLA Command Top Header: Pine Green + Bayi Red top trim + Brass Gold divider */
+body.hoi-mode #hud>header{
+  height:46px;padding:0 12px;gap:10px;
+  background:linear-gradient(180deg,#2b3b2e,#1e2a20);
+  border-top:2px solid var(--pla-red);
+  border-bottom:1px solid var(--pla-gold);
+  box-shadow:0 2px 10px rgba(0,0,0,.55);
+}
+body.hoi-mode #hud>header .scores{display:none!important}
+body.hoi-mode #hud>header #tutorial,
+body.hoi-mode #hud>header #help,
+body.hoi-mode #identity .muted,
+body.hoi-mode #identity .brand{display:none!important}
+body.hoi-mode #identity>svg{color:var(--pla-gold);width:24px;height:24px}
+
+body.hoi-mode #clock{color:var(--pla-gold-hi);font:700 15px Consolas,monospace}
+body.hoi-mode #timebar button{
+  border-radius:0;height:26px;font-size:11px;font-weight:600;
+  background:#1f2c22;border:1px solid var(--pla-line);color:var(--pla-paper);
+}
+body.hoi-mode #timebar button:hover{background:#314535;border-color:var(--pla-gold)}
+body.hoi-mode #timebar button.active{background:var(--pla-red);border-color:var(--pla-gold);color:#fff}
+body.hoi-mode #timebar #pause.primary{
+  background:var(--pla-red);color:#fff;border-color:var(--pla-gold);padding:0 12px;
+}
+
+/* Integrated Left Mode Switcher (ALWAYS visible so player can switch back from micro mode anytime) */
+#hoiNav{
+  display:flex;align-items:center;gap:4px;margin-left:6px;padding-left:10px;
+  border-left:1px solid var(--pla-line,#465c4b);
+}
+body:not(.hoi-mode) #hoiNav button:not(#hoiModeToggle){display:none}
+#hoiModeToggle{background:#b81c22!important;color:#fff!important;border:1px solid #e5c573!important}
+body.hoi-mode #hoiModeToggle{background:#1d2920!important;color:#cad4c7!important;border-color:#465c4b!important}
+#hoiNav button{
+  height:26px;padding:0 10px;border-radius:0;font-size:11px;font-weight:600;
+  background:#1d2920;border:1px solid var(--pla-line);color:#cad4c7;
+  display:inline-flex;align-items:center;gap:5px;
+}
+#hoiNav button svg{width:12px;height:12px}
+#hoiNav button:hover{color:#fff;background:#304234;border-color:var(--pla-gold)}
+#hoiNav button.active{background:#364c3a;color:#fff;border-color:var(--pla-gold);box-shadow:inset 0 -2px 0 var(--pla-gold)}
+#hoiNav button.execAll{background:var(--pla-red);border-color:#e05257;color:#fff;margin-left:4px}
+#hoiNav button.execAll:hover{background:var(--pla-red-hi)}
+
+#hud>header .scores{display:none!important}
+#plaStatus{
+  display:flex;align-items:center;gap:14px;font-size:12px;color:#efece2;white-space:nowrap;flex-shrink:0;
+  padding:3px 14px;background:#161f18;border:1px solid #465c4b;
+}
+body:not(.hoi-mode) #plaStatus{gap:8px;font-size:11px;padding:2px 8px}
+#plaStatus .sideB{color:#7cc0ed;font-weight:700}
+#plaStatus .sideR{color:#f07878;font-weight:700}
+#plaStatus .phase{color:#e5c573;font-weight:700;letter-spacing:.6px;padding:0 10px;border-left:1px solid #465c4b;border-right:1px solid #465c4b}
+
+/* Red-Header Director Random Event Banner (朱日和导演部临机导调通报) */
+#directorBanner{
+  position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:32;
+  min-width:420px;max-width:78vw;padding:8px 16px;
+  background:#efece2;color:#1f1c18;
+  border:2px solid var(--pla-red);border-left:8px solid var(--pla-red);
+  box-shadow:0 6px 24px rgba(0,0,0,.65);pointer-events:none;
+}
+#directorBanner .dTitle{
+  font:700 12px "SimSun","Microsoft YaHei",serif;color:var(--pla-red);
+  letter-spacing:1px;border-bottom:1px solid #c9bea6;padding-bottom:4px;margin-bottom:4px;
+}
+#directorBanner .dText{font-size:12.5px;font-weight:600;line-height:1.5;color:#1b1915}
+
+/* Strategic Map Canvas */
+body.hoi-mode #tac.big{
+  left:0!important;right:0!important;top:46px!important;bottom:104px!important;
+  padding:0!important;border:0!important;border-radius:0!important;background:#131a14!important;
+}
+body.hoi-mode #tac.big .head{display:none!important}
+body.hoi-mode #tac.big #radar{height:100%!important;border-radius:0!important}
+
+body.hoi-mode #toast{
+  top:74px!important;z-index:30!important;border-radius:0!important;
+  background:#222f25!important;border:1px solid var(--pla-gold)!important;
+  color:var(--pla-paper)!important;font-size:12px!important;padding:6px 14px!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.6)!important;
+}
+body:not(.hoi-mode) #toast{
+  top:96px!important;z-index:30!important;border-radius:0!important;
+  background:#222f25!important;border:1px solid #c8a24a!important;
+  color:#efece2!important;font-size:12px!important;padding:6px 14px!important;
+}
+
+/* Full-width Docked PLA Command Desk */
+#hoiDeck{
+  position:fixed;left:0;right:0;bottom:0;height:104px;z-index:22;
+  display:flex;align-items:stretch;justify-content:center;gap:0;padding:0;
+  background:linear-gradient(180deg,#263529,#18221a);
+  border-top:2px solid var(--pla-gold);
+  box-shadow:0 -4px 18px rgba(0,0,0,.65);
+  pointer-events:auto;
+}
+
+.hoiCard{
+  position:relative;flex:1;max-width:255px;padding:8px 11px;cursor:pointer;
+  background:linear-gradient(180deg,#28382b,#1c281f);
+  border-right:1px solid #101711;
+  border-left:1px solid #3c5040;
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+.hoiCard:hover{background:linear-gradient(180deg,#304334,#223025)}
+.hoiCard.selected{background:linear-gradient(180deg,#324736,#223326);box-shadow:inset 0 3px 0 var(--pla-blue-hi)}
+.hoiCard.red.selected{box-shadow:inset 0 3px 0 var(--pla-red-hi)}
+
+.hoiCard .headRow{display:flex;align-items:center;gap:8px}
+.hoiCard .nato{
+  width:30px;height:20px;flex-shrink:0;border:1px solid #6ab1e0;
+  background:#193d57;display:grid;place-items:center;color:#d0ecff;
+}
+.hoiCard.red .nato{border-color:#e06a6e;background:#5e171a;color:#ffd4d6}
+.hoiCard .nato svg{width:24px;height:14px}
+.hoiCard .meta{flex:1;min-width:0}
+.hoiCard .title{font-weight:700;font-size:13px;color:var(--pla-paper);display:flex;justify-content:space-between;align-items:center}
+.hoiCard .lane{font-size:11px;color:var(--pla-gold-hi);font-weight:600}
+.hoiCard .subRow{display:flex;justify-content:space-between;font-size:11px;color:var(--pla-muted);margin-top:1px}
+.hoiCard .subRow .liveStat{color:#e0dfd5;font-weight:600}
+.hoiCard .subRow .liveStat.hot{color:#f5a65b}
+.hoiCard .subRow .liveStat.jam{color:#ff6b6b}
+
+.hoiCard .bars{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hoiCard .barCol{display:flex;flex-direction:column;gap:2px}
+.hoiCard .barCol span{font-size:10px;color:#aeb9aa;display:flex;justify-content:space-between}
+.hoiCard .barWrap{height:4px;background:#101711;border:1px solid #3c4f40}
+.hoiCard .barOrg{height:100%;background:#4da866;transition:width .25s}
+.hoiCard .barStr{height:100%;background:var(--pla-gold);transition:width .25s}
+
+.hoiCard .actions{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 1fr;gap:4px}
+.hoiCard .actions button{
+  height:23px;padding:0 4px;font-size:11px;font-weight:600;border-radius:0;
+  background:#223025;border:1px solid #485e4d;color:#e3dfd4;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+}
+.hoiCard .actions button svg{width:10px;height:10px}
+.hoiCard .actions button:hover{background:#344a38;border-color:var(--pla-gold);color:#fff}
+.hoiCard .actions button.exec.active{background:#2d5c3a;border-color:#74c98b;color:#fff}
+.hoiCard .actions button.hold.active{background:#665022;border-color:var(--pla-gold-hi);color:#fff}
+
+/* Brigade Fire Support & Aviation Console (155mm Artillery + Smoke + Air) */
+.hoiSupport{
+  width:288px;padding:8px 12px;
+  background:linear-gradient(180deg,#233026,#172019);
+  border-left:2px solid var(--pla-gold);
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+.hoiSupport .sTitle{
+  font-size:12px;font-weight:700;color:var(--pla-gold-hi);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.hoiSupport .sTitle small{font-size:11px;color:#c2cbbd}
+.hoiSupport .sGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.hoiSupport button{
+  height:27px;padding:0 4px;font-size:11px;font-weight:600;border-radius:0;
+  background:#1d2920;border:1px solid #495e4d;color:#e6e2d5;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+}
+.hoiSupport button svg{width:12px;height:12px;color:var(--pla-gold-hi);flex-shrink:0}
+.hoiSupport button:hover{background:#324536;border-color:var(--pla-gold);color:#fff}
+.hoiSupport button.ready{border-color:var(--pla-gold);background:#2e3d2b;color:#fff}
+.hoiSupport button.cd{opacity:.58;border-color:#354537;background:#18221a;color:#98a695}
+.hoiSupport button.artHot{border-color:#e05257;background:#59191c;color:#ffe6e6}
+
+/* Global PLA Theme Override: ensure EVERY panel, modal, micro-control bar, and dialog uses PLA Pine Green / Bayi Red / Brass Gold (zero legacy blue) */
+body{
+  --navy:#1a251c;--ink:rgba(24,34,26,.95);--cyan:#e5c573;--line:#465c4b;--muted:#a9b5a6;--gold:#c8a24a;
+  color:#efece2;
+}
+#hud>header{
+  background:linear-gradient(180deg,#2b3b2e,#1e2a20)!important;
+  border-top:2px solid #b81c22!important;
+  border-bottom:1px solid #c8a24a!important;
+}
+.panel,.tabs,#toast,.hint,.check,#nav,#hq,#frontDesk,#flightDeck,#modal section{
+  background:linear-gradient(180deg,#243227f5,#18221af7)!important;
+  border:1px solid #485e4d!important;
+  border-radius:0!important;
+}
+#modal section{border-top:3px solid #b81c22!important;color:#efece2!important}
+#modal button.primary,#hq #ordersGo{background:#b81c22!important;color:#fff!important;border:1px solid #e5c573!important;border-radius:0!important}
+button,input{border-radius:0!important}
+.tabs button.active,.tools button.active,.roster button.active{background:#344a38!important;border-color:#c8a24a!important;color:#fff!important}
+
+/* Total Cyan/Blue Purge across ALL legacy panels (HQ, Dock, FrontDesk, Timebar, Buttons) */
+body,#game{background:#141c15!important}
+button:hover,button.active,#hq button.selected,#hq .army.picked,#frontDesk button.linked,#frontDesk #lineAll.linked{
+  background:#344a38!important;color:#f5efd8!important;border-color:#c8a24a!important;
+}
+button.primary,#timebar button.active,#timebar #auto.primary{
+  background:#b81c22!important;color:#fff!important;border-color:#e5c573!important;
+}
+#dock .roster button.active,#dock #groups button.active,#dock #brigade,#frontDesk #opBox.live{
+  background:#314635!important;border-color:#c8a24a!important;color:#f5efd8!important;
+}
+#dock .roster button.active .unitIcon,#hq .sub b,#hq .army.picked .armyName strong,.head b{
+  color:#e5c573!important;
+}
+#hq .army i,.meter i{background:#529e66!important}
+#dock .roster .meter i{background:#c8a24a!important}
+#tac.big,#tac{background:#18221af7!important;border-color:#485e4d!important}
+#tac .head #coverage{color:#e5c573!important;border-color:#c8a24a88!important;background:#243327!important}
+#guideBar{background:#1c281ff2!important;border-color:#c8a24a80!important;color:#efece2!important;border-radius:0!important}
+
+/* Clear Live Mission Objective Tracker (Top-left below header, zero overlap) */
+#plaMission{
+  position:fixed;top:74px;right:14px;z-index:21;width:288px;padding:7px 10px;
+  background:#1c281fe8;border:1px solid #485e4d;border-left:3px solid #b81c22;
+  color:#efece2;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5);
+}
+body:not(.hoi-mode) #plaMission{top:144px;left:auto;right:22px;width:270px}
+body:not(.hoi-mode) #mission{display:none!important}
+#plaMission .mTitle{font-size:11px;font-weight:700;color:#e5c573;letter-spacing:1px;margin-bottom:3px}
+#plaMission .mGoal{font-size:12px;font-weight:700;color:#f4f0e4;margin-bottom:4px}
+#plaMission .mNext{font-size:11px;color:#c2cbbd;line-height:1.45}
+
+#plaMission.urgent{border-left-color:#ff664a;background:#3a2824f5}
+#plaMission.urgent .mTitle{color:#ffb299}
+#plaMission .mActions:not([hidden]){display:flex;gap:6px;margin-top:6px}
+#plaMission button{pointer-events:auto;flex:1;min-height:26px;border:1px solid #657d68;background:#2b4134;color:#e9f0e6;cursor:pointer;font-size:12px;border-radius:3px}
+#plaMission #mRelief{flex:2;background:#e5c573;color:#182620;font-weight:700;border-color:#d5b566}
+#plaMission #mRelief:disabled{background:#314239;color:#bdc9bf;border-color:#4b6153;cursor:default}
+#plaMission button:not(:disabled):hover{filter:brightness(1.18)}
+@media(max-width:900px),(max-height:630px){#plaMission{max-width:225px}#plaMission .mNext{display:none}}
+/* Live Tactical Telegraph Feed (bottom-left above command desk, non-intrusive) */
+#plaFeed{
+  position:fixed;left:42px;bottom:114px;z-index:20;width:320px;pointer-events:none;
+  display:flex;flex-direction:column;gap:3px;
+}
+#plaFeed p{
+  margin:0;padding:4px 8px;font-size:11px;line-height:1.4;color:#efece2;
+  background:#19241bd8;border-left:2px solid #c8a24a;
+}
+#plaFeed b{font:700 10px Consolas,monospace;color:#e5c573;margin-right:6px}
+/* R13 — crew roster, automation and readable command shortcuts. */
+body.hoi-mode #hud #timebar #auto{margin-inline:1px}
+body.hoi-mode #hud>header{gap:7px}
+#hud #directorToggle{border-color:#99895e;color:#f3d89b}
+#hud #directorToggle[aria-expanded=true]{background:#3a523e;color:#ffe2a0;border-color:#e2c485}
+#hud .hoiCard .actions .unitInfo{color:#f4d58f;border-color:#93825a}
+#hud .hoiCard .actions button{min-width:0}
+#hud .hoiCard .headRow .nato{width:28px}
+#hud .hoiCard .barCol span{color:#c4d1c4;line-height:1.18;font-size:11px}
+#hud .hoiCard .bars{gap:9px}
+#hud .hoiCard .meta .subRow{color:#c1cfc0}
+#hud .hoiCard .subRow .liveStat.jam{color:#ff9e85}
+#hud .hoiCard .actions button,#hud #timebar button{font-variant-numeric:tabular-nums}
+#hud .hoiCard .actions button:focus-visible{outline-offset:0}
+#hud .hoiCard .actions button svg{flex:none}
+body.hoi-mode #hud #plaMission{top:61px}
+body.hoi-mode #hud #plaFeed{bottom:118px}
+body.hoi-mode #hud:has(#line12:not([hidden])) #toast{top:145px!important}
+body.hoi-mode #hud:has(#line12:not([hidden])) #directorBanner{top:145px}
+body.hoi-mode #hud:has(#line12:not([hidden])) #alerts11{top:144px}
+body.hoi-mode #hud:has(#line12:not([hidden])):has(#alerts11:not([hidden])) #toast{top:188px!important}
+@media(min-width:1390px){
+ body.hoi-mode #hud #hoiNav button,body.hoi-mode #hud #timebar button{height:29px;font-size:12px}
+ body.hoi-mode #hud #hoiDeck .hoiCard{max-width:272px;padding:7px 12px}
+ #hud .hoiCard .actions button{height:25px;font-size:12px}
+ #hud .hoiCard .subRow,#hud .hoiCard .lane{font-size:12px}
+}
+@media(max-width:1550px){
+ body.hoi-mode #hud>header{padding-inline:9px}
+ body.hoi-mode #hud #identity{gap:6px}
+ body.hoi-mode #hud #hoiNav{padding-left:6px;margin-left:0}
+ body.hoi-mode #hud #hoiNav button{padding-inline:7px}
+ body.hoi-mode #hud #plaStatus{padding-inline:8px;gap:8px}
+}
+@media(max-width:1480px){
+ body.hoi-mode #hud #identity>svg{width:20px;height:20px}
+ body.hoi-mode #hud #plaStatus{font-size:11px;padding-inline:5px;gap:5px}
+ body.hoi-mode #hud #plaPhase{padding-inline:5px}
+ body.hoi-mode #hud #hoiNav button{padding-inline:5px}
+ body.hoi-mode #hud #timebar button{padding-inline:5px}
+ body.hoi-mode #hud #timebar #pause.primary{padding-inline:7px}
+}
+@media(max-width:1360px){
+ body.hoi-mode #hud #identity>svg{display:none}
+ body.hoi-mode #hud #hoiNav button:not(#directorToggle) svg{display:none}
+ body.hoi-mode #hud #identity{gap:4px}
+ body.hoi-mode #hud #lobby span{display:none}
+ body.hoi-mode #hud #plaStatus{padding-inline:3px;gap:3px}
+ body.hoi-mode #hud #timebar{gap:2px}
+ body.hoi-mode #hud #timebar #clock{font-size:14px;margin-right:2px}
+}
+@media(max-width:1230px){
+ body.hoi-mode #hud #plaStatus[data-seat="0"] #plaRed,body.hoi-mode #hud #plaStatus[data-seat="1"] #plaBlue{display:none}
+ body.hoi-mode #hud #hoiNav{gap:3px}
+ body.hoi-mode #hud #hoiNav button{padding-inline:4px}
+ body.hoi-mode #hud #plaPhase{border-right:none}
+ #hud .hoiCard{min-width:0;padding-inline:7px}
+ #hud .hoiCard .actions{gap:3px}
+ #hud .hoiCard .actions button{padding-inline:2px;gap:2px}
+ #hud .hoiCard .headRow{gap:5px}
+ #hud #plaMission{top:59px;right:9px;width:265px}
+}
+@media(max-width:1100px){
+ body.hoi-mode #hud #plaStatus #plaBlue,body.hoi-mode #hud #plaStatus #plaRed{display:none}
+ body.hoi-mode #hud #plaPhase{border:none}
+ #hud .hoiCard .headRow .nato,#hud .hoiCard .actions button svg{display:none}
+ body.hoi-mode #hud #hoiNav button svg{display:none}
+ #hud .hoiCard .actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+@media(max-width:925px){
+ body.hoi-mode #hud #plaStatus{display:none}
+ body.hoi-mode #hud>header{padding-inline:6px}
+ body.hoi-mode #hud #timebar button{padding-inline:3px}
+ body.hoi-mode #hud #timebar :is(#x1,#x2,#x4){font-size:12px}
+ body.hoi-mode #hud #hoiNav{padding-left:3px}
+ body.hoi-mode #hud #hoiNav button{padding-inline:4px}
+ body.hoi-mode #hud #identity #system13{padding-inline:6px}
+ #hud #hoiDeck{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#9b9d69 #14221a}
+ #hud #hoiDeck .hoiCard{flex:1 0 181px;scroll-snap-align:start;padding:5px 7px}
+ #hud #hoiDeck .hoiSupport{width:247px;flex-shrink:0;scroll-snap-align:end;padding:4px 7px;gap:2px}
+ #hud #hoiDeck .hoiSupport button{font-size:11px;gap:3px}
+ #hud #hoiDeck .hoiSupport button svg{width:10px}
+ #hud .hoiCard .actions button{min-height:24px}
+}
+@media(max-width:785px){
+ body.hoi-mode #hud>header{flex-direction:column;align-items:stretch;justify-content:center;gap:4px;height:71px}
+ body.hoi-mode #hud #identity,body.hoi-mode #hud #timebar{display:flex;justify-content:center;gap:3px}
+ body.hoi-mode #hud #identity #system13,body.hoi-mode #hud #identity #lobby,body.hoi-mode #hud #hoiNav button{height:27px;padding:2px 5px}
+ body.hoi-mode #hud #identity #lobby{padding:2px 4px}
+ body.hoi-mode #hud #hoiNav{gap:3px;margin:0;padding-left:0;border:none}
+ body.hoi-mode #hud #hoiNav button.execAll{margin-left:0}
+ body.hoi-mode #hud #timebar button{padding-inline:5px}
+ body.hoi-mode #hud #tac.big{top:71px!important}
+ body.hoi-mode #hud #plaMission:not([style*="left"]){top:152px;max-width:201px;padding:5px 7px}
+ #hud #open11{top:155px}
+ body.hoi-mode #hud #director:not([style*="left"]){top:75px;max-height:calc(100% - 185px)}
+ body.hoi-mode #hud #directorBanner{min-width:0;width:94vw;max-width:94vw}
+ #hud #plaFeed p:not(:first-child){display:none}
+ #hud #plaFeed{left:10px;max-width:calc(100vw - 20px)}
+}
+@media(max-width:385px){
+ body.hoi-mode #hud #identity #system13,body.hoi-mode #hud #identity #lobby,body.hoi-mode #hud #hoiNav button{font-size:11px;padding-inline:3px}
+ body.hoi-mode #hud #timebar button{padding-inline:3px}
+ body.hoi-mode #hud #timebar,body.hoi-mode #hud #identity{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+ body.hoi-mode #hud #timebar #clock{font-size:12px}
+ body.hoi-mode #hud #hoiNav button:not(#hoiModeToggle) span{display:none}
+ body.hoi-mode #hud #hoiNav button:not(#hoiModeToggle):after{content:'地图'}
+ body.hoi-mode #hud #hoiNav #hoiView3D:after{content:'实景'}
+ body.hoi-mode #hud #hoiNav #directorToggle:after{content:'详情'}
+ body.hoi-mode #hud #hoiNav #hoiExecAll span{display:inline}
+ body.hoi-mode #hud #hoiNav #hoiExecAll:after{display:none}
+}
+
+
+/* Per-flag control and hold progress; part of the existing draggable panel. */
+#plaMission #frontFlags13:not([hidden]){display:flex;gap:5px;margin:0 0 5px}
+#plaMission #frontFlags13 button:not([hidden]){
+ --flag:#82cef7;position:relative;display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-rows:15px 15px;column-gap:5px;
+ text-align:left;align-items:center;justify-items:start;min-width:0;height:41px;line-height:1.2;overflow:hidden;
+ padding:4px 5px 6px;cursor:pointer;color:#f6f4e9;background:#121f1bd9;border:1px solid #60796b;letter-spacing:0
+}
+#plaMission #frontFlags13 [data-tone=red]{--flag:#ffa18d!important}
+#plaMission #frontFlags13 [data-tone=alert]{--flag:#f8c060!important}
+#plaMission #frontFlags13 [data-tone=secured]{--flag:#9be5c5!important}
+#plaMission #frontFlags13 b{grid-row:1/3;color:var(--flag);background:#26362e;border:1px solid currentColor;text-align:center;width:19px;line-height:19px;border-radius:3px;font-size:12px}
+#plaMission #frontFlags13 b.counts{color:#14251e;background:var(--flag)}
+#plaMission #frontFlags13 :is(span,small){font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#plaMission #frontFlags13 small{color:var(--flag);font-variant-numeric:tabular-nums}
+#plaMission #frontFlags13 button:hover,#plaMission #frontFlags13 button:focus-visible{border-color:var(--flag);outline:1px solid var(--flag)}
+#plaMission #frontFlags13 i{position:absolute;bottom:0;left:0;height:2px;background:var(--flag);transition:width .14s linear}
+#hoiNav #hoiExecAll.route13{background:#233b33;border-color:#667d6c;color:#f9e7b5}
+@media(max-width:920px),(max-height:630px){
+ #plaMission #frontFlags13 button:not([hidden]){padding:2px 3px 4px;column-gap:3px;grid-template-columns:16px minmax(0,1fr);height:37px}
+ #plaMission #frontFlags13 b{width:15px;line-height:17px}
+}
+
+/* Keep the complete order tray in view on small landscape windows. */
+@media(min-width:630px) and (max-width:795px){
+ #hud #hoiDeck .hoiCard{min-width:0;flex:1 1 0;padding:5px 4px}
+ #hud #hoiDeck .hoiCard .actions{gap:2px;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #hud #hoiDeck .hoiCard .actions button{padding:0 1px;min-width:0;white-space:nowrap;font-size:11px}
+ #hud #hoiDeck .hoiCard .actions svg,#hud #hoiDeck .hoiCard .nato{display:none}
+ #hud #hoiDeck .hoiCard .title{font-size:12px}
+ #hud #hoiDeck .hoiCard .subRow{font-size:10px;gap:3px}
+ #hud #hoiDeck .hoiCard .subRow span,#hud #hoiDeck .hoiCard .title span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #hud #hoiDeck .hoiSupport{width:216px;min-width:0;padding:4px 5px}
+ #hud #hoiDeck .hoiSupport button{padding-inline:2px;min-width:0}
+ #hud #hoiDeck .hoiSupport .suppHead{gap:3px}
+}

@@ -1,0 +1,35 @@
+#hud #plaPhase.hasTickets{display:inline-block;position:relative;padding:3px 10px 5px;font-variant-numeric:tabular-nums;letter-spacing:0;color:#bce2ff}
+#hud #plaPhase.hasTickets:after{content:"";position:absolute;left:9px;right:9px;height:3px;bottom:0;background:linear-gradient(to right,#75c0ff var(--remaining),#3b5053 var(--remaining))}
+#hud #plaPhase.lastTickets{color:#ffb18c}
+#hud #plaPhase.lastTickets:after{background:linear-gradient(to right,#ff895a var(--remaining),#553832 var(--remaining))}
+#hud .hoiSupport{width:310px;padding:6px 10px;gap:4px}
+#hud .hoiSupport .sTitle{display:flex;gap:8px;align-items:center;white-space:nowrap}
+#hud .hoiSupport .sTitle small{flex:1;font-size:10px}
+#hud .hoiSupport .sGrid{gap:4px}
+#hud .hoiSupport button{font-size:12px;height:26px}
+#hud .hoiSupport #hoiStrike.ready,#hud .hoiSupport #quickWorks{background:#ebce88;color:#1e261b;border:1px solid #fbe7b4;font-size:13px;font-weight:700}
+#hud .hoiSupport #quickWorks{min-width:100px;height:25px}
+#hud .hoiSupport #hoiStrike.ready svg{color:inherit}
+#hud .hoiSupport #quickWorks:hover,#hud .hoiSupport #hoiStrike.ready:hover{background:#ffebad}
+#hud .hoiSupport #hoiStrike.artHot,#hud .hoiSupport #quickWorks.artHot{background:#973e2f;border-color:#ff987c;color:white}
+#hud #supportGuide{position:fixed;z-index:60;bottom:121px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;color:#f4f1e4;background:#11231ff5;padding:8px 11px;border:1px solid #c5b178;border-left:4px solid #eac674;box-shadow:0 6px 20px #0004;border-radius:5px;font:13px "Microsoft YaHei";white-space:nowrap;pointer-events:auto}
+#hud #supportGuide b{color:#ffdb8c}
+#hud #supportGuide button{border:1px solid #839380;background:#30443e;font-size:12px;cursor:pointer;color:#fff;min-height:26px;padding:2px 8px}
+#hud #supportGuide button:hover{background:#466652}
+#hud #supportGuide.bad span{color:#ffab92}
+#hud #supportGuide.bad{border-color:#f18c73}
+#hud #r9desk{max-height:calc(100% - 218px)}
+#hud #r9desk .sites11 button{padding:9px;text-align:left;font-size:14px;color:#ffda87}
+#hud #r9desk .sites11 button small{display:block;line-height:1.6;color:#dee3d6}
+#hud #r9desk .sites11 button:hover:not(:disabled){background:#43583f}
+@media(max-width:1120px){
+ #hud #plaStatus{gap:5px;padding-inline:4px;font-size:11px}
+ #hud .hoiSupport{width:270px}
+ #hud #plaPhase.hasTickets{padding-inline:4px}
+}
+@media(max-width:900px){
+ #hud .hoiSupport{width:230px}
+ #hud #hoiAirStat{display:none}
+ #hud #supportGuide{max-width:94vw;gap:5px;white-space:normal;flex-wrap:wrap;width:max-content}
+ #hud #plaStatus #plaRed{display:none}
+}

@@ -1,0 +1,110 @@
+body #hud #hq #ordersGo{position:static!important;flex:none;width:100%;margin:0}
+#hud #hq .hqScroll{display:contents}
+@media(min-width:741px){
+ #hud #hq:not([hidden]){overflow:hidden!important;min-height:0;display:flex;flex-direction:column}
+ #hud #hq .hqScroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:7px;scrollbar-width:thin;overscroll-behavior:contain}
+ #hud #hq .hqScroll>*{flex-shrink:0}
+ #hud #hq .army .wingGrid{max-height:none;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hud #hq .army .wingGrid .sub{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 6px;font-size:11px;gap:2px}
+ #hud #hq .army .wingGrid .sub[hidden]{display:none}
+ #hud #hq #taskZones button[hidden],#hud #hq #phaseActions[hidden]{display:none!important}
+}
+#hud #line12{position:absolute;z-index:45;left:50%;transform:translateX(-50%);top:76px;width:min(450px,55vw);background:#101e19ed;border:1px solid #c4ab695c;border-radius:5px;color:#f2ebce;pointer-events:auto;padding:5px 7px;box-shadow:0 4px 16px #0e17133d;font:12px "Microsoft YaHei";user-select:none}
+#hud #line12[hidden],#line12 [hidden]{display:none!important}
+#line12 .march12,#line12 .lineJobs{display:flex;align-items:center;gap:5px}
+#line12 .lineJobs{margin-top:5px}
+#line12 .march12 i{font:16px Arial;color:#bea260}
+#hud #line12 button{font:600 12px "Microsoft Yahei";border:1px solid #a19b7444;cursor:pointer;flex:1;min-height:26px;white-space:nowrap;padding:3px 6px;color:#e6eedc;background:#2d4336;border-radius:3px}
+#hud #line12 .march12 button{background:none;color:#9aa79a;border:none}
+#hud #line12 .march12 .now,#hud #line12 button:hover:not(:disabled){background:#dfc586;color:#2a2f26}
+#hud #line12 .march12 .won{color:#69c5ee}
+#hud #line12 button:disabled{cursor:default}
+#hud #line12 #guide12{color:#f6d288;border-color:#dfc58680}
+#hud #line12 #guide12:hover{color:#232f25}
+#hud #line12 #linePick{padding:0 6px;font-weight:bold}
+#hud #line12 .manual12{padding:12px;line-height:1.65;font-size:13px;max-height:44vh;overflow:auto}
+#line12 .manual12 p{margin:8px 0;color:#d0dccd}
+#line12 .manual12 b{color:#f5d38d}
+#line12 #closeGuide12{float:right}
+#r9desk .rolePick{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:8px}
+#r9desk .rolePick button small{display:block;font-size:10px;color:#b3ccb6;white-space:normal}
+@media(max-width:1000px){#hud #line12{width:auto;min-width:353px;top:65px}#hud #line12 button{font-size:11px;padding:2px 4px}}
+@media(max-width:740px){#hud #line12{min-width:0;width:92vw;top:70px}#hud #line12 .march12 small{display:none}#hud #line12 .lineJobs{gap:3px}}
+
+#hud #hq #phaseActions[hidden],#hud #hq #taskZones button[hidden]{display:none!important}
+#hud #line12 button.now small{color:#292f28}
+#hud #line12 button:disabled{opacity:1}
+#hud #line12 .march12 button:not(.won):disabled{color:#a4afa7}
+#hud #line12 .march12 button:disabled small{color:inherit}
+#hud #r9desk .rolePick button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center}
+@media(min-width:741px){
+ #hud #hq .army:has(.wingGrid #wing016:not([hidden]),.wingGrid #wing116:not([hidden]),.wingGrid #wing216:not([hidden])){display:block}
+ #hud #hq .army .armyName{width:100%;flex-direction:row;align-items:center;justify-content:space-between}
+ #hud #hq .hqScroll .army .wingGrid:has(button:nth-child(17):not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #hud #hq .hqScroll .wingGrid .sub{flex-direction:column;gap:1px;min-height:34px;font-size:11px}
+ #hud #hq .hqScroll .wingGrid .sub span{font-size:10px}
+}
+@media(max-width:1090px){
+ body #hud #line12{top:62px;left:38%;width:clamp(350px,44vw,435px)}
+ body #hud #plaStatus{font-size:10px;gap:3px}
+}
+@media(max-width:930px){
+ body #hud #plaStatus .sideB,body #hud #plaStatus .sideR{display:none}
+}
+@media(max-width:740px){
+ body #hud #line12{left:50%;top:52px;width:92vw}
+ body #hud #plaMission:not([style*="left"]){top:129px}
+}
+
+#sectorMap{color:#efeadc;border:1px solid #9cb5bd62;background:#0c1c23;margin:auto;padding:0;width:min(95vw,119vh,1640px);pointer-events:auto;box-shadow:0 30px 100px #000b}
+#sectorMap::backdrop{background:#061317c4}
+#sectorMap #atlasReturn{order:3}
+#sectorMap #atlasDetail{order:2}
+#sectorMap footer>span{flex:1;min-width:0}
+@media(max-width:620px){#hud #sectorMap footer button{font-size:12px;padding:5px 8px}#hud #sectorMap footer{padding:6px 8px;gap:6px}#sectorMap footer>span{font-size:10px}}
+#sectorMap canvas{display:block;width:100%;height:auto}
+#sectorMap footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid #79959e55;color:#c2d1ce;font-size:13px}
+#hud #sectorMap button,#hud #line12 #atlas12{color:#f6d288;background:#14282b;border:1px solid #efc66885;padding:5px 7px;cursor:pointer}
+#hud #sectorMap button:hover,#hud #line12 #atlas12:hover{color:#11272c;background:#f3d68b}
+#hud #sectorMap button{padding:7px 16px;font-size:14px;white-space:nowrap}
+#hud #line12 #atlas12{padding:3px 5px}
+@media(max-width:1090px){body #hud #line12 #linePick{display:none}}
+@media(max-width:490px){#sectorMap section{width:845px}#sectorMap footer{position:sticky;left:0;width:92vw;box-sizing:border-box}}
+/* Current sector, selected reinforcements and individual capture clocks. */
+body.hoi-mode #hud #line12{
+ top:61px;width:min(490px,calc(100vw - 730px));min-width:425px;
+ background:linear-gradient(115deg,#182c24f5,#14261ff5);border-color:#a4a07980;
+ font-size:12px;box-shadow:0 5px 14px #08160e59
+}
+body.hoi-mode #hud #line12 #linePick{flex:1.55;min-width:95px;padding-inline:1px;font-size:11px;background:transparent;border:1px solid transparent;color:#f2e5bf}
+body.hoi-mode #hud #line12 .lineGoal{position:relative;min-width:71px;color:#fff}
+#hud #line12 .lineGoal:after{
+ content:'';position:absolute;left:0;bottom:0;height:3px;background:#8bd2fc;width:var(--goal,0);pointer-events:none
+}
+#hud #line12 .lineGoal[data-team=hold]:after{background:#e2c679}
+#hud #line12 .lineGoal[data-team=red]:after{background:#f0887b}
+#hud #line12 .lineGoal[data-team=done]:after{background:#85cba2}
+#hud #line12 .lineGoal[data-team=done]{color:#9de5b8;background:#173828}
+#hud #line12 #guide12{min-width:64px}
+#hud #line12 #atlas12{min-width:51px}
+#hud #line12 #recenter12{min-width:40px}
+#hud #line12 .march12 button{padding-inline:3px}
+#hud #line12 .manual12{scrollbar-width:thin;scrollbar-color:#7f9571 #17231a;overscroll-behavior:contain}
+@media(max-width:1160px){
+ body.hoi-mode #hud #line12{left:42%;width:450px;min-width:0}
+}
+@media(max-width:1090px){
+ body.hoi-mode #hud #line12{top:58px;left:40%;width:390px}
+ body.hoi-mode #hud #line12 #linePick,body.hoi-mode #hud #line12 .march12 small{display:none}
+}
+@media(max-width:940px){
+ body.hoi-mode #hud #line12{left:37%;width:368px}
+}
+@media(max-width:785px){
+ body.hoi-mode #hud #line12{top:76px;left:50%;width:min(96vw,436px)}
+ body.hoi-mode #hud #line12 .lineGoal{min-width:0;flex:1.4}
+ body.hoi-mode #hud #line12 #guide12{min-width:53px}
+ body.hoi-mode #hud #line12 #atlas12{min-width:46px}
+ body.hoi-mode #hud #line12 #recenter12{min-width:34px}
+ body.hoi-mode #hud #line12 .manual12{max-height:calc(100vh - 266px)}
+}
