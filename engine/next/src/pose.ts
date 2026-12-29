@@ -10,6 +10,7 @@ export const seatHipY=.8248922228813171
 export const ankleY=.09575417637825012
 type Pair=[[number,number,number],[number,number,number]]
 export type PoseFrame = {
+  barTurn?:Quaternion
   hold?:import('./scramble').ContactFrame,
   falling?:number,touch?:number,departure?:number,runout?:boolean,jumpFoot?:0|1,
   shutting?:number,carDoor?:boolean,bars?:boolean,openMount?:boolean,mountFeet?:Pair,mountHands?:Pair,mountHold?:number,mountPlant?:number,
@@ -320,6 +321,9 @@ export function makePose(root:Group):(frame:PoseFrame)=>void{
     // Solve the shoulder arc about the pelvis, then solve each arm.
     // Yaw relieves the outside hand before asking the torso to fold.
     const twistGrip=grips?clamp((grips[1][2]-grips[0][2])*1.77,-.54,.54)*reachWeight:0
+    // Lean towards the far grip before turning the shoulders. Twisting
+    // the whole spine together pulls that shoulder away on long bars.
+    const counter=f.barTurn?.35*twistGrip*smooth(.74,1,stage):0
     let graspLean=0
     if(grips&&reachWeight>0)for(let i=0;i<2;i++){
       const [x,y,z]=grips[i],sign=i?-1:1
@@ -327,7 +331,7 @@ export function makePose(root:Group):(frame:PoseFrame)=>void{
       const d=Math.hypot(dy,dz),l=.421
       const reach2=.422**2-(x-sign*.148*cos(twistGrip))**2
       const phi=Math.atan2(dz,dy)-Math.acos(clamp((d*d+l*l-reach2)/(2*l*max(.001,d)),-1,1))
-      if(dz>.13)graspLean=max(graspLean,clamp(phi+.062,0,1.14))
+      if(dz>.13)graspLean=max(graspLean,clamp(phi+.062+.3*abs(counter),0,1.14+.74*abs(counter)))
     }
     hips.bone.position.set(hipX,hipY,hipZ)
     hips.p.copy(hips.bone.position)
@@ -340,8 +344,8 @@ export function makePose(root:Group):(frame:PoseFrame)=>void{
     const lean=.02+.284*lowPush+.395*handle+.335*duck+.146*close+(passenger&&!rear?.21*pulse(stage,.67,.703,.805,.924):0)+.195*running*moving+.075*moving+.54*crouch+.4*vault+.28*fold+mix(.345*drive,graspLean,reachWeight)+.08*carry+.13*kick+.36*sink+.16*air*extension
     const twist=twistGrip-yaw+.21*doorSide*handle+turnToDoor+.27*look+.13*kickOut-.09*wave
     const bendIn=f.openMount?0:doorSide*(.258*pulse(stage,.453,.599,.657,.754)-.377*close*smooth(.591,.781,stage))
-    rotate(spine,lean*mix(.38,.94,reachWeight),yaw*.49+turnToDoor*.3,-bank*.42+bendIn*.45)
-    rotate(chest,lean*mix(.76,.99,reachWeight),twist*.53,-bank*.72+bendIn*.84)
+    rotate(spine,lean*mix(.38,.94,reachWeight),yaw*.49+turnToDoor*.3-counter,-bank*.42+bendIn*.45)
+    rotate(chest,lean*mix(.76,.99,reachWeight),twist*.53-counter,-bank*.72+bendIn*.84)
     rotate(ribs,lean,twist,-bank-.03*side*moving-.06*kick+bendIn)
     rotate(neck,lean*.54+.34*duck,twist*.57+look*.32,-bank*.74+bendIn*.86)
     rotate(head,.019*idle+.084*crouch+.065*carry-.045*air+lean*.12+.43*duck+.217*handle+.099*close,look+twist*.18+.025*sin(t*1.03)+doorSide*(.53*close-.364*duck-.243*handle),-.32*bank+.029*wave+bendIn*.7)
@@ -457,7 +461,8 @@ export function makePose(root:Group):(frame:PoseFrame)=>void{
         hand.commit()
       }
       if(f.bars&&f.mountHands&&!passenger){
-        extra.setFromEuler(rotation.set(-1.21,f.steer,0,'YXZ')).multiply(gripTwist.setFromAxisAngle(desired.set(0,1,0),-s*1.41))
+        extra.setFromEuler(rotation.set(-1.21,f.barTurn?0:f.steer,0,'YXZ')).multiply(gripTwist.setFromAxisAngle(desired.set(0,1,0),-s*1.41))
+        if(f.barTurn)extra.premultiply(f.barTurn)
         hand.q.slerp(extra,clamp(f.mountHold??1))
         hand.commit()
       }

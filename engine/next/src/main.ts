@@ -102,7 +102,7 @@ async function run(){
  function initParking(){
    return new Parking(host.w,ground,catalog,s,home,model=>{
      car=model;scene.add(car.root);resizeShadow()
-   })
+   },root=>host.view.warmPrograms(root,false))
  }
  const presentation=new MotionPresentation()
  let parking=initParking()

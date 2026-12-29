@@ -231,7 +231,9 @@ export function bindContacts(model:Group,human:ReturnType<typeof makeHuman>,id=0
      tips.quaternion.copy(finger.quaternion).multiply(q.setFromAxisAngle(curl,open+.87*grip-.008*touch))
      const thumb=touch?delta.set(-sign*.0017,.0047,0).multiplyScalar(touch).applyQuaternion(palm.quaternion):undefined
      human.grip[i](grip,false,f.dt,palm.position,palm.quaternion,undefined,thumb,0,undefined,0,(1-load)*(1-.74*hello))
-     return touch
+     // Keep fitted sleeves anchored on the bars as well as the wheel.
+     // The wheel-specific thumb and finger curl above stays independent.
+     return f.barTurn&&!f.passenger&&!f.rear?(f.mountHold??1):touch
    }
  })
  return (f:PoseFrame,bodyFrame:number)=>{

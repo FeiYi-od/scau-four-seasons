@@ -50,7 +50,13 @@ const portraits=[
 export class ShuttleCrew{
   private people=new Map<number,Model>()
   private sight=new Sightlines()
-  prepareApproach(compile:(objects:Group)=>void){
+  prepareApproach(compile:(objects:Group)=>void,state?:TravelState,bindings?:ReadonlyMap<string,Binding>){
+    // The first turn can expose a shuttle already near the fade band.
+    // Prepare its masked paint alongside the crew while still covered.
+    if(state&&bindings)for(const id of services.keys()){
+      const mesh=bindings.get(id)?.mesh,v=state.vehicles[id]
+      if(mesh?.visible&&(v?.service||v?.curb?.relief))this.sight.prepareHorizon(mesh,compile)
+    }
     for(const {root} of this.people.values())this.sight.prepareHorizon(root,compile)
   }
   cover(state:TravelState,bindings:ReadonlyMap<string,Binding>){

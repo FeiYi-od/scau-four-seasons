@@ -109,7 +109,9 @@ export class Landscape{
       const local=new Partitions(software,compact)
       const tables=await local.prepare(root,signal)
       signal.throwIfAborted()
-      await budget.prepare(root,local.stage(root,tables),signal,stands&&!warm)
+      // The custom leaf shader can first enter view on a fast mouse
+      // turn, after the normal arrival pass has skipped hidden cells.
+      await budget.prepare(root,local.stage(root,tables),signal,stands&&!warm||!!root.userData.gardenLeaves)
       return camera=>{show(camera.position,camera);local.update(camera)}
     },compact||software,()=>this.groundRevision++,
       {stage:this.stage,material:this.paints[0],reach:Math.min(this.range[0],this.woods.reach)})

@@ -306,6 +306,7 @@ async function start(){
     const dt=Math.min(.12,Math.max(0,(t-then)*.001))
     then=t
     input.pollPad(dt)
+    input.sampleMouse()
     if(hud.editing){sim=t;requestAnimationFrame(frame);return}
     advance(movement&&!view.software?t:undefined)
     room?.update()

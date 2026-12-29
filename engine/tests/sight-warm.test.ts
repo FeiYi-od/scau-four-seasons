@@ -64,7 +64,7 @@ test('A single nearby walker keeps the exact first-turn and return-turn shader c
   assert.equal(freed.length,1)
 })
 
-test('Nearby selection resists jitter and releases detached, distant, reassigned and disposed material sources',()=>{
+test('Nearby selection resists jitter and releases detached, reassigned and disposed material sources',()=>{
   const {pass,compiled,freed,draw}=fixture()
   const a=actor('one',2),b=actor('two',2.1)
   draw(.02,a.root,b.root);pass.end()
@@ -87,11 +87,31 @@ test('Nearby selection resists jitter and releases detached, distant, reassigned
   draw(.02,a.root);pass.end()
   a.root.position.x=8
   draw(.02,a.root);pass.end()
+  assert.equal(freed.length,3)
+  draw(.02);pass.end()
   assert.equal(freed.length,4)
   a.root.position.x=2
   draw(.02,a.root)
   pass.dispose()
   assert.equal(compiled.length,4)
+})
+
+test('Leaving the warm radius keeps one mounted walker until replacement or teardown',()=>{
+  const {pass,compiled,freed,draw}=fixture()
+  const a=actor('one',2),b=actor('two',10)
+  for(const x of [2,9,15,2,9]){
+    a.root.position.x=x
+    draw(5,a.root,b.root);pass.end()
+    assert.equal(compiled.length,1)
+    assert.equal(freed.length,0)
+    assert.equal(a.skin.material,a.source)
+  }
+  b.root.position.x=2
+  draw(5,a.root,b.root);pass.end()
+  assert.equal(compiled.length,2)
+  assert.equal(freed.length,1)
+  pass.dispose()
+  assert.equal(freed.length,2)
 })
 
 test('Active masks, first-person hiding and horizon fades do not schedule competing warmups',()=>{
