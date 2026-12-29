@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {onPaving} from '../../../../models/southwest-walk/footway.mjs'
+import {onPaving} from './southwestFootway.mjs'
 import type {ContactLayers} from '../../content/contactLayers'
 import {yanshanApron} from '../../content/yanshanFootings'
 import {songshanCorners} from '../../content/songshanCorners'
