@@ -278,3 +278,5 @@
  #prep .atlasReadout strong{display:none}
  #prep .r9story button small span{font-size:11px}
 }
+#prep #terrainVersion{margin-left:auto;white-space:nowrap;font:11px Consolas,"Microsoft YaHei",monospace;letter-spacing:.05em;color:#becdb9}
+@media(max-width:570px){#prep .corner:has(#terrainVersion){gap:6px;flex-wrap:wrap}#prep #terrainVersion{font-size:10px;letter-spacing:0}}

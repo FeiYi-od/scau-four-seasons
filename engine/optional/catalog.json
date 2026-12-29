@@ -31,7 +31,7 @@
     "controls":"打开背包选择补给点，跟随导航，到达后点按取用。联机和独立对局期间暂停。"
   },
   {
-    "id":"wushan.command","version":"1.0.0","entry":"command","mode":"solo","requires":[],
+    "id":"wushan.command","version":"1.1.0","entry":"command","mode":"solo","requires":[],
     "title":"五山兵棋","icon":"missions","label":"进入备战","author":"Qiongkura",
     "summary":"校园推演 · 单人指挥",
       "touchControls":"点选部队，点机动或推进，再点地图下令。单指拖动地图，双指缩放。点顶部防区切换全校地图，点实景进入三维，点开战开始推演。",

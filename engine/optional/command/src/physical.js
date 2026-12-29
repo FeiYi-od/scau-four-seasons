@@ -4,20 +4,17 @@ import {unpackContact} from './contactData.js';
 // Collision queries on the original Wushan campus contact data.
 // X east, Y up, Z south. Distances and radii in metres.
 import {campusRoutes} from './campusRoute.js';
-import {wallMask} from './walkMask.js';
 export function physics(bytes,pathBytes,{original=false}={}){
  const data=unpackContact(bytes);
  const {version,w,h,n,nt,x0,z0,x1,z1,bounds,H,cost,track,faces}=data;
- const foot=original?data.foot:wallMask(data);
- const armour=armourGrid(data);
+ const foot=data.foot;
+ const armour=original?track:armourGrid(data);
  const base=version===2?campusRoutes(data,pathBytes):null;
  const heavy=armour===track?base:campusRoutes({...data,track:armour});
  // Prepare the two modified profiles at campus load, before an armoured
  // reinforcement can request its first route mid-frame.
  if(heavy!==base){heavy(140);heavy(165)}
- const walking=foot===data.foot?base:campusRoutes({...data,foot});
- if(walking!==base)walking(40);
- const profile=base?r=>(r===40?walking:r===140||r===165?heavy:base)(r):null;
+ const profile=base?r=>(r===140||r===165?heavy:base)(r):null;
  const index=(x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1?Math.round(x)-x0+(Math.round(z)-z0)*w:-1;
  const pos=i=>[i%w+x0,(i/w|0)+z0];
  const clamp=(t,lo,hi)=>Math.max(lo,Math.min(hi,t));
@@ -288,6 +285,5 @@ export function physics(bytes,pathBytes,{original=false}={}){
  // A pedestrian's room must be read from the foot layer, regardless of the
  // radius. clear() intentionally chooses the vehicle grid above 55 cm.
  const walkRoom=(x,z)=>foot[index(x,z)]>=240;
- return {height,route,clear,walkRoom,hit,bounds,segment,connected,airRise,armour:armour!==track,
-  sourceWalk:foot===data.foot?null:(x,z)=>data.foot[index(x,z)]>=40};
+ return {height,route,clear,walkRoom,hit,bounds,segment,connected,airRise,armour:armour!==track};
 }

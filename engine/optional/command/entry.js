@@ -1,11 +1,11 @@
 import {resolveGameMenu} from './src/save13.js';
 
-import {alignCampusGrade} from './src/campusGrade.js';
+import {checkTerrain,terrain} from './src/terrainRevision.js';
 import {unpackCampus} from './src/campusCodec.js';
 // First-party optional module. The original backpack owns world save/restore,
 // the single WebGL view and the integrity-checked installation.
 import {play} from './src/play.js';
-import {warm} from './src/warm.js';
+import {warm,guardSiteLinks} from './src/warm.js';
 import {menu} from './src/commanders.js';
 import {assetBundle} from './src/assets.js';
 import {setPanel,dismissMenu,$} from './src/dom.js';
@@ -25,10 +25,11 @@ async function unpack(item){
  return new Blob([await new Response(stream).arrayBuffer()],{type})
 }
 export function launch(host,files,styles){
- let root,container,start,disposed=false,problem='';
+ let root,container,start,releaseLinks,disposed=false,problem='';
  const lifecycle=new AbortController();
  async function boot(){
   try{
+   checkTerrain(host.world.def);
    const data=await Promise.all(Object.entries(files).map(async ([name,file])=>[name,await unpack(file)]));
    if(disposed)return;
    files=null;
@@ -48,7 +49,6 @@ export function launch(host,files,styles){
    table.clear();data.length=0;
    if(disposed)return;
    const bytes=unpackCampus(raw);
-   alignCampusGrade(bytes,host.view.landscape?.contacts??host.world.physics?.stream?.data);
 
    if(disposed)return;
    setPanel(root.shadowRoot,false);
@@ -58,6 +58,7 @@ export function launch(host,files,styles){
    const view=host.view,world=host.world;
    const horizon=exterior?.length?{raw:exterior,meta:{total:exterior.length/28}}:null;
    if(disposed)return;
+   releaseLinks=guardSiteLinks(view);
    start=play({view,world,config,bytes,nav,paths,horizon,session:{manualFrame:true,simWorker:true}});
    const pending=document.createElement('p');
    pending.id='opening';pending.textContent='准备演习场景…';
@@ -114,6 +115,7 @@ export function launch(host,files,styles){
   if(!root)return;
   lifecycle.abort();dismissMenu();
   try{start?.dispose()}finally{
+    releaseLinks?.();releaseLinks=null;
     assetBundle(null);setPanel(null);root.remove();
     host.panel.classList.remove('wsc-shell');
     start=null;container=root=null;files=null
@@ -143,7 +145,7 @@ export function launch(host,files,styles){
  return {
   handle(name){if(name==='open')return open();if(name==='escape'&&root){if(start)start.key({key:'Escape',preventDefault(){}});else host.exit();return true}return false},
   key,draw(){if(!disposed)start?.focus()},beforeStep(){},afterStep(){},
-  status(){return {id:'wushan.command',screen:problem?'error':start?'play':'setup',problem,...(start?.state()||{})}},
+  status(){return {id:'wushan.command',terrain:terrain.revision,campus:host.world.def.version,screen:problem?'error':start?'play':'setup',problem,...(start?.state()||{})}},
   dispose
  }
 }

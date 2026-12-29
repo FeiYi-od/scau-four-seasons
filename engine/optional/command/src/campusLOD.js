@@ -1,9 +1,9 @@
-// Only the ground and its flat shadow mask use the old overflight atlas.
+// Only the ground and its flat shadow mask use the current campus plate.
 // Buildings are original, immutable Wushan fragments in horizon.js.
 import * as T from 'three';
 import {buildings} from './horizon.js';
 import {sceneryFade} from './sceneryFade.js';
-import {campusLOD} from './campusLODData.js';
+import {terrain as survey} from './terrainRevision.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 const step=(n,a,b)=>{const t=clamp((n-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -79,7 +79,7 @@ function shadowSheet(points,indices){
 }
 // Silhouettes exist only as input to the CPU shadow texture.
 function footprints(){
- const a=campusLOD,shadow=[],indices=[];
+ const a=survey.shadows,shadow=[],indices=[];
  let k=0,count=0;
  while(k<a.length){
    const y=a[k++]/10,base=a[k++]/10,n=a[k++],faces=a[k++],rings=a.slice(k,k+n);

@@ -2,7 +2,7 @@
 
 选装玩法 `wushan.command` 的作者为 Qiongkura。源码位于 `engine/optional/command/`。入口与打包工具遵循文件中保留的 MIT 声明，详见[引擎代码许可](../../LICENSE-MIT)和[引擎授权说明](../../LICENSING.md)。模型、地图、标识及第三方素材按各自的来源记录和许可处理。
 
-[宿主构建器](../../scripts/mods.mjs) 通过 [package.mjs](package.mjs) 打包本目录的 `assets/` 和运行代码，并从 [模拟线程源码](src/engine13.worker.js) 构建线程脚本。[入口](entry.js) 复用宿主的场景和渲染器。选装版无需额外的 `campus.wfb` 或旧发行包。以下离线工具只用于重建单项数据，正常打包无需安装它们。
+[宿主构建器](../../scripts/mods.mjs) 通过 [package.mjs](package.mjs) 打包本目录的 `assets/` 和运行代码，并从 [模拟线程源码](src/engine13.worker.js) 构建线程脚本。[入口](entry.js) 复用宿主的场景和渲染器。选装版无需额外的 `campus.wfb` 或旧发行包。下列地形工具使用引擎已有的依赖。美术工具只在重建对应素材时使用。
 
 ## 校园和地图
 
@@ -10,9 +10,8 @@
 
 原始地图与衍生数据库 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，遵循 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。宿主的校园署名还列有 Shi 等的 East Asian Buildings（CC BY 4.0）和 [Overture Maps](https://overturemaps.org/)。
 
-- `assets/campus.dat` 是适配兵棋的全校碰撞与地形采样，`assets/radar.webp` 是校园俯视图。两者作为已有输入随选装包提供。场景、道路和建筑数据只用于游戏。
-- `assets/path.bin` 和 `assets/foot-campus.bin` 从地表通行信息生成。步兵图使用 Isaac Mason 的 [recast-navigation-js](https://github.com/isaac-mason/recast-navigation-js) 0.44.0（MIT）和 [Recast Navigation](https://github.com/recastnavigation/recastnavigation)（zlib）离线构建。路网与墙面修正表的复建顺序见 [INFANTRY.md](INFANTRY.md)。
-- [俯瞰建筑](src/campusLODData.js)、[树木位置与通行数据](src/timberData.js)及[演习布景表](src/terrainSurvey.js)与当前校园采样配套。这里提供的是现有数据，下面的树形生成脚本只重建近景树形。
+- 碰撞、道路、步兵导航、树木位置、远景投影轮廓、俯视图和演习布景均在校园构建期间生成。[编译入口](tools/terrain.mjs) 使用已装配的校园与 `content/campus/plots.json`。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，仅用于游戏场景。
+- 步兵图使用 Isaac Mason 的 [recast-navigation-js](https://github.com/isaac-mason/recast-navigation-js) 0.44.0（MIT）及 [Recast Navigation](https://github.com/recastnavigation/recastnavigation)（zlib）。生成顺序、校验和范围见[校园地形与地面导航](INFANTRY.md)。
 
 ## 飞行器与近景画面
 

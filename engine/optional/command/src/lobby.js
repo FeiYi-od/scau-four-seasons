@@ -4,6 +4,7 @@ import {rules} from './rules.js';
 import {chapters,headcount,expanded} from './organization.js';
 import {DOCTRINES,validDoctrine} from './tactics.js';
 import {savedSeat} from './seat.js';
+import {terrain} from './terrainRevision.js';
 import {gameMeta} from './save13.js';
 import {campaignMenuHTML,bindCampaignMenu} from './campaign13.js';
 import {briefingMap} from './lobbyMap.js';
@@ -69,7 +70,7 @@ function layout(best,canBack){
  </article>
  <div class="preview" aria-label="作战简报">
   <div class="mapInfo">
-   <div class="corner"><i></i><span id="fieldTitle"></span></div>
+   <div class="corner"><i></i><span id="fieldTitle"></span>${terrain.revision?'<small id="terrainVersion" title="本局使用同版校园场景、地面与通路 · '+terrain.revision+'">'+(terrain.aerial?'地图':'地形简图')+' '+terrain.revision.slice(0,8).toUpperCase()+'</small>':''}</div>
    <div class="missionName"><h2></h2><div class="lobbyClock">${clock}<span id="clockCaption"></span><strong id="missionTime"></strong></div></div>
    <p id="mandate" aria-live="polite"></p>
   </div>

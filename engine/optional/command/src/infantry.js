@@ -1,31 +1,11 @@
 // A ground-polygon graph derived from Recast at build time. No wasm or
 // async setup in the authoritative simulation. Coordinates are world metres.
-import {linkSource,retiredLinks} from './walkLinks.js';
-// Skip retired edges in the search itself. Previously a single stale edge
-// on a 2 km path discarded the entire route at the final clearance check.
-// Work on a private copy, never mutate the shared pack or another room.
-function patchLinks(P,offsets,edges,stamp,hash){
- if(!P.sourceWalk||stamp!==linkSource.stamp||hash!==linkSource.hash||edges.length!==linkSource.limit)return edges;
- const raw=atob(retiredLinks),copy=edges.slice();
- let index=0,edge=0,delta=0,bits=0,n=0;
- for(let i=0;i<raw.length;i++){
-  const b=raw.charCodeAt(i);
-  delta|=(b&127)<<bits;
-  if(b&128){bits+=7;continue}
-  edge+=delta;bits=delta=0;
-  if(edge<0||edge>=edges.length)return edges;
-  while(index+1<offsets.length&&offsets[index+1]<=edge)index++;
-  // Already visited by every traversal. Self-links preserve the offsets.
-  copy[edge]=index;n++
- }
- return !bits&&n===linkSource.count?copy:edges
-}
 export const infantryMagic=0x57494e46;
-export function groundStamp(P,source=false){
+export function groundStamp(P){
  const [x0,z0,x1,z1]=P.bounds;
  let h=5381;
  for(let z=z0;z<=z1;z+=11)for(let x=x0;x<=x1;x+=13){
-  h=Math.imul(h,33)^((Math.round(100*P.height(x,z))<<1)|+(source?P.sourceWalk(x,z):P.clear(x,z,.4)));
+  h=Math.imul(h,33)^((Math.round(100*P.height(x,z))<<1)|+P.clear(x,z,.4));
  }
  return h;
 }
@@ -60,12 +40,9 @@ export function installInfantry(P,bytes){
  const base=64+4*Math.ceil(3*n*Word.BYTES_PER_ELEMENT/4);
  if(magic!==infantryMagic||(version!==1&&version!==2)||n<1||n>=(version===2?1048576:65535)||e<=0||e>n*80||
    bytes.length!==base+4*(n+1)+Word.BYTES_PER_ELEMENT*e||[x0,z0,x1,z1].some((x,i)=>P.bounds[i]!==x)||
-   navCheck(bytes)!==hash||(groundStamp(P)!==stamp&&(!P.sourceWalk||groundStamp(P,true)!==stamp)))return P;
- // A matching original graph supplies proposals only. walkSegment still
- // checks every leg against the corrected grid and the original faces.
+   navCheck(bytes)!==hash||groundStamp(P)!==stamp)return P;
  const xyz=new Word(b,64,n*3),index=new Uint32Array(b,base,n+1);
- const rawAdj=new Word(b,base+index.byteLength,e);
- const adj=version===2?patchLinks(P,index,rawAdj,groundStamp(P),hash):rawAdj;
+ const adj=new Word(b,base+index.byteLength,e);
  const X=new Float64Array(n),Z=new Float64Array(n),cover=new Uint8Array(n);
  // Never pack a node ID into a fixed 16-bit field. The campus graph is
  // larger than 65,535 nodes. A flat bin list also avoids per-cell JS arrays.

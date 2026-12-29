@@ -1,4 +1,5 @@
-const metaKey='wushan.save13.meta',DB='wushan-battles-13',SLOTS='matches';
+import {terrain,slotId} from './terrainRevision.js';
+const metaKey=slotId('wushan.save13.meta'),DB='wushan-battles-13',SLOTS='matches';
 let opening;
 function db(){
  if(!opening)opening=new Promise((resolve,reject)=>{
@@ -38,18 +39,18 @@ export async function saveGame(game,slot){
  if(!['manual','auto'].includes(slot)||game.world.s.win!==-1)throw Error('本局无法保存');
  const stamp=Date.now(),{s,team}=game.world;
  const label=(slot==='auto'?'自动 · ':'')+slotLabel(s,team);
- const note={stamp,label,slot};
+ const note={stamp,label,slot,terrain:terrain.gameplay};
  const stored={world:game.world,rec:game.rec,ui:game.ui,note};
- await transaction(store=>store.put(stored,slot));
+ await transaction(store=>store.put(stored,slotId(slot)));
  const meta=gameMeta();
  meta[slot]=note;
  const last=['manual','auto'].map(k=>meta[k]).filter(Boolean).sort((a,b)=>b.stamp-a.stamp)[0];
  return setMeta({...meta,...last})
 }
 export async function loadGame(slot=gameMeta().slot||'manual'){
- const game=await transaction(s=>s.get(slot),true);
+ const game=await transaction(s=>s.get(slotId(slot)),true);
  const w=game?.world,c=game?.rec?.config;
- if(!c||!w||w.version!==13||![0,1].includes(w.team)||c.team!==w.team||
+ if(game?.note?.terrain!==terrain.gameplay||!c||!w||w.version!==13||![0,1].includes(w.team)||c.team!==w.team||
    !w.s||w.s.win!==-1||w.s.u?.length!==2*w.s.rules?.size||!Array.isArray(game.rec.orders))throw Error('未找到兼容的本地进度');
  return game
 }

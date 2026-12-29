@@ -1,9 +1,9 @@
-import {breakthroughScenery,conquestScenery} from './terrainSurvey.js';
+import {terrain} from './terrainRevision.js';
 import {obstacle,portable,partHeight} from './terrainStock.js';
 // Match-only scenery never edits the host's campus.
 export function initTerrain(s,P){
  if(s.rules.field!=='campus'||!P?.clear||!P.height||!P.segment)return;
- const data=s.battle?breakthroughScenery:conquestScenery;
+ const data=s.battle?terrain.breakthrough:terrain.conquest;
  s.terrainEpoch??=0;s.obstacles=[];
  for(let k=0;k<data.length;k++){
   const [zone,kind,x,z,turn,road]=data[k];

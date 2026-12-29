@@ -1,16 +1,16 @@
-import {timber,lanes} from './timberData.js';
+import {terrain} from './terrainRevision.js';
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
 let roots,buckets,patch;
 const cell=(x,z)=>Math.floor(x/12)*4096+Math.floor(z/12);
 export function armourGrid(data){
- if(data.version!==2||data.n!==6353985||data.nt!==1623997||data.x0!==-1600||data.z0!==-1152)return data.track;
- const track=data.track.slice();patch??=new Uint32Array(bytes(lanes));
+ if(!terrain.lanes||data.version!==2||data.nt!==terrain.triangles||data.bounds.join(',')!==terrain.bounds.join(','))return data.track;
+ const track=data.track.slice();patch??=new Uint32Array(bytes(terrain.lanes));
  for(let i=0;i<patch.length;i+=2)track[patch[i]]=patch[i+1];
  return track
 }
 export function treeSurvey(){
  if(!roots){
-  roots=new Int16Array(bytes(timber));buckets=new Map();
+  roots=new Int16Array(bytes(terrain.timber||""));buckets=new Map();
   for(let k=0;k<roots.length;k+=5){
    const id=cell(roots[k]*.1,roots[k+1]*.1);
    if(!buckets.has(id))buckets.set(id,[]);

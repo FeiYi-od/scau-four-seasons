@@ -1,52 +1,21 @@
-# 校园地面导航数据
+# 校园地形与地面导航
 
-选装包使用同一套校园碰撞、路网和步兵图。[入口](entry.js) 从包内取出三个文件，用 [unpackCampus](src/campusCodec.js) 还原地形和接触面，再交给模拟器。导航只覆盖可行走的地表。屋顶、室内和楼层之间的通路不在这张图中。
+在 `engine/` 运行 `node scripts/build.mjs --community --map=campus` 即可。构建器把本次发布使用的同一个校园对象交给[兵棋编译器](tools/terrain.mjs)，在内存中生成选装包。无需安装额外的建模软件或维护一份独立地图。运行时不访问仓库，不在开局时重算全校导航。
 
-| 文件 | 记录内容 | 当前数据 |
-| --- | --- | --- |
-| `assets/campus.dat` | 经过无损编码的校园采样，作为本次复建输入 | 3,201 × 1,985 个格点，1,623,997 个接触三角面 |
-| `assets/path.bin` | 由原始通行栅格生成的分层路网 | 7,032,368 字节 |
-| `assets/foot-campus.bin` | 步兵候选节点及邻接表 | 4,207,020 字节，100,252 个节点，650,730 条有向连接 |
-| [walkWalls.js](src/walkWalls.js) | 依据原始接触面修正步行栅格的格点索引 | 2,454 项 |
-| [walkLinks.js](src/walkLinks.js) | 按修正后的栅格复核，停用的候选边偏移 | 1,640 项 |
+## 从装配到推演
 
-数据来源和署名见 [NOTICE.md](NOTICE.md)。下面的工具以当前选装包内的 `campus.dat` 为起点。整校模型装配、原始碰撞采样和俯视图制作不在这组命令中。
+1. [地表采样](tools/surface.mjs) 通过 `surfaceFor(def)` 读取已装配的地形、接触层、树木和道路。按接触页对象去重，加入校园地块的闭合外墙。以路面和桥面为准一次性取高，保留墙面相对高度和水域禁区。平面坐标量化到 2 厘米，高程量化到 1 厘米。全校格网每米一个样本。
+2. 对窄墙做腰高相交测试，先收紧步行净空，再生成步行图。树干和可通行路肩分开计算，只对已可通行的格点复核宽度。[部署检查](tools/placements.mjs) 按同一张图检查双方目标、出生区和增援点。重车线路有断口时，仅在已有车道上复核 1.50 至 1.65 米之间的模糊净空。检查水域、高差、32 个方向和三层射线。墙面、地表和不可通行标记均保持原样。
+3. 地形切断原位置时，目标仅在 24 米内重定位，部署点仅在 16 米内重定位，保留阵营、部署区及邻近点间距。无有效位置、坐标范围变化、量化越界都会中止打包，并报告原因。[演习障碍](tools/scenery.mjs) 依据新位置、坡度和通行空间重新放置。
+4. [编码器](tools/packCampus.mjs) 对原始 WSPH v2 缓冲做无损编码，并执行解码逐字节比对。[分层路网](src/campusRoute.js) 和 [Recast 步行图](tools/bakeInfantry.mjs) 使用同版净空。步行图按 400 米分块，边缘多采样 12 米，再核对跨块连接。运行时仍逐段复核净空和地表。
+5. [俯视图和投影轮廓](tools/plate.mjs) 复用主程序校验通过的航拍板，远景使用主程序同步生成的外景数据。开发构建主动省略航拍板时，现场生成标注为「地形简图」的道路与高程图。已声明的航拍板损坏时中止打包。
+6. 构建日志的 `Command terrain` 记录地图摘要、校园版本、几何数量、通路、重定位点及复核过的断口。进入时核对宿主版本、几何、基础接触、导航和有序接触层。战局进度按实际推演数据的摘要分开保存。只改外观时可继续兼容的进度，地形改变时保留原槽。
 
-## 生成顺序
+## 范围和验证
 
-1. [路网工具](tools/bakePaths.cjs) 解码原始地形，用 [campusRoute.js](src/campusRoute.js) 计算 40、140、165 厘米三个通行阈值的分层路网。
-2. [步兵图工具](tools/bakeInfantry.mjs) 使用原始步行栅格。按 400 米划分 8 × 5 个区块，边缘额外采样 12 米。Recast 生成多边形中心与公共边通道，脚本补充窄路、区块边界和两处桥面上的候选连接。水平坐标精度为 2 厘米，V2 图使用 32 位节点索引。每条连接都要经过地表和近地射线检查。
-3. [墙面工具](tools/bakeWalkWalls.cjs) 从原始碰撞数据提取穿墙格点。[步行遮罩](src/walkMask.js) 对匹配的地图应用这些修正。
-4. [候选边工具](tools/bakeWalkLinks.cjs) 用修正后的地表复核步兵图。它通过 [physical.js](src/physical.js) 读取源码树中的 `src/walkWalls.js`，以及输入目录内的三个二进制文件。先核对墙面表和路网，再检查候选边。
+地图范围沿用五山校园。桥面与桥下共享平面坐标时，兵棋的单层格网优先选择桥面。室内楼层、屋顶和任意多层通行没有接入这张图。建筑地块仍按演习规则封闭底层。改动地形源文件后，需要先按[地表装配](../../docs/map-assembly.md)完成宿主装配，更新相应的地形和航拍资料，再构建。
 
-## 用当前地图复建
-
-使用 PowerShell 7 和 Node.js 24。将 `$commandRoot` 设为 `engine/optional/command/` 的绝对路径，进入仓库外新建的空目录。以下命令将新文件保存在当前目录。步骤相互独立的部分直接读取包内基线，省去复制校园数据。
-
-```powershell
-$tools = Join-Path $commandRoot 'tools'
-$assets = Join-Path $commandRoot 'assets'
-npm install --prefix . --ignore-scripts --no-audit --no-fund --no-save recast-navigation@0.44.0
-if ($LASTEXITCODE) { throw '导航工具安装失败' }
-node "$tools/bakePaths.cjs" "$assets/campus.dat" ./path.bin
-if ($LASTEXITCODE) { throw '路网生成失败' }
-node "$tools/bakeInfantry.mjs" "$assets/campus.dat" ./foot-campus.bin
-if ($LASTEXITCODE) { throw '步兵图生成失败' }
-node "$tools/bakeWalkWalls.cjs" "$assets/campus.dat" ./walkWalls.js
-if ($LASTEXITCODE) { throw '墙面表生成失败' }
-Get-FileHash ./path.bin,"$assets/path.bin",./foot-campus.bin,"$assets/foot-campus.bin"
-Get-FileHash ./walkWalls.js,"$commandRoot/src/walkWalls.js"
-```
-
-确认以上三个输出与包内文件一致后，使用这套已核对的基线复建候选边表。文本文件先排除 LF 和 CRLF 的差异。
-
-```powershell
-node "$tools/bakeWalkLinks.cjs" $assets ./walkLinks.js
-if ($LASTEXITCODE) { throw '候选边复核失败' }
-Get-FileHash ./walkLinks.js,"$commandRoot/src/walkLinks.js"
-```
-
-如改动地图或生成参数，请在独立工作树中同步更新三份数据和墙面表，再生成候选边表。不要把不同基线的输出拼到一起。[导航加载器](src/infantry.js) 核对范围、地表采样、长度和校验值。表与当前图不匹配时会跳过候选边修正，步兵图不可用时回退到基础栅格。能够进入游戏不能单独证明新图生效。
+在 `engine/` 运行 `node --import tsx --test optional/tests/command.test.ts`。测试会从当前校园重新构建，核对实际高度、四类宽度的双向连通、接触层错版拒绝、存档隔离和窄墙遮挡。换地图后还应按变更地点实测三维场景和双向通行。
 
 ## 工具来源
 

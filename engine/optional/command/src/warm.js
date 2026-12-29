@@ -126,3 +126,14 @@ export async function warm(view,draw,status,mark,omit=new Set(),airMaterial){
  mark('linked');
  draw();
 }
+
+// A flyover can leave a district before its staged meshes have been
+// uploaded. In command mode defer compiling regional shaders to first
+// visibility. Keep the host upload budget, geometry and distances intact.
+export function guardSiteLinks(view){
+ const sites=view.landscape?.sites;
+ if(!sites?.prime||view.software)return;
+ const prime=sites.prime;
+ sites.prime=undefined;
+ return ()=>{if(sites.prime===undefined)sites.prime=prime}
+}
