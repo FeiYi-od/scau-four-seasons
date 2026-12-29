@@ -1,6 +1,6 @@
 {
   "name": "黑山 12 栋南侧背巷",
-  "status": "independent study",
+  "status": "R74.4 地形试装已复测",
   "installed": false,
   "units": "m",
   "source": "Wushan-R74.4.blend",
@@ -308,5 +308,16 @@
       902721291,
       902721294
     ]
+  },
+  "terrainFit": {
+    "script": "fit.py",
+    "verify": "verify_fit.py",
+    "host": "NQ-007",
+    "workingCopyOnly": true,
+    "scope": "独立原型不替换楼体。试装只移除 12 栋原南立面的指定阳台附属构件，保留主体、屋顶、中央门廊、门阶与 11 栋。",
+    "bays": 8,
+    "bikes": 212,
+    "plantAdjustments": "trees.json",
+    "measurements": "receipt.json"
   }
 }
