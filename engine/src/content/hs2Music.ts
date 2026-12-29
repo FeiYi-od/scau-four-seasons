@@ -8,6 +8,7 @@ import type {ContactPage,SurfaceData} from './surface'
 import type {Point as P} from './xiyuanWest'
 import type {Place} from './huashanGate'
 import type {Lot} from '../view/xiyuanWest'
+import {pavingFaces} from './hs2Paving'
 import type {Group,Mesh,BufferGeometry} from 'three'
 
 type Lots=(pivot:P,label:string)=>Lot|undefined
@@ -223,17 +224,6 @@ export function drape(_s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:nu
         p[j+2]-=Math.round(.205/q)
       }
     }
-    // Pick up the original road surface from the mathematics courtyard.
-    // Keep its camber, markings and contacts, including the downhill bend.
-    if(kind===5&&band<=1&&rgb===0x797b77&&Math.abs(z-roadZ(x))<=4.8){
-      // Return to the existing asphalt before the junction. Both the
-      // fillet and the through lane share the original colour here.
-      const f=smooth((-605.86-x)/14.07)
-      ink[k]=121+Math.round(40*f);ink[k+1]=123+Math.round(38*f);ink[k+2]=119+Math.round(38*f)
-    }
-    if(kind===0&&rgb===0xe2dfa9&&x< -677.73&&Math.abs(z-roadZ(x))<.126){
-      ink[k]=223;ink[k+1]=222;ink[k+2]=204
-    }
     // The final three-metre centre dash crossed the pedestrian bars.
     if(kind===0&&rgb===0xe2dfa9&&x>=-605.35&&x<=-602.32&&Math.abs(z-roadZ(x))<.093)
       p[j+1]=Math.max(-32768,p[j+1]-Math.round(.079/q))
@@ -242,6 +232,17 @@ export function drape(_s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:nu
     const d=recess(x,oy+q*p[j+1],z)
     if(d)p[j+2]=Math.max(-32768,p[j+2]-Math.round(d/q))
   }
+  // Return to the original asphalt before the junction. The fillet and
+  // through lane share one finish on each side of the centre paint.
+  pavingFaces(p,ink,ox,oz,q,(x,z,source)=>{
+    if(x< -707||x> -596.87||z< -483||z> -433)return
+    const d=Math.abs(z-roadZ(x))
+    if(source==='asphalt'&&band<=1&&d<=4.8){
+      const f=smooth((-605.86-x)/14.07)
+      return [121+Math.round(40*f),123+Math.round(38*f),119+Math.round(38*f),5]
+    }
+    if(source==='stripe'&&x< -677.73&&d<.126)return [223,222,204,0]
+  })
 }
 export function pavement(s:SurfaceData,x:number,z:number){
   if(x< -708||x> -598||z< -486||z> -428)return

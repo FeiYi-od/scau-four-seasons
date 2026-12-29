@@ -4,6 +4,7 @@ import {wsp as engineeringWsp} from '../../content/hs2Engineering'
 import {avenueWsp} from '../../content/huashanSetback'
 import {yardGlass} from '../../content/xiyuanYard'
 import {sportsWsp} from '../huashanSportsView'
+import {alignCourtLawn,bedHuashanTurf} from './hs2Turf'
 import type {Fragment} from '../pageGeometry'
 
 // One terminal pass for the client, offline geometry reads and scene bakes.
@@ -20,4 +21,8 @@ export function gradeFragment(west:WestGrade|undefined,part:Fragment,band:number
   avenueWsp(p,ink,x,y,z,q,material)
   if(west.court)engineeringWsp(p,ink,x,y,z,q,material)
   sportsWsp(west,p,ink,x,y,z,q,material,band)
+  if(west.court&&material===0&&band<=1&&ink instanceof Uint8Array){
+    if(band===0&&x===-1174&&y===6&&z===-307&&q===.001&&part[0]===697)alignCourtLawn(p,ink)
+    bedHuashanTurf(p,ink,x,y,z,q)
+  }
 }

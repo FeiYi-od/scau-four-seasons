@@ -75,15 +75,17 @@ function key(page:string,k:number,first:number,face:number,p:number[],ink:ArrayL
   return [page,k,first,face,...p,...Array.from(ink)].join('/')
 }
 
-test('The all-distance road bed is the exact fine geometry, counted and painted once even when split',async()=>{
+test('The all-distance road bed is the exact fine geometry, counted and painted once even when split',async t=>{
   assert(courses,'Rebuild distant courses from the installed terrain')
   assert.equal(roadCourses({...atlas,geometry:{...atlas.geometry,sha256:'other'}},s,plan,load),undefined)
   const source=new Map<string,number>()
-  let near=0,far=0,triangles=0,parts=0,checked=false
+  const stale:string[]=[]
+  let donors=0,blocks=0,near=0,far=0,triangles=0,parts=0,checked=false
   const v=new T.Vector3()
   for(const row of atlas.pages){
     const page=row[11],retire=row[0]&&courses.donor(page,await courses.load(page))
     if(!retire)continue
+    donors++
     assert(row[0]>0)
     assert.equal(courses.reserve(page),0)
     const ref=pages.locate({page,chunk:0,sourceFace:0})
@@ -93,7 +95,16 @@ test('The all-distance road bed is the exact fine geometry, counted and painted 
       const {chunk,part,fragment}=b,[n,x,y,z,q]=part
       const {position,ink,parents}=project(chunk,fragment,part,b.position.slice(),b.ink.slice())
       const before=position.slice()
-      retire(chunk,fragment,part,position,ink,parents)
+      // A single grade change can affect several pages. Check the rest of
+      // the campus before failing, but never compare a partially retired block.
+      blocks++
+      try{
+        retire(chunk,fragment,part,position,ink,parents)
+      }catch(error){
+        if(!(error instanceof Error)||!error.message.startsWith('Stale road '))throw error
+        stale.push(`${page}/${chunk} (fragment ${fragment}) — ${error.message}`)
+        continue
+      }
       for(let a=0;a<position.length;a+=9){
         let changed=false
         for(let i=a;i<a+9;i++)if(position[i]!==before[i])changed=true
@@ -118,6 +129,11 @@ test('The all-distance road bed is the exact fine geometry, counted and painted 
       }
     }
   }
+  t.diagnostic(`Checked ${blocks} blocks across ${donors} road donors in ${atlas.pages.length} pages`)
+  if(stale.length)assert.fail([
+    `${stale.length} stale road blocks. Run scripts/inspection/sitefit/bake_courses.py --write in engine/ and recheck.`,
+    ...stale
+  ].join('\n'))
   assert(checked&&near>190000&&far>=100)
   for(const row of atlas.pages){
     const page=row[11],n=courses.reserve(page)
@@ -154,6 +170,7 @@ test('The all-distance road bed is the exact fine geometry, counted and painted 
     parts++
   }
   assert.equal(triangles,near+far)
+  t.diagnostic(`Matched ${triangles} fine road triangles to ${parts} distant pages`)
   assert.equal(source.size,0)
   assert(parts>0&&parts<=atlas.pages.filter(r=>r[0]===0).length)
 })

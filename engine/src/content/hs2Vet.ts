@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {pavingFaces} from './hs2Paving'
 // 紫薇西路西段，实拍 00:45–01:43。沿 871350035.0 的里程 s 向东，t 向南。
 // 两条院路沿用 918104241.0 / 921932523.0。高台和低墙标高由路缘、
 // 层间和实拍车辆相对高度估算。保留宿舍 17/18 入口以及 47、48 栋原层高。
@@ -242,13 +243,6 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
         const below=p[i+1]-Math.round((court?.38:.31)/q)
         if(below>=-32768)p[i+1]=below
       }
-      if(kind===5&&rgb===0x797b77&&Math.abs(t)<3.83){
-        const fade=ease((u-28)/16)*(1-.068*ease((u-270)/18))
-        const stone=Math.round(mix(89,163,fade)+3*Math.sin(x*.5+z*.36))
-        ink[j]=stone+Math.round(mix(-2,3,fade))
-        ink[j+1]=stone+1
-        ink[j+2]=stone+Math.round(mix(1,-3,fade))
-      }
       if(!kind&&rgb===0xe2dfa9&&Math.abs(t)<.165){
         const h=Math.round((s.height(x,z)-.09-oy)/q)
         if(h>=-32768&&h<32768)p[i+1]=h
@@ -257,6 +251,14 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
         ink[j]=184;ink[j+1]=187;ink[j+2]=178
       }
     }
+    pavingFaces(p,ink,ox,oz,q,(x,z,source)=>{
+      if(source!=='asphalt'||x< -1173||x> -909||z< -610||z> -550)return
+      const {s:u,t}=r.project(x,z)
+      if(u<28||u>290||Math.abs(t)>=3.83)return
+      const fade=ease((u-28)/16)*(1-.068*ease((u-270)/18))
+      const stone=Math.round(mix(89,163,fade)+3*Math.sin(x*.5+z*.36))
+      return [stone+Math.round(mix(-2,3,fade)),stone+1,stone+Math.round(mix(1,-3,fade)),5]
+    })
   }
   if(ox+span>=-1008&&ox-span<=-934&&oz+span>=-654&&oz-span<=-595&&band<=2){
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
