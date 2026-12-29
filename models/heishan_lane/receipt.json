@@ -1,0 +1,145 @@
+{
+  "name": "黑山 12 栋南侧背巷",
+  "blender": "5.2.2 LTS",
+  "installed": false,
+  "scope": "原件按稳定 ID 原样提取与审计，候选在独立文件生成与复开。未完成整校装配或巡游验收。",
+  "originalAudit": {
+    "NQ-007": {
+      "schema": 1,
+      "site": "NQ-007",
+      "source": {
+        "file": "Wushan-R74.4.blend",
+        "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+        "bytes": 3756618205
+      },
+      "edited": {
+        "file": "site.blend",
+        "sha256": "0ff12398b85327ad80d0dbf02cd2154ad3fd9e765e8df8224d08f190bf6a81fe",
+        "bytes": 1471203
+      },
+      "manifestSha256": "cfac78726a9a3574de0c412d310b571aa93d2ecafc38e3c51cce737c5a70fba5",
+      "issues": [],
+      "changes": [],
+      "ok": true,
+      "summary": {
+        "editable": 3,
+        "references": 19,
+        "dependencies": 0,
+        "changed": 0,
+        "info": 0,
+        "warning": 0,
+        "error": 0
+      },
+      "margin_m": 26.0
+    },
+    "NQ-006": {
+      "schema": 1,
+      "site": "NQ-006",
+      "source": {
+        "file": "Wushan-R74.4.blend",
+        "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+        "bytes": 3756618205
+      },
+      "edited": {
+        "file": "site.blend",
+        "sha256": "ee2447123645c65730a6d51918940ca6f7c30ba72143acf3e2f6e4cdb87af5f1",
+        "bytes": 1680741
+      },
+      "manifestSha256": "4e7447e27e483a2b4741bd03f1791c731f9033cff628296bc0f25662145ed560",
+      "issues": [],
+      "changes": [],
+      "ok": true,
+      "summary": {
+        "editable": 3,
+        "references": 19,
+        "dependencies": 0,
+        "changed": 0,
+        "info": 0,
+        "warning": 0,
+        "error": 0
+      },
+      "margin_m": 26.0
+    }
+  },
+  "builds": [
+    {
+      "scene": "黑山 12 栋南侧背巷 · 临巷片段",
+      "frame": "local",
+      "objects": 10165,
+      "meshes": 232,
+      "cameras": [
+        "Entry",
+        "Match",
+        "Side",
+        "Turn"
+      ],
+      "materials": 55,
+      "bikes": 368,
+      "intrusions": [],
+      "cornerXY": [
+        3.971,
+        2.75
+      ]
+    },
+    {
+      "scene": "黑山 12 栋南侧背巷 · 临巷片段",
+      "frame": "R74.4 reference",
+      "objects": 10165,
+      "meshes": 232,
+      "cameras": [
+        "Entry",
+        "Match",
+        "Side",
+        "Turn"
+      ],
+      "materials": 55,
+      "bikes": 368,
+      "intrusions": [],
+      "cornerXY": [
+        -227.185,
+        -481.707
+      ]
+    }
+  ],
+  "previews": {
+    "engine": "Cycles OptiX",
+    "resolution": [
+      1600,
+      900
+    ],
+    "samples": 12,
+    "views": [
+      "Match",
+      "Side",
+      "Entry",
+      "Turn"
+    ]
+  },
+  "surface": {
+    "source": "R74.4 terrain74/checked/bed.npy",
+    "units": "m",
+    "eastBollard": 1.233,
+    "endTree": 1.528,
+    "southFooting": 1.5188
+  },
+  "passage": {
+    "localX": [
+      -1.14,
+      1.14
+    ],
+    "localY": [
+      1,
+      53
+    ],
+    "localZ": [
+      0.055,
+      2.1
+    ],
+    "scope": "检查指定车坪及绿化对象的顶点。未覆盖路口石球、门阶、路面、树下转弯或整校碰撞。"
+  },
+  "pending": [
+    "坡差与门阶避让",
+    "临巷片段与整栋楼差约 8.4 米，不整体替换",
+    "停车坪与树木需单独贴地"
+  ]
+}
