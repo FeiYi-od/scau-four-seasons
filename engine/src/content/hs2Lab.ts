@@ -188,6 +188,15 @@ function activityJoint(s:SurfaceData,lot:Lots,place?:Place){
 }
 export function pavement(s:SurfaceData,x:number,z:number){
   if(x< -1083||x> -905||z< -441||z> -247)return
+  // The stone path from the kerb to the first landing crosses the cut
+  // for the south stair. The old soil is up to 28 cm below the path.
+  // Use only the measured landing and its matching paving, not the bank.
+  const [centre,lip,,,level]=stairLine[0]
+  if(Math.abs(component(x,z)-centre)<.823&&out(x,z)>stairLine[1][1]-.3&&out(x,z)<lip+2){
+    const path=s.levels(x,z).find(q=>Math.abs(q.y-level)<.035&&
+      (q.id.startsWith('surface.hsreal-lower-paving.')||q.id.startsWith('surface.hs2-lab-stair-deck.')))
+    if(path)return path.y
+  }
   const {s:u,t:v}=streetAxis(s).project(x,z)
   if(u>266.39||v< -9.67||v>2.65)return
   const hits=s.levels(x,z)
