@@ -98,7 +98,7 @@ class NorthGateConfigTest(unittest.TestCase):
         self.assertAlmostEqual(C.DAYLIGHT_EXPOSURE_OVERRIDES["daylight_03_south_corner_looking_north"], 0.68)
 
     def test_road_frame_and_roundtrip_accuracy(self) -> None:
-        for s in (-10.0, 0.0, 4.0, 16.0, 25.0, 40.0, 53.0, 62.0, 68.0):
+        for s in (-18.5, -18.25, -10.0, 0.0, 4.0, 16.0, 25.0, 40.0, 53.0, 62.0, 68.0, 85.0):
             x, y, tx, ty, nx, ny, z = C.road_frame(s)
             self.assertTrue(all(math.isfinite(v) for v in (x, y, tx, ty, nx, ny, z)))
             self.assertAlmostEqual(math.hypot(nx, ny), 1.0, places=6)

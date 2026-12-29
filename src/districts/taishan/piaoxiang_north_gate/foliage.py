@@ -450,9 +450,8 @@ def _ensure_subcollection(parent_col: bpy.types.Collection, name: str) -> bpy.ty
     existing = parent_col.children.get(name)
     if existing is not None:
         return existing
-    col = bpy.data.collections.get(name)
-    if col is None:
-        col = bpy.data.collections.new(name)
+    # 其他装配树也可有同名子集合，不能向其中追加或随后删除其内容。
+    col = bpy.data.collections.new(name)
     parent_col.children.link(col)
     return col
 
@@ -1248,10 +1247,10 @@ def _walk_node_trees(mat: bpy.types.Material) -> Iterable[bpy.types.NodeTree]:
                 stack.append(node.node_tree)
 
 
-def _audit_and_sanitize_foliage_materials(meshes: Iterable[bpy.types.Mesh]) -> Dict[str, Any]:
+def _audit_and_sanitize_foliage_materials(meshes: Iterable[bpy.types.Mesh], new_materials) -> Dict[str, Any]:
     """
     核查所有复用或程序化网格的材质：
-      1. 所有叶片/蕨/灌木材质内 Principled BSDF.Subsurface Weight 置 0.0（防薄片泛橙光）；
+      1. 仅对新建叶材质的直接节点关闭次表面散射，复用底本和嵌套组只读；
       2. 校验全部 Image Texture 均已打包或磁盘存在且尺寸有效（0 缺失紫图）。
     """
     checked_mats: Dict[str, bpy.types.Material] = {}
@@ -1272,7 +1271,8 @@ def _audit_and_sanitize_foliage_materials(meshes: Iterable[bpy.types.Mesh]) -> D
         is_leaf = any(kw in mname.lower() for kw in leaf_keywords)
         for nt in _walk_node_trees(mat):
             for node in nt.nodes:
-                if node.type == "BSDF_PRINCIPLED" and is_leaf:
+                if (node.type == "BSDF_PRINCIPLED" and is_leaf
+                        and mat in new_materials and nt == mat.node_tree):
                     sss_inp = node.inputs.get("Subsurface Weight")
                     if sss_inp is not None and (sss_inp.is_linked or sss_inp.default_value > 1e-4):
                         for lk in list(sss_inp.links):
@@ -2956,6 +2956,7 @@ def build_foliage(
     target_parent = parent_collection if parent_collection is not None else bpy.context.scene.collection
     root_col_name = collection_name if collection_name else C.FOLIAGE_COLLECTION_NAME
     root_col = _ensure_subcollection(target_parent, root_col_name)
+    existing_materials = set(bpy.data.materials)
 
     resolved_r74, force_fallback = _resolve_r74_source(r74_blend)
     in_memory_r74 = (not force_fallback) and _has_all_r74_prototypes_in_memory()
@@ -2999,7 +3000,9 @@ def build_foliage(
     if dracaena_mesh is not None:
         all_reused_meshes.append(dracaena_mesh)
 
-    mat_audit = _audit_and_sanitize_foliage_materials(all_reused_meshes)
+    mat_audit = _audit_and_sanitize_foliage_materials(
+        all_reused_meshes, set(bpy.data.materials) - existing_materials
+    )
     ww_full_cache, ww_faint_cache = _build_whitewash_mat_cache(proto_meshes)
     canopy = _canopy_overrides(all_reused_meshes)
     ring_slots: Dict[int, bpy.types.Material] = {

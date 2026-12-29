@@ -1233,7 +1233,7 @@ def run_checks(
 ) -> Dict[str, Any]:
     """执行泰山北大门完整校验并返回结构化结果字典。"""
     if root is None:
-        root = bpy.data.collections.get(C.COLLECTION_NAME)
+        root = next((col for col in bpy.data.collections if C.is_gate_root(col)), None)
     if root is None:
         return {"ok": False, "mode": "context" if context_mode else "standalone", "failures": ["missing_root_collection"], "checks": {}}
 

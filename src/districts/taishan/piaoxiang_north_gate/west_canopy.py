@@ -368,11 +368,7 @@ class MaterialLibrary:
         cache_key = f"{path.resolve()}::{int(non_color)}"
         if cache_key in self.image_cache:
             return self.image_cache[cache_key]
-        img = bpy.data.images.load(str(path), check_existing=True)
-        try:
-            img.colorspace_settings.name = "Non-Color" if non_color else "sRGB"
-        except Exception:
-            pass
+        img = C.load_texture(path, "Non-Color" if non_color else "sRGB")
         self.image_cache[cache_key] = img
         return img
 

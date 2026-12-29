@@ -270,10 +270,8 @@ class Finishes:
                 if path is None:
                     continue
                 node = nodes.new("ShaderNodeTexImage")
-                node.image = bpy.data.images.load(str(path.resolve()), check_existing=True)
+                node.image = C.load_texture(path, "sRGB" if channel == "color" else "Non-Color")
                 node.location = (-680, 380 - i*320)
-                if channel != "color":
-                    node.image.colorspace_settings.name = "Non-Color"
                 if channel == "normal":
                     normal = nodes.new("ShaderNodeNormalMap")
                     normal.inputs["Strength"].default_value = .42 if key in (HDPE_RED, HDPE_WHITE, RED) else .78

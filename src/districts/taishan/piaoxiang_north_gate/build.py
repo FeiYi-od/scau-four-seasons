@@ -68,7 +68,7 @@ REF_GROUND_OBJ_NAME = "NG_Standalone_RefGround"
 LAMP_VG_NAME = "NG_Hide_Conflict_Lamps"
 LAMP_MASK_MOD_NAME = "NG_Mask_Conflict_Lamps"
 STANDALONE_BLEND_NAME = "taishan-piaoxiang-north-gate.blend"
-CAMERA_COLLECTION_NAME = "NG_Cameras"
+CAMERA_COLLECTION_NAME = C.CAMERA_COLLECTION_NAME
 
 
 def _is_inside_package(path: Path) -> bool:
@@ -87,52 +87,42 @@ def _is_context_scene() -> bool:
     )
 
 
-def _iter_subcollections(col: bpy.types.Collection) -> List[bpy.types.Collection]:
-    out: List[bpy.types.Collection] = []
-    for child in col.children:
-        out.extend(_iter_subcollections(child))
-        out.append(child)
-    return out
-
-
 def _remove_existing_owned_collections() -> None:
-    targets = [
-        col
-        for col in list(bpy.data.collections)
-        if col.name == C.COLLECTION_NAME or col.get("owner_tag") == C.OWNER_TAG
-    ]
-    seen_cols: set[int] = set()
-    to_remove_cols: List[bpy.types.Collection] = []
-    to_remove_objs: List[bpy.types.Object] = []
-    seen_objs: set[int] = set()
+    """只回收署名北门的装配树。旧版仅根带签名，新版逐件标记。"""
+    def retire(col, legacy):
+        def ours(item):
+            return item.library is None and item.get("owner_tag", C.OWNER_TAG if legacy else None) == C.OWNER_TAG
 
-    for root in targets:
-        if root.as_pointer() in seen_cols:
-            continue
-        if root.name == CAMERA_COLLECTION_NAME:
-            continue
-        sub_cols = _iter_subcollections(root) + [root]
-        for col in sub_cols:
-            if col.as_pointer() in seen_cols:
-                continue
-            seen_cols.add(col.as_pointer())
-            to_remove_cols.append(col)
-            for obj in list(col.objects):
-                if obj.as_pointer() not in seen_objs:
-                    seen_objs.add(obj.as_pointer())
-                    to_remove_objs.append(obj)
+        for child in list(col.children):
+            if child.users > 1:
+                col.children.unlink(child)
+            elif ours(child):
+                retire(child, legacy)
 
-    for obj in to_remove_objs:
-        try:
-            bpy.data.objects.remove(obj, do_unlink=True)
-        except ReferenceError:
-            pass
+        for obj in list(col.objects):
+            if len(obj.users_collection) > 1 or ours(obj):
+                col.objects.unlink(obj)
+                if obj.users == 0:
+                    bpy.data.objects.remove(obj, do_unlink=False)
 
-    for col in to_remove_cols:
-        try:
-            bpy.data.collections.remove(col, do_unlink=True)
-        except ReferenceError:
-            pass
+        if not col.objects and not col.children:
+            bpy.data.collections.remove(col)
+        elif col.get("owner_tag") == C.OWNER_TAG:
+            # 作者后来在集合里插入了自己的独有对象，保留它与原有层次。
+            del col["owner_tag"]
+
+    roots = [col for col in bpy.data.collections if C.is_gate_root(col)]
+    for root in roots:
+        retire(root, not root.get("ng_members_tagged"))
+
+
+def _mark_members(root: bpy.types.Collection) -> None:
+    for child in root.children_recursive:
+        child["owner_tag"] = C.OWNER_TAG
+        child["ng_child"] = True
+    for obj in root.all_objects:
+        obj["owner_tag"] = C.OWNER_TAG
+    root["ng_members_tagged"] = True
 
 
 def _lateral_bilinear_z(layout: Dict[str, Any], s: float, n: float) -> float:
@@ -385,10 +375,10 @@ def apply_conflict_lamp_mask(*, enable: bool = True) -> Dict[str, Any]:
     }
 
 
-def _sanitize_rgba_alpha_materials() -> List[str]:
-    """确保 RGBA 镂空贴图以 Image.Alpha 接入 BSDF.Alpha 并维持 sRGB 色空间。"""
+def _sanitize_rgba_alpha_materials(new_materials) -> List[str]:
+    """只修复本次新建材质，底本已有材质和贴图均不可原地改写。"""
     fixed: List[str] = []
-    for mat in bpy.data.materials:
+    for mat in new_materials:
         if not mat.node_tree:
             continue
         nt = mat.node_tree
@@ -406,15 +396,17 @@ def _sanitize_rgba_alpha_materials() -> List[str]:
         if not (n_bc.image and n_al.image):
             continue
         same_img = (n_bc.image == n_al.image) or (
-            os.path.normcase(bpy.path.abspath(n_bc.image.filepath))
+            n_bc.image.filepath and os.path.normcase(bpy.path.abspath(n_bc.image.filepath))
             == os.path.normcase(bpy.path.abspath(n_al.image.filepath))
         )
         if same_img and n_bc.image.depth == 32 and al_links[0].from_socket.name == "Color":
             nt.links.remove(al_links[0])
             nt.links.new(n_bc.outputs["Alpha"], bsdf.inputs["Alpha"])
-            if n_al != n_bc:
+            if n_al != n_bc and not any(output.is_linked for output in n_al.outputs):
                 nt.nodes.remove(n_al)
-            n_bc.image.colorspace_settings.name = "sRGB"
+            if n_bc.image.colorspace_settings.name != "sRGB":
+                n_bc.image = n_bc.image.copy()
+                n_bc.image.colorspace_settings.name = "sRGB"
             fixed.append(mat.name)
     return fixed
 
@@ -529,6 +521,7 @@ def install_geometry(
     layout = C.load_layout()
 
     _remove_existing_owned_collections()
+    existing_materials = set(bpy.data.materials)
 
     root_parent = parent if parent is not None else bpy.context.scene.collection
     root_col = bpy.data.collections.new(C.COLLECTION_NAME)
@@ -580,7 +573,8 @@ def install_geometry(
         allow_fallback=allow_foliage_fallback,
     )
 
-    _sanitize_rgba_alpha_materials()
+    _mark_members(root_col)
+    _sanitize_rgba_alpha_materials(set(bpy.data.materials) - existing_materials)
     bpy.context.view_layer.update()
     return root_col
 

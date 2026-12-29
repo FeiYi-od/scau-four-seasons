@@ -193,41 +193,6 @@ def _configure_cycles_gpu(scene, res_x: int, res_y: int) -> Dict[str, Any]:
     }
 
 
-def _sanitize_rgba_alpha_materials() -> List[str]:
-    import bpy
-
-    fixed: List[str] = []
-    for mat in bpy.data.materials:
-        if not mat.node_tree:
-            continue
-        nt = mat.node_tree
-        bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-        if bsdf is None:
-            continue
-        bc_links = bsdf.inputs["Base Color"].links
-        al_links = bsdf.inputs["Alpha"].links
-        if not (bc_links and al_links):
-            continue
-        n_bc = bc_links[0].from_node
-        n_al = al_links[0].from_node
-        if n_bc.type != "TEX_IMAGE" or n_al.type != "TEX_IMAGE":
-            continue
-        if not (n_bc.image and n_al.image):
-            continue
-        same_img = (n_bc.image == n_al.image) or (
-            os.path.normcase(bpy.path.abspath(n_bc.image.filepath))
-            == os.path.normcase(bpy.path.abspath(n_al.image.filepath))
-        )
-        if same_img and n_bc.image.depth == 32 and al_links[0].from_socket.name == "Color":
-            nt.links.remove(al_links[0])
-            nt.links.new(n_bc.outputs["Alpha"], bsdf.inputs["Alpha"])
-            if n_al != n_bc:
-                nt.nodes.remove(n_al)
-            n_bc.image.colorspace_settings.name = "sRGB"
-            fixed.append(mat.name)
-    return fixed
-
-
 def _deduplicate_object_material_instancing(scene) -> Dict[str, int]:
     """仅在内存中将 `OBJECT` 材质覆盖合并为共享 `DATA` 变体网格，避免 OptiX 显存膨胀。"""
     import bpy
@@ -632,7 +597,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     res_x, res_y = _parse_res(args.res)
     scene = bpy.context.scene
-    _sanitize_rgba_alpha_materials()
     gpu_info = _configure_cycles_gpu(scene, res_x, res_y)
     cam_map = _ensure_cameras(C)
     inst_stats = _deduplicate_object_material_instancing(scene)

@@ -402,12 +402,7 @@ class MaterialFactory:
     ) -> bpy.types.Node:
         tex_node = nt.nodes.new("ShaderNodeTexImage")
         tex_node.location = location
-        img = bpy.data.images.load(str(path), check_existing=True)
-        try:
-            img.colorspace_settings.name = colorspace
-        except Exception:
-            pass
-        tex_node.image = img
+        tex_node.image = C.load_texture(path, colorspace)
         return tex_node
 
     def _attach_texture_maps(
@@ -435,10 +430,6 @@ class MaterialFactory:
             else:
                 # Same RGBA PNG: wire Image Texture Alpha directly & preserve sRGB on Color
                 nt.links.new(tex_c.outputs["Alpha"], bsdf.inputs["Alpha"])
-                try:
-                    tex_c.image.colorspace_settings.name = "sRGB"
-                except Exception:
-                    pass
         if "rough" in files:
             tex_r = self._load_image_node(nt, files["rough"], "Non-Color", (-560.0, 20.0))
             nt.links.new(tex_r.outputs["Color"], bsdf.inputs["Roughness"])

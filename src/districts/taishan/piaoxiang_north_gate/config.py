@@ -18,12 +18,19 @@ EAST_GATE_COLLECTION_NAME = "NG_2A_EastGate"
 WEST_CANOPY_COLLECTION_NAME = "NG_2B_WestCanopy"
 SOUTH_LANE_COLLECTION_NAME = "NG_2C_SouthLane"
 FOLIAGE_COLLECTION_NAME = "NG_3_Foliage"
+CAMERA_COLLECTION_NAME = "NG_Cameras"
 
-CORRIDOR_S_RANGE = (-18.0, 85.0)
+CORRIDOR_S_RANGE = (-18.5, 85.0)
 BLUE_WALL_MIN_S = 53.0
 LAMP_OBJ_NAME = "行道路灯"
 LAMP_MASK_S_RANGE = (-8.0, 68.0)
 LAMP_MASK_N_RANGE = (-5.0, 12.5)
+
+
+def is_gate_root(col) -> bool:
+    """旧工程只有根集合留有署名，不能按展示名认领同名集合。"""
+    return (col.library is None and col.get("owner_tag") == OWNER_TAG
+            and not col.get("ng_child") and col.name != CAMERA_COLLECTION_NAME)
 
 
 @cache
@@ -57,6 +64,18 @@ def find_r74_blend(explicit: str | Path | None = None) -> Path | None:
 def default_texture_cache_dir(out_dir: str | Path | None = None) -> Path:
     base = Path(out_dir) if out_dir is not None else Path(tempfile.gettempdir()) / OWNER_TAG
     return base / "_textures_cache"
+
+
+def load_texture(path: Path, colorspace: str):
+    """同一路径也可被底本以另一色彩空间使用，避免改写已借用的图像。"""
+    import bpy
+
+    image = bpy.data.images.load(str(path.resolve()), check_existing=True)
+    if image.colorspace_settings.name != colorspace:
+        if image.users or image.library:
+            image = bpy.data.images.load(str(path.resolve()), check_existing=False)
+        image.colorspace_settings.name = colorspace
+    return image
 
 
 def _plaza_z(row: dict) -> float:
