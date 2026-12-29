@@ -1,0 +1,496 @@
+body.hoi-mode #hud>header #hoiNav button:not(#hoiModeToggle) span{display:inline!important}
+body.hoi-mode #hud>header #hoiNav button:not(#hoiModeToggle)::after{display:none!important;content:none!important}
+/* The default commander view. Keep legacy micro and training views isolated. */
+body:not(.hoi-mode) #hud :is(#opBar13,#log13,#ordersOpen13,#mission13),
+body.hoi-mode #hud :is(#hoiModeToggle,#lobby,#plaStatus,#sound,#open11),
+body.hoi-mode #hud:not(.live13) #room,
+body.hoi-mode #hud.real13 :is(#x1,#x2,#x4),
+body.hoi-mode #hud.live13 :is(#auto,#x1,#x2,#x4),
+body.hoi-mode #hud.aimAir13 #unitPop13,
+body.hoi-mode #hud:not(.aimAir13) #flightDeck{display:none!important}
+body.hoi-mode #hud{
+ --bar:54px;--deck:106px;--edge:14px;
+ --ink:var(--pla-paper);--dim:var(--pla-muted);--faint:#899888;--lit:var(--pla-gold-hi);--enemy:#ff9184;--amber:#ffce81;
+ --shade:#1b281ef8;--stroke:#756b46;--chip:var(--pla-pine);--shadow:0 6px 24px #00000050;
+ font-variant-numeric:tabular-nums;
+}
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,#flightDeck,header, #toast) {
+ color:var(--ink);
+ font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+ letter-spacing:.1px
+}
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,#flightDeck,header) button{
+ cursor:pointer;
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ height:33px;min-width:0;flex-shrink:0;line-height:1.24;font-weight:550;
+ padding:0 9px;margin:0;white-space:nowrap;box-shadow:none;
+ color:var(--pla-paper)!important;font-size:13px;
+ border-radius:0!important;border:1px solid transparent!important;
+ background:transparent!important;transition:background .14s,color .14s,border-color .14s;
+ pointer-events:auto;touch-action:manipulation
+}
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,header) button:disabled{cursor:default;opacity:.44}
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,header) button svg{width:17px;height:17px;flex:none;display:block}
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,header) kbd{
+ font:500 11px/1.3 Consolas,monospace;color:var(--dim);border:0;padding:0 1px;background:none;opacity:.86;
+ border-radius:0;margin:0;min-width:0;box-shadow:none
+}
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,#flightDeck,header) button:not(:disabled):is(:hover,:focus-visible){
+ color:#fff!important;background:var(--pla-pine-hi)!important;border-color:var(--pla-gold)!important
+}
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,header) button:focus-visible{outline:2px solid var(--lit);outline-offset:1px}
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,header) button:is([aria-pressed=true],[aria-expanded=true],.active) {
+ color:var(--lit)!important;background:var(--pla-pine-hi)!important;border-color:var(--pla-gold)!important
+}
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,header) button[hidden],
+body.hoi-mode #hud> :is(#hoiDeck,#log13,#supportGuide,#plaMission,header) [hidden],
+body.hoi-mode #hud :is(#hoiDeck,#plaMission,#supportGuide,#flightDeck)[hidden] {display:none!important}
+body.hoi-mode #hud>header{
+ pointer-events:auto;display:flex!important;z-index:24;justify-content:space-between;
+ position:absolute;inset:0 0 auto;gap:12px;height:var(--bar)!important;
+ padding:0 var(--edge)!important;overflow:visible!important;
+ box-shadow:0 3px 12px #00000066!important;
+ background:linear-gradient(180deg,#2b3b2e,#1e2a20)!important;
+ border:0!important;border-top:2px solid var(--pla-red)!important;border-bottom:1px solid var(--pla-gold)!important;
+}
+body.hoi-mode #hud>header :is(#timebar,#identity,#hoiNav,#opBar13){
+ display:flex!important;align-items:center;overflow:visible;flex-shrink:0;margin:0;gap:5px;
+ padding:0;white-space:nowrap;position:static;border:0;max-width:none;
+}
+body.hoi-mode #hud>header #hoiNav{border-left:1px solid var(--stroke);padding-left:9px;gap:3px}
+body.hoi-mode #hud>header #hoiNav button{height:33px;font-size:13px;padding-inline:9px}
+body.hoi-mode #hud>header #timebar button{height:32px;font-size:13px;padding-inline:8px}
+body.hoi-mode #hud>header #system13{height:34px!important;padding-inline:6px!important}
+body.hoi-mode #hud>header #system13 svg{height:20px;width:20px}
+body.hoi-mode #hud>header #fieldShot13{margin-left:3px}
+body.hoi-mode #hud>header #opBar13{gap:12px;min-width:0;justify-content:center}
+body.hoi-mode #hud>header #atlas12{display:flex;flex-direction:column;align-items:flex-start;height:43px;gap:2px;padding-inline:6px;color:var(--ink)!important;line-height:1.25}
+body.hoi-mode #hud>header #atlas12 b{font-size:14px;font-weight:700}
+body.hoi-mode #hud>header #atlas12 small{font-size:11px;color:var(--dim);font-weight:500}
+body.hoi-mode #hud>header #opGoals13:has([hidden]:only-child){display:none}
+body.hoi-mode #hud>header #frontFlags13{
+ display:flex;gap:8px;position:static;align-items:stretch;margin:0;padding:0;
+ width:auto;border:0;pointer-events:auto
+}
+body.hoi-mode #hud>header #frontFlags13 button{
+ --state:var(--lit);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:8px;row-gap:0;
+ height:40px;font-size:13px;width:126px;padding:3px 8px 4px;overflow:hidden;
+ border-radius:0!important;background:var(--pla-pine)!important;border:1px solid var(--pla-line)!important;
+ text-align:left;justify-items:start;align-items:center;
+}
+body.hoi-mode #hud>header #frontFlags13 button:hover{background:var(--pla-pine-hi)!important}
+body.hoi-mode #hud>header #frontFlags13 [data-tone=blue]{--state:#89d1ff}
+body.hoi-mode #hud>header #frontFlags13 [data-tone=red]{--state:var(--enemy)}
+body.hoi-mode #hud>header #frontFlags13 [data-tone=alert]{--state:var(--amber)}
+body.hoi-mode #hud>header #frontFlags13 button b{
+ grid-row:1/3;grid-column:1;background:transparent;color:var(--state);
+ display:grid;align-items:center;justify-content:center;
+ font:700 15px/1 Consolas,monospace;width:23px;height:24px;
+ border:1px solid currentColor;border-radius:0;box-shadow:none
+}
+body.hoi-mode #hud>header #frontFlags13 button b.counts{background:#23394c}
+body.hoi-mode #hud>header #frontFlags13 button :is(span,small){
+ grid-column:2;display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+ line-height:1.2;margin:0;padding:0;
+}
+body.hoi-mode #hud>header #frontFlags13 button span{grid-row:1;font-size:12px;font-weight:550;color:var(--pla-paper)}
+body.hoi-mode #hud>header #frontFlags13 button small{grid-row:2;font-size:11px;font-weight:500;color:var(--state)}
+body.hoi-mode #hud>header #frontFlags13 button i{position:absolute;height:2px;background:var(--state);bottom:0;left:0;margin:0;opacity:.84}
+body.hoi-mode #hud>header #opScore13{display:flex;border-left:1px solid var(--stroke);padding-left:12px;align-items:center;gap:12px}
+body.hoi-mode #hud>header #opScore13 b{font-size:14px;color:#81c9ff}
+body.hoi-mode #hud>header #opScore13 small{font-weight:700;font-size:14px;color:var(--enemy)}
+body.hoi-mode #hud.siege13>header #opScore13{display:grid;gap:0}
+body.hoi-mode #hud.siege13>header #opScore13 b{font-size:11px;color:var(--dim);font-weight:500}
+body.hoi-mode #hud.siege13>header #opScore13 small{font:700 17px/1.2 Consolas,monospace;color:#9ed5ff}
+body.hoi-mode #hud.siege13>header #opScore13.urgent13 small{color:var(--enemy)}
+body.hoi-mode #hud>header #timebar #clock{
+ font:700 18px/1.3 Consolas,monospace;color:var(--pla-gold-hi);letter-spacing:.1px;margin-right:4px;flex-shrink:0;display:block;
+}
+body.hoi-mode #hud>header #timebar #pause{
+ background:var(--pla-pine)!important;color:var(--pla-paper)!important;border-color:var(--pla-line)!important;
+ font-size:13px;min-width:56px;padding:0 10px;
+}
+body.hoi-mode #hud>header #timebar #pause.primary{
+ background:var(--pla-red)!important;color:#fff!important;border-color:var(--pla-gold)!important;
+ padding:0 12px;font-weight:700;box-shadow:inset 0 1px #ffffff25,inset 0 -2px #630e1270
+}
+
+body.hoi-mode #hud>header #timebar #auto{
+ padding:0 8px;margin:0 2px;border:1px solid var(--stroke)!important;color:var(--dim)!important;
+ font-size:12px;background:var(--pla-pine)!important
+}
+body.hoi-mode #hud>header #timebar #auto[aria-pressed=true]{color:var(--lit)!important;background:var(--pla-pine-hi)!important;border-color:var(--pla-gold)!important}
+body.hoi-mode #hud>header #timebar :is(#x1,#x2,#x4){padding:0 6px}
+body.hoi-mode #hud>header #timebar #ordersOpen13{padding-inline:6px}
+body.hoi-mode #hud>header #timebar #ordersOpen13 svg{width:20px;height:20px}
+body.hoi-mode #hud>header #ordersOpen13 span{display:none}
+body.hoi-mode #hud #tac.big{
+ top:var(--bar)!important;bottom:var(--deck)!important;left:0!important;right:0!important;
+ border:0!important;overflow:hidden!important;height:auto!important;
+}
+body.hoi-mode #hud #tac.big #radar{height:100%!important;width:100%!important}
+body.hoi-mode #hud #hoiDeck{
+ pointer-events:auto;position:absolute;z-index:23;inset:auto 0 0;height:var(--deck)!important;
+ display:flex;justify-content:center;align-items:stretch;
+ gap:0;padding:10px var(--edge) 12px;
+ background:linear-gradient(180deg,#2b3b2e,#1e2a20)!important;
+ border:0!important;border-top:1px solid var(--pla-gold)!important;box-shadow:0 -4px 18px #00000066;overflow:visible;
+}
+body.hoi-mode #hud #hoiDeck section{
+ position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:4px;
+ margin:0;min-width:0;width:clamp(280px,25vw,364px);max-width:none;padding:0 20px;height:auto;flex:0 1 auto;
+ border:0;border-left:1px solid var(--stroke);background:transparent;box-shadow:none
+}
+body.hoi-mode #hud #hoiDeck section.group13{padding-left:0;border:0;width:clamp(285px,24.5vw,355px)}
+body.hoi-mode #hud #hoiDeck section.resources13{padding-right:0;width:clamp(317px,26.5vw,382px)}
+body.hoi-mode #hud #hoiDeck section.unit13{width:clamp(475px,42vw,615px);flex-shrink:1}
+body.hoi-mode #hud #hoiDeck .row13{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;height:27px}
+body.hoi-mode #hud #hoiDeck .row13>strong{font-size:14px;font-weight:650;white-space:nowrap}
+body.hoi-mode #hud #hoiDeck .row13>small{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px;letter-spacing:0}
+body.hoi-mode #hud #hoiDeck .row13>button{padding:0 6px;gap:6px}
+body.hoi-mode #hud #hoiDeck .row13:first-child>button{height:28px;font-size:13px}
+body.hoi-mode #hud #hoiDeck .row13:first-child>button :is(svg,kbd){display:block}
+body.hoi-mode #hud #hoiDeck .row13:first-child>button svg{width:15px;height:15px}
+body.hoi-mode #hud #hoiDeck .row13:first-child>button:last-child{margin-left:auto;color:var(--dim)!important}
+body.hoi-mode #hud #hoiDeck #directorToggle{font-weight:700;font-size:14px;padding:0 6px 0 2px}
+body.hoi-mode #hud #hoiDeck #directorToggle span{display:inline!important}
+body.hoi-mode #hud #hoiDeck #hoiAirStat{margin-left:auto;color:var(--dim)}
+body.hoi-mode #hud #hoiDeck :is(.issue13,.battalions13,.tools13,.air13){height:46px;align-items:stretch}
+body.hoi-mode #hud #hoiDeck :is(.issue13,.battalions13,.tools13,.air13)>button{
+ flex:1 1 0;min-width:0;height:100%;padding:0 4px;gap:4px;border:1px solid var(--pla-line)!important;background:var(--chip)!important;
+ color:var(--ink)!important;font-size:13px
+}
+body.hoi-mode #hud #hoiDeck :is(.issue13,.air13)>button kbd{font-size:11px}
+body.hoi-mode #hud #hoiDeck :is(.issue13,.air13)>button svg{display:none}
+body.hoi-mode #hud #hoiDeck .issue13>button.job13{flex-grow:1.08;background:var(--pla-pine-hi)!important;border-color:var(--pla-gold)!important;color:var(--lit)!important;gap:5px}
+body.hoi-mode #hud #hoiDeck .job13 b{font:700 14px/1.2 Consolas,monospace;border-bottom:1px solid currentColor}
+body.hoi-mode #hud #hoiDeck button.army13{padding:0 5px;flex-direction:column;align-items:center;gap:3px}
+body.hoi-mode #hud #hoiDeck .army13 span{display:flex;align-items:center;gap:4px}
+body.hoi-mode #hud #hoiDeck .army13 span svg{color:#97d6fe;width:16px}
+body.hoi-mode #hud[data-seat=red] #hoiDeck .army13 span svg{color:var(--enemy)}
+body.hoi-mode #hud #hoiDeck .army13 small{display:block;color:var(--dim);font-size:11px;line-height:1.1;font-weight:500;letter-spacing:0}
+body.hoi-mode #hud #hoiDeck .army13.hot13 small{color:var(--amber)}
+body.hoi-mode #hud #hoiDeck .army13.part13{box-shadow:inset 0 -3px var(--lit)}
+body.hoi-mode #hud #hoiDeck .tools13>button{gap:6px}
+body.hoi-mode #hud #hoiDeck .tools13>button svg{width:17px;height:17px;color:var(--pla-gold-hi)}
+body.hoi-mode #hud #hoiDeck #hoiStrike.cd13{color:var(--dim)!important}
+body.hoi-mode #hud #hoiDeck .row13>button:not(:disabled):is(:hover,:focus-visible){
+ color:#fff!important;background:var(--pla-pine-hi)!important;border-color:var(--pla-gold)!important
+}
+body.hoi-mode #hud #hoiDeck .row13>button:is([aria-pressed=true],[aria-expanded=true]){
+ color:var(--lit)!important;background:var(--pla-pine-hi)!important;border-color:var(--pla-gold)!important;box-shadow:inset 0 -2px var(--pla-gold)
+}
+body.hoi-mode #hud #hoiDeck .row13>button:is([aria-pressed=true],[aria-expanded=true]) :is(svg,kbd,small){color:var(--pla-gold-hi)}
+body.hoi-mode #hud #hoiDeck .row13.air13{height:46px}
+body.hoi-mode #hud #hoiDeck .pop13{
+ position:absolute;bottom:calc(100% + 20px);right:12px;z-index:39;width:min(370px,94vw);
+ padding:14px;overflow:auto;max-height:calc(100dvh - var(--deck) - var(--bar) - 25px);
+ scrollbar-width:thin;scrollbar-color:var(--pla-line) transparent;
+ color:var(--ink);background:#18221afb;border:1px solid #756b46;border-radius:0;
+ box-shadow:var(--shadow);
+}
+body.hoi-mode #hud #hoiDeck #powerPop13{right:0}
+body.hoi-mode #hud #hoiDeck .pop13 h3{
+ display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;margin:14px 0 7px;color:var(--ink);
+}
+body.hoi-mode #hud #hoiDeck .pop13 h3:first-child{margin-top:0}
+body.hoi-mode #hud #hoiDeck .pop13 h3 small{font-size:11px;color:var(--dim);font-weight:400}
+body.hoi-mode #hud #hoiDeck .pop13 div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+body.hoi-mode #hud #hoiDeck .pop13 button{width:100%;padding:0 5px;background:var(--pla-pine)!important;font-size:12px}
+body.hoi-mode #hud #hoiDeck .pop13 button:is(:hover,[aria-pressed=true]):not(:disabled){color:var(--lit)!important;background:var(--pla-pine-hi)!important;border-color:var(--pla-gold)!important}
+body.hoi-mode #hud #log13{
+ position:absolute;bottom:calc(var(--deck) + 10px);left:var(--edge);display:flex;
+ align-items:center;gap:2px;height:32px;padding:1px 3px;max-width:calc(100% - 2 * var(--edge));
+ background:#18221ae6;border:1px solid #c8a24a80;border-radius:0;box-shadow:0 1px 5px #00000066;
+ z-index:18;pointer-events:auto
+}
+body.hoi-mode #hud #log13 button{height:26px;font-size:12px;padding:0 7px;color:#cad4c7!important}
+body.hoi-mode #hud #log13 button svg{width:14px;height:14px}
+body.hoi-mode #hud #ticker13{min-width:0;pointer-events:none}
+body.hoi-mode #hud #log13 #plaFeed{
+ max-width:min(28vw,365px);min-width:0;width:auto;height:20px;position:static;padding-left:9px;
+ margin:0 6px 0 2px;overflow:hidden;border-left:1px solid #756b46;display:block
+}
+body.hoi-mode #hud #log13 #plaFeed:empty,body.hoi-mode #hud #log13 #plaFeed p:not(:first-child){display:none}
+body.hoi-mode #hud #log13 #plaFeed p{
+ max-width:100%;padding:0;margin:0;height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+ font-size:12px;font-weight:450;line-height:20px;color:var(--pla-paper);background:none;border:0
+}
+body.hoi-mode #hud #log13 #plaFeed b{font-size:11px;color:var(--lit)}
+body.hoi-mode #hud #plaMission{
+ top:calc(var(--bar) + 12px);right:var(--edge);bottom:auto;
+ padding:11px 14px;width:min(344px,94vw);border-radius:0!important;
+ z-index:26;background:var(--shade)!important;border:1px solid var(--stroke)!important;box-shadow:var(--shadow);pointer-events:auto;
+}
+body.hoi-mode #hud #plaMission .mTitle{color:var(--lit);padding:0 56px 0 0;line-height:1.5;min-height:21px;font-size:13px;white-space:normal}
+body.hoi-mode #hud #plaMission .mGoal{color:var(--ink);font-size:13px;margin:9px 0 4px}
+body.hoi-mode #hud #plaMission .mNext{color:var(--dim);font-size:12px;line-height:1.5;white-space:normal;margin:5px 0}
+body.hoi-mode #hud #plaMission.urgent .mTitle{color:var(--amber)}
+body.hoi-mode #hud #plaMission .panel11tools{right:8px;top:8px}
+body.hoi-mode #hud #plaMission .panel11tools button{height:25px;width:25px;font-size:16px}
+body.hoi-mode #hud #plaMission :is(#mActions,#r9nav) button{background:var(--chip)!important;border-color:var(--stroke)!important;font-size:12px;height:32px}
+body.hoi-mode #hud #plaMission :is(#mActions,#r9nav) button:hover{color:var(--lit)!important}
+body.hoi-mode #hud #toast{
+ z-index:35!important;top:calc(var(--bar) + 14px)!important;bottom:auto!important;
+ color:var(--ink)!important;font-size:13px!important;padding:9px 16px!important;
+ background:#1e2d22f5!important;border:1px solid var(--pla-line)!important;
+ border-radius:0!important;box-shadow:var(--shadow);pointer-events:none
+}
+body.hoi-mode #hud:has(#alerts11:not([hidden])) #toast{top:calc(var(--bar) + 63px)!important}
+body.hoi-mode #hud #supportGuide{
+ pointer-events:auto;position:absolute;z-index:24;display:flex;align-items:center;gap:10px;
+ top:auto!important;bottom:calc(var(--deck) + 12px)!important;left:50%!important;right:auto!important;
+ transform:translateX(-50%)!important;max-width:calc(100% - 20px);width:max-content;margin:0;padding:6px 10px 6px 14px;
+ border:1px solid var(--pla-gold)!important;border-radius:0!important;box-shadow:var(--shadow);
+ color:var(--ink);font-size:13px;background:#1b281ef8!important
+}
+body.hoi-mode #hud #supportGuide b{color:var(--lit);font-size:13px;white-space:nowrap}
+body.hoi-mode #hud #supportGuide span{color:var(--pla-paper);line-height:1.5;font-size:13px}
+body.hoi-mode #hud #supportGuide.bad{border-color:#d8896b!important}
+body.hoi-mode #hud #supportGuide.bad :is(b,span){color:#ffd4ba}
+body.hoi-mode #hud #supportGuide button{font-size:12px;color:var(--ink)!important;background:var(--pla-pine)!important;height:29px}
+body.hoi-mode #hud #supportGuide button:hover{background:var(--pla-pine-hi)!important}
+body.hoi-mode #hud:has(#supportGuide:not([hidden])) #log13,
+body.hoi-mode #hud:has(#hoiDeck .pop13:not([hidden])) #log13{display:none!important}
+body.hoi-mode #hud #alerts11{top:calc(var(--bar) + 8px)!important}
+body.hoi-mode #hud #directorBanner{top:calc(var(--bar) + 7px)!important}
+body.hoi-mode #hud #flightDeck{top:calc(var(--bar) + 10px);right:var(--edge);bottom:auto!important;left:auto;
+ background:var(--shade)!important;color:var(--ink);border-color:var(--stroke)!important;border-radius:0!important}
+body.hoi-mode #hud.selecting13 :is(#view,#radar),body.hoi-mode:has(#hud.selecting13) #view{cursor:crosshair!important}
+@media(min-width:1510px){
+ body.hoi-mode #hud>header #frontFlags13 button{width:139px}
+ body.hoi-mode #hud>header #frontFlags13 button span{font-size:13px}
+ body.hoi-mode #hud #hoiDeck :is(.issue13,.battalions13,.tools13,.air13)>button{font-size:14px}
+ body.hoi-mode #hud #hoiDeck .issue13>button:not(#extra13) svg{display:block;width:14px;height:14px}
+}
+@media(max-width:1270px){
+ body.hoi-mode #hud{--edge:10px}
+ body.hoi-mode #hud>header{gap:6px}
+ body.hoi-mode #hud>header :is(#identity,#timebar,#hoiNav){gap:3px}
+ body.hoi-mode #hud>header #opBar13{gap:7px}
+ body.hoi-mode #hud>header #hoiNav{padding-left:5px}
+ body.hoi-mode #hud>header #hoiNav button,body.hoi-mode #hud>header #timebar button{padding-inline:6px;font-size:12px}
+ body.hoi-mode #hud>header #system13 span,body.hoi-mode #hud>header #fieldShot13 kbd{display:none}
+ body.hoi-mode #hud>header #frontFlags13{gap:5px}
+ body.hoi-mode #hud>header #frontFlags13 button{width:112px;padding-inline:6px;column-gap:5px}
+ body.hoi-mode #hud>header #opScore13{padding-left:7px}
+ body.hoi-mode #hud #hoiDeck section{padding-inline:12px}
+ body.hoi-mode #hud #hoiDeck .row13{gap:5px}
+ body.hoi-mode #hud #hoiDeck section.unit13{width:43vw}
+ body.hoi-mode #hud #hoiDeck section.group13{width:25vw}
+ body.hoi-mode #hud #hoiDeck section.resources13{width:27vw}
+}
+@media(max-width:1130px){
+ body.hoi-mode #hud>header #hoiNav button{padding-inline:7px}
+ body.hoi-mode #hud>header #hoiNav button svg,
+ body.hoi-mode #hud>header #timebar #mission13 svg,
+ body.hoi-mode #hud #hoiDeck .battalions13 button span svg{display:none}
+ body.hoi-mode #hud>header #timebar #clock{font-size:16px}
+ body.hoi-mode #hud>header #timebar :is(#x1,#x2,#x4){padding-inline:4px}
+ body.hoi-mode #hud #hoiDeck section.group13{width:25vw}
+ body.hoi-mode #hud #hoiDeck section.resources13{width:28vw}
+ body.hoi-mode #hud #hoiDeck .row13 button{font-size:12px}
+ body.hoi-mode #hud #hoiDeck .row13 button kbd{font-size:10px}
+ body.hoi-mode #hud #hoiDeck .battalions13 button small{font-size:10px}
+ body.hoi-mode #hud #hoiDeck .tools13 button svg{height:15px;width:15px}
+}
+@media(max-width:1020px){
+ body.hoi-mode #hud>header #timebar #auto{padding-inline:4px;font-size:11px}
+ body.hoi-mode #hud>header #timebar #pause,body.hoi-mode #hud>header #timebar #pause.primary{padding-inline:6px;min-width:40px}
+ body.hoi-mode #hud>header #frontFlags13 button{width:84px;column-gap:4px;padding-inline:4px}
+ body.hoi-mode #hud>header #frontFlags13 button span{font-size:11px}
+ body.hoi-mode #hud>header #frontFlags13 button b{width:17px;height:21px;font-size:13px}
+ body.hoi-mode #hud>header #atlas12 b{font-size:12px}
+ body.hoi-mode #hud #hoiDeck section{padding-inline:9px}
+ body.hoi-mode #hud #hoiDeck .row13 button kbd{display:none}
+ body.hoi-mode #hud #hoiDeck .row13{gap:4px}
+ body.hoi-mode #hud #hoiDeck .tools13 button svg{display:none}
+ body.hoi-mode #hud #hoiDeck .job13 b{font-size:12px}
+ body.hoi-mode #hud #hoiDeck .issue13>button.job13{gap:3px}
+ body.hoi-mode #hud #hoiDeck .battalions13 button small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:899px){
+ body.hoi-mode #hud{--bar:89px;--deck:136px;--edge:8px}
+ body.hoi-mode #hud>header{flex-flow:row wrap!important;align-content:center;align-items:center!important;justify-content:space-between!important;gap:0 5px}
+ body.hoi-mode #hud>header #opBar13{order:3;width:100%;justify-content:center;gap:15px;margin-top:3px}
+ body.hoi-mode #hud>header #frontFlags13 button{width:119px;column-gap:6px}
+ body.hoi-mode #hud>header #timebar #pause{height:29px}
+ body.hoi-mode #hud>header #timebar button,body.hoi-mode #hud>header #hoiNav button{height:30px;padding-inline:6px;font-size:12px}
+ body.hoi-mode #hud>header #timebar #auto{font-size:12px}
+ body.hoi-mode #hud>header #system13{height:30px!important}
+ body.hoi-mode #hud:not(.siege13)>header #opBar13{gap:20px}
+ body.hoi-mode #hud #hoiDeck{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:52px 59px;gap:6px 0;padding:8px var(--edge)}
+ body.hoi-mode #hud #hoiDeck :is(section.group13,section.resources13,section.unit13){width:auto;max-width:none;flex-direction:row;align-items:stretch}
+ body.hoi-mode #hud #hoiDeck section.unit13{grid-column:1 / span 2;grid-row:2;border:0;border-top:1px solid var(--stroke);padding:7px 0 0;gap:9px}
+ body.hoi-mode #hud #hoiDeck section.group13{grid-column:1;grid-row:1}
+ body.hoi-mode #hud #hoiDeck section.resources13{grid-column:2;grid-row:1}
+ body.hoi-mode #hud #hoiDeck .row13:first-child{height:100%;gap:2px;flex-direction:column;justify-content:center;align-items:flex-start}
+ body.hoi-mode #hud #hoiDeck section:not(.unit13) .row13:first-child{flex:0 0 66px}
+ body.hoi-mode #hud #hoiDeck .row13:first-child>button{height:23px;font-size:12px;padding:0 4px;display:flex;gap:2px}
+ body.hoi-mode #hud #hoiDeck .row13:first-child>button:last-child{margin-left:0}
+ body.hoi-mode #hud #hoiDeck .row13:first-child>button svg,body.hoi-mode #hud #hoiDeck .row13:first-child>button kbd{display:none}
+ body.hoi-mode #hud #hoiDeck #directorToggle{font-size:12px}
+ body.hoi-mode #hud #hoiDeck .row13:first-child strong{font-size:13px}
+ body.hoi-mode #hud #hoiDeck .row13>small{font-size:11px;margin:0}
+ body.hoi-mode #hud #hoiDeck #hoiAirStat{margin:0;max-width:65px}
+ body.hoi-mode #hud #hoiDeck .unit13 .row13:first-child{display:grid;grid-template-columns:1fr auto;grid-template-rows:24px 20px;gap:0;min-width:125px;max-width:165px}
+ body.hoi-mode #hud #hoiDeck #selectMeta13{grid-column:1 / span 2;grid-row:2}
+ body.hoi-mode #hud #hoiDeck #cam13{grid-column:2;grid-row:1}
+ body.hoi-mode #hud #hoiDeck :is(.issue13,.battalions13,.tools13,.air13){flex:1;align-self:center;height:44px}
+ body.hoi-mode #hud #hoiDeck .issue13>button{font-size:13px}
+ body.hoi-mode #hud #hoiDeck .row13 button{padding-inline:3px}
+ body.hoi-mode #hud #hoiDeck #unitPop13{right:0;bottom:calc(100% + 68px)}
+ body.hoi-mode #hud #hoiDeck .battalions13 button small{font-size:10px}
+}
+@media(max-width:670px){
+ body.hoi-mode #hud>header #timebar #pause,body.hoi-mode #hud>header #timebar button,body.hoi-mode #hud>header #hoiNav button{padding-inline:4px}
+ body.hoi-mode #hud>header #timebar #clock{font-size:14px;margin:0}
+ body.hoi-mode #hud>header #opBar13{gap:7px}
+ body.hoi-mode #hud #hoiDeck .unit13 .row13:first-child{min-width:105px}
+ body.hoi-mode #hud #hoiDeck section:not(.unit13) .row13:first-child{flex-basis:55px}
+ body.hoi-mode #hud #hoiDeck #hoiAirStat{max-width:55px;font-size:10px}
+}
+body.hoi-mode #hud #plaFeed[data-review]:before{display:none!important}
+body.hoi-mode #hud #log13 #plaFeed[data-review]{pointer-events:none}
+body.hoi-mode #hud>header #atlas12{border:1px solid var(--pla-line)!important;background:var(--pla-pine)!important;padding-inline:10px}
+body.hoi-mode #hud>header #atlas12 small{color:var(--pla-gold-hi)}
+body.hoi-mode #hud>header #atlas12:is(:hover,:focus-visible){color:var(--lit)!important;background:var(--pla-pine-hi)!important}
+body.hoi-mode #hud #hoiDeck .issue13>button.job13 b{border-bottom:none;background:#48573b;border-radius:0;padding:2px 5px;color:var(--pla-gold-hi)}
+body.hoi-mode #hud>header #timebar #auto::before{content:'';display:inline-block;width:6px;height:6px;border:1px solid currentColor;border-radius:50%;margin-right:1px}
+body.hoi-mode #hud>header #timebar #auto[aria-pressed=true]::before{background:currentColor}
+body.hoi-mode #hud #front13Hint{color:var(--lit);font-size:12px;margin:0 7px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.hoi-mode #hud:has(#front13Hint:not([hidden])) #ticker13{display:none}
+body.hoi-mode #hud>header #timebar #auto:hover{background:var(--pla-pine-hi)!important;color:var(--ink)!important}
+@media(max-width:1090px){
+ body.hoi-mode #hud>header #atlas12{padding:0 5px}
+ body.hoi-mode #hud>header #timebar #auto:before{display:none}
+ body.hoi-mode #hud #hoiDeck .issue13>button.job13 b{padding:1px 3px}
+}
+@media(max-width:585px){
+ body.hoi-mode #hud{--bar:84px;--deck:162px;--edge:5px}
+ body.hoi-mode #hud>header #identity #hoiNav{gap:0;padding-left:2px}
+ body.hoi-mode #hud>header #timebar #auto{padding:0 3px}
+ body.hoi-mode #hud>header #timebar button{font-size:11px;padding-inline:3px}
+ body.hoi-mode #hud>header #frontFlags13 button b{height:18px}
+ body.hoi-mode #hud #front13Hint{font-size:11px}
+ body.hoi-mode #hud>header #opScore13{max-width:48px}
+ body.hoi-mode #hud:not(.siege13)>header #opScore13{max-width:none}
+ body.hoi-mode #hud>header #opScore13 b{font-size:10px!important}
+ body.hoi-mode #hud>header #identity{gap:2px}
+ body.hoi-mode #hud>header #identity #hoiNav button{padding-inline:4px;font-size:11px}
+ body.hoi-mode #hud>header #system13 svg{width:17px}
+ body.hoi-mode #hud>header #system13{padding-inline:2px!important}
+ body.hoi-mode #hud>header #timebar{gap:1px}
+ body.hoi-mode #hud>header #timebar #auto{font-size:10px}
+ body.hoi-mode #hud>header #timebar #mission13 svg{display:block;width:16px}
+ body.hoi-mode #hud>header #timebar #mission13 span{display:none}
+ body.hoi-mode #hud>header #timebar #ordersOpen13{padding:0 2px}
+ body.hoi-mode #hud>header #timebar #pause,body.hoi-mode #hud>header #timebar #pause.primary{min-width:30px;font-size:11px;padding:0 3px}
+ body.hoi-mode #hud>header #timebar :is(#x1,#x2,#x4){display:none}
+ body.hoi-mode #hud>header #timebar #clock{font-size:13px}
+ body.hoi-mode #hud>header #timebar #ping{display:none}
+ body.hoi-mode #hud>header #opBar13{gap:4px}
+ body.hoi-mode #hud>header #frontFlags13{gap:3px}
+ body.hoi-mode #hud>header #frontFlags13 button{width:clamp(73px,23vw,111px);padding-inline:3px;column-gap:3px}
+ body.hoi-mode #hud>header #opScore13{padding-left:4px}
+ body.hoi-mode #hud>header #atlas12{padding:0 3px}
+ body.hoi-mode #hud>header #atlas12 b{font-size:11px}
+ body.hoi-mode #hud>header #atlas12 small{font-size:10px}
+ body.hoi-mode #hud #hoiDeck{grid-template-columns:1fr 1.07fr;grid-template-rows:64px 75px;gap:6px 0}
+ body.hoi-mode #hud #hoiDeck :is(section.group13,section.resources13,section.unit13){flex-direction:column;padding-inline:3px;gap:1px}
+ body.hoi-mode #hud #hoiDeck section .row13:first-child,body.hoi-mode #hud #hoiDeck .unit13 .row13:first-child{
+  display:flex;flex-direction:row;gap:3px;justify-content:space-between;align-items:center;
+  height:22px;min-width:0;max-width:none;flex:0 0 22px!important
+ }
+ body.hoi-mode #hud #hoiDeck section.unit13{padding:5px 0 0}
+ body.hoi-mode #hud #hoiDeck .row13:first-child strong{font-size:12px}
+ body.hoi-mode #hud #hoiDeck .row13:first-child #hoiAirStat{max-width:133px}
+ body.hoi-mode #hud #hoiDeck :is(.issue13,.battalions13,.tools13,.air13){align-self:stretch;height:39px}
+ body.hoi-mode #hud #hoiDeck .battalions13 button{gap:1px;padding:0 1px}
+ body.hoi-mode #hud #hoiDeck .row13 button{font-size:11px}
+ body.hoi-mode #hud #hoiDeck .battalions13 button small{font-size:10px}
+ body.hoi-mode #hud #hoiDeck .issue13>button.job13{flex-direction:column;gap:1px}
+ body.hoi-mode #hud #hoiDeck :is(.issue13,.battalions13,.tools13){gap:3px}
+ body.hoi-mode #hud #hoiDeck #unitPop13{right:0;bottom:calc(100% + 81px)}
+ body.hoi-mode #hud #log13 button kbd{display:none}
+ body.hoi-mode #hud #log13 #plaFeed{max-width:51vw}
+ body.hoi-mode #hud #supportGuide{gap:6px}
+ body.hoi-mode #hud #supportGuide :is(span,b,button){font-size:11px}
+ body.hoi-mode #hud #supportGuide button{padding:0 5px}
+}
+@media(max-height:510px) and (min-width:586px){
+ body.hoi-mode #hud{--bar:44px;--deck:82px}
+ body.hoi-mode #hud>header #opBar13{margin:0}
+ body.hoi-mode #hud>header #frontFlags13 button{height:35px;padding-block:1px}
+ body.hoi-mode #hud #hoiDeck{padding-block:5px}
+ body.hoi-mode #hud #hoiDeck :is(.issue13,.battalions13,.tools13,.air13){height:40px}
+ body.hoi-mode #hud #log13{display:none}
+}
+@media(max-height:510px) and (min-width:586px) and (max-width:899px){
+ body.hoi-mode #hud{--bar:84px;--deck:112px}
+ body.hoi-mode #hud #hoiDeck{grid-template-rows:44px 46px;gap:4px 0}
+ body.hoi-mode #hud #hoiDeck section.unit13{padding-top:3px}
+}
+body.hoi-mode #hud #flightDeck{display:none!important}
+body.hoi-mode #hud #hoiDeck .pop13 .cmdLine13{display:grid;grid-template-columns:1fr 78px;gap:6px;margin:6px 0}
+body.hoi-mode #hud #hoiDeck .pop13 .cmdLine13 button:first-child{justify-content:flex-start;padding:0 10px;gap:8px}
+body.hoi-mode #hud #hoiDeck .pop13 .cmdLine13 button:nth-child(2){color:var(--pla-gold-hi)!important;background:var(--pla-pine-hi)!important;border-color:var(--pla-gold)!important}
+body.hoi-mode #hud #hoiDeck .cmdLine13 button small{margin-left:auto;font-size:11px;color:#cad4c7}
+body.hoi-mode #hud #hoiDeck .cmdLine13 button span{display:flex;gap:5px}
+body.hoi-mode #hud #hoiDeck .cmdLine13 button b{
+ font:650 13px/1.2 Consolas,monospace;padding:1px 3px;
+ border-radius:0;background:var(--pla-pine-dk);color:var(--pla-muted);border:1px solid var(--pla-line);
+}
+body.hoi-mode #hud #hoiDeck .cmdLine13 [data-tone=blue]{color:#89d1ff}
+body.hoi-mode #hud #hoiDeck .cmdLine13 [data-tone=red]{color:var(--enemy)}
+body.hoi-mode #hud #hoiDeck .cmdLine13 [data-tone=alert]{color:var(--amber)}
+body.hoi-mode #hud #hoiDeck #extraSupply13{grid-template-columns:1fr 1fr}
+body.hoi-mode #hud #hoiDeck #routes13{color:var(--lit)!important;border-color:var(--pla-gold)!important;background:var(--pla-pine-hi)!important}
+body.hoi-mode #hud #hoiDeck #routes13[aria-expanded=true]{border-color:var(--pla-gold)!important}
+body.hoi-mode #hud #hoiDeck #linesPop13{left:12px;right:auto}
+body.hoi-mode #hud #hoiDeck .air13 button{font-size:12px;padding:0 3px}
+body.hoi-mode #hud #hoiDeck .air13 #ground13{flex-grow:1.3}
+body.hoi-mode #hud #hoiDeck :is(.air13,.issue13)>button:disabled{opacity:.51}
+@media(max-width:899px){
+ body.hoi-mode #hud #hoiDeck #linesPop13{left:0;bottom:calc(100% + 68px)}
+}
+@media(max-width:585px){
+ body.hoi-mode #hud #hoiDeck #linesPop13{bottom:calc(100% + 81px)}
+ body.hoi-mode #hud .air13 #ground13 span{white-space:normal}
+ body.hoi-mode #hud #hoiDeck .air13 button{font-size:11px}
+ body.hoi-mode #hud #hoiDeck .pop13 .cmdLine13 button:first-child{padding:0 5px;gap:4px}
+ body.hoi-mode #hud #hoiDeck .cmdLine13 button span{gap:1px}
+ body.hoi-mode #hud #hoiDeck .pop13 .cmdLine13{grid-template-columns:1fr 65px}
+}
+@media(max-width:395px){body.hoi-mode #hud>header #opBar13 #atlas12 small{font-size:9px}}
+
+/* Preserve the tactical symbols and side colours above the pine command strip. */
+body.hoi-mode #hud>header #identity>svg,
+body.hoi-mode #hud>header #identity>.brand{display:none!important}
+@media (min-width:1400px){
+ body.hoi-mode #hud>header #identity>svg{
+  display:block!important;flex:none;width:25px;height:25px;color:var(--pla-gold)
+ }
+ body.hoi-mode #hud>header #identity>.brand{
+  display:block!important;margin:0 6px 0 0;color:var(--pla-gold-hi);
+  font-size:15px;font-weight:700;letter-spacing:1px;white-space:nowrap
+ }
+}
+body.hoi-mode #hud>header #hoiNav button,
+body.hoi-mode #hud>header #timebar button{
+ background:#1d2920!important;border-color:var(--pla-line)!important;color:var(--pla-paper)!important
+}
+body.hoi-mode #hud>header :is(#hoiNav,#timebar) button:not(:disabled):is(:hover,:focus-visible,.active,[aria-pressed=true]){
+ background:#364c3a!important;border-color:var(--pla-gold)!important;color:var(--pla-gold-hi)!important
+}
+
+body.hoi-mode #hud>header #timebar #pause.primary:is(:hover,:focus-visible){
+ background:var(--pla-red-hi)!important;border-color:var(--pla-gold-hi)!important
+}
+body.hoi-mode #hud>header #frontFlags13 [data-tone=red] b.counts{background:#562720}
+/* Reserve the lower right corner for the map grid readout. */
+@media(max-width:599px){
+ body.hoi-mode #hud:has(#tac.big) #log13{max-width:calc(100% - var(--edge) - 120px)}
+ body.hoi-mode #hud #log13 button{flex:none}
+ body.hoi-mode #hud #front13Hint{min-width:0}
+}

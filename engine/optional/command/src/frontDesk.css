@@ -1,0 +1,25 @@
+﻿#frontDesk{right:calc(var(--edge) + 52px);bottom:var(--edge);width:249px;padding:5px 8px;display:grid;gap:2px}
+#frontDesk>div,#frontDesk button.lineView,#frontDesk span{display:flex;align-items:center;justify-content:space-between}
+#frontDesk>div{gap:6px;height:25px}
+#frontDesk>div:first-child{border-bottom:1px solid #effcff24;padding-bottom:4px;height:30px}
+#frontDesk b{font-size:12px;white-space:nowrap}
+#frontDesk button{height:23px;padding:1px 6px;font-size:11px;color:#d7edf7}
+#frontDesk #lineAll{background:#abe4f2;border:1px solid #8ec4d4;color:#092333;font-weight:bold}
+#frontDesk #lineAll.linked{color:#bcedff;background:#2b5060}
+#frontDesk #lineAll kbd{color:inherit}
+#frontDesk small{font-size:11px;color:#a4dcca}
+#frontDesk .lineView{background:none;border-color:transparent;flex:1;padding-left:0;gap:8px}
+#frontDesk .lineView:hover{background:#83bdd128}
+#frontDesk .urgent em{color:#ffb283}
+#frontDesk span{gap:4px}
+#frontDesk span i{width:17px;height:17px;border-radius:3px;background:#243540;color:#a8bbc5;font:600 11px/17px Consolas;text-align:center}
+#frontDesk span i.b{background:#145b82;color:#9eeaff}
+#frontDesk span i.r{background:#7b3029;color:#ffd0c4}
+#frontDesk span i.hot{background:#9a6922;color:#ffeab9}
+#frontDesk span i.off{background:#081523;color:#c1abb0;text-decoration:line-through}
+#frontDesk em{width:52px;font-style:normal;text-align:right;color:#b6d4df;white-space:nowrap}
+@media(max-width:1290px){#frontDesk{right:calc(var(--edge) + 45px);width:223px}#frontDesk .lineView{gap:4px}}
+@media(max-width:1149px){#frontDesk{right:var(--edge)}#hud:has(#frontDesk:not([hidden])) #nav{display:none}}
+@media(max-width:1060px){#hud:has(#frontDesk:not([hidden])) #dock{left:var(--edge);transform:none}#hud:has(#frontDesk:not([hidden])) #tac:not(.big){display:none}}
+@media(max-width:860px){#frontDesk{top:calc(var(--top) + 48px);bottom:auto;z-index:1}#frontDesk>div:not(:first-child){display:none}#frontDesk>div:first-child{height:23px;padding:0;border:0}}
+@media(max-width:570px){#frontDesk{top:124px;right:calc(var(--edge) + 57px);width:auto;padding:2px}#frontDesk :is(small,b,kbd){display:none}}

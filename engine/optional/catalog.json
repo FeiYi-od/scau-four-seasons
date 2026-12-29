@@ -31,6 +31,29 @@
     "controls":"打开背包选择补给点，跟随导航，到达后点按取用。联机和独立对局期间暂停。"
   },
   {
+    "id":"wushan.command","version":"1.1.0","entry":"command","mode":"solo","requires":[],
+    "title":"五山兵棋","icon":"missions","label":"进入备战","author":"Qiongkura",
+    "summary":"校园推演 · 单人指挥",
+    "touchControls":"点选部队，点机动或推进，再点地图下令。单指拖动地图，双指缩放。点顶部防区切换全校地图，点实景进入三维，点开战开始推演。",
+    "description":"在五山校园指挥分队攻守据点。从作战地图部署兵力，切到三维实景跟随队员，在战报中回看交锋。",
+    "controls":"选中分队后右键地面机动。M 切换地图和实景，F 跟随所选分队。点「部队详情」查看任务和队员，F1 打开帮助。"
+  },
+  {
+    "id": "wushan.night",
+    "version": "1.2.0",
+    "entry": "night",
+    "mode": "solo",
+    "requires": [],
+    "title": "五山怪谈",
+    "icon": "moon",
+    "label": "进入夜班",
+    "author": "Qiongkura",
+    "summary": "校园规则怪谈 · 五卷单人故事",
+    "description": "妹妹失踪的第七天，华山的寝室长又发来一张六人合照。从竞赛馆的值班监控追到末班小巴，自己开完夜路。含惊吓和突然音效，菜单可切换低刺激。靠站时自动留档，返回校园保留章节和物证。",
+    "controls": "WASD 走动或驾驶，空格刹车。E 互动，T 转向线索，R 查规则或线路，G 分步求助。H 低刺激，N 静音，P 返回校园。",
+    "touchControls": "左下摇杆走动或驾驶，滑动空白处环顾。右下可上车、刹车、出拳和调查。点守则或提示求助，点小地图查看线路簿和行车记录，右上角返回校园。"
+  },
+  {
     "id":"wushan.inventory","version":"1.1.0","entry":"inventory","mode":"library","requires":[],
     "title":"随身物品","icon":"bag","label":"","author":"yc5991",
     "summary":"共享组件","description":"物品、容量与收纳模型","controls":""

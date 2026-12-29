@@ -1183,9 +1183,10 @@ export class HUD{
       label=nearbySeat.entry?'乘坐':'坐下';commands=[['E',label],...(portable?[['G','搬长凳']]:[]),['鼠标','环顾']]
     }else if(vehicle&&bike){
       const cart=bike.ride?.cart
+      if(!cart)key='F'
       label=cart&&!vehicle.cartSeat?'松手':'下车';symbol=cart?'cart':'garage'
       commands=vehicle.cartSeat?[['W','蹬地'],['A D','拖脚转向'],['S','脚刹 / 倒蹬'],['空格','刹停'],['E','下车']]:
-        cart?[['W S','推拉'],['A D','转向'],['Shift','推跑'],['空格','刹车'],['E','松手']]:[['W S','加减速'],['A D','转向'],['空格','刹车'],['B',bike.ride?.cabin?'鸣笛':'响铃'],['E','下车']]
+        cart?[['W S','推拉'],['A D','转向'],['Shift','推跑'],['空格','刹车'],['E','松手']]:[['W S','加减速'],['A D','转向'],['空格','刹车'],['B',bike.ride?.cabin?'鸣笛':'响铃'],['F','下车']]
       if(mic)commands.push(['按住 K','手咪'])
       if(w.convoy&&w.state.collection&&(bike.id===towBike||w.state.collection.enabled||w.state.collection.train.length))commands.push(['T',w.state.collection.enabled?'停止接桶':'开启接桶'])
       if(w.convoy&&w.state.collection?.train.length)commands.push(['Y','松尾桶'])
@@ -1200,6 +1201,7 @@ export class HUD{
         ...freeGrip(item)&&!a.device.offhand?[['Y','换手']]:[],['G','放下']]:racket?[['左键',feed?'发球':'高远'],['R','吊球'],['B','扣杀'],['G','放下']]:shooting?[['按住左键','蓄力投篮'],...(a.dribble?[['R',a.dribble.mode==='hold'?'运球':'抱稳'],['Q','换手']]:[['拖动','瞄准']]),['E','放下']]:
         [['Q R','转向'],['长按左键','投出'],['E','放下']]
     }else if(focus){
+      if(focus.ride&&!focus.ride.cart)key='F'
       label=(focus.ride?.cart?'推车 · ':focus.ride?.cabin?'驾驶':focus.ride?w.state.vehicles[focus.id].fall?'扶起':'骑上':'拿起')+focus.name;symbol=focus.ride?.cart?'cart':focus.ride?.cabin?focus.tags?.includes('coach')?'bus':'car':focus.ride?'bike':'grab'
     }else if(panel){
       label=panelLabel;cmd='panel'
@@ -1508,6 +1510,11 @@ export class HUD{
           if(v.scale!==scale){v.scale=scale;v.resize()}
         }
       }
+    }
+    if(this.presence.ride(!!(a.riding||w.movement?.ridingLocal?.()||w.passengerSeat))){
+      this.phone.guided=this.guided
+      this.phone.stampNotice?.follow(this.guided)
+      force=true
     }
     this.optics()
     this.rideLabel()

@@ -8,6 +8,7 @@ import type {Pack,Vec} from '../src/content/schema'
 import {surfaces} from '../src/content/materials'
 import type {Fact} from '../src/kernel/events'
 import {ambience,cueFor,placement} from '../src/systems/acoustics'
+import {StrikeImpact} from '../src/view/strikeImpact'
 
 await ready()
 const ear:Vec=[0,1.61,0]
@@ -20,6 +21,31 @@ const box:Pack={id:'booth',map:'booth',schema:1,spawn:'booth.start',title:'å¬éŸ
 const def=compile([{file:'booth',data:box}],'booth')
 const make=(at:Vec):Fact=>({id:18,tick:7,origin:'physics',type:'body.impact',subject:'booth.ball',
   target:'booth.floor',data:{speed:5.26,at,impulse:3.9,normalSpeed:3.41,surface:'rubber',otherSurface:'wood'}})
+test('only contact gives a visible hit and kicks have a lower, longer body than punches',()=>{
+  const w=new World(def),fx=new StrikeImpact()
+  try{
+    const strike=(type:string,kind:string):Fact=>({id:5,tick:0,origin:'player',subject:'player',
+      type,target:'booth.screen',data:{kind,at:[0,1.2,-1.9],dir:[0,0,-1],speed:6}})
+    fx.contact(strike('melee.missed','punch'))
+    assert(!fx.mesh.visible)
+    for(const type of ['melee.blocked','melee.hit']){
+      const punch=strike(type,'punch'),kick=strike(type,'kick')
+      const a=cueFor(w,punch)!,b=cueFor(w,kick)!
+      const light=a.parts.find(p=>p.kind==='tone')!,heavy=b.parts.find(p=>p.kind==='tone')!
+      assert(heavy.hz<light.hz&&heavy.duration>light.duration)
+      fx.contact(punch)
+      assert(fx.mesh.visible&&fx.mesh.position.z> -1.9)
+      fx.draw(.15)
+      assert(!fx.mesh.visible)
+      fx.contact(kick)
+      fx.draw(.15)
+      assert(fx.mesh.visible)
+      fx.draw(.05)
+      assert(!fx.mesh.visible)
+    }
+  }finally{w.dispose()}
+})
+
 test('hearing / listener yaw flips sides, range and a real occluder change tone without changing the impact',()=>{
   const w=new World(def)
   try{

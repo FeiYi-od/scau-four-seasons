@@ -24,7 +24,7 @@ import {tailShape,gateTicks} from './vehicleShell'
 import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
-import {disband,fallenInReach,liftBins,looseBins,rightBins,patrol,reverseTrain,settleLoose,startCollection} from '../systems/collection'
+import {disband,fallenInReach,liftBins,looseBins,rightBins,patrol,releaseBin,reverseTrain,settleLoose,startCollection} from '../systems/collection'
 import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {hailPoint} from '../systems/shuttleCall'
 import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
@@ -2387,6 +2387,18 @@ export class World{
     })
   }
   private trafficContact(a:Entity,id:string,incoming:Vec,occupied:boolean,cause?:number){
+    const p=this.physics
+    if(p.wheelieBins.has(id)){
+      const speed=norm(incoming)
+      if(speed<.02||!releaseBin(this,id))return false
+      const body=p.object(id),dir=mul(incoming,1/speed)
+      const closing=speed-dot(p.velocity(id),dir)
+      if(closing>0){
+        const impulse=mul(dir,body.mass()*Math.min(4.5,closing*.86))
+        body.applyImpulseAtPoint(xyz(impulse),xyz(vadd(p.p(id),[0,1,0],.29)),true)
+      }
+      return true
+    }
     const b=this.defs.get(id)
     if(!b?.ride||!this.impactReceiver(id,a.id))return false
     this.collisions.push({a,b,incoming,occupied,cause})
@@ -3346,7 +3358,7 @@ export class World{
       const before=new Map(p.dynamic.map(id=>[id,p.p(id)] as const))
       const speeds=new Map(p.pushables().map(id=>[id,p.velocity(id)]))
       if(s.collection?.lifting)rightBins(s,p,this.emit.bind(this))
-      if(s.collection&&p.looseBins.size)looseBins(s.collection,p)
+      if(s.collection&&p.looseBins.size)looseBins(s.collection,this)
       if(this.convoy&&s.collection)this.convoy.advanceCollection(s,p,this.emit.bind(this),a.riding?this.defs.get(a.riding):undefined)
       else if(this.settling&&s.collection&&!this.savedTow){
         this.settling=settleLoose(s.collection,p)?this.settling-1:0

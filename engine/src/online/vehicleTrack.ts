@@ -23,8 +23,13 @@ export function drivenPose(w:World):VehiclePose|undefined{
 
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 const turn=(a:number,b:number,t:number)=>a+wave(b-a)*t
-export function blendRide(a:RoomVehicle,b:RoomVehicle,t:number):RoomVehicle{
-  if(t>=1||a.id!==b.id||a.driver!==b.driver||dist(a.p,b.p)>18)return b
+// At 350 km/h two valid samples 200 ms apart already span 19.4 m.
+// Allow a little clock jitter, while retaining the old cutoff at low speed.
+export function rideRange(spanMs:number,speed:number){
+  return Math.max(18,Math.min(100,Math.abs(speed))*spanMs*.0011)
+}
+export function blendRide(a:RoomVehicle,b:RoomVehicle,t:number,spanMs=0):RoomVehicle{
+  if(t>=1||a.id!==b.id||a.driver!==b.driver||dist(a.p,b.p)>rideRange(spanMs,b.speed))return b
   if(t<=0)return a
   const delta=b.travel-a.travel
   return {...b,p:[mix(a.p[0],b.p[0],t),mix(a.p[1],b.p[1],t),mix(a.p[2],b.p[2],t)],
@@ -42,7 +47,7 @@ export class VehicleTrack{
   push(v:RoomVehicle,t:number){
     const points=this.points,prev=points.at(-1),a=prev?.v
     if(prev&&a){
-      if(t<=prev.t||v.driver!==a.driver||t-prev.t>420||dist(a.p,v.p)>18)points.length=0
+      if(t<=prev.t||v.driver!==a.driver||t-prev.t>420||dist(a.p,v.p)>rideRange(t-prev.t,v.speed))points.length=0
       else if(a.p.every((n,i)=>n===v.p[i])&&a.yaw===v.yaw&&a.pitch===v.pitch&&a.roll===v.roll&&
         a.steer===v.steer&&a.speed===v.speed&&a.travel===v.travel&&a.crank===v.crank){
         prev.v=v
@@ -61,6 +66,6 @@ export class VehicleTrack{
     while(points.length>2&&points[1].t<=t)points.shift()
     const [a,b]=points
     if(!a||!b)return a?.v
-    return blendRide(a.v,b.v,clamp((t-a.t)/(b.t-a.t)))
+    return blendRide(a.v,b.v,clamp((t-a.t)/(b.t-a.t)),b.t-a.t)
   }
 }

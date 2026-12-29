@@ -34,16 +34,30 @@ export async function buildMods({emit,manifest,def,defines={},disabled=[]}){
   const {inventoryDefines,outingDefines}=await import('./outing/package.mjs')
   const scratch=mkdtempSync(join(tmpdir(),'outing-'))
   try{
+    // Both aerial views must be derived from the same revision of the campus.
+    const outing=defines.breakout??await outingDefines(scratch,def)
     for(const {entry,...item} of entries){
-      const define=defines[entry]??(entry==='breakout'?await outingDefines(scratch,def):entry==='inventory'?inventoryDefines():{})
+      const define=defines[entry]??(entry==='breakout'?outing:entry==='inventory'?inventoryDefines():{})
       const {outputFiles,metafile}=await build({
         entryPoints:['optional/'+entry+'/index.ts'],bundle:true,format:'iife',globalName:'pack',platform:'browser',
         target:['es2022','safari17','chrome118'],charset:'utf8',minify:true,write:false,metafile:true,
         outdir:scratch,define:{...define,__MODULAR__:'true'},legalComments:'inline',
-        plugins:[{name:'shared-physics',setup(ctx){
-          ctx.onResolve({filter:/^@dimforge\/rapier3d-compat$/},()=>({path:'physics',namespace:'engine'}))
-          ctx.onLoad({filter:/.*/,namespace:'engine'},()=>({contents:'export default hostPhysics'}))
-        }}]
+        plugins:[
+          ...(entry==='command'?[(await import('../optional/command/package.mjs')).commandPlugin(
+            outing.__OUTING_SKYLINE__,def,manifest.files[manifest.maps.campus.overflight]
+          )]:[]),
+          ...(entry==='night'?[{name:'night-session',setup(ctx){
+            ctx.onResolve({filter:/^\.\/session$/},()=>({path:'session',namespace:'night'}))
+            ctx.onLoad({filter:/.*/,namespace:'night'},async()=>{
+              const {default:compile}=await import('../experiences/wushan-after-dark/phone.cjs')
+              return {contents:await compile()}
+            })
+          }}]:[]),
+          {name:'shared-physics',setup(ctx){
+            ctx.onResolve({filter:/^@dimforge\/rapier3d-compat$/},()=>({path:'physics',namespace:'engine'}))
+            ctx.onLoad({filter:/.*/,namespace:'engine'},()=>({contents:'export default hostPhysics'}))
+          }}
+        ]
       })
       if(Object.keys(metafile.inputs).some(k=>k.includes('node_modules/three/')||k.includes('node_modules/@dimforge/'))||
         Object.values(metafile.outputs).some(f=>f.imports.length)||outputFiles.some(f=>!/[.](js|css)$/.test(f.path)))

@@ -10,6 +10,7 @@ import {heightRatio,stature} from './community/stature'
 import {canReact,drop,impactVelocity,react,response} from './community/impact'
 import {toVehicle} from './riding'
 import {bikeAim,strikeCast} from './strikeProps'
+import {releaseBin} from './collection'
 import {COMBO_WINDOW,FLOP_TICKS,meleeDuration,peakTick,stepProgress,strikePose,strikeRadius,toWorld,windTicks,
   type Aim,type StrikeKind} from './strike'
 export {COMBO_WINDOW,FLOP_TICKS,PUNCH_HIT,KICK_HIT,PUNCH_TICKS,KICK_TICKS,meleeCooldown,meleeDuration} from './strike'
@@ -186,7 +187,7 @@ export function stepMelee(w:World,emit:Emit,previous:Vec,objects:Map<string,Vec>
     const at=vadd(centre,forward(yaw),radius)
     const strength=.63+.37*clamp((m.stop-windTicks(m.kind))/(peakTick(m.kind)-windTicks(m.kind)))
     if(!resolveStrike(w,m,emit,hit.id,at,yaw,strength))
-      emit('melee.blocked','player',hit.id,{kind:m.kind,at},m.cause)
+      emit('melee.blocked','player',hit.id,{kind:m.kind,at,dir:forward(yaw)},m.cause)
   }else if(age===peakTick(m.kind)){
     m.hit=true
     emit('melee.missed','player',undefined,{kind:m.kind},m.cause)
@@ -287,11 +288,8 @@ function resolveStrike(w:World,m:MeleeState,emit:Emit,id:string,at:Vec,yaw:numbe
     }
     return true
   }
-  const c=s.collection,bin=c?.bins[id]
-  if(bin&&c){
-    if(c.duty.includes(id)||c.train.includes(id)||p.remoteBins.has(id)||p.occupiedBin===id||w.binRide?.shared?.occupied(id))return false
-    bin.free=true
-    if(!p.looseBins.has(id))p.freeBin(id,true)
+  if(s.collection?.bins[id]){
+    if(!releaseBin(w,id))return false
     const o=p.object(id)
     const push=(kick?3.65:2.28)*strength
     o.applyImpulse(xyz([dir[0]*push*11,(kick?10.5:5.8)*strength,dir[2]*push*11]),true)

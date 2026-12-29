@@ -67,7 +67,10 @@ function links(skin:Skin){
 
 function correction(skin:Skin){
  const limbs=links(skin)
- const list=Object.values(skin.human.rig).map(j=>({
+ // The finger pads and thumb links added by fitHands are sibling bones,
+ // too. Leaving them on the incoming pose stretches the skin away from
+ // the corrected wrist during takeoff and landing.
+ const list=skin.human.skeleton.bones.map(j=>({
    j,p:new Vector3(),q:new Quaternion(),scale:new Vector3()
  }))
  const identity=new Quaternion(),rotation=new Quaternion()

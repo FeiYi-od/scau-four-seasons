@@ -37,7 +37,7 @@
 #modal.field #handset .mod-space .mod-confirm{background:#532a2778;color:var(--paper);border-radius:3px;padding:10px}
 #modal.field #handset .mod-info :is(.mod-hint,.downloading){background:#ffffff12;color:var(--paper)}
 #modal.field #handset .mod-info header{border-radius:4px;padding:12px;gap:12px}
-#modal.field #handset .mod-info header small{color:inherit}
+#modal.field #handset .mod-space.mod-info header small{color:inherit}
 #modal.field #handset .mod-info header .mod-mark{width:clamp(44px,15cqw,62px)}
 #modal.field #handset .mod-info .mod-credit{padding:8px 0}
 #modal.field #handset .mod-info :is(.mod-actions,.mod-confirm>div){margin-bottom:9px}
