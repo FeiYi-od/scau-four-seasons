@@ -30,3 +30,7 @@ test('command / campus grade follows the host before streaming, including obstac
 test('command / smooth camera travel and persistent soldier appearance',()=>{
   return load('../command/src/verifyCameraContinuity.cjs')
 })
+
+test('command / prime audio silently, retry on interaction and release on exit',()=>{
+  load('../command/src/verifyAudioStartup.cjs')
+})

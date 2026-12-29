@@ -1,31 +1,40 @@
 import {assetURL} from './assets.js';
 import {fieldCues,output,renderVoice,rotor,stereo} from './fieldAudio.js';
 
-// Use the four OGG samples distributed with the game. No audio context is
-// created until a user gesture. In the campus host the scene may be unloaded
-// and installed again without a page reload.
+// Initialise the output device while the scene is loading. Opening a cold
+// device can stall the first camera gesture. Keep the graph empty and the
+// context suspended until the player interacts, including on host re-entry.
 export function createAudio(){
  let ctx=null,master=null,muted=false,disposed=false,loop=null;
  const cue=fieldCues(),buffers={},voices=new Set(),controller=new AbortController();
  let listenerTime=-1,lastLoop=-100;
+ function open(){
+  const AC=globalThis.AudioContext||globalThis.webkitAudioContext;
+  if(AC)try{return new AC()}catch{/* Retry from a gesture on restricted devices. */}
+  return null
+ }
+ if(!globalThis.document?.hidden){
+  ctx=open();
+  if(ctx?.state==='running')ctx.suspend().catch(()=>{})
+ }
  function unlock(){
   if(muted||disposed)return;
-  if(!ctx){
-   const AC=globalThis.AudioContext||globalThis.webkitAudioContext;
-   if(!AC)return;
+  const c=ctx??=open();
+  if(!c)return;
+  if(!master){
    try{
-    const c=ctx=new AC();
     master=output(c,c.destination);
     for(const key of ['cannon','explosion','gunshot','heli']){
      fetch(assetURL('sfx/'+key+'.ogg'),{signal:controller.signal}).then(async res=>{
-      if(!res.ok||disposed)return;
+      if(!res.ok||disposed||ctx!==c)return;
       const data=await res.arrayBuffer();
-      if(!disposed)buffers[key]=await c.decodeAudioData(data)
+      if(!disposed&&ctx===c)buffers[key]=await c.decodeAudioData(data)
      }).catch(()=>{})
     }
-   }catch{ctx?.close?.().catch(()=>{});ctx=null;return}
-  }
-  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+   }catch{c.close().catch(()=>{});ctx=master=null;return}
+   // Resume even when a just-requested suspension has not yet settled.
+   c.resume().catch(()=>{})
+  }else if(c.state==='suspended'||c.state==='interrupted')c.resume().catch(()=>{})
  }
  function setMuted(v){
   muted=!!v;
@@ -54,7 +63,7 @@ export function createAudio(){
  }
  function update(g,rig){
   const s=g.s;
-  if(!s||!ctx||ctx.state!=='running'||disposed||muted)return;
+  if(!s||!master||!ctx||ctx.state!=='running'||disposed||muted)return;
   const time=ctx.currentTime;
   const map=!!g.big;
   const point=map?{x:g.mx,z:g.mz0}:rig;
