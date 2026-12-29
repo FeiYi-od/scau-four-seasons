@@ -13,8 +13,9 @@ export const sandRim={left,right,front,back,start,end,deck,rimX,rimZ,lipY,capY,c
 export function onJumpStrip(x:number,z:number,pad=0){
   const a=x-cx,b=z-cz
   if(Math.abs(a)>4+pad||Math.abs(b)>22+pad)return false
-  const u=c*a-s*b,v=s*a+c*b
-  return u>=left-pad&&u<=right+pad&&v>=start-pad&&v<=end+pad
+  // Include the exact perimeter after a local -> campus -> local rotation.
+  const u=c*a-s*b,v=s*a+c*b,margin=pad+1e-9
+  return u>=left-margin&&u<=right+margin&&v>=start-margin&&v<=end+margin
 }
 
 /** Follow the nested rectangular rings through their corner diagonals.

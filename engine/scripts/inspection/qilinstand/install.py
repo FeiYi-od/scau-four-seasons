@@ -19,19 +19,16 @@ from inspection.districts.registry import record
 from inspection.gzip_stamp import pinned
 from supports import pages
 from rebase import ref, zipped
+from trial_guard import LAYER, SOURCES, check_destination, checked_layers
 
 INDEX = Path('content/authoring/districts/index.json')
 ATLAS = Path('content/campus/atlas.json')
-LAYER = 'campus/qilinstand.bin.gz'
 
 
 def build(out, survey):
+    check_destination(ROOT, out)
     atlas = json.loads(ATLAS.read_bytes())
-    layers = {r['path']: r['sha256'] for r in atlas['layers']}
-    if survey['geometry'] != atlas['geometry']['sha256'] or survey['road'] != layers['campus/roadbed.bin.gz']:
-        raise ValueError('Re-run the west straight survey on this atlas')
-    if LAYER in layers or 'campus/relief.bin.gz' != atlas['layers'][-1]['path']:
-        raise ValueError('Expected the unmodified campus with its final relief layer')
+    layers = checked_layers(atlas, survey)
     # The old elevation bake was signed against the old layer stack. Only
     # the scratch copy uses the documented pre-bake layout.
     atlas['layers'].pop()
@@ -63,7 +60,7 @@ def build(out, survey):
         runs=[[bank['firstFace'], bank['faces'], 8]])])
     (out/decks).parent.mkdir(exist_ok=True, parents=True)
     (out/decks).write_bytes((json.dumps(profiles, separators=(',', ':'), ensure_ascii=False)+'\n').encode())
-    parts = [HERE/f for f in ('stand.py', 'inscription.py', 'grade.ts', 'install.py')]
+    parts = [HERE/f for f in ('stand.py', 'inscription.py', 'grade.ts', 'install.py', 'trial_guard.py')]
     signature = sha256(b''.join(f.read_bytes().replace(b'\r\n', b'\n') for f in [*parts, LETTERS, CREST]))
     book = json.loads(INDEX.read_bytes())
     book['sites'] = [s for s in book['sites'] if s['id'] != SITE]
@@ -115,12 +112,13 @@ if __name__ == '__main__':
     args = cli.parse_args()
     if Path.cwd().resolve() != ROOT:
         cli.error('Run from engine/')
+    check_destination(ROOT, args.out)
     with TemporaryDirectory() as tmp:
         dest = Path(tmp)
         build(dest, json.loads(args.survey.read_bytes()))
         if not args.verify:
             args.out.mkdir(parents=True, exist_ok=False)
-            for folder in ('public', 'content', 'src'):
+            for folder in SOURCES:
                 shutil.copytree(ROOT/folder, args.out/folder)
         for file in sorted(dest.rglob('*')):
             if file.is_file():

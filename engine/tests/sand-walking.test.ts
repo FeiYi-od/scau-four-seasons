@@ -7,6 +7,8 @@ import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
+import {enterWorld} from '../src/app/entry'
+import {replay} from '../src/kernel/replay'
 import {SandBed,SAND_PIT,sandFor} from '../src/systems/sand'
 import {sandRim,sandRimHeight} from '../src/systems/sandRim'
 import {Ground,off,drivingQuery} from '../next/src/ground'
@@ -24,6 +26,46 @@ function fitted(z:number,yaw=0){
   p.place({x:cx,y:baseY,z});p.yaw=yaw;p.last=p.point();s.refresh()
   return {g,s,p,bed}
 }
+
+test('campus / the signed field supports the full runway up to the painted perimeter',()=>{
+  const {g}=fitted(cz)
+  const {left,right,start,end}=sandRim
+  try{
+    for(let i=0;i<=12;i++)for(let j=0;j<=54;j++){
+      const {x,z}=off({x:cx,z:cz},SAND_PIT.yaw,left+(right-left)*i/12,start+(end-start)*j/54)
+      const y=g.data.height(x,z)
+      near(y,baseY-.068)
+      const surface=g.sand!.probe(x,z,y)
+      assert(surface,'missing footing at '+[x,z])
+      if(!i||i===12||!j||j===54)near(surface.height,baseY+sandRim.deck)
+    }
+    assert.equal(g.sand!.bed.revision,0)
+  }finally{g.world.free()}
+})
+
+test('campus / the shared approach link walks both ways and replays without a debug pose',()=>{
+  const w=new World(def)
+  try{
+    enterWorld(w,'here_11272_1160_180_0_840')
+    w.advance(24)
+    const a=w.actor,bed=w.sand!.bed
+    near(a.p[0],cx);near(a.p[2],-116);near(a.p[1],baseY+sandRim.deck)
+    for(const direction of [1,-1]){
+      const end=direction===1?cz+6:-116,revision=bed.revision
+      if(direction===-1)w.run({type:'look',yaw:0,pitch:-.12})
+      w.request({type:'move',forward:1,right:0})
+      for(let i=0;i<900&&(a.p[2]-end)*direction<0;i++){
+        const y=a.p[1]
+        w.step()
+        assert(a.grounded&&Math.abs(a.p[1]-y)<.09)
+      }
+      w.run({type:'move',forward:0,right:0})
+      w.advance(15)
+      assert((a.p[2]-end)*direction>=0&&bed.revision>=revision+4)
+    }
+    assert.deepEqual(replay(def,w.recording).snapshot.state.actor,a)
+  }finally{w.dispose()}
+})
 
 test('campus / crossing the actual sand strip in both directions loads alternating pins and restores pace',()=>{
   const pressure:number[]=[]

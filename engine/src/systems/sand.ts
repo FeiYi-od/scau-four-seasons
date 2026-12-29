@@ -64,6 +64,21 @@ export class SandBed{
   private bed?:{rest:Float32Array;heights:Float32Array;pressure:Float32Array}
   revision=0
   dirty=full
+  private previous=full
+  private changed(area:typeof full){
+    this.previous=this.dirty
+    this.dirty=area
+    this.revision++
+  }
+  /** Both shoes can land in one tick. Track two patches per bed, without
+   * consuming them, so independent cameras may skip different frames. */
+  changesSince(revision:number){
+    if(revision===this.revision-1)return this.dirty
+    if(revision!==this.revision-2)return full
+    const a=this.previous,b=this.dirty
+    return {x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),
+      z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1)}
+  }
   private data(){
     if(!this.bed){
       const rest=fresh()
@@ -77,8 +92,7 @@ export class SandBed{
     if(!this.bed)return
     this.bed.heights.set(this.bed.rest)
     this.bed.pressure.fill(0)
-    this.dirty=full
-    this.revision++
+    this.changed(full)
   }
   contact(x:number,z:number){
     if(!containsSand(x,z))return
@@ -133,8 +147,7 @@ export class SandBed{
       const k=rim[a]
       heights[k]=Math.min(rest[k]+.014,heights[k]+.35*displaced*rim[a+1]/total)
     }
-    this.dirty={x0,x1,z0,z1}
-    this.revision++
+    this.changed({x0,x1,z0,z1})
   }
 }
 

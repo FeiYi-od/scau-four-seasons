@@ -26,8 +26,8 @@ python -B "$d/install.py" local/west-stand.json local/west-trial --verify
 node --import tsx "$d/walk.ts" local/west-trial
 ```
 
-首次试装使用新的空路径，预留 500 MiB。脚本复制当前的 `src`、`content` 和 `public`，只在副本中生成新资产和接触层、登记来源、设置落点。校验模式重新生成并逐字节核对七份输出。可把 `public/models/qilinstand.glb.gz` 解压为 GLB，单独查看。原点在校训墙底中点，局部坐标用米。
+采样文件和首次试装目录都用尚不存在的路径，预留 500 MiB。旧采样缺少接触层或末层地形指纹，或已换图时，请在当前正式底本上换新文件名重跑 `grade.ts`，并在后两条命令里使用同一份新采样。试装目录须在 `src`、`content` 和 `public` 之外，防止递归复制。脚本复制这三个目录，只在副本中生成新资产和接触层、登记来源、设置落点。校验模式重新生成并逐字节核对七份输出。可把 `public/models/qilinstand.glb.gz` 解压为 GLB，单独查看。原点在校训墙底中点，局部坐标用米。
 
 试装沿用[地形重建流程](../../../../tools/terrain_survey/RELIEF.md)的烘焙前顺序，只在副本的 atlas 摘下原先的末层 relief。要试跑网页，取同版仓库的独立副本，在它的 `engine/` 用上述试装目录的 `content`、`public` 和 `src` 覆盖同名目录。安装锁定依赖后，从副本根目录运行 `python -I tools/gamekit/build.py --source --out <新的站点目录>`，用本机 HTTP 服务打开 `play.html#district.qilinstand.track`。仅用于局部核验。
 
-正式装配需要在同版测绘底稿上重建并核验末层地形、航拍、资源清单及存档兼容记录。试装不修改现役 atlas、正式传送目录或已发布站点。
+**不要把试装目录里的 atlas 覆盖到正式地图。** 试装副本缺少全校末层地形。正式装配需要在同版测绘底稿上重建并核验末层地形、航拍、资源清单及存档兼容记录。试装不修改现役 atlas、正式传送目录或已发布站点。

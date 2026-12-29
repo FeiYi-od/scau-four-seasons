@@ -158,6 +158,9 @@ for(const {owner,bounds:[x,z,x1,z1],pages} of owners){
   if(owner!==asset&&(x<=1026&&x1>=1018&&z<=-132&&z1>=-176||render.some(r=>pages.includes(r.page))))
     throw Error('Review terrain reservation with '+owner)
 }
-writeFileSync(file,JSON.stringify({geometry:atlas.geometry.sha256,road:layers.roadbed!.file!.sha256,
-  grid,render,bank,returns})+'\n')
+// Relief signs the ordered parent stack. A cut sampled from a pre-bake
+// trial remains useful for inspection, but cannot seed another trial.
+writeFileSync(file,JSON.stringify({geometry:atlas.geometry.sha256,contact:atlas.contact.sha256,
+  road:layers.roadbed!.file!.sha256,relief:layers.relief?.file.sha256,
+  grid,render,bank,returns})+'\n',{flag:'wx'})
 console.log({nodes:grid.length,fragments:render.length,bank:bank.length,returns:returns.length})

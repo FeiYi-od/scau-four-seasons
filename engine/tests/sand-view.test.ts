@@ -75,6 +75,31 @@ test('sand / a footprint updates geometry, normals and colour once, including th
   assert.deepEqual(p.array,initial)
 })
 
+test('sand / both shoes update a local span while a returning view recovers all older prints',()=>{
+  const bed=new SandBed(),{cx,cz}=bed
+  const close=sandSurface(bed),away=sandSurface(bed)
+  bed.stamp(cx-1,cz-3,0,68,2)
+  close.update()
+  const names=['position','normal','color']
+  const attributes=names.map(name=>close.geometry.getAttribute(name) as T.BufferAttribute)
+  for(const attr of attributes)attr.clearUpdateRanges()
+  for(const side of [-1,1])bed.stamp(cx+side*.085,cz,.6,34,3)
+  close.update()
+  away.update()
+  const fresh=sandSurface(bed)
+  for(const [i,name] of names.entries()){
+    const attr=attributes[i],full=fresh.geometry.getAttribute(name).array
+    assert.equal(attr.updateRanges.length,1)
+    assert(attr.updateRanges[0].count<attr.array.length/10)
+    assert.deepEqual(attr.array,full)
+    assert.deepEqual(away.geometry.getAttribute(name).array,full)
+  }
+  bed.reset()
+  bed.stamp(cx+1,cz+2,.4,70,.8)
+  close.update()
+  assert(bed.heights.every((h,i)=>h===attributes[0].getY(i)))
+})
+
 test('sand / distant proxy, lit approach, sloping rubber and live support agree in world space',()=>{
   const bed=new SandBed(),{cx,cz,yaw,baseY,width,length}=bed
   let binds=0

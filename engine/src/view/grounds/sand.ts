@@ -84,11 +84,9 @@ export function sandSurface(bed:SandBed){
   let revision=-1
   function update(){
     if(revision===bed.revision)return
-    // A landing can plant two feet between frames, or a camera may return
-    // after several changes. In those cases the latest rectangle is partial.
-    const changed=revision>=0&&bed.revision===revision+1?bed.dirty:undefined
-    const x0=changed?Math.max(0,changed.x0-1):0,x1=changed?Math.min(nx-1,changed.x1+1):nx-1
-    const z0=changed?Math.max(0,changed.z0-1):0,z1=changed?Math.min(nz-1,changed.z1+1):nz-1
+    const changed=bed.changesSince(revision)
+    const x0=Math.max(0,changed.x0-1),x1=Math.min(nx-1,changed.x1+1)
+    const z0=Math.max(0,changed.z0-1),z1=Math.min(nz-1,changed.z1+1)
     const {heights:h,pressure}=bed
     for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
       const k=j*nx+i,y=h[k],weight=pressure[k]
