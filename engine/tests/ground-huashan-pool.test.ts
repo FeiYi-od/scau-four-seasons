@@ -25,6 +25,7 @@ test('Huashan / the pool bend and entrance retain their own pavement and root cl
   const def=compile(loadSources('campus'),'campus'),live=surfaceFor(def)!,west=live.west!
   const loader=new GLTFLoader().register(()=>({name:'no_images',loadTexture:async()=>new T.Texture()}))
   const ray=new T.Raycaster()
+  let stone:T.Mesh|undefined
   for(const [asset,part,points] of [
     ['hspool','hspool-road_mesh-0',[[-1433,-132,99,99],[-1434,-134,73,106],[-1429,-134],[-1433.61,-130]]],
     ['hslane','hslane-entries-mesh',[[-1153,-309,86,59],[-1106.82,-291.53,78,26],[-1153,-307],[-1108.82,-291.53]]]
@@ -35,6 +36,7 @@ test('Huashan / the pool bend and entrance retain their own pavement and root cl
     assert(connectStreets(scene,asset,model.sha256,commons,streets,new T.ShaderMaterial())>0)
     const mesh=scene.getObjectByName(part)
     assert(mesh instanceof T.Mesh)
+    if(asset==='hspool')stone=mesh
     const pieces=asset==='hspool'?['hspool-road_mesh-0','hspool-verge-0','hspool-921932536-0']:[]
     const originals=pieces.map(name=>{
       const tile=scene.getObjectByName(name)
@@ -96,7 +98,13 @@ test('Huashan / the pool bend and entrance retain their own pavement and root cl
 
   // The old west return now ends in turf. At the east door the new
   // tiled walk owns both the visible finish and the physical support.
+  const pool='63a978b7546dacd5'
   const samples=[
+    // At the pool entrance, the old turf spanned both breaks of the
+    // recessed walk. Keep the new children on their original faces.
+    [-1391.17,-199.52,pool,5,48,'surface.ground.-44.-7'],
+    [-1391.38,-198.54,pool,5,63,'surface.ground.-44.-7'],
+    [-1391.03,-199.5,pool,5,106,'surface.ground.-44.-7'],
     [-1153,-309,'b3405fd77b75ca5d',15,16,'surface.ground.-37.-10'],
     [-1106.82,-291.53,'7997b193e9d3e16b',1,162,'surface.hs2-inner-door2-deck.-35.-10']
   ] as const
@@ -132,6 +140,11 @@ test('Huashan / the pool bend and entrance retain their own pavement and root cl
       }
     }
     assert(lawn.length,'missing rear turf at '+[x,z])
+    if(page===pool){
+      const slab=ray.intersectObject(stone!,false)[0]
+      assert(slab&&lawn.every(h=>slab.point.y-h>.08&&Math.abs(h-support.y+.012)<.001),'pool walk at '+[x,z])
+      continue
+    }
     const tile=ray.intersectObject(walk,true)[0]
     if(id.startsWith('surface.ground.')){
       assert.equal(tile,undefined)

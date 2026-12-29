@@ -1,5 +1,5 @@
 {
-  "pair": "ace6759215d10673469d533cf8437bf04a827e11da4f23ed6348801d8384a18d",
+  "pair": "821cc9fbcbbd17cc2e2be5e7820df85a8da323664b53712a2e15a4f3e4893f10",
   "schema": 1,
   "source": {
     "box": [
@@ -27,7 +27,7 @@
       "scene/fronts.bin": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
       "scene/plantings.f32": "6e022168a3f77d6de7ddfbb16a800ff06cd4477280e7e49adb14f785aeb15925",
       "scene/survey.i16": "5d0c6c6ecc84689037b3785a18ee055a918b8cb77c789786297c7838406cfbd4",
-      "scene/visible.bin": "4608f7c535f4f6d379ea67376e1174298c2945d246fea555f59e8fc310ed109f",
+      "scene/visible.bin": "7fdce36b568e6651151b6f825919d0cf8ba2762b7e5c336ff848740318a2bf85",
       "scene/water.u8": "6713b01491d773d3ea392458a2f334c04191f943fd0c51bcc739b612b6741ac5"
     },
     "layers": {
@@ -731,7 +731,7 @@
         -1204,
         -100
       ],
-      "bytes": 667677,
+      "bytes": 667682,
       "file": "sector--1508--392.bin.gz",
       "places": [
         "huashan.pool",
@@ -739,7 +739,7 @@
         "huashan.stands",
         "huashan.track"
       ],
-      "sha256": "cec27a61c94ba2656eb8253e20ef7f10813c8bfec4bc57d8093439247d258e11"
+      "sha256": "bad36f8dd4b531c64429aec826659f0bbd058813790f9c857fc172b14d74327d"
     },
     {
       "box": [
@@ -968,7 +968,7 @@
       "places": [
         "campus.engineering"
       ],
-      "sha256": "f191c68f058d489d38383c3934eda2639a52fdc3ec83e7d3c979f4ee8d04bfbe"
+      "sha256": "370bbe68d4836f61876a2d474a59d9a955008aa051a24584602a48dfbfbb07e9"
     },
     {
       "box": [

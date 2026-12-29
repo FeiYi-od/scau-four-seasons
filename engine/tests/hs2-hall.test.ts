@@ -30,7 +30,13 @@ function scan(way:number[][],limit:number,offset=0){
 
 test('Huashan 8 / the concrete strip meets both streets without a lip or a cross-slope spike',()=>{
   const path=road('693383718.0')
+  // F1092–1130 shows two successive junctions, with the far side
+  // about 19 m south of the direct exit beside the long shelter.
+  const street=road('871201139.0'),opposite=road('1207094779.0')
   assert.deepEqual(path.at(-1),[-911.596324,-237.15])
+  assert.deepEqual(street[1],path.at(-1))
+  assert.deepEqual(street[2],opposite[0])
+  assert.deepEqual(opposite[0],[-910.54,-218.25])
   const lane=[...road('693294865.0'),...path.slice(1)]
   for(const d of [-.74,-.58,0,.58,.74])scan(lane,.011,d)
   // The short curve bends north of the original stair approach.

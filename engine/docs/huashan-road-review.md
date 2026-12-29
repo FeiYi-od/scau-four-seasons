@@ -36,6 +36,8 @@
 | 一栋内路 F1276–1286 | +2.16% 至 +4.07% | +8.87% | +7.61% |
 | 北返坡道 F1432–1444 | +11.17% 至 +11.23% | +18.76% | +17.28% |
 
+八栋长棚旁的出口与樱园路对面的支路在 F1092–1130 中先后出现。沿樱园路保留两个接点，游戏内相隔约 18.93 米。[路口测试](../tests/hs2-hall.test.ts)同时检查两侧接点与樱园路的对应关系。
+
 工程学院长弯用连续曲线接回门厅。七栋返程 F1181–1221 以路面纵缝检查道路方向，41 个机位的均方根角差从 3.76° 降至 2.56°。三栋双弯出口 F1372–1373 只有两帧可用，转出口仍可能窄约一米。
 
 **剩余误差集中在接坡处。** 工程学院 F0665–0679 的下坡仅约 −2.18%，录像估计为 −8.33%。泳池坡顶从 F0797 后移至 F0804，整段坡向仍相反。活动中心回弯比原版多偏差 0.85 个百分点。北返坡道还多升约 1.3 米。若两端接点不动，强行压平中段会使剩下约 5 米长的过渡段平均坡度超过 32%。继续修正时应一起校准楼门、平台和两端横路。
@@ -46,7 +48,7 @@
 
 ```sh
 npm run typecheck
-node --import tsx --test --test-concurrency=1 tests/ground-paving-profiles.test.ts tests/ground-grade-joins.test.ts tests/map-threshold.test.ts
+node --import tsx --test --test-concurrency=1 tests/ground-paving-profiles.test.ts tests/ground-grade-joins.test.ts tests/ground-huashan-pool.test.ts tests/map-threshold.test.ts
 node --import tsx --test --test-concurrency=1 tests/hs2-engineering-descent.test.ts tests/hs2-pool-entry.test.ts tests/hs2-rider-grade.test.ts tests/hs2-track-width.test.ts tests/hs2-yuehan.test.ts tests/hs2-hall.test.ts
 ```
 
