@@ -264,6 +264,47 @@ const paint:NonNullable<Section['paint']>=(s,heights)=>{
   }
 }
 
+// North edge of the original red forecourt, in ascending X. WSP
+// c3ce87a6f63f027e/11, with the short 392b4363ceab0055/31 and
+// 2936aa3789e763ff/49 seam at the centre. The east end has 1.5 m
+// of exposed masonry above the road. Top-down overlap cannot close it.
+const brickEdge:P[]=[
+  [-696.158,3.654,-120.486],[-693.852,3.722,-120.454],[-693.3005,3.732,-120.446],
+  [-692.398,3.746,-120.434],[-690.5,3.778,-120.408],[-689.336,3.792,-120.394],
+  [-687.6,3.81,-120.37],[-684.784,3.814,-120.332],[-684.7,3.8155,-120.331],
+  [-684.67,3.816,-120.33],[-681.8,3.832,-120.292],[-680.138,3.842,-120.27],
+  [-679,3.828,-120.254],[-677.04,3.808,-120.228],[-676.1,3.798,-120.214],
+  [-673.408,3.766,-120.18]
+]
+function northLip(s:SurfaceData,m:Lot,x:number,r:number){
+  function edge(u:number){
+    const i=brickEdge.findIndex(p=>p[0]>=u),a=brickEdge[i-1],b=brickEdge[i]
+    return lerp(a,b,(u-a[0])/(b[0]-a[0]))
+  }
+  // Clip the two rendered triangles on their existing planes just
+  // inside the masonry. Neither the deck nor the tree beds change.
+  const a=walkway(s,x,5.026,-.01),b=walkway(s,r,5.026,-.01)
+  const c=walkway(s,r,5.99,-.01),d=walkway(s,x,5.99,-.01)
+  const l=edge(x),h=edge(r)
+  const dz=l[2]+.023-a[2],ez=h[2]+.023-b[2]
+  const left=lerp(a,d,dz/(d[2]-a[2])),right=lerp(b,c,ez/(c[2]-b[2]))
+  const cut=lerp(a,c,dz/(c[2]-h[2]-.023+dz))
+  m.tri(a,left,cut,0xbb9985,106)
+  m.tri(a,cut,right,0xbb9985,106)
+  m.tri(a,right,b,0xbb9985,106)
+  // Turn the cap into the brick, leaving an overlap wider than the
+  // packed 2 mm lattice. The side faces the player arriving from -Z.
+  const rim=[l,...brickEdge.filter(p=>p[0]>x&&p[0]<r),h]
+  const top=([u,y,z]:P):P=>[u,y+.004,z-.006]
+  const back=([u,y,z]:P):P=>[u,y-.006,z+.018]
+  const foot=([u,,z]:P):P=>[u,walkway(s,u,5.026,-.01)[1]-.08,z-.006]
+  for(let i=1;i<rim.length;i++){
+    const p=rim[i-1],q=rim[i]
+    m.quad(foot(p),top(p),top(q),foot(q),0x956753,106)
+    m.quad(top(p),back(p),back(q),top(q),0xb38772,106)
+  }
+}
+
 function street(s:SurfaceData,g:G,u:number,v:number){
   const n=Math.ceil((v-u)/.655)
   // Cut the cycle pad on the two actual stringer lines. The entire
@@ -290,8 +331,14 @@ function street(s:SurfaceData,g:G,u:number,v:number){
       panel(x,r,.833,1.841,0xbba491,106)
       panel(x,r,1.841,3.098,0xb49b8c,106)
     }
-    for(const [d,e] of [[3.098,4.062],[4.062,5.026],[5.026,5.99],[5.99,6.954]])
-      panel(x,r,d,e,0xbb9985,106,-.01)
+    const forecourt=g.m&&mid>=-694.3&&mid< -673.84
+    panel(x,r,3.098,4.062,0xbb9985,106,-.01)
+    panel(x,r,4.062,5.026,0xbb9985,106,-.01)
+    if(forecourt&&g.m)northLip(s,g.m,x,r)
+    else{
+      panel(x,r,5.026,5.99,0xbb9985,106,-.01)
+      panel(x,r,5.99,6.954,0xbb9985,106,-.01)
+    }
     const onPad=mid>=start&&mid< -637.72
     const opening=mid>=first&&mid<last
     const outer=(x:number,t:number):P=>{
@@ -315,7 +362,6 @@ function street(s:SurfaceData,g:G,u:number,v:number){
     // Across the north entrance the original red forecourt already covers
     // the entire outer strip (checked in bake_jiaosan_turf.py). Keep the
     // support, tree beds and both bike bays. Draw just the brick here.
-    const forecourt=g.m&&mid>=-694.3&&mid< -673.84
     for(let j=0;j<(forecourt?0:opening?2:5);j++){
       const a=j/5,b=(j+1)/5
       g.floor(outer(x,a),outer(r,a),outer(r,b),outer(x,b),bay?0xb89b86:0x878d59,bay?106:4)
