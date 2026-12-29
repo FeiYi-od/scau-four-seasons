@@ -518,7 +518,8 @@ def end_block(g, west):
             s.glass(rect, i, 4, False, i == 0)
         basements = []
         if west and sign == 1:
-            basements = [(mid, -1.36, 1.69, 1.29)]
+            # Preserve head height and lift the sill above the R74.4 north grade.
+            basements = [(mid, -0.52, 1.69, 0.45)]
             s.glass(basements[0], 1, 3, False, True, True)
         s.wall(lo, hi, LOW, base, basements, "plaster")
         s.wall(lo, hi, base, top, lights)
@@ -535,7 +536,7 @@ def elevations(g):
     for north in (True, False):
         f = Face(g, "N" if north else "S", HALF if north else -HALF, "North" if north else "South")
         basement = (
-            [(x, -1.288 + 0.114 * i, 1.78, 1.427 - 0.114 * i) for i, x in enumerate(BAYS[:5])]
+            [(x, -0.46 + 0.014 * i, 1.78, 0.599 - 0.014 * i) for i, x in enumerate(BAYS[:5])]
             if north
             else []
         )
