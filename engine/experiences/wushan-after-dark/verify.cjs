@@ -8,6 +8,8 @@ export {pages} from './src/casebook'
 export {fieldActions,touchCopy} from './src/touchLabels'
 export {advice,retry} from './src/hints'
 export {lane} from './src/shuttleRoute'
+export {decodeReceipt,shiftState,shiftLabel} from './src/runLog'
+export {rideNotes} from './src/rideNotes'
 export {services} from 'ws/systems/shuttleLines'
 export {indexZones} from './src/zones'
 export {sceneryTransforms} from './src/scenery'
@@ -115,6 +117,50 @@ console.log(queries+' ordered zone queries and scenery transform checks passed')
 const {lane,services,pages,advice,retry}=m.exports
 const stops=services.get('fleet.zijing').stops
 assert.deepEqual(stops.slice(1).map(x=>x.name),['教四','经管学院','教六','西南门'])
+const {decodeReceipt,shiftState,shiftLabel,rideNotes}=m.exports
+for(const raw of [null,'','04.1:1:0:1','04.1:1:0:01','04.1:2:1:','04.1:3:1:011','04.1:4:1:0100',
+  '04.1:4:1:00','04.1:5:1:010','04.1:1:2:0','04.1:1:1:0\n','04.1:3:0:0<script>','04.2:1:0:0']){
+  assert.equal(decodeReceipt(raw),null,String(raw))
+}
+let slots=0
+for(const picked of [true,false])for(const photo of [true,false]){
+  const run=picked?'010':'000'
+  for(let stop=1;stop<=4;stop++){
+    for(const pending of [true,false]){
+      if(!pending&&stop===4)continue
+      const picks=run.slice(0,stop-Number(pending))
+      const saved=decodeReceipt('04.1:'+stop+':'+Number(photo)+':'+picks)
+      assert.deepEqual(saved,{stop,photo,picks})
+      const known=picks.length>=2
+      assert.deepEqual(shiftState(saved),{pending,entry:picks.length,clue:photo,girlOn:known&&picked,
+        wrong:Number(known&&!picked),past:stop>=2})
+      assert.ok(shiftLabel(stops,saved).startsWith(stops[stop].name))
+      slots++
+    }
+  }
+  const notes=rideNotes()
+  let pings=0
+  const ping=()=>pings++
+  for(let i=0;i<4;i++){
+    const say=(n,on=true,f=.4)=>notes.listen(i,picked,f,n,on,ping)
+    assert.equal(say(0,true,0),'')
+    assert.equal(say(1,false),'')
+    const line=say(2)
+    assert.ok(line);assert.equal(say(2),line)
+    assert.equal(say(3,false),'')
+    assert.equal(say(7,true,.88),'')
+    const next=say(10,true,.9)
+    assert.ok(next);assert.notEqual(line,next)
+    assert.equal(say(24,true,.96),'')
+    assert.equal(pings,2*(i+1))
+    const history=notes.log(stops,i,run.slice(0,i),true)
+    assert.equal(history.match(/class="air"/g).length,2*(i+1))
+    if(i>=2)assert.equal(history.includes('她不知道我坐哪儿'),picked)
+  }
+  notes.reset()
+  assert.doesNotMatch(notes.log(stops,0,'',false),/air|undefined/)
+}
+console.log('Stop records, invalid data and radio branches passed:',slots)
 const directions=[[-1,1],[1,-1],[1],[1,-1,-1]]
 let samples=0
 for(let i=0;i<4;i++){
@@ -173,6 +219,11 @@ const actions=(site,prompt)=>{
 for(const [id,verb,expected] of [
  ['parcel','E　拿蓝线盒　·　Q　看红线盒',{e:'拿蓝盒',q:'看红盒'}],
  ['parcel','E / Q　放回红线盒',{e:'放回红盒',q:'放回红盒'}],
+ ['parcel','E　说没取到　·　1　给她看姓名　·　Q 翻面　·　2 回拨林夏',{e:'说没取到',q:'翻面',1:'给她看姓名',2:'回拨林夏'}],
+ ['parcel','Q 挂断',{q:'挂断'}],
+ ['parcel','E 接听　·　Q 挂断',{e:'接听',q:'挂断'}],
+ ['parcel','先别走，留意出库次数',{}],
+ ['scale','走到秤面正中　·　E 读饭罐下的字',{e:'读字条'}],
  ['scale','E 拿走号纸　·　Q 跺脚　·　1 继续道谢',{'1':'继续道谢',e:'拿走号纸',q:'跺脚'}],
  ['hotel','E 敲柜门　·　Q 翻牌　·　1 挂牌　·　2 拧锁',{1:'挂牌',2:'拧锁',e:'敲柜门',q:'翻牌'}],
  ['switchboard','E 敲一下　·　2 至 5 下　·　Q 放带',{e:'敲一下',q:'放带'}],
@@ -181,6 +232,7 @@ for(const [id,verb,expected] of [
  ['carbon','Q 翻面　·　1 / 2 选行　·　E 抽底纸',{q:'翻面',e:'抽底纸',1:'上一行',2:'下一行'}],
  ['deposition','Q 听原话　·　1、2、3 换联　·　E 交还',{q:'听原话',e:'交还',1:'第一联',2:'第二联',3:'第三联'}]
 ])assert.deepEqual(actions(id,verb),expected,id)
+assert.match(advice('parcel',{call:'incoming'})[1],/挂断/)
 assert.equal(fieldActions('jetty','').aim,'朝桥尾')
 assert.equal(fieldActions('feedback','').aim,'换音箱')
 for(const words of ['读完按 R 或 Esc 回去','五秒内按 E 拉人','按 W 起步','走到左前门，按 F 坐进驾驶位','T 转向　·　E 查看　·　R 守则　·　G 提示','W + Shift 沿坡跑']){

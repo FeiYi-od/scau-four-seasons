@@ -42,17 +42,12 @@ function ink(body){
   mat.customProgramCacheKey=()=>'night.ink'
  })
 }
-export async function prepareCast(view,data){
- // Keep light count constant through shader warmup, play, and every cut.
- const light=new T.PointLight(0xffcead,0,5,1.6),edge=new T.PointLight(0x93caff,0,7,1.7)
- view.scene.add(light)
- if(!view.fast)view.scene.add(edge)
- const hero=view.player
+export function passengers(data){
  const native=(portrait)=>{
    const av=createAvatar(data.body)
    av.setOutfit(portrait.attire)
    if(data.atelier)av.setPortrait(data.atelier,resolvePortrait({model:'atelier',...portrait}),false)
-   av.root.visible=false;view.scene.add(av.root)
+   av.root.visible=false
    return av
  }
  const man=native({look:'jun',height:176,build:1,style:'twists',dye:'ink',attire:'varsity',tone:.58,jaw:.28})
@@ -65,6 +60,20 @@ export async function prepareCast(view,data){
    pose(actor,[0,0,0],0,0,0)
    actor.root.visible=false
  }
+ return {man,girl,xu}
+}
+function pose(b,pos,yaw,time,dt,f={}){
+  b.root.visible=true;b.root.position.fromArray(pos);b.root.rotation.set(0,yaw,0,'YXZ')
+  b.update({action:'free',dt,time,grounded:true,vertical:0,held:null,charge:0,release:0,steer:0,pitch:0,carry:null,ride:null,strafe:0,speed:0,yaw,contact:0,...f})
+}
+
+export async function prepareCast(view,data,{man,girl,xu}){
+ // Keep light count constant through shader warmup, play, and every cut.
+ const light=new T.PointLight(0xffcead,0,5,1.6),edge=new T.PointLight(0x93caff,0,7,1.7)
+ view.scene.add(light)
+ if(!view.fast)view.scene.add(edge)
+ const hero=view.player
+ view.scene.add(man.root,girl.root,xu.root)
  preparePrograms(view,[hero,girl,man])
  const ghost=createAvatar(data.body)
  ghost.root.visible=false;view.scene.add(ghost.root)
@@ -74,10 +83,6 @@ export async function prepareCast(view,data){
  const reveal=haunting(model)
  ghost.mountModel(model);ghost.setModel('custom')
  ghost.root.scale.set(.97,1.16,.95)
- function pose(b,pos,yaw,time,dt,f={}){
-   b.root.visible=true;b.root.position.fromArray(pos);b.root.rotation.set(0,yaw,0,'YXZ')
-   b.update({action:'free',dt,time,grounded:true,vertical:0,held:null,charge:0,release:0,steer:0,pitch:0,carry:null,ride:null,strafe:0,speed:0,yaw,contact:0,...f})
- }
  const umbrella=new T.Group(),stem=new T.Mesh(new T.CylinderGeometry(.009,.011,1.13),new T.MeshStandardMaterial({color:0x3d231d}))
  const cap=new T.Mesh(new T.SphereGeometry(.73,24,10,0,Math.PI*2,0,1.38),new T.MeshStandardMaterial({color:0xc0211e,emissive:0x2c0503,side:T.DoubleSide,roughness:.26}))
  cap.scale.y=.49;cap.position.y=.48;umbrella.add(stem,cap)

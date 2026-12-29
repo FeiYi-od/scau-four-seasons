@@ -1,3 +1,5 @@
+import {shiftLabel,ticket} from './runLog'
+import {services} from 'ws/systems/shuttleLines'
 import {cases,codasByVolume,volumes,volumeNo,tag,byId} from './catalog'
 const prefix='night04.'
 export const read=k=>localStorage.getItem(prefix+k)
@@ -6,6 +8,8 @@ const earlyTitles=new Map([['watch','竞赛馆值班'],['inspect','站台认伞'
  ['gatehouse','华山熄灯以后'],['twelve','12 栋六人间'],['thirteen','13 栋六人间'],['dawn','南门失物招领']])
 export function resumeChapter(){
  const id=read('route')||read('passage')
+ const saved=id==='drive'&&ticket()
+ if(saved)return {id:'continueBus',title:'小巴　'+shiftLabel(services.get('fleet.zijing').stops,saved)}
  return byId(id)??(earlyTitles.has(id)?{id,title:earlyTitles.get(id)}:undefined)
 }
 export const filed=c=>read('file.'+c.id)==='1'

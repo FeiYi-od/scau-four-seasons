@@ -64,6 +64,7 @@ export function site(c,S,ctx,token){
    const selected=point&&pin&&t<pinTime&&Math.hypot(pin[0]-point[0],pin[1]-point[1])<.24
    const visible=point&&label&&gap>(selected?.69:1.15)&&!complete
    const invitation=!complete&&t-changed>19
+   ui.el.toggleAttribute('data-offer-hint',invitation)
    setText(guide,complete?'':(invitation?'G 下一条提示　·　查看时暂停':(point?(c.id==='jetty'?'T 面朝桥尾　　':c.id==='feedback'?'T 换看音箱　　':'T 转向线索　　'):'')+'R 守则和笔记　　G 提示'))
    notify(tag,summary,prompt,visible?world(point,point[3]??1.1):null,label)
  }
@@ -126,7 +127,7 @@ export function site(c,S,ctx,token){
      if(scene.rift)scene.rift(age,dt)
      else {dark(.38*Math.min(age,1));notify(c.place,c.loss,c.why)}
    },
-   clear(){scene.dispose?.();panel.remove();dark(0);delete ui.el.dataset.site;models.edge.color.setHex(0xffba82)},
+   clear(){scene.dispose?.();panel.remove();dark(0);delete ui.el.dataset.site;ui.el.removeAttribute('data-offer-hint');models.edge.color.setHex(0xffba82)},
    get state(){return {t,lead,pin,notes,complete,goal,verb,focus,...scene.state}}
  }
 }

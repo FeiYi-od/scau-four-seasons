@@ -16,12 +16,12 @@ const shared={name:'night-host',setup(ctx){
 }}
 function isolate(s){
  const sub=(a,b)=>{if(!s.includes(a))throw Error('night session: '+a);s=s.replace(a,b)}
- sub("status(82,'准备场地')","if(session.closed)return;status(82,'准备场地')")
+ sub("status(82,'准备场地')","if(session.closed){endPrime();return}status(82,'准备场地')")
  sub("const capture=params.has('capture')","session.world=w;const capture=params.has('capture')")
  sub('const actors=prepareCast','session.view=view;const actors=prepareCast')
- sub("status(95,'绘制街景')","if(session.closed)return;status(95,'绘制街景')")
- sub('const input=new Controls','if(session.closed)return;const input=new Controls')
- sub('const night=await initNight','if(session.closed)return;const night=await initNight')
+ sub("status(95,'绘制街景')","if(session.closed){endPrime();return}status(95,'绘制街景')")
+ sub('const input=new Controls','if(session.closed){endPrime();return}const input=new Controls')
+ sub('const night=await initNight','if(session.closed){endPrime();return}const night=await initNight')
  sub('function frame(t:number){','function frame(t:number){if(session.closed)return;')
  sub('Object.assign(window,{wushan:api})','if(session.closed)return;Object.assign(window,{wushan:api})')
  sub('console.error(e)','if(!session.closed)session.fail(e)')

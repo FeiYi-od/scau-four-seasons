@@ -78,7 +78,8 @@ function paint(w,view){
 
 export function driveGuide(w,view,ui,hud,stops){
  const lines=stops.slice(0,-1).map((_,i)=>lane(stops,i))
- const map=document.createElement('aside')
+ const map=document.createElement('button')
+ map.type='button';map.dataset.key='r';map.setAttribute('aria-label','暂停行车，打开线路簿')
  map.className='journey';map.hidden=true
  const radar=canvas(396,292),pen=radar.getContext('2d')
  const chart=canvas(720,720),ink=chart.getContext('2d')
@@ -86,6 +87,7 @@ export function driveGuide(w,view,ui,hud,stops){
  map.append(radar,strip);ui.el.append(map)
  const paper=hud.atlas?.paper,planner=hud.atlas?.nav?.outdoor??w.space?.navigation?.outdoor
  let last=-Infinity,index=-1,building=null,recall=null,current=null,arrows=null
+ let drawnX=NaN,drawnZ=NaN,drawnYaw=NaN,drawnSpeed=NaN
  const path=(line,nav)=>[nav.near,...line.path.filter((_,i)=>line.metres[i]>nav.along)]
  function trace(c,coords,width,tint){
    stroke(c,coords,night,width*1.56)
@@ -146,7 +148,9 @@ export function driveGuide(w,view,ui,hud,stops){
  function show(i,p,v,t){
    if(i!==index){last=-Infinity;index=i;recall=null}
    const line=lines[i],nav=current=line.locate(p,v.yaw,v.speed)
-   if(t-last>=.065||map.hidden){
+   const changed=p[0]!==drawnX||p[2]!==drawnZ||v.yaw!==drawnYaw||v.speed!==drawnSpeed
+   if(map.hidden||last===-Infinity||t-last>=.065&&(changed||t-last>1)){
+     drawnX=p[0];drawnZ=p[2];drawnYaw=v.yaw;drawnSpeed=v.speed
      map.hidden=false;last=t
      rejoin(p,line,nav,t)
      redraw(p,v,line,nav)
@@ -157,7 +161,7 @@ export function driveGuide(w,view,ui,hud,stops){
    const distance=nav.offRoute?'偏离 '+ Math.ceil(nav.gap)+' m':nav.inside?'已进站':'沿线 '+remain+' m'
    const headline='<span class="turn" data-kind="'+nav.kind+'">'+nav.icon+'</span> '+nav.cue
    const note=nav.inside?'按住空格，等车停稳':nav.offRoute?(recall?.points.length>1?'沿小地图黄虚线回到青色车道':'沿原路返回青色车道　·　R 查看全段'):
-     nav.wrongWay?'先减速，在空旷处调头':nav.approach?'松开 W，轻踩空格减速　·　显示「站内」再停':
+     nav.wrongWay?'先减速，在空旷处调头':nav.approach?'松开 W，轻踩空格减速　·　显示「已进站」再停':
      nav.kind==='turn'||nav.until<28?'松开 W 减速　·　'+(nav.next.angle<0?'A 左转':'D 右转'):''
    return {nav,distance,headline,note}
  }

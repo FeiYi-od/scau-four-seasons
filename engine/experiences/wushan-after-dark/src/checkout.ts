@@ -93,7 +93,8 @@ export function checkout(K,token){
    g.visible=false;return {g,age:-88}
  })
  const ending=afterClosing(K,pad,gate,arch)
- const log=trace4(),called=read('parcel.name')==='1'
+ const log=trace4(),called=read('parcel.name')==='1',call=read('parcel.call')
+ let measured=false,strikes=0,answers=0
  let last=xy(),lastStep=xy(),touched=!!token,held=0,off=!!token,shoe=!!token,handAt=shoe?0:1e6,prevEcho=null,echo=null,latched=-1,howl=-1
  let waiting=false,canPass=false
  let beat=-1,iteration=0,stamped=-99,replied=-99,warning=0,release=-40,withdraw=-1,bar=0,stopped=false,door=false,given=false
@@ -121,7 +122,7 @@ export function checkout(K,token){
        return
      }
      if(t-stamped>.16){
-       stamped=t;log.strike(t,xy());tap(xy(),false,1.6);didStrike=true
+       stamped=t;log.strike(t,xy());strikes++;tap(xy(),false,1.6);didStrike=true
        say('我','在地上跺了一脚。',1.72,false)
      }
      return
@@ -163,7 +164,8 @@ export function checkout(K,token){
    if(t<withdraw)echo=null
    const under=weighs(echo)
    if(shoe&&t-handAt>4.5&&!numb){
-     numb=true;A.cue(127,1,.17,.77);say('超市喇叭',called?'「哥。请最后一位顾客回到入口。」':'「还有一位顾客在等您。」',3.55)
+     numb=true;A.cue(127,1,.17,.77);say('超市喇叭',call==='answered'?'「哥，你先挂。」<br>我低头看手机。通话从快递站一直计到现在。':
+       call==='declined'?'「刚才是谁把我挂掉的？」<br>收银台的座机自己亮了。':called?'「哥。请最后一位顾客回到入口。」':'「还有一位顾客在等您。」',3.55)
    }
    const delta=echo&&prevEcho?Math.hypot(prevEcho[0]-echo[0],prevEcho[1]-echo[1]):0
    puddle.visible=!!echo&&dist(echo)>.33
@@ -189,8 +191,14 @@ export function checkout(K,token){
      }
    }
    for(const [,d,x] of log.due(t)){
-     tap([d,x],true,1.2);replied=t
-     say('四秒前站过的地方','咚。<br>鞋底在'+(wet([d,x])?'湿纸板':'地砖')+'上。',2.95,false)
+     tap([d,x],true,1.2);replied=t;answers++
+     if(!measured){
+       measured=true
+       K.record('收银台的钟　我在原地跺了脚。过了四秒，那块地也响了一声。回声认地方。')
+     }
+     // The slip already shows every beat. Let the call finish speaking,
+     // even if the player stamps twice just after picking up the shoe.
+     if(!canPass&&t-lastDanger>2.2&&t-handAt>8.05)say('四秒前站过的地方','咚。<br>鞋底在'+(wet([d,x])?'湿纸板':'地砖')+'上。',2.95,false)
    }
    for(const {g,age} of track)if(g.visible){
      let f=Math.max(0,1-(t-age)/3.25)
@@ -237,10 +245,16 @@ export function checkout(K,token){
      text=demonstrated?'过闸的机会错过了，再给它留一段脚步':'鞋到手了，怎么让空秤亮白灯？'
      tip=target===via?'绕过饭罐，回入口蓝秤　·　Q 跺脚':'再踩一次蓝秤　·　Q 跺脚试回声'
    }
-   receipt('收银台　／　闭店', '<b>'+(whiteLight?'白　有人':'红　空秤')+'</b>　'+(door?'闸开':'闸合')+(shoe?'<br>秤上的我　'+(on?'在':'不在')+(t-replied<1.32?'<br>咚　·　回声':t-stamped<1.48?'<br>咚　·　我的鞋':''):''),!!warning&&t-lastDanger<2)
+   // The second shoe reveals its delay only after a deliberate test.
+   // The visual record stays readable with sound off, including repeated taps.
+   const echoLine=t-replied<1.96?'回声　'+answers+' / '+strikes+'　·　隔四秒':
+     stamped>0&&t-stamped<4&&answers<strikes?'我跺了 '+strikes+' 下　·　'+Math.floor(t-stamped)+' 秒':
+     measured&&on?'踩秤　'+(held>=10?'10 秒以上':(Math.floor(held*10)/10).toFixed(1)+' 秒'):
+     measured&&waiting?'脚步落后我四秒':warning&&t-lastDanger<4?'踩到旧脚印　'+warning+' 次':''
+   receipt('收银台　／　闭店', '<b>'+(whiteLight?'白　有人':'红　空秤')+'</b>　'+(door?'闸开':'闸合')+(shoe?'<br>秤上的我　'+(on?'在':'不在')+(echoLine?'<br>'+echoLine:''):''),!!warning&&t-lastDanger<2)
    hud(text,tip,target)
  }
  return {key,step,checkpoint:()=>({shoe:true,outside:escaped>=0}),rift(t){
    dark(Math.min(.7,t*.45));receipt('遗留物招领','左脚　× 2<br>领走　× 0',true);hud('「请最后一位顾客到入口来。」','我已经站在入口了。',null)
- },get state(){return {touched,off,shoe,echo,latched,valid:canPass,waiting,door,bar,held,on:weighs(xy()),under:weighs(echo),warning,iteration,queued,stamped,replied,escaped,finale:ending.state}}}
+ },get state(){return {call,measured,strikes,answers,touched,off,shoe,echo,latched,valid:canPass,waiting,door,bar,held,on:weighs(xy()),under:weighs(echo),warning,iteration,queued,stamped,replied,escaped,finale:ending.state}}}
 }

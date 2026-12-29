@@ -17,11 +17,17 @@ async function compile(phone,shared){
  ctx.onResolve({filter:/^night-scenery$/},()=>({path:P.join(source,'scenery.ts')}))
  ctx.onResolve({filter:/^night-zones$/},()=>({path:P.join(source,'zones.ts')}))
  ctx.onResolve({filter:/^night-cast$/},()=>({path:P.join(source,'cast.ts')}))
+ ctx.onResolve({filter:/^night-prime$/},()=>({path:P.join(source,'prime.ts')}))
  ctx.onResolve({filter:/^night-entry$/},()=>({path:P.join(source,'main.ts')}))
  ctx.onResolve({filter:/^ws\//},r=>({path:P.join(engine,'src',r.path.slice(3)+'.ts')}))
  ctx.onLoad({filter:/[/\\]src[/\\]app[/\\]index\.ts$/},()=>{
  let s=text('src/app/index.ts').replace(/\r\n/g,'\n')
+ s=hack(s,'const [data]=await Promise.all([assets(),ready()])',`const pending=Promise.all([assets(),ready()])
+  if(params.get('quality')!=='fast')primeStreet(document.querySelector('canvas')!,matchMedia('(pointer: coarse)').matches||innerWidth<700)
+  const [data]=await pending`)
+ s=hack(s,'start().catch(e=>{','start().catch(e=>{endPrime()')
  s=hack(s,'const w=new World(data.def', "data.def.entities.push({id:'night.stranger',name:'陌生人',p:[910,-70,480],yaw:0,resident:{outfit:'varsity',lines:['你听见了吗？'],voice:null,face:'he',appearance:{height:176}}});const w=new World(data.def")
+ s=hack(s,'const w=new World(data.def','const cast=passengers(data);primePassengers(cast);const w=new World(data.def')
  s=hack(s,'if(!guest)enterWorld(w,route)',"initWorld(w)")
  s=hack(s,"const fast=guest&&params.get('quality')!=='clear'||params.get('quality')==='fast'","const fast=params.get('quality')==='fast'")
  s=hack(s,"if(params.get('quality')==='clear')","if(!fast)")
@@ -32,7 +38,7 @@ async function compile(phone,shared){
  // The native opening sample computes the streaming region, camera and
  // lighting before input starts. Only the later story frame is presented.
  s=hack(s,'view.frame(.018)\n    status(97', 'view.nightPlanning=true;try{view.frame(.018)}finally{view.nightPlanning=false}\n    status(97')
- s=hack(s,'const [control]=await','const actors=prepareCast(view,data);const [control]=await')
+ s=hack(s,'const [control]=await','const actors=prepareCast(view,data,cast);const [control]=await')
  s=hack(s,'const room=w.def.id', 'const room=false&&w.def.id')
  s=hack(s,'function stepCampus(){', 'const night=await initNight(w,view,input,hud,data,await actors);function stepCampus(){if(night.paused())return;night.before()')
  s=hack(s,'mods?.beforeStep()', 'night.control();mods?.beforeStep()')
@@ -42,9 +48,9 @@ async function compile(phone,shared){
  s=hack(s,'else if(!courtyard&&!guest&&opening','else if(false&&!courtyard&&!guest&&opening')
  s=hack(s,'hud.introduceLook()','night.ready()')
  s=hack(s,'if(capture)view.frame(.018);else pacing.draw(performance.now(),openingView?0:.018,false)',"night.ready();night.frame(.018);if(capture)view.frame(.018);else pacing.draw(performance.now(),.018,false)")
- s=hack(s,'handOver(capture)','handOver(capture);if(capture)night.ready()')
+ s=hack(s,'handOver(capture)','endPrime();handOver(capture);if(capture)night.ready()')
  if(phone)s=phone(s)
- return {loader:'ts',contents:"import {prepareCast} from 'night-cast';import {initWorld,initNight} from 'night-entry';\n"+s}
+ return {loader:'ts',contents:"import {primeStreet,primePassengers,endPrime} from 'night-prime';import {prepareCast,passengers} from 'night-cast';import {initWorld,initNight} from 'night-entry';\n"+s}
  })
  ctx.onLoad({filter:/[/\\]src[/\\]systems[/\\]community[/\\]index.ts$/},()=>{
   const s=hack(text('src/systems/community/index.ts'),'if(id===receiving){project(w,id,m);continue}',"if(id==='night.stranger'||id===receiving){project(w,id,m);continue}")
@@ -80,7 +86,8 @@ async function compile(phone,shared){
    loader:'ts',contents:hack(text('src/view/ragdoll.ts'),'function withDigits(','export function withDigits(')
  }))
  ctx.onLoad({filter:/[/\\]src[/\\]view[/\\]scene\.ts$/},()=>{
-  let s="import {sceneryTransforms} from 'night-scenery'\n"+text('src/view/scene.ts')
+  let s="import {sceneryTransforms} from 'night-scenery'\nimport {takeStreet} from 'night-prime'\n"+text('src/view/scene.ts')
+  s=hack(s,'this.renderer=new T.WebGLRenderer(','this.renderer=takeStreet()??new T.WebGLRenderer(')
   s=hack(s,'this.scene.add(cars)','this.scene.add(cars);this.nightParked=cars')
   s=hack(s,'for(const child of this.scene.children)if(child.visible)child.updateMatrixWorld(true)','this.nightRefresh??=sceneryTransforms(this.nightParked,this.landscape?.stage);for(const child of this.scene.children)if(child.visible)this.nightRefresh(child)')
   s=hack(s,'private renderScene(){','private renderScene(){if(this.nightPlanning)return;')

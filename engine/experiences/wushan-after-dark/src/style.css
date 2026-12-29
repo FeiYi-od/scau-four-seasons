@@ -132,7 +132,7 @@ body:has(#night[data-phase=watch]) #hud{visibility:hidden!important}
 @media(orientation:portrait){#night[data-phase=album] .attendance{width:min(57vw,35vh);top:6%;right:21vw;transform:rotate(1.2deg)}#night[data-phase=album] .paper{max-height:56vh;overflow:auto}}
 
 /* The driver follows the road. Keep the centre of the windscreen clear. */
-#night .journey{position:absolute;top:4%;left:2.6%;width:clamp(150px,min(17vw,30vh),286px);border:1px solid #a7cfc274;background:#041216e6;box-shadow:0 .35em 1.5em #0005;border-radius:.42em;overflow:hidden;letter-spacing:.065em;pointer-events:none}
+#night .journey{position:absolute;top:4%;left:2.6%;width:clamp(150px,min(17vw,30vh),286px);border:1px solid #a7cfc274;background:#041216e6;box-shadow:0 .35em 1.5em #0005;border-radius:.42em;overflow:hidden;letter-spacing:.065em;pointer-events:auto;touch-action:manipulation}
 #night .journey[hidden]{display:none}
 #night .journey canvas,#night .atlas canvas{position:static!important;display:block!important;width:100%!important;height:auto!important;max-height:none;inset:auto!important;transform:none!important;pointer-events:none}
 #night .journey div{display:flex;align-items:baseline;justify-content:space-between;padding:.22em .82em .35em;font-variant-numeric:tabular-nums}
@@ -307,3 +307,39 @@ body.night-mobile.cinema04 #night[data-phase=album] .attendance{
 /* Keep the full hit area while pressed. */
 body.night-mobile #night button,body.night-mobile #night-touch button{transform:none!important;transition:background-color .1s}
 body.night-mobile #night .options button{min-height:46px}
+
+/* Keep both exits at the top on small screens. The radio never covers a turn. */
+#night .journey:focus-visible,#night .journey:hover{border-color:#c5fbe4}
+#night .air{color:#c3e1cf;letter-spacing:.075em;font-weight:500;margin-right:.7em}
+#night .tip:has(.air){line-height:1.68;text-wrap:pretty}
+#night[data-phase=routeBook] nav{display:grid;grid-template-columns:1fr 1.1fr;gap:0 .6em;width:100%;margin:.5em 0 .85em}
+#night[data-phase=routeBook] nav button{gap:.5em;padding:.56em .4em;white-space:normal;line-height:1.4}
+#night[data-phase=routeBook] nav button:nth-child(3){grid-column:1/-1;color:#c8cdc3;font-size:.91em}
+#night[data-phase=routeBook] nav button:nth-child(2){border-bottom:none}
+#night[data-phase=routeBook] nav em{display:none}
+body.night-mobile:has(#night[data-phase=field][data-offer-hint]) #night-touch [data-action=g]{
+  color:#f9dfb8;border-color:#f4cb90;background:#412d22e8
+}
+body.night-mobile:has(#night[data-phase=field][data-offer-hint]) #night-touch [data-action=g]:after{
+  content:'';width:6px;height:6px;background:#ffd298;border-radius:50%
+}
+@media(orientation:landscape) and (min-width:601px){
+  body.night-mobile #night[data-phase=drive] .tip{max-width:calc(100vw - 348px - var(--nr) - var(--nl))}
+}
+@media(max-width:365px){
+  #night[data-phase=routeBook] nav i{display:none}
+}
+
+/* Dialogue shares the clear space between the actual controls. */
+@media(orientation:landscape) and (min-width:601px){
+ body.night-mobile #night[data-phase=field] :is(.tip,.marginalia .line){
+   left:calc((100% + var(--well) - var(--action-area,230px) + var(--nl) - var(--nr) + 8px)*.5);
+   max-width:min(38em,calc(100% - var(--well) - var(--action-area,230px) - var(--nr) - var(--nl) - 40px))
+ }
+ body.night-mobile #night[data-phase=field] .marginalia .line{bottom:calc(var(--nb) + var(--prompt-height,54px) + 9px)}
+}
+@media(orientation:portrait),(max-width:600px){
+ body.night-mobile #night[data-phase=field] .marginalia .line{
+  bottom:calc(var(--nb) + var(--well) + var(--prompt-height,54px) + 21px)
+ }
+}

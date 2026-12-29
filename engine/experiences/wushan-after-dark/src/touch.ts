@@ -14,6 +14,16 @@ export function nightTouch(input,hud,ui,read:()=>State,dispatch:(id:string)=>voi
  root.innerHTML='<div class="tools"></div><div class="hands"><div class="choices"></div><div class="actions"></div></div>'
  const tools=root.querySelector('.tools'),choices=root.querySelector('.choices'),actions=root.querySelector('.actions')
  const stick=document.getElementById('stick')
+ const hands=root.querySelector('.hands')!,tip=ui.el.querySelector('.tip')
+ // Measure only when the touch deck actually changes. Chinese labels,
+ // font scaling and the second row can all change the available width.
+ const resize=new ResizeObserver(entries=>{
+   for(const entry of entries){
+     const box=entry.borderBoxSize[0]
+     const size=entry.target===hands?box.inlineSize:box.blockSize
+     ui.el.style.setProperty(entry.target===hands?'--action-area':'--prompt-height',Math.ceil(size)+'px')
+   }
+ })
  let active=false,signature='',brake=-1,lastTap=-Infinity
  let menuTouch:{id:number,x:number,y:number,button:HTMLButtonElement}|undefined
  const down=new Map<number,HTMLButtonElement>()
@@ -23,6 +33,7 @@ export function nightTouch(input,hud,ui,read:()=>State,dispatch:(id:string)=>voi
    document.body.classList.add('night-mobile')
    stick.setAttribute('aria-label','移动与驾驶摇杆')
    root.append(stick);document.body.append(root)
+   resize.observe(hands);resize.observe(tip)
    ui.relabel()
    refresh()
  }
@@ -77,8 +88,9 @@ export function nightTouch(input,hud,ui,read:()=>State,dispatch:(id:string)=>voi
  // compatibility click. Accept a stationary tap on the original button,
  // leave pan-y to the browser, and consume the follow-up click only once.
  ui.el.addEventListener('pointerdown',(e:PointerEvent)=>{
-   if(e.pointerType!=='touch'||!active||!e.isPrimary)return
+   if(e.pointerType!=='touch'||!active)return
    const button=(e.target as Element).closest('button')
+   if(!e.isPrimary&&!button?.classList.contains('journey'))return
    if(button)menuTouch={id:e.pointerId,x:e.clientX,y:e.clientY,button}
  })
  const cancelMenu=(e:PointerEvent)=>{
@@ -105,16 +117,21 @@ export function nightTouch(input,hud,ui,read:()=>State,dispatch:(id:string)=>voi
    const hash=commands.map(a=>a.join(':')).join('|')
    if(container.getAttribute('data-items')===hash)return
    container.setAttribute('data-items',hash)
-   const items=commands.map(([id,text])=>{
+   // Crossing the bridge changes the neighbouring action. Keep each
+   // unchanged button connected so a held brake retains pointer capture.
+   commands.forEach(([id,text],i)=>{
+     const old=container.children[i] as HTMLButtonElement|undefined
+     if(old?.dataset.action===id&&old.dataset.label===text)return
      const button=document.createElement('button')
-     button.type='button';button.dataset.action=id
+     button.type='button';button.dataset.action=id;button.dataset.label=text
      if(/^\d$/.test(id)&&text!==id){
        const mark=document.createElement('small');mark.textContent=id;button.append(mark)
      }
      button.append(text)
-     return button
+     if(old)old.replaceWith(button)
+     else container.append(button)
    })
-   container.replaceChildren(...items)
+   while(container.childElementCount>commands.length)container.lastElementChild!.remove()
  }
  function refresh(){
    if(!active)return

@@ -12,8 +12,9 @@ test('night / register an optional solo session with no room or library requirem
   assert.equal(apps[0].mode,'solo')
   assert.deepEqual(apps[0].requires,[])
   assert.match(apps[0].controls,/返回校园/)
+  assert.match(apps[0].description,/靠站/)
   const touch=apps[0].touchControls??''
-  for(const action of ['摇杆','滑动','上车','刹车','出拳','调查','提示','返回校园']){
+  for(const action of ['摇杆','滑动','上车','刹车','出拳','调查','提示','小地图','线路簿','返回校园']){
     assert.ok(touch.includes(action),action)
   }
 })

@@ -3,7 +3,7 @@
 type Binding=[string,string]
 type ActionSet={primary:Binding[],choices:Binding[],aim:string}
 const verbs:Record<string,string[]>={
- parcel:['查看','翻面','给她看'],scale:['查看','跺脚','道谢'],pulse:['敲窗','重叫','递号纸'],
+ parcel:['查看','翻面','给她看','回拨林夏'],scale:['查看','跺脚','道谢'],pulse:['敲窗','重叫','递号纸'],
  hotel:['敲柜门','翻牌','挂牌','拧锁'],ultra:['查看','开关灯','抄人齐'],switchboard:['敲一下','放带','接通'],
  rescue:['拉紧','松手','放圈'],jetty:['试板','喊林夏'],echo:['抓名牌','喊一声'],
  shadow:['换灯','叫林夏','林夏','许禾'],sluice:['留声','重听','升','降'],tide:['听','再听','我下车了','我没走'],
@@ -40,6 +40,17 @@ export function fieldActions(id:string,prompt:string):ActionSet{
    if(i>1){
      if(verb||['film','carbon','deposition'].includes(id)&&prompt.includes('1')||id==='kite'&&prompt.includes('收'))choices.push([key,verb||label])
    }else{
+     // No fake scan, call or stomp buttons while the player is walking.
+     // The chute note and the stamped shoe also work without the reticle.
+     if(!verb&&id==='parcel'){
+       if(i===0&&/卷帘|扫码头|退过|面向站内|倒车声|白线上/.test(prompt))primary.push([key,'读纸条'])
+       continue
+     }
+     if(!verb&&id==='scale'){
+       // A response may start while the player is waiting for the gate.
+       if(i===1&&/朝出口一侧|空秤|白灯|正对闸口|走出去/.test(prompt))primary.push([key,'跺脚'])
+       continue
+     }
      // Keep both hands available during a timed response or between clues.
      if(!verb&&i===1&&['jetty','garage','shadow','kite','rescue','relay'].includes(id)&&!prompt.includes('Q'))continue
      if(!verb&&i===0&&id==='track')continue
@@ -79,6 +90,7 @@ export function touchCopy(raw:string,mobile=document.body.classList.contains('ni
    .replace(/按 E，(?:见绿灯|绿灯亮了)/g,'点拉闸，等绿灯亮了')
    .replace('翻起夹层对光，按 Q','翻起夹层对光，点翻面')
    .replace('按 Q 看上轮，再按 Q 回实况','点「看上轮」，再点「看实况」')
+   .replace(/2[　 ]回拨林夏/g,'点「回拨林夏」').replace('1 给她看姓名','点「给她看姓名」')
    .replace('按 E 上报','点「上报」').replace('实况按 E','实况点「上报」')
    .replace(/按 E (?:把他拽下来|拉人)/g,'点「拉下车」')
    .replace('按 F 坐进驾驶位','点「上车」').replace('按 W 起步','向前推摇杆起步')

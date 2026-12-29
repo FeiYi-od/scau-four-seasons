@@ -135,6 +135,28 @@ export function counter(K,token){
  let picked=!!token,flipped=token?.flipped??false,revealed=token?.revealed??false,stared=false,read=token?.read??false
  let denied=false,asking=0,bag=false,scanned=-1,outlets=0,opened=0,who=-1
  let pickTime=picked?0:9999,ringAt=0,tried=false,repeat=0,bangs:number[]=token?.bangs?.slice()||[],exit=-1,rolled=0
+ // A voluntary test. No time limit and no penalty for ignoring the call.
+ // The following chapter can tell an unanswered call from a rejected one.
+ let call=token?.call||'',dialled=-1,quietUntil=-1
+ const calling=()=>call==='dial'||call==='incoming'
+ function phone(k,act){
+   if(calling()){
+     if(k==='q'){
+       call='declined';quietUntil=now()+4.1
+       say('已挂断','屏幕暗下去了。鞋盒里有人小声说，<br>「她挂了。换你接。」',4.1)
+     }else if(k==='e'&&call==='incoming'){
+       call='answered';quietUntil=now()+5.2
+       knock(-.56,true,.58)
+       say('林夏的号码','是我自己的声音。<br>「左脚在超市。你手里那只，别让她穿上。」',5.2)
+     }
+     return true
+   }
+   if(k!=='2'||call||act!==4||!picked||!opened||outlets)return false
+   call='dial';dialled=now()
+   knock(.36,true,.43)
+   say('拨给林夏','她把两只手都摊开了。<br>我怀里的纸箱震了一下。',2.35)
+   return true
+ }
  const clock=()=>now()-pickTime
  const bellSound=(pan=1)=>{A.cue(1830,.59,.135,pan,1650);A.cue(1090,.44,.077,pan,795);ringAt=now()}
  function lastSlip(){
@@ -163,6 +185,7 @@ export function counter(K,token){
      return
    }
    const act=closest([chime,shelf,reader,dock,girl],1.32)
+   if(phone(k,act))return
    if(k==='q'&&picked&&!outlets){
      flipped=!flipped;asking=0;A.tap(-.41)
      say('手里的鞋盒',flipped?'底联在外。手心里压着林夏两个字。':'姓名在外。小字写着「仅限本人」。',2.8,false)
@@ -176,10 +199,11 @@ export function counter(K,token){
      bag=true;A.tap();say('红线盒','寄件人也叫林夏。收件人是我。<br>寄出时间在明天下午。',5);return
    }
    if(k==='1'&&picked&&opened&&act===4&&!outlets){
+     if(denied)return
      if(!revealed||!asking)return expose()
      return fail('她出现时，计数器仍是 001。我却把写着林夏的盒子递给了她。听见她要件，可以按 E 回绝，Q 把姓名收在里面。')
    }
-   if(k!=='e'&&k!=='2')return
+   if(k!=='e')return
    if(act===0){
      if(outlets>1){knock(.95);say('门缝','玻璃门外，一双手也在往里推。<br>「重复出库请走卸货台。」');return}
      if(outlets){say('正门','闸机正在核销。等指示灯熄灭。',2.5,false);return}
@@ -211,7 +235,7 @@ export function counter(K,token){
    }
    if(act===3){
      if(outlets<2)return help('退件口里面压着小纸条。「第二次响了再来。只撕底联。」')
-     exit=now();save('parcel.name',revealed?'1':'0');save('parcel.rang',String(bangs.length))
+     exit=now();save('parcel.name',revealed?'1':'0');save('parcel.rang',String(bangs.length));save('parcel.call',call)
      A.room(1);A.tap(-.69);say('卸货台','门上的数字翻回了零。<br>我人在里面。帘子下面，还亮着一道扫码的红光。',3.29)
      avoid(false)
      return
@@ -237,14 +261,24 @@ export function counter(K,token){
    if(picked&&u>1.7){
      avoid(true)
      if(!opened){opened=1;A.cue(105,.6,.21,.85);say('货架那一头','「哥，找着了吗？」',3.45);if(!outlets&&K.dist(reader)>1.95)face(girl,-.075)}
-     if(opened===1&&u>5.55&&!outlets&&who<0){opened=2;bellSound(-.86);say('自助机','「收件人本人已到店，请当面交还。」<br>来时那扇门没有动。',5.2)}
-     if(who>=0&&t-who>3.4&&!outlets&&!stared){stared=true;say('胸前的手机','「妈，拿根皮筋给我。」<br>伞底下，她的指头刚好捏成了一个圈。',5)}
+     if(opened===1&&u>5.55&&!outlets&&who<0&&!calling()&&t>quietUntil){opened=2;bellSound(-.86);say('自助机','「收件人本人已到店，请当面交还。」<br>来时那扇门没有动。',5.2)}
+     if(who>=0&&t-who>3.4&&!outlets&&!stared&&!calling()&&t>quietUntil){stared=true;say('胸前的手机','「妈，拿根皮筋给我。」<br>伞底下，她的指头刚好捏成了一个圈。',5)}
      const want=-1.97+Math.max(-.21,Math.min(.33,(xy()[1]+2)*.18))
      const speed=Math.max(-.42,Math.min(.42,(want-girl[1])*3))
      girl[1]+=speed*dt
      cast('girl',girl,dt,{umbrella:true,rings:2,speed:Math.abs(speed),pitch:-.055})
      lamp(girl,0xe6f2ce,1.2,1.61)
      if(u<2.4&&!soft())K.models.light.intensity*=.75
+   }
+   if(calling()){
+     if(call==='dial'&&t-dialled>=2.4){
+       call='incoming';knock(-.24,true,.62)
+       say('来电　／　林夏','屏幕上有两个林夏。<br>我还在拨给她。她也在拨给我。',4.6)
+     }
+     const incoming=call==='incoming'
+     receipt('门上　入站 001','呼出　林夏<br><b>'+(incoming?'来电　林夏':'正在呼叫')+'</b>',incoming)
+     hud(incoming?'我没挂。怎么又打进来一个？':'听听铃声是从哪儿来的',incoming?'E 接听　·　Q 挂断':'Q 挂断',girl)
+     return
    }
    if(outlets===1&&t-scanned>=4){
      outlets=2;A.cue(1085,.29,.174,-.66,1132);knock(-.62,true,.71);A.room(1)
@@ -258,7 +292,7 @@ export function counter(K,token){
      else if(target===chime){summary='试试门铃和入站数字是不是一回事';tip=act===0?'E　试门簧　·　Q　揭开塑封纸':'走到玻璃门旁的计数器'}
      else {
        summary='在大件架找林夏说的蓝线鞋盒'
-       tip=act===1?'E　拿蓝线盒　·　Q　看红线盒':act===0&&!read?'Q　揭开塑封纸　·　T 转向大件架':'WASD 走到大件架　·　靠近后检查'
+       tip=act===1?'E　拿蓝线盒　·　Q　看红线盒':act===0?'E　试门簧　·　Q　揭开塑封纸　·　T 转向大件架':'WASD 走到大件架　·　靠近后检查'
      }
    }else if(outlets===1){
      summary='只扫过一次。等机器核销。'
@@ -272,12 +306,13 @@ export function counter(K,token){
        act===2?'Q　翻面　·　E　'+(asking?'确认本人签收':'扫朝外的一面'):
        act===0?'E　拨门簧　·　Q　翻面':'Q　翻转鞋盒　·　T　转向'
    }
+   if(picked&&opened&&act===4&&!call&&!outlets)tip+='　·　2 回拨林夏'
    display()
    hud(summary,tip,target)
  }
- return {step,key,checkpoint:()=>({flipped,read,revealed,bangs}),rift(t,dt){
+ return {step,key,checkpoint:()=>({flipped,read,revealed,bangs,call:calling()?'':call}),rift(t,dt){
    dark(t*.32);cast('girl',girl,dt,{umbrella:false})
    receipt('取件成功','入站　001<br>出站　001<br><b>遗留物　哥哥</b>',true)
    hud('数字翻到零了。','我还在门里面。',null)
- },get state(){return {picked,read,flipped,revealed,denied,asking,bag,outlets,scanned,tried,bangs,girl,exit,raised,inside,clear,back,rolled,repeat}}}
+ },get state(){return {call,picked,read,flipped,revealed,denied,asking,bag,outlets,scanned,tried,bangs,girl,exit,raised,inside,clear,back,rolled,repeat}}}
 }

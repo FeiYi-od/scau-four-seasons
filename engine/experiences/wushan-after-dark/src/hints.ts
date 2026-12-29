@@ -3,6 +3,9 @@
 export function advice(id:string,s):[string,string]{
  switch(id){
  case 'parcel':
+   if(s.call==='dial'||s.call==='incoming')return [
+     '视频里的林夏还在妈妈身边。看看这两个通话框，哪一通是我拨出去的？',
+     '等纸箱振动后按 E 接听，或者按 Q 挂断。两种都能继续。再看看鞋盒朝外的是哪面。']
    if(s.exit>=0){
      if(!s.inside||!s.back)return [
        '卸货口有第二个扫码头。想想要让它扫不到胸前的名字，得把哪一面留给门。此时可以重新站位。',
@@ -15,7 +18,7 @@ export function advice(id:string,s):[string,string]{
    if(!s.picked)return [!s.read?'进门时数字翻了一次。只让门铃响，数字也会翻吗？':'把妹妹的消息和货架上的绳结对照一下。',
       '门口 E 试铃、Q 揭塑封。到大件架，按 E 拿蓝线鞋盒。红线盒可放回。']
    if(s.asking)return ['外面露出的要是姓名，机器就以为林夏本人在场。你还有机会把它收起来。','按 Q 把「代取底联」朝外。别再确认本人签收。到出库机前按 E。']
-   if(!s.denied&&s.outlets===0&&!s.flipped)return ['我进来时是 001。她出现以后，门上是多少？想想视频里的妹妹怎么嘱咐的。','她来要件时，可靠近按 E 说没取到。Q 把底联翻到外面，绕过货架，走到出库机按 E。']
+   if(!s.denied&&s.outlets===0&&!s.flipped)return ['我进来时是 001。她出现以后，门上是多少？想想视频里的妹妹怎么嘱咐的。靠近她也可以回拨试试。','她来要件时，可靠近按 E 说没取到。Q 把底联翻到外面，绕过货架，走到出库机按 E。']
    return [s.flipped?'右侧显示的是朝外的那一面。你现在替谁取件？':'代取和本人签收用的是不同的联。','让「代取底联」朝外。'+(s.flipped?'现在不用再翻。':'按 Q 翻面。')+'穿过货架过道，到出库机按 E。']
  case 'scale':
    if(s.escaped>=0)return [s.finale.tied?'闸外的人正等我开口。重看清场条最后三个字。':'我站着没动。秤上的那个人在弯腰做什么？','在闸外等他系好鞋，别说谢谢。走到寄包台按 E 拿挂号纸。Q 可以试跺脚。']
