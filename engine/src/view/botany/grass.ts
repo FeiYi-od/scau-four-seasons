@@ -2,6 +2,7 @@
 import * as T from 'three'
 import {soilHeight} from './ground'
 import {pathRoots} from './pathRoots'
+import {onJumpStrip} from '../../systems/sandRim'
 import {finishes} from '../../content/landscape'
 import type {ContactPage,SurfaceData} from '../../content/surface'
 
@@ -243,6 +244,7 @@ export class GrassGrid{
         const i=this.active[j]
         if(this.covered[i]===1)continue
         if(this.data.west&&sportsDeck(this.x[i],this.z[i]))continue
+        if(onJumpStrip(this.x[i],this.z[i],rootInset))continue
         this.active[keep++]=i
       }
       count=keep

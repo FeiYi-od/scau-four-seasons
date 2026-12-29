@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "campus.qilinstand",
+  "title": "启林南运动场 · 西侧主席台",
+  "map": "campus",
+  "requires": ["campus.world"],
+  "models": {"qilinstand": "models/qilinstand.glb.gz"},
+  "entities": [
+    {
+      "id": "district.qilinstand",
+      "name": "启林南运动场 · 西侧主席台",
+      "p": [1021.35, -17.04, -153.58],
+      "view": {"kind": "model", "asset": "qilinstand"}
+    },
+    {
+      "id": "district.qilinstand.track",
+      "name": "启林南运动场 · 西直道",
+      "p": [1031, -17.10, -153.64],
+      "anchor": {"travel": true, "target": [1021.35, -16.15, -153.58], "aliases": ["启林南运动场", "启林南主席台"]},
+      "tags": ["district.qilin_south"]
+    }
+  ]
+}
