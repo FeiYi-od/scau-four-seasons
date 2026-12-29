@@ -8,17 +8,19 @@ import {SpatialPages} from '../src/adapters/mapGeometryPages'
 import {groundProjection,originalFace} from '../src/adapters/mapGroundProjection'
 import {settleFragment,settleGrade,gradeReserve} from '../src/view/grounds/gradeJoins'
 import joins from '../src/view/grounds/gradeJoins.json'
+import north from '../src/view/grounds/jiaosanTurf.json'
 
 const d=compile(loadSources('campus'),'campus'),atlas=d.atlas!,s=surfaceFor(d)!
 const pages=new SpatialPages(atlas,'.')
 
-function stream(key:string){
+function stream(key:string,inspect=false){
   const info=pages.locate({page:key,chunk:0,sourceFace:0})
   const project=groundProjection(atlas,s,info.bounds)
   return pages.blocks(info).map(({position:p,ink,part,fragment},i)=>{
     if(!(ink instanceof Uint8Array))return
-    const v=project(i,fragment,part,p.slice(),ink.slice())
-    return {...v,part,xyz:(corner:number)=>Array.from(v.position.subarray(3*corner,3*corner+3),
+    let grade:Int16Array|undefined
+    const v=project(i,fragment,part,p.slice(),ink.slice(),inspect?positions=>{grade=positions.slice()}:undefined)
+    return {...v,part,grade,fragment,xyz:(corner:number,p:Int16Array=v.position)=>Array.from(p.subarray(3*corner,3*corner+3),
       (x,j)=>Math.round(2000*(part[j+1]+x*part[4])))}
   })
 }
@@ -96,13 +98,19 @@ test('Fitted terrain / every mounted corner and odd fan maps to its original sou
   assert.equal(joins.sitefit,s.layers!.fit!.file.sha256)
   let corners=0,extra=0
   for(const key of new Set(joins.rows.map(row=>row.page))){
-    const blocks=stream(key),start=extra
+    const blocks=stream(key,true),start=extra
     for(const row of joins.rows.filter(r=>r.page===key)){
-      const {position:p,ink:c,part,parents}=blocks[row.chunk]!
+      const {position:p,ink:c,part,parents,grade,fragment}=blocks[row.chunk]!
+      assert(grade)
+      const bed=[north,north.fan].find(b=>b.page===key&&b.chunk===row.chunk&&b.fragment===fragment&&
+        b.frame.every((value,i)=>part[i]===value))
       const source=(id:number)=>originalFace(id,part[0],parents)
-      for(const [i,id,x,,z,,v] of row.corners){
+      for(const [i,id,x,,z,paint,v] of row.corners){
         assert.equal(source(Math.floor(i/3)),id)
-        assert.deepEqual(Array.from(p.subarray(i*3,i*3+3)),[x,v,z])
+        assert.deepEqual(Array.from(grade.subarray(i*3,i*3+3)),[x,v,z])
+        const finish=paint===0x99b76104?bed?.limits.find(([a,b,d])=>a===x&&b===v&&d===z):undefined
+        if(finish)assert.equal(new DataView(c.buffer,c.byteOffset+i*4,4).getUint32(0),paint)
+        assert.deepEqual(Array.from(p.subarray(i*3,i*3+3)),[x,finish?.[3]??v,z])
         corners++
       }
       let next=p.length/9-row.fans.reduce((n,f)=>n+(f.length-21)/9,0)
@@ -134,6 +142,26 @@ test('Fitted terrain / every mounted corner and odd fan maps to its original sou
     assert.equal(gradeReserve(atlas,s.west!.survey,key),0)
   }
   assert(corners>500&&extra>=74)
+})
+
+test('Fitted terrain / all ten copies of the Jiaosan join agree before and after bedding',()=>{
+  // World coordinates in half millimetres. Pin both sides independently
+  // of the bake tables so a stale or one-sided re-bake cannot pass.
+  for(const [tile,count] of [[north,7],[north.fan,3]] as const){
+    const {grade,ink,xyz}=stream(tile.page,true)[tile.chunk]!
+    assert(grade)
+    let copies=0
+    const colors=new DataView(ink.buffer,ink.byteOffset,ink.byteLength)
+    for(let i=0;i<grade.length/3;i++){
+      if(colors.getUint32(i*4)!==0x99b76104)continue
+      const [x,y,z]=xyz(i,grade)
+      if(x!==-1369400||z!==-248600)continue
+      assert.equal(y,3544)
+      assert.deepEqual(xyz(i),[x,3536,z])
+      copies++
+    }
+    assert.equal(copies,count,tile.page)
+  }
 })
 
 test('Fitted terrain / the actual rear lawns and the track follow support, including between vertices',()=>{

@@ -33,7 +33,8 @@ export function groundProjection(atlas:Atlas,s:SurfaceData,box:Page,trial?:Retur
   const cached=overlays.get(s)
   const overlay=trial??(cached?.atlas===atlas?cached.overlay:roadSurfaces(atlas,true,s))
   if(!trial&&cached?.overlay!==overlay)overlays.set(s,{atlas,overlay})
-  return (chunk:number,fragment:number,part:Fragment,position:Int16Array,ink:Uint8Array)=>{
+  return (chunk:number,fragment:number,part:Fragment,position:Int16Array,ink:Uint8Array,
+          inspectGrade?:(positions:Readonly<Int16Array>)=>void)=>{
     const [,x,y,z,q]=part
     let parents:Uint32Array|undefined,backdrop=false
     openGarageApron(key,chunk,part,position)
@@ -74,6 +75,9 @@ export function groundProjection(atlas:Atlas,s:SurfaceData,box:Page,trial?:Retur
     gradeFragment(s.west,part,band,position,ink)
     const seated=settleGrade(atlas,s,key,chunk,fragment,part,position,ink,parents)
     if(seated){position=seated.position;ink=seated.ink;parents=seated.parents}
+    // The grade bake signs the unbedded mesh. Inspect that stage before
+    // the turf pass updates shared corners in place, as in sitefit capture.
+    inspectGrade?.(position)
     if(s.west?.court)bedJiaosanTurf(key,chunk,fragment,part,position,ink,band)
     return {position,ink,parents,backdrop,source}
   }
