@@ -1,6 +1,6 @@
 {
   "name": "三角市便民服务站",
-  "status": "independent study",
+  "status": "R74.4 terrain trial",
   "installed": false,
   "units": "m",
   "source": "Wushan-R74.4.blend",
@@ -82,5 +82,29 @@
     "roadWay": 852603764,
     "width": 9.84,
     "depth": 3.04
+  },
+  "fit": {
+    "script": "fit_service.py",
+    "append": "01  便民服务站  |  主体",
+    "offsetLocalM": [
+      -0.76,
+      0.0,
+      0.13371
+    ],
+    "origin": [
+      -286.02118,
+      -94.2403,
+      6.83371
+    ],
+    "yawDeg": -88.404,
+    "preserve": [
+      "SS-001",
+      "SS-087",
+      "terrain",
+      "cloud instances",
+      "roads"
+    ],
+    "method": "原始基准位置不变，试装仅向北偏西移 0.76 米，在新位置以原地形最高点减 0.104 米确定条基标高。",
+    "workingCopyOnly": true
   }
 }
