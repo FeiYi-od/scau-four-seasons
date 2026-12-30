@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-// Build an isolated development copy. No edits to tracked files in engine/.
+// Compile against the checkout's campus resources. Only the preview entry changes, in memory.
 import {createHash} from 'node:crypto'
-import {execFileSync} from 'node:child_process'
-import {cpSync,copyFileSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,
-        symlinkSync,realpathSync} from 'node:fs'
-import {resolve,join} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {registerHooks} from 'node:module'
+import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,realpathSync} from 'node:fs'
+import {resolve,join,relative} from 'node:path'
+import {fileURLToPath,pathToFileURL} from 'node:url'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const [engine = resolve(here,'../../../engine'), assets = resolve(here,'../湖上试航/build'),
+const [enginePath = resolve(here,'../../../engine'), assets = resolve(here,'../湖上试航/build'),
        model = resolve(here,'../雪风号.glb')] = process.argv.slice(2)
+const engine = realpathSync(enginePath)
 const layout = join(assets,'lake.json'), page = join(assets,'雪风号湖上试航.html')
 const read = path => JSON.parse(readFileSync(path,'utf8'))
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -38,21 +38,39 @@ const local = resolve(engine,'local')
 mkdirSync(local,{recursive:true})
 const stage = mkdtempSync(join(local,'yukikaze-'))
 console.log('Local build',stage)
-for (const path of ['scripts','src','content','art','public','docs','optional','next',
-                    'package.json','tsconfig.json','LICENSE-MIT','LICENSING.md']) {
-  cpSync(join(engine,path),join(stage,path),{recursive:true})
-}
-symlinkSync(realpathSync(join(engine,'node_modules')),join(stage,'node_modules'),
-            process.platform==='win32'?'junction':'dir')
-const target = join(stage,'src/app/lake-demo')
+// A partial copy of engine/ cannot find the southwest map outside engine/
+// or future app resources. Keep all module resolution on the real build.
+const target = join(stage,'lake-demo')
 mkdirSync(target)
 copyFileSync(layout,join(target,'lake.json'))
 copyFileSync(join(here,'../前端/shore.mjs'),join(target,'shore.mjs'))
 copyFileSync(join(here,'campus.mjs'),join(target,'campus.mjs'))
-writeFileSync(join(stage,'src/app/index.ts'),
-  "import {installLakeVisit} from './lake-demo/campus.mjs'\n"+patched)
-execFileSync(process.execPath,['scripts/build.mjs','--map=campus','--dev'],{
-  cwd:stage,stdio:'inherit',env:{...process.env,WUSHAN_OUTPUT:'dist'}})
+const app = join(engine,'src/app')
+const entry = relative(app,join(target,'campus.mjs')).replaceAll('\\','/')
+const stdin = {sourcefile:'index.ts',loader:'ts',resolveDir:app,
+  contents:'import {installLakeVisit} from '+JSON.stringify(entry)+'\n'+patched}
+const compiler = join(engine,'scripts/build.mjs')
+const buildURL = pathToFileURL(compiler).href
+const hook = registerHooks({
+  load(url,context,next) {
+    if (url !== buildURL) return next(url,context)
+    const build = readFileSync(compiler,'utf8')
+    const marker = "entryPoints:['src/app/index.ts']"
+    if (build.split(marker).length !== 2) throw Error('无法定位五山编译器的浏览器入口，需核对引擎版本')
+    return {format:'module',shortCircuit:true,
+      source:build.replace(marker,()=> 'stdin:'+JSON.stringify(stdin))}
+  }
+})
+process.chdir(engine)
+process.argv = [process.execPath,compiler,'--map=campus','--dev']
+process.env.WUSHAN_OUTPUT = join(stage,'dist')
+try {
+  await import(buildURL)
+} finally {
+  hook.deregister()
+}
+mkdirSync(join(stage,'scripts'))
+copyFileSync(join(engine,'scripts/serve.mjs'),join(stage,'scripts/serve.mjs'))
 writeFileSync(join(stage,'dist/yukikaze.glb'),ship)
 writeFileSync(join(stage,'dist/lake.html'),offline)
 console.log('cd "'+stage+'"')
