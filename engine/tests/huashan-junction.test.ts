@@ -10,6 +10,13 @@ import {bedPanels} from '../src/content/pavingBed'
 import {surfaceFor} from '../src/content/surface'
 
 const def=compile(loadSources('campus'),'campus'),s=surfaceFor(def)!,relief=s.layers!.relief!
+test('No. 14 / the skew return shoulder carries the same tyre height as the visible slab',()=>{
+  for(const [x,z] of [[-1076.43304,-428.15227],[-1076.6,-428.3],[-1076.3,-428.05],[-1075.26561,-427.71993]]){
+    const top=s.levels(x,z).find(q=>q.id.startsWith('surface.huashan-return-3.'))
+    assert(top&&Math.abs(s.roadHeight(x,z)-top.y)<.001, String([x,z]))
+  }
+})
+
 const page='75f85181cf224a61',chunk=9,sourceFace=369
 
 test('Huashan 1 / the west junction uses the old bed once, including its return faces',()=>{

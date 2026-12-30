@@ -83,7 +83,8 @@ export function front14Meshes(root:T.Group,grade:WestGrade){
         // 21/23/24 asphalt into the range 21..60 before this local join.
         if(ink>=20&&ink<62&&Math.abs(c.getZ(k)-c.getX(k))<.023){
           const u=Math.min(1,Math.max(0,(a-126)/13))
-          c.setXYZ(k,(60+88*u)/255,(59+79*u)/255,(58+68*u)/255)
+          if(grade.court)c.setXYZ(k,.106+.009*u,.111+.01*u,.115+.012*u)
+          else c.setXYZ(k,(60+88*u)/255,(59+79*u)/255,(58+68*u)/255)
           if(a>139.7)p.setY(k,Math.min(p.getY(k),s.height(x,z)+.056))
         }else if(a>139.03&&(ink===190||ink>=220&&ink<=224)){
           p.setY(k,Math.min(p.getY(k),s.height(x,z)+.05))
@@ -92,6 +93,13 @@ export function front14Meshes(root:T.Group,grade:WestGrade){
         continue
       }
       if(b< -7.85)continue
+      // The inside stone kerb is continuous around the bend. Projecting
+      // its crown onto the polygonal road moves it as far in as -6.69.
+      // Keep both the 149 cap and 73 riser, retiring only old asphalt.
+      if(a<189.41&&b< -6.54){
+        if(ink===73||ink===149)continue
+        if(ink===21)p.setY(k,Math.min(p.getY(k),s.height(x,z)+.09))
+      }
       const oldMark=ink===220||ink===224
       if(oldMark){
         c.setXYZ(k,.081,.089,.093)
@@ -140,20 +148,26 @@ function paint14(m:Lot,f:Front14){
     const n=Math.max(1,Math.ceil((b-a)/.248)),w=Math.max(1,Math.ceil((right-left)/.49))
     const q=(i:number,j:number)=>{
       const u=a+(b-a)*i/n
-      const inset=left>0?.37*Math.min(1,Math.max(0,(u-171)/8),Math.max(0,(218-u)/8)):0
-      const shift=blend(u)*(left< -5?-.16:left>0?.395:.255)+inset
+      // Follow the two kerbs through the same taper as the asphalt.
+      // The inside stones run up to 15 cm inboard at the tightest part.
+      const inset=left>0?.37*Math.min(1,Math.max(0,(218-u)/8)):
+        left< -5&&u>174&&u<189?.11*Math.sin(Math.PI*(u-174)/15)**2:0
+      const shift=blend(u)*(left< -5?-.0235:left>0?.025:.255)+inset
       return f.lane(u,left+(right-left)*j/w+shift,.013+.009*blend(u))
     }
     for(let i=0;i<n;i++)for(let j=0;j<w;j++)
       m.quad(q(i,j),q(i,j+1),q(i+1,j+1),q(i+1,j),color,105)
   }
-  for(const [lo,hi,half] of [[-2.665,-2.41,.07],[-6.545,-6.647,.05],[1.226,1.230,.05]]){
+  // The old paint ends at staggered stations 138.83–139.03. Continue
+  // all three traces over the joint with the incoming 14 cm width.
+  for(const [lo,hi,half,lead] of [[-2.665,-2.41,.07,-2.687],[-6.545,-6.51,.05,-6.594],[1.226,1.230,.05,1.209]]){
     const q=(i:number,d:number)=>{
       const a=139+22.36*i/90,u=Math.max(0,(a-153.72)/7.64)
-      const y=lo+(hi-lo)*u*u*(3-2*u)
-      return f.approachLane(a,y+half*d,.016+.006*u)
+      const t=Math.min(1,Math.max(0,(a-139)/4)),w=t*t*(3-2*t)
+      const y=lead+(lo-lead)*w+(hi-lo)*u*u*(3-2*u)
+      return f.approachLane(a,y+(.056+(half-.056)*w)*d,.012+.004*w+.006*u)
     }
-    for(let i=0;i<90;i++)m.quad(q(i,-1),q(i,1),q(i+1,1),q(i+1,-1),yellow,105)
+    for(let i=-1;i<90;i++)m.quad(q(i,-1),q(i,1),q(i+1,1),q(i+1,-1),yellow,105)
   }
   const c=-2.665
   const intervals=[[161.36,199.06],[205.83,235.05],[243.38,257]]
@@ -286,7 +300,7 @@ function outerWalk14(m:Lot,f:Front14){
     }
   }
 }
-type Rubble=(m:Lot,a:number,b:number,at:(s:number,h:number,d:number)=>P,high:(s:number)=>number)=>void
+type Rubble=(m:Lot,a:number,b:number,at:(s:number,h:number,d:number)=>P,high:(s:number)=>number,tone?:number)=>void
 function eastWall14(m:Lot,f:Front14,rubble:Rubble){
   const q=f.corner
   const base=([x,,z]:P):P=>[x,6.24,z]
@@ -311,11 +325,12 @@ function eastWall14(m:Lot,f:Front14,rubble:Rubble){
   const a=q(0,1),b=q(1,1),length=Math.hypot(b[0]-a[0],b[2]-a[2])
   const prior=m.finishKind
   m.finishKind=104
-  rubble(m,0,length,(u,h,d)=>q(u/length,h/1.252,-d),()=>1.251)
+  const k=.55,H=a[1]-6.492
+  rubble(m,0,length/k,(u,h,d)=>q(u*k/length,h*k/H,-d*k),()=>(H-.001)/k,.76)
   // Keep the handrail and the laid stone continuous behind the bin.
   const h=f.returnHigh,w=f.returnWall
   for(const [u,v,n] of [[0,5.13,3],[5.13,10.45,3],[10.45,14.15,2]]){
-    rubble(m,u,v,w,h)
+    rubble(m,u/k,v/k,(t,y,d)=>w(t*k,y*k,d*k),t=>h(t*k)/k,.76)
     for(let i=0;i<n;i++){
       const a=u+(v-u)*i/n,b=u+(v-u)*(i+1)/n
       m.quad(w(a,-.66),w(a,h(a)),w(b,h(b)),w(b,-.66),0x77796b)
@@ -343,7 +358,8 @@ export function front14View(m:Lot,rubble:Rubble){
   streetPanels14(f,(a,b,c,d,j,u)=>{
     const fade=Math.min(1,Math.max(0,(u-247)/9.8))
     const into=Math.min(1,Math.max(0,(154-u)/15))
-    const worn=(185-Math.round(14*fade+31*into))*65536+(176-Math.round(5*fade+25*into))*256+160+Math.round(5*fade-14*into)
+    const worn=m.grade.court?(96+Math.round(75*fade))*65536+(99+Math.round(72*fade))*256+101+Math.round(64*fade):
+      (185-Math.round(14*fade+31*into))*65536+(176-Math.round(5*fade+25*into))*256+160+Math.round(5*fade-14*into)
     const colour=j===26||j===27?0xbdb9ac:j===24?0xb4ad9f:j<16||j===25?worn:j===16?0x928f87:j===17?0xc5c1b7:j===18?0xaca89b:
       j===22?0x82955a:j>=21?0xb6b4aa:0xbebbb1
     m.quad(a,b,c,d,colour,j<16||j===25?107:colour===0x82955a?4:104)

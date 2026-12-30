@@ -54,7 +54,9 @@ test('Jiaosan roof keeps addressable source faces and clears only the west stair
   }
   assert.ok(levels(43.45,36.15).some(l=>l.id.startsWith(deck)&&Math.abs(l.y-28.22)<.006))
   assert.ok(levels(51,32.53).some(l=>l.id.startsWith(roof)&&Math.abs(l.y-28.22)<.006))
-  assert.deepEqual(course().points[0],[-685,3.79,-122])
+  // The roof walk starts on the shared approach, 0.406 m uphill
+  // from the north travel anchor at [-685.0251, 2.82, -122.4055].
+  assert.deepEqual(course().points[0],[-685,2.975,-122])
 })
 
 test('one offline mesh shares its vertices with the signed collision pages',()=>{

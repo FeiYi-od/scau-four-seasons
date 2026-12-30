@@ -2,6 +2,7 @@
 import R from '@dimforge/rapier3d-compat'
 import type {Entity,Vec} from '../content/schema'
 import type {Physics} from '../kernel/physics'
+import type {World} from '../kernel/world'
 import {DT,HZ,type TravelState} from '../kernel/protocol'
 import {approach,clamp,delta,forward,look,norm,plane,rot,vadd,vec,wave,xyz,yawQ} from '../kernel/math'
 import {toVehicle,vehicleBody,vehicleQ} from './riding'
@@ -117,7 +118,7 @@ export function reverseTrain(c:Collection,p:Physics,e:Entity,origin:Vec,startYaw
   // Extend only this step's contact set. A bumper never ties a rope or
   // takes ownership of a bin. Patrol equipment stays with its operator.
   function push(id:string){
-    if(!Object.hasOwn(c.bins,id)||c.duty.includes(id)||ignore.includes(id)||p.remoteBins.has(id))return false
+    if(!Object.hasOwn(c.bins,id)||c.bins[id].free||c.duty.includes(id)||ignore.includes(id)||p.remoteBins.has(id))return false
     moving.push(id);ignore.push(id)
     return true
   }
@@ -255,12 +256,35 @@ export function rightBins(s:TravelState,p:Physics,emit:Emit){
   notice(s,linked?'整队扶正，回车旁继续牵引':'垃圾桶已扶正')
 }
 
+// Both the visitor motor and the campus solver contact the same body.
+// Only release a parked bin on actual contact, never on an approach sweep.
+export function releaseBin(w:World,id:string){
+  const c=w.state.collection,b=c?.bins[id],p=w.physics
+  if(!b||!c||c.duty.includes(id)||c.train.includes(id)||c.pending.includes(id)||c.lifting?.id===id||
+    p.remoteBins.has(id)||p.occupiedBin===id||w.binRide?.shared?.occupied(id))return false
+  b.free=true
+  if(!p.looseBins.has(id))p.freeBin(id,true)
+  return true
+}
+
 // Loose bodies belong to the world, even after the towing app is removed.
-export function looseBins(c:Collection,p:Physics){
+export function looseBins(c:Collection,w:World){
+  const p=w.physics
   for(const id of p.looseBins){
     const b=c.bins[id]
     if(!b?.free||p.remoteBins.has(id))continue
-    const at=p.p(id),q=p.q(id),o=p.object(id)
+    const o=p.object(id)
+    if(o.isSleeping()){
+      // An upright bin nudged out of the way is available for a rider
+      // or a tow again. Preserve the actual resting position and yaw.
+      if(!b.down&&rotateBy([0,1,0],p.q(id))[1]>.999){
+        p.freeBin(id,false)
+        delete b.free
+        p.movedBins.add(id)
+      }
+      continue
+    }
+    const at=p.p(id),q=p.q(id)
     p.ensure(at)
     const lin=vec(o.linvel()),ang=vec(o.angvel())
     const floor=p.support([at[0],at[1]+.2,at[2]],.6,3.2,[id,'player'])
@@ -272,11 +296,7 @@ export function looseBins(c:Collection,p:Physics){
     b.pitch=0;b.roll=0
     // A loose prop can transfer an impulse, never a seated rider or a remote chain.
     const hit=p.binHits.get(id)
-    if(hit&&hit.impulse>1.8&&Object.hasOwn(c.bins,hit.target)&&!c.duty.includes(hit.target)&&!c.bins[hit.target].free&&
-      !c.train.includes(hit.target)&&!p.remoteBins.has(hit.target)&&p.occupiedBin!==hit.target){
-      const other=c.bins[hit.target]
-      other.free=true
-      p.freeBin(hit.target,true)
+    if(hit&&hit.impulse>1.8&&!c.bins[hit.target]?.free&&releaseBin(w,hit.target)){
       const ob=p.object(hit.target)
       const dir=delta(p.p(hit.target),at)
       const hLen=Math.hypot(dir[0],dir[2])||1

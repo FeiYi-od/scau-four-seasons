@@ -20,8 +20,61 @@ export function soilFans(s:SurfaceData,key:string,chunk:number,fragment:number,p
   const edges=joinGroundEdges(s,key,chunk,fragment,part,base?.position??p,base?.ink??ink,base?.parents??parents)
   if(edges)edges.extra+=base?.extra??0
   const active=edges??base
+  if(edges&&chunk===5&&poolWalkReserve(s,key))return poolWalk(s,part,edges)
   const skin=zhumingTurf(s,key,part,active?.position??p,active?.ink??ink)
   return skin?{...skin,parents:active?.parents??parents,extra:active?.extra??0}:active
+}
+
+// Four long edges cross the two breaks in the lawn below the stone
+// walk. Each receives two new corners on each of its incident faces.
+const poolExtra=16
+// Only the installed edge batch has the child of face 106 at slot 1867.
+// Earlier surveys and unmounted grounds retain their own face counts.
+export function poolWalkReserve(s:SurfaceData,page:string){
+  return page==='63a978b7546dacd5'&&s.layers?.relief?.groundEdges?.get(page,5)?.[5]===3404384820?poolExtra:0
+}
+
+function poolWalk(s:SurfaceData,part:Fragment,base:{position:Int16Array;ink:Uint8Array;parents?:Uint32Array;extra:number}){
+  const [n,x,y,z,q]=part
+  const {position:p,ink,parents}=base
+  const out=new Int16Array(p.length+poolExtra*9),colour=new Uint8Array(ink.length+poolExtra*12)
+  const ids=new Uint32Array((out.length/9-n)/2)
+  out.set(p);colour.set(ink)
+  if(parents)ids.set(parents)
+  let end=p.length/9
+  // The old turf spans both breaks of the 2 m grid. Keep its ends,
+  // the original stone and the parent used for each pick. Split the
+  // grass only, before sportsWsp drapes it on the finished ground.
+  const grass=[153,183,97,4]
+  const split=(i:number,start:number,both:boolean)=>{
+    const parent=i<n?i:ids[(i-n)>>1]
+    const vertex=(j:number)=>out.slice(9*i+3*j,9*i+3*j+3)
+    const a=vertex(start),b=vertex((start+1)%3),c=vertex((start+2)%3)
+    if(i>=n&&parent!==106||!colour.subarray(12*i,12*i+12).every((v,k)=>v===grass[k%4]))
+      throw Error('Stale pool lawn')
+    const at=(v:Int16Array,level:number)=>{
+      const t=((level-z)/q-a[2])/(v[2]-a[2])
+      if(!(t>0&&t<1))throw Error('Stale pool walk edge')
+      const u=Math.round(a[0]+(v[0]-a[0])*t)
+      return [u,Math.round((s.height(x+q*u,level)-.005-y)/q),Math.round((level-z)/q)]
+    }
+    const first=a[2]<b[2]?-200:-198,last=first===-200?-198:-200
+    const d=at(b,first),e=at(b,last)
+    const f=both?at(c,first):c,g=both?at(c,last):c
+    const corners=both?[a,d,f,d,e,g,d,g,f,e,b,c,e,c,g]:[a,d,c,d,e,c,e,b,c]
+    for(let j=0;j<corners.length;j+=3){
+      const target=j?end++:i
+      for(let k=0;k<3;k++)out.set(corners[j+k],9*target+3*k)
+      if(j){
+        ids[(target-n)>>1]=parent
+        colour.copyWithin(12*target,12*i,12*i+12)
+      }
+    }
+  }
+  split(46,0,true);split(48,0,true);split(63,0,false)
+  split(106,1,true);split(1867,2,false)
+  if(end*9!==out.length)throw Error('Pool lawn reservation mismatch')
+  return {position:out,ink:colour,parents:ids,extra:base.extra+poolExtra}
 }
 
 function bakeSoil(s:SurfaceData,key:string,chunk:number,fragment:number,part:Fragment,

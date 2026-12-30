@@ -13,11 +13,14 @@ export class Presence{
   private pointers=new Set<number>()
   private last=performance.now()
   private asleep=false
+  private automatic=true
   guided=false
   minimap=true
   constructor(private root:HTMLElement,private compact:boolean){
     try{
-      this.guided=localStorage.getItem(key)==='on'
+      const guide=localStorage.getItem(key)
+      this.automatic=guide!=='on'&&guide!=='off'
+      this.guided=guide==='on'
       this.minimap=localStorage.getItem(radarKey)!=='off'
     }catch{}
     this.apply()
@@ -53,12 +56,23 @@ export class Presence{
     try{localStorage.setItem(radarKey,this.minimap?'on':'off')}catch{}
     return this.minimap
   }
-  toggle(){
-    this.guided=!this.guided
+  private show(guided:boolean){
+    this.guided=guided
     this.apply()
-    try{localStorage.setItem(key,this.guided?'on':'off')}catch{}
     if(this.compact||this.guided)this.wake()
     else this.fade()
+  }
+  // Default to instruments and controls aboard a vehicle. Never write a
+  // transient seat change to the user's interface or minimap preference.
+  ride(aboard:boolean){
+    if(!this.automatic||this.guided===aboard)return false
+    this.show(aboard)
+    return true
+  }
+  toggle(){
+    this.automatic=false
+    this.show(!this.guided)
+    try{localStorage.setItem(key,this.guided?'on':'off')}catch{}
   }
   wake(){
     this.last=performance.now()

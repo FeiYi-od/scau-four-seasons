@@ -36,7 +36,7 @@ export function hall16Road(name:string,x:number,z:number){
   if(name==='hsnorth-road_mesh-0')return x> -1138&&x< -1115.78&&z>=-509.49&&z< -495.32
   return name==='hsnorth-entries-mesh'&&x> -1120.1&&x< -1116.15&&z> -504.55&&z< -492.2
 }
-export function hall16Walk(data:SurfaceData,pad:(s:number)=>P,top:Quad,side:Quad){
+export function hall16Walk(data:SurfaceData,pad:(s:number)=>P,top:Quad,side:Quad,edge?:(s:number)=>number){
   const down=([x,y,z]:P):P=>[x,Math.min(y-.09,data.height(x,z)-.21),z]
   const wall=(a:P,b:P)=>side(a,b,down(b),down(a),0xb79c88,106)
   const mix=(a:P,b:P,t:number):P=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
@@ -80,14 +80,17 @@ export function hall16Walk(data:SurfaceData,pad:(s:number)=>P,top:Quad,side:Quad
     if(s<64.12)return -26.767844352-(s-corner)*.638
     return Math.min(-15.345,(u*s-66.302)/v)
   }
-  const lip=(s:number)=>s<54?-7.32:-15.282
+  // Stop the west platform at the actual footway. Clipping a bank of
+  // independent quads by their centres left a serrated floating edge.
+  const first=edge?50.17:start
   const panel=(s:number,q:number,west:boolean):P=>{
-    const t=west?-7.32+(rear(s)+7.32)*q:lip(s)+(rear(s)-lip(s))*q
+    const lip=west?(edge?.(s)??-7.32):-15.282
+    const t=lip+(rear(s)-lip)*q
     const x=-1185.83+u*s-v*t,z=-531.42+v*s+u*t
     const y=3.46+.031*fade((front(x)+2.6-z)/1.12)
     return [x,s>75?pad(s)[1]:y,z]
   }
-  for(const [a,b,n]of [[start,54,12],[54,corner,19],[corner,64.12,3],[64.12,75,24],[75,77,4]]){
+  for(const [a,b,n]of [[first,54,12],[54,corner,19],[corner,64.12,3],[64.12,75,24],[75,77,4]]){
     const west=b===54
     const row=(i:number,j:number)=>panel(a+(b-a)*i/n,j/10,west)
     for(let i=0;i<n;i++){
@@ -96,8 +99,8 @@ export function hall16Walk(data:SurfaceData,pad:(s:number)=>P,top:Quad,side:Quad
       if(west)wall(row(i,0),row(i+1,0))
       wall(row(i+1,10),row(i,10))
     }
-    if(a===start||b===77){
-      const k=a===start?0:n
+    if(a===first||b===77){
+      const k=a===first?0:n
       for(let j=0;j<10;j++)wall(row(k,j),row(k,j+1))
     }
   }

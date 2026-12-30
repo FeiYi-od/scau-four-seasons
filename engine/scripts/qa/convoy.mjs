@@ -159,6 +159,15 @@ try{
   const x=await a.evaluate(()=>wushan.data().objects['clean.bin0'].p[0])
   await b.waitForFunction(x=>Math.abs(wushan.room().passenger?.p[0]-x)<.5,x)
   const count=(await info(a)).session.train.length
+  // Automatic ride guidance shows the order above the controls. Switch
+  // through the actual phone before checking the immersive radar variant.
+  await b.locator('#status .tow.aboard b').filter({hasText:'第 1 / '+count+' 位'}).waitFor()
+  assert.equal(await b.locator('#radar').getAttribute('data-tally'),null)
+  await b.keyboard.press('p')
+  await b.locator('#handset [data-action="settings"]:visible').first().tap()
+  await b.locator('#handset [data-action="interface"]:visible').first().tap()
+  await b.keyboard.press('p')
+  await b.waitForFunction(()=>!wushan.overlay()&&document.querySelector('#hud.immersive'))
   const checkOrder=async total=>{
     await b.waitForFunction(([id,n])=>wushan.mods.status().apps.find(x=>x.id===id).session.place?.total===n,[app,total])
     const {place}= (await info(b)).session

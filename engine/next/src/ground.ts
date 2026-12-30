@@ -12,6 +12,10 @@ import {Cover} from '../../src/content/cover'
 import {motionBytes,onSite} from './web'
 import {Finishes} from '../../src/content/finishes'
 import {ContactLayers,layerFiles} from '../../src/content/contactLayers'
+import {SandFooting} from '../../src/systems/sandFooting'
+import type {SandBed} from '../../src/systems/sand'
+import {onJumpStrip} from '../../src/systems/sandRim'
+import {personMass} from '../../src/kernel/physics'
 
 // Parked detail is climbable on foot, including windows and mirrors.
 // A rolling chassis always uses the live bumper, before and after waking
@@ -45,6 +49,10 @@ export async function survey(meta:Atlas){
 }
 export class Ground{
  live?:LiveContacts
+ sand?:SandFooting
+ useSand(bed:SandBed){
+   this.sand=new SandFooting(bed,personMass,this.world,c=>this.names.get(c.handle))
+ }
  readonly world=new R.World({x:0,y:-9.81,z:0})
  readonly tiles:ContactStream
  readonly brush?:Brush
@@ -124,7 +132,15 @@ export class Ground{
  }
  floor(x:number,z:number,top:number,depth=4,flags?:R.QueryFilterFlags,groups?:number){
    const h=this.world.castRay(new R.Ray({x,y:top,z},down),depth,false,flags,groups)
-   return h?top-h.timeOfImpact:-Infinity
+   if(!h)return -Infinity
+   const y=top-h.timeOfImpact
+   // The driver still sees the rigid field. Foot IK and the controller
+   // must agree about the upper layer without covering a parked vehicle.
+   if(groups===undefined&&this.sand&&onJumpStrip(x,z)&&this.sand.layer(this.names.get(h.collider.handle),y)){
+     const patch=this.sand.probe(x,z,y)
+     if(patch)return patch.height
+   }
+   return y
  }
  kind(p:XZ,support?:number){
    if(this.data.isWet(p.x,p.z))return 'water'

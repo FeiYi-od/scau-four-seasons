@@ -241,6 +241,8 @@ class GameIndex:
         # from a URL in a downloaded page, even if it appears to be relative.
         if '<link rel="sitemap" href="./sitemap.xml" type="application/xml">' in self.html:
             files.update({"sitemap.xml", "about.html", "wushan.jpg"})
+        if '<meta name="wushan-fallback" content="404.html">' in self.html:
+            files.add("404.html")
         files.update("home/"+name for name in home if re.fullmatch(r"[a-zA-Z0-9_-]+\.(?:webp|mp4)", name))
         if len({name.lower() for name in files}) != len(files):
             raise ValueError("运行文件存在大小写冲突")

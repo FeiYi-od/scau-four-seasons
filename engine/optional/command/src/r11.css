@@ -1,0 +1,27 @@
+#plaMission .mTitle,#r9desk header{cursor:grab;pointer-events:auto;touch-action:none;user-select:none}
+#hq .army .wingGrid{max-height:152px;overflow-y:auto}
+#roster>button[hidden]{display:none!important}
+#plaMission .mTitle{padding:4px 0 5px 0;min-height:18px;letter-spacing:0;font-size:12px;line-height:17px;margin-right:48px}
+#plaMission .mTitle:before{content:'⠿ ';opacity:.65}
+#plaMission .mTitle:active,#r9desk header:active{cursor:grabbing}
+#plaMission .panel11tools{position:absolute;right:5px;top:6px;display:flex;gap:3px}
+#plaMission .panel11tools button{pointer-events:auto;min-height:22px;min-width:22px;padding:0;font-size:16px;background:#25392c;color:#dde8dd}
+#plaMission.fold11>:not(.panel11tools,.mTitle){display:none!important}
+#plaMission.fold11 .mTitle{margin-bottom:0;padding-bottom:0}
+#open11,#alerts11{position:absolute;top:68px;right:12px;z-index:64;pointer-events:auto;color:#f5e8c5;background:#213829ed;border:1px solid #a79060aa;border-radius:4px;padding:6px 12px;font:600 12px 'Microsoft Yahei';cursor:pointer}
+#open11[hidden],#alerts11[hidden],#plaMission[hidden]{display:none!important}
+#alerts11{top:115px;left:50%;transform:translateX(-50%);right:auto;border-color:#ffae6f;background:#441e17f2;padding:0 4px;max-width:90vw}
+#alerts11 button{background:none;border:none;padding:8px;color:#ffdeb4;font:600 12px 'Microsoft Yahei';cursor:pointer}
+#alerts11 button:hover{color:white;background:#874632}
+#alerts11 #alertDismiss{font-size:16px}
+.pace11{display:flex;gap:6px;margin:14px 0}
+.pace11 button{flex:1}
+.pace11 button[aria-pressed=true]{background:#43593b!important;color:#f9dc8e!important;border-color:#d3b36a!important}
+#r9desk .sites11{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#r9desk .sites11 button{display:block;text-align:left;padding:8px 10px}
+#r9desk .sites11 small{white-space:normal;line-height:1.45;display:block;color:#c0cca9;font-weight:400;font-size:11px;margin-top:3px}
+#r9desk header{position:sticky;top:-17px;padding:6px 0;background:#122119;z-index:2}
+#r9desk header:before{content:'⠿ ';opacity:.6}
+#r9desk .team11{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#r9desk .team11 span{display:block;background:#304333;color:#e1edd6;text-align:center;border-bottom:2px solid #7eb397;padding:4px 0;font:11px 'Microsoft Yahei'}
+#r9desk .team11 span.off{opacity:.45;border-color:#b58871}

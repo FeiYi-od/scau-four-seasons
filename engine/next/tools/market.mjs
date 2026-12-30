@@ -64,7 +64,7 @@ await campusTake(routes.filter(([k])=>!chosen.length||chosen.includes(k)),async(
    if(handheld){
      const action=here.labels.find(t=>t[1].endsWith('use'))
      if(action)await press('e',action[1])
-   }else await k.press(name==='rear'?'f':'e')
+   }else await k.press(name==='rear'?'Shift+f':'e')
    await delay(628)
    await capture('transfer')
    console.log(name,'transit',await state())

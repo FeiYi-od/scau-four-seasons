@@ -9,17 +9,16 @@ all signed neighbours. Neither terrain samples nor collisions are changed.
 
 from collections import Counter
 from hashlib import sha256
-from pathlib import Path
 
 import numpy as np
 from grade_surface import Grade
-from review_plantings import inside_box, planes
+from review_plantings import planes
 from scipy.optimize import linprog
 from street_clearance import constraints
 
 from stair_paving import contact_cells, interior, on_chord, triangulate
 from west_bank_grade import _boundary, refine
-from west_walks import asset_decks, need, read, ticks
+from west_walks import inner_walks, need, read, ticks
 
 # Signed parent, resolved face ordinals and XZ. Subsequent changes to the
 # terrain's Y remain rebuildable. A new drawing requires a fresh review.
@@ -95,10 +94,9 @@ def _source(d, block, records, changes, moves, splits):
     return ids, mesh, np.flatnonzero(core), keys - locked
 
 
-def _paving(work):
+def _paving(work, folder):
     manifest = read(work / "manifest.json")
-    record = next(r for r in read(Path(__file__).with_name("planting_checks.json")) if r["asset"] == "hslane")
-    _, entry, _ = asset_decks(work, manifest, record)
+    _, west, east = inner_walks(folder)
     buf = (work / "covers.bin").read_bytes()
     need(sha256(buf).hexdigest() == manifest["coverSHA256"], "stale approach capture")
     raw = np.frombuffer(buf, "<f4").reshape(-1, 3, 3)
@@ -113,7 +111,8 @@ def _paving(work):
     return np.vstack(
         (
             court[abs(up) > 1.0e-5],
-            entry[inside_box(entry, np.array([-1160, -10, -312]), np.array([-1096, 10, -284]))],
+            west,
+            east,
         )
     )
 
@@ -206,7 +205,28 @@ def fit_bank(mesh, deck, permitted, grade):
     ids = np.flatnonzero(allowed & (target > 0.045))
     if not len(ids):
         return mesh.copy()
-    need(target[ids].max() < 0.64, "different support or floor beneath the rear lawn")
+    # The No. 3 approach spans the former stair pit and the lower
+    # return at the east end. Limit the deeper fills to the measured
+    # contact points with 12 mm clearance under the new paving.
+    rear_fill = {
+        (-2304654, -6204, -609782): 0.64736,
+        (-2215520, -4488, -584600): 0.685,
+        (-2212000, -3700, -580200): 0.681,
+        (-2212000, -3500, -580000): 0.668,
+        (-2211944, -3684, -580116): 0.71234,
+        (-2211800, -3672, -580000): 0.7245,
+        (-2211000, -3830, -580000): 0.6855,
+        (-2210000, -4028, -580000): 0.657,
+    }
+    deep = ids[target[ids] >= 0.64]
+    need(
+        all(
+            tuple(vertices[k]) in rear_fill
+            and abs(target[k] - rear_fill[tuple(vertices[k])]) < 0.0005
+            for k in deep
+        ),
+        "different support or floor beneath the rear lawn",
+    )
     # One variable per active XYZ, shared by all incident corners.
     matrix = (index[:, :, None] == ids).astype(float)
 
@@ -264,7 +284,7 @@ def seat(d, changes, moves, splits, work):
     need((frame["x"], frame["z"], frame["cell"]) == (-1600, -1152, 2), "different grass frame")
     grid = np.memmap(d.folder / "survey.i16", mode="r", dtype="<i2", shape=(frame["rows"], frame["cols"]))
     grade = Grade(d.folder, frame, grid)
-    plates = _paving(work)
+    plates = _paving(work, d.folder)
     for group in (WEST, EAST):
         slots, raw, core, eligible = _source(d, REAR, group, changes, moves, splits)
         mesh, parents, added = add_pegs(raw, core, grade, eligible)

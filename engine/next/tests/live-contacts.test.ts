@@ -184,6 +184,27 @@ function collision(id:string,angle:number,dx:number,speed:number,frames=84){
  }finally{clear()}
 }
 
+test('a runner pushes a parked bin on contact and cannot release one with a passenger',()=>{
+ const {w,s,sync,walk,clear}=setup(),id='clean.bin0',physics=w.physics
+ try{
+   physics.warp(id,[x,h+.535,z+2],yawQ(0))
+   sync(true)
+   physics.occupiedBin=id
+   walk(84)
+   assert(!physics.looseBins.has(id))
+   physics.occupiedBin=undefined
+   walk(12)
+   assert(physics.looseBins.has(id)&&physics.velocity(id)[2]>0)
+   assert(s.events.some(e=>e.name==='load.contact'))
+ }finally{clear()}
+})
+
+test('A parked wheelie bin takes the very first bumper contact without a preceding strike',()=>{
+ const hit=collision('clean.bin0',0,0,7,110)
+ assert(hit.travel>.3,'an untouched bin behaved like a fixed wall')
+ assert(hit.events.includes('load.contact'))
+})
+
 test('A parked bike rolls before the bumper. A heavier offset saloon yaws and costs the driver more momentum',t=>{
  const direct=collision(bike,0,0,8),angled=collision('fleet.street.teaching-sedan',0,.36,8)
  t.diagnostic(JSON.stringify({direct,angled}))

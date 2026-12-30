@@ -289,11 +289,17 @@ function marketSide(m:Lot){
 // front apron and step thresholds share one set of coordinates.
 function lobby(data:SurfaceData,n:number,wall:Quad,slab:Quad,m?:Lot){
   const l=n===17
+  // The new 17/18 flights finish at t=7.9 in the entry frame. Move
+  // the whole curved room, including its apron, so the threshold lands
+  // inside the shared upper paving instead of on the last two risers.
+  const measured=data.west?.court??
+    data.layers?.fit?.file.sha256==='de5e09c3a8095a6c2f332d2a9a5c59ab8fa8ecf42392033f1197da7b01cf70ba'
+  const recess=l&&measured?2.30:0
   const s=l?19.04:91.84,w=l?10.86:9.48
   const y=l?3.102:3.413,win=l?5.827:6.55,head=l?7.47:8.525,top=l?8.95:9.77
   const a=l?-14.17:-15.7,b=l?1.07:1.7,c=l?.838:1.236
   const station=(s:number,t:number,y:number):P=>{
-    const [x,,z]=roadPoint(data,s,t)
+    const [x,,z]=roadPoint(data,s,t-recess)
     return [x,y,z]
   }
   const at=(u:number,h:number,d=0)=>station(s+w*u,a+b*u+c*Math.sin(pi*u)+d,h)

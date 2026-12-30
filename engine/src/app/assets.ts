@@ -5,6 +5,7 @@ import type {LightPage} from '../view/lighting/field'
 import {registerPractical} from '../view/lighting/practicals'
 import {registerArt} from '../view/modelArt'
 import {registerModel} from '../view/modelSource'
+import {fitWestGate} from '../view/hs2WestGate'
 import {ContactLayers,ContactReader,layerFiles,maxLayers} from '../content/contactLayers'
 import {Finishes} from '../content/finishes'
 import {Cover} from '../content/cover'
@@ -108,6 +109,7 @@ async function readModel(loader:GLTFLoader,key:string,path:string,presentation?:
   signal?.throwIfAborted()
   const glb=await loader.parseAsync(bytes,'')
   registerModel(key,glb,/^models\/ws_[0-9a-f]{24}\.glb\./.test(path))
+  if(key==='westgate')fitWestGate(glb.scene)
   if(display)registerArt(glb.scene,display)
   if(field)try{registerPractical(glb.scene,manifest.files[path].sha256,field)}
   catch(error){console.warn('Model lighting ignored',key,error)}

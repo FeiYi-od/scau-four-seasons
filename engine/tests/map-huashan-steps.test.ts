@@ -90,11 +90,55 @@ test('Huashan / the original stair survey stays verifiable below the new garden'
     row[0]==='hs.walk.d10-11.court'?[...row.slice(0,4),formerCourt]:row)}}})
   const raw=stairPoints(Object.create(survey,{roads:{value:roads}}))!
   assert.equal(raw.size,59)
-  assert.equal(g.walk!.stairs!.size,59)
+  const court=stairPoints(s)!,installed=g.walk!.stairs!
+  assert.equal(court.size,59)
+  for(const [k,p] of court)assert.deepEqual(installed.get(k),p)
   for(const [k,[x,y,z]] of raw){
     assert.deepEqual([x,y,z],walkSurface(survey,x,z))
-    if(z!==-320.6)assert.deepEqual(g.walk!.stairs!.get(k),[x,y,z])
+    if(z!==-320.6)assert.deepEqual(installed.get(k),[x,y,z])
   }
+})
+
+test('Huashan / the additional walking cells at Three and Seven sit on their own landings',async()=>{
+  if(!s.west?.court)return
+  const court=stairPoints(s)!,installed=g.walk!.stairs!
+  // At Three the covered west return shares a cell with a higher
+  // parking edge. The two east samples sit between successive risers.
+  const three=new Map([
+    [g.cell(-1168,-311),'link8'],[g.cell(-1167,-311),'door1'],
+    [g.cell(-1151,-307),'door1'],[g.cell(-1151,-306),'door1'],
+    [g.cell(-1104,-292),'door2'],[g.cell(-1103,-293),'door2']
+  ])
+  const seven=g.meta.roads.find(r=>r[0]==='hs.link.d07.2')![4].slice(1)
+  const additions=[...installed].filter(([k])=>!court.has(k))
+  assert.equal(additions.filter(([k])=>three.has(k)).length,6)
+  assert.equal(additions.filter(([k])=>!three.has(k)).length,33)
+  await ready()
+  const w=new World(def,true)
+  try{
+    for(const [k,p] of additions){
+      const [x,y,z]=p,door=three.get(k)
+      assert.equal(k,g.cell(x,z))
+      assert.deepEqual(planner.point(k,walk),p)
+      assert(planner.allowed(k,walk)&&!planner.allowed(k,{riding:true}),p.join())
+      assert(!s.isWet(x,z)&&Math.abs(s.roadHeight(x,z)-y)<.001,p.join())
+      if(!door){
+        // The west flight doubles back along the handrail. Every
+        // sample must still lie on the measured centre line.
+        assert(seven.slice(1).some(([b,d],i)=>{
+          const [a,c]=seven[i],t=((x-a)*(b-a)+(z-c)*(d-c))/((b-a)**2+(d-c)**2)
+          return t>=0&&t<=1&&Math.hypot(a+t*(b-a)-x,c+t*(d-c)-z)<.001
+        }),p.join())
+      }
+      const entry=k===g.cell(-1094,-260)||k===g.cell(-1093,-260)
+      const deck=door?'surface.hs2-inner-'+door+'-deck':
+        entry?'surface.architecture-entry-2-693341424.':'surface.hs2-outer-5-deck-'
+      assert(s.levels(x,z).some(h=>h.id.startsWith(deck)&&Math.abs(h.y-y)<.001),p.join())
+      w.physics.refresh(p)
+      const hit=w.physics.support(p,.16,.16,['player'])
+      assert(hit&&Math.abs(hit.y-y)<.01,p.join())
+    }
+  }finally{w.dispose()}
 })
 
 test('Huashan / retain the original driving samples, closures and two-sided rail',async()=>{
@@ -150,7 +194,17 @@ test('Huashan / ride guidance to the upper entry clears the garden wall and park
     'xiyuan-wall-4','xiyuan-wall-26','xiyuan-wall-48','xiyuan-wall-70','xiyuan-wall-92','xiyuan-wall-114',
     'xiyuan-rail-6','xiyuan-rail-28','xiyuan-rail-50','xiyuan-rail-72','xiyuan-rail-94','xiyuan-kitchen-projection'
   ])
-  assert.equal(registered.length-service.length,s.west.parking.filter(v=>v.atCourt).length+1)
+  // The parked hulls at the garden and its pier remain distinct from
+  // the inner lane's two-wheeler rows and shelter posts.
+  const obstacles=registered.map(([r])=>r.kind).filter(id=>!service.includes(id))
+  const parked=s.west.parking.flatMap((v,i)=>v.atCourt||v.inLane?['xiyuan-parked-'+i]:[])
+  assert.equal(s.west.parking.filter(v=>v.inLane).length,3)
+  const walls=(block:string,count:number)=>count===1?[block+'-wall']:
+    Array.from({length:count},(_,i)=>block+'-wall-'+i)
+  const inner=[...walls('hs2-inner-walk1',2),...walls('hs2-inner-walk2',5),...walls('hs2-inner-walk4',1),
+    ...walls('hs2-inner-walk5',4),...walls('hs2-inner-shelter',4)]
+  const outer=[5,1,4,6,1].flatMap((n,i)=>walls('hs2-outer-'+(i+1),n))
+  assert.deepEqual(obstacles.sort(),['huashan-east-pier','hs2-east-labcorner-wall',...parked,...inner,...outer].sort())
   const at=(x:number):Vec=>[x,s.roadHeight(x,-321),-321]
   const start=at(-1027),upper=at(-1009),foot=at(-1012)
   for(const id of ['fleet.blue','fleet.so7']){

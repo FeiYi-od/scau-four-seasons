@@ -31,6 +31,23 @@ class CampusSelection(unittest.TestCase):
     def check(self):
         return compare(self.game, self.sites, self.atlas, self.flights, self.overview)
 
+    def test_site_alignment_survives_later_releases(self):
+        a, b, c, d = (v * 64 for v in "abcd")
+        history = [{"from": [a], "to": d, "reliefHistory": {"revision": {"alignment": {"from": b}}}}]
+        previous = dict(compatibility=c, upgrades=[{"from": [a]}], siteUpgrades=[{"from": [b]}])
+        world = dict(compatibility=d, upgrades=[{"from": [a]}], siteUpgrades=[{"from": [b, c]}])
+        self.assertEqual(check_restores(world, history, previous), 3)
+        for keys in ([c], [b], [a, b, c], [b, c, c], [b, c, d], [b, c, "wrong"], []):
+            with self.assertRaises(ValueError):
+                check_restores(dict(world, siteUpgrades=[{"from": keys}]), history, previous)
+        for malformed in (None, [{}], [{"from": None}], [{"from": b}]):
+            with self.assertRaises(ValueError):
+                check_restores(dict(world, siteUpgrades=malformed), history)
+        with self.assertRaises(ValueError):
+            check_restores(world, [{"from": [a], "to": d}], previous)
+        with self.assertRaises(ValueError):
+            check_restores(dict(world, upgrades=[]), history, previous)
+
     def test_save_sources_include_every_generation_and_the_previous_release(self):
         history = [{"from": ["a"], "to": "b"}, {"from": ["b"], "to": "c"}]
         world = dict(compatibility="c", upgrades=[{"from": ["a", "b"]}])

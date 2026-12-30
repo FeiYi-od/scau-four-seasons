@@ -40,13 +40,13 @@ function setup(){
   const loose=(x=106500,z=473300):RoomBin=>({pose:[0,x,635,z,-1571,0,0,0,0],rider:link.id})
   const pulling=(x:number):RoomBin=>({pose:[0,x,716,474550,-1571,-719,0,0,1],rider:link.id,driver:'p1'})
   const start=performance.now()
-  function receive(row:RoomBin,t:number){
+  function receive(row:RoomBin,t:number,speed=4,car=bike){
     const frame:RoomFrame={tick:t,events:[],actors:[
-      {id:'p1',name:'A',mode:'ride',p:[row.pose[1]/1000+1.5,.1,474.55],yaw:-1.571,speed:4},
+      {id:'p1',name:'A',mode:'ride',p:[row.pose[1]/1000+1.5,.1,474.55],yaw:-1.571,speed},
       {id:'p2',name:'B',mode:'ride',p:[row.pose[1]/1000,.6,row.pose[3]/1000],yaw:-1.571,speed:0}
     ],bins:[row],vehicles:[]}
-    if(row.driver)frame.vehicles!.push({id:bike,driver:row.driver,passengers:[],p:frame.actors[0].p,
-      yaw:-1.571,pitch:0,roll:0,speed:4,steer:0,travel:t*.004})
+    if(row.driver)frame.vehicles!.push({id:car,driver:row.driver,passengers:[],p:frame.actors[0].p,
+      yaw:-1.571,pitch:0,roll:0,speed,steer:0,travel:t*speed/1000})
     bins.push(frame,start+t,start+t)
     bins.update(start+t)
   }
@@ -88,6 +88,18 @@ test('room / the passenger follows the same moving bin through pickup and releas
     assert(plane(w.actor.p,w.position(id))>.7)
     bins.reset()
     assert(dist(w.position(id),saved.objects[id].p)<.001)
+  }finally{dispose()}
+})
+test('room / a bin and its passenger follow the same delayed racing-speed samples as the driver',()=>{
+  const {w,bins,loose,pulling,receive,start,dispose}=setup()
+  try{
+    w.run({type:'use'})
+    receive(loose(),10)
+    receive(pulling(109000),100,97.22,'fleet.arrow')
+    receive(pulling(128444),300,97.22,'fleet.arrow')
+    bins.update(start+200+roomDelayMs+30)
+    assert(Math.abs(w.position(id)[0]-118.722)<.001)
+    assert(dist(w.actor.p,binFloor(w.position(id),w.state.collection!.bins[id]))<.001)
   }finally{dispose()}
 })
 test('room / a failed send, expired seat request or load cannot seat the player on a stale confirmation',()=>{

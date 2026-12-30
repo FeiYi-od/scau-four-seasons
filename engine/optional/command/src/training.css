@@ -1,0 +1,60 @@
+﻿#hud #training{
+ --accent:#9ce9f7;
+ position:absolute;z-index:4;right:var(--edge);bottom:var(--edge);
+ width:clamp(222px,calc(50% - 320px),282px);max-width:calc(100% - 2 * var(--edge));
+ max-height:132px;overflow:auto;scrollbar-width:thin;padding:8px 11px 9px;
+ line-height:1.45;color:#f2f7fa;pointer-events:auto;
+ background:linear-gradient(115deg,#0c1d28fa,#102731f7);
+ border:1px solid #b6e7fc4d;border-top:2px solid var(--accent);border-radius:6px;
+ box-shadow:0 5px 12px #04101836
+}
+#hud #training.redSide{--accent:#ffb299}
+#training>div,#training footer{display:flex;align-items:center;gap:5px}
+#training small{color:var(--accent);font:600 11px "Microsoft YaHei",sans-serif;white-space:nowrap}
+#training strong{font-size:14px;font-weight:600;margin-left:4px}
+#training p{font-size:12px;line-height:1.5;margin:4px 0 7px;color:#d0e2ea}
+#training button{min-height:25px;padding:3px 7px;font-size:12px;background:transparent;border:0;color:#bdd0dc}
+#training button:hover{background:#bdeeff17;color:#fff}
+#training #nextLesson{margin-left:auto;background:var(--accent);color:#112631;font-weight:600;border-radius:4px;padding-inline:11px}
+#training #nextLesson:hover{filter:brightness(1.12)}
+#training #skipLesson,#training #prevLesson{padding:0 5px;font:20px Arial;min-width:24px}
+#training #skipLesson{margin-left:auto;min-height:19px}
+#hud button.teachFocus{outline:2px solid #fbd688;outline-offset:1px;scroll-margin-block:6px}
+#hud[hidden],#overlay[hidden],#hud #training[hidden],#hud:has(#planSheet:not([hidden])) #training{display:none!important}
+/* The desktop card sits next to the roster. Smaller tactical views reserve
+   a row above the map canvas so every point on the map stays selectable. */
+#hud:has(#tac:not(.big))>#training{bottom:auto;top:calc(var(--top) + 52px)}
+#hud #tac.big:has(>#training:not([hidden])){display:flex;flex-direction:column}
+#tac.big:has(>#training:not([hidden]))>#radar{height:0;min-height:0;flex:1}
+#hud #tac>#training{
+ position:static;display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;
+ width:100%;max-width:none;flex:none;margin-bottom:6px;padding:3px 7px 4px;border:0;
+ border-left:2px solid var(--accent);border-radius:3px;background:#203847;box-shadow:none
+}
+#tac #training p{margin:0;line-height:1.4}
+#tac #training footer{grid-row:1/3;grid-column:2}
+#tac #training button{min-height:30px}
+#tac #training #skipLesson{min-height:20px}
+@media(max-width:740px){
+ #training strong{font-size:13px}
+ #training button,#training #nextLesson{font-size:11px;padding:3px 6px}
+ #training footer{gap:1px}
+ #hud #tac>#training{column-gap:4px}
+}
+@media(max-width:520px){
+ #hud #tac>#training{display:block}
+ #tac #training footer{margin-top:3px}
+ #tac #training button{min-height:26px}
+ #hud:has(#tac:not(.big))>#training{top:124px}
+}
+@media(max-height:520px){
+ #hud>#training{padding-block:5px;max-height:104px}
+ #hud>#training p{font-size:11px;margin:3px 0;line-height:1.25}
+ #hud #tac>#training{max-height:64px;margin-bottom:3px}
+ #tac #training p{font-size:11px;line-height:1.25}
+ #hud #tac.big:has(>#training:not([hidden])){padding-block:4px}
+ #hud:has(#tac:not(.big))>#training{top:86px}
+}
+#game.cinematic #view{cursor:grab}
+#cinemaTip{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);border:1px solid #cfeafa36;border-radius:6px;background:#071720c9;color:#e8faff;font:12px 'Microsoft Yahei';padding:7px 14px;pointer-events:none;animation:tipAway 3s both}
+@keyframes tipAway{0%,70%{opacity:1}100%{opacity:0}}

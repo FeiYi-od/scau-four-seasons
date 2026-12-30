@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {onRoad} from './huashanAvenue'
+import {spurBed,spurDelta} from './huashanSpurProfile'
 import type {SurfaceData} from './surface'
 import type {Place} from './huashanGate'
 import type {Point as P} from './xiyuanWest'
@@ -48,12 +49,13 @@ export function parcelTurf(s:SurfaceData,draw:(a:P,b:P,c:P)=>void){
 // Two small delivery tricycles beside the shops, clear of the bay for
 // fleet.parcel42. Fit all three tyre contacts to the original forecourt.
 export function deliveryTrikes(s:SurfaceData){
+  const bed=spurBed(s)
   return [[-985.51,-285.772,-.026],[-979.561,-285.984,.076]].map(([x,z,angle],i)=>{
     const dx=Math.cos(angle),dz=Math.sin(angle)
     const at=(u:number,v:number)=>[x+dx*u-dz*v,z+dz*u+dx*v]
     const floor=(u:number,v:number)=>{
       const [a,b]=at(u,v)
-      return (s.levels(a,b).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y??s.height(a,b)+.096)+.008
+      return bed(a,b)+.008
     }
     const left=floor(-.694,-.448),right=floor(-.694,.448),front=floor(.991,0)
     const rear=(left+right)*.5,along=(front-rear)/1.685,across=(right-left)/.896
@@ -187,6 +189,10 @@ export function crestPad(x:number,y:number,z:number){
 }
 export function parcelSlide(k:string,x:number,y:number,z:number){
   if(x< -1014||x> -981||z< -338.1||z> -296)return 0
+  // The turf at the foot of No. 10's east stair is a separate export.
+  // Its half-metre grid continues parcel-17 at Z -300. The matching
+  // hsreal-lower-paving vertices already received this same shift.
+  if(k==='hsreturns-bank-17'&&z>=-300&&x>=-986.17)return slideBank(x,z)
   if(k==='hscourts-entries-scene'||k==='hscourts-entries-mesh'){
     return z>=-327.24&&z<=-313.51&&x>=-1011.81&&x<=-985.58?courtShift(z):0
   }
@@ -285,13 +291,13 @@ const bikeBays=[
    [-964.78,-295.606,2.611,0x353841]]
 ] as const
 // The upper bay is a single graded slab, not a drape over the cut bank.
-const crestLevel=(x:number,z:number)=>4.545-.018*(x+961.358)-.028*(z+293.011)
+const crestLevel=(s:SurfaceData,x:number,z:number)=>4.545-.018*(x+961.358)-.028*(z+293.011)+spurDelta(s)(x,z)
 export function parcelBikes(s:SurfaceData){
   return bikeBays.map((bay,i)=>bay.map(([x,z,theta,color])=>{
     const sn=Math.sin(theta),cs=Math.cos(theta)
     const ground=(v:number)=>{
       const a=x+v*sn,b=z+v*cs
-      if(i===2)return crestLevel(a,b)
+      if(i===2)return crestLevel(s,a,b)
       return (s.levels(a,b).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y??s.height(a,b)+.096)+.014
     }
     const l=ground(-.503),r=ground(.496)
@@ -316,7 +322,9 @@ function cycleContacts(s:SurfaceData,place:Place){
 // Uphill spur at 159–164. The split paving ends before the speed
 // cushion. Both shoulders were visible in 159, the right endpoint can
 // be followed through 161, and the kerb runs on into the existing rail.
-const cushionStation=6.142
+// F1425–33. The rubber spans about 82% of the 5.48 m between kerbs.
+// Its two end sections run down to the bed before the painted lines.
+const cushionStation=6.142,cushionHalf=2.25,cushionStep=cushionHalf/10
 const cushionProfile=[[-.202,.007],[-.164,.025],[-.116,.048],[-.032,.063],[0,.065],[.032,.063],[.116,.048],[.164,.025],[.202,.007]]
 type Quad=(a:P,b:P,c:P,d:P,color:number,material:number)=>void
 function islandEdge(i:number){
@@ -329,7 +337,7 @@ function islandEdge(i:number){
 // between the loading bays and the two tree wells (A151–157).
 export function parcelParking(s:SurfaceData,top:Quad,side:Quad){
   type Cut=[number,number,number]
-  const bed=(x:number,z:number)=>s.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y??s.height(x,z)+.096
+  const bed=spurBed(s)
   const road=onRoad(s,'613986269.0')
   const wall=(a:P,b:P)=>{
     const bottom=([x,y,z]:P):P=>[x,Math.min(y-.022,bed(x,z)-.076,s.height(x,z)-.035),z]
@@ -409,7 +417,7 @@ export function parcelParking(s:SurfaceData,top:Quad,side:Quad){
     const at=(v:number):P=>{
       const [x,,z]=road.at(u,v)
       const w=clamp((-v-7.24)/1.43)
-      return [x,(bed(x,z)+.013)*(1-w)+crestLevel(x,z)*w,z]
+      return [x,(bed(x,z)+.013)*(1-w)+crestLevel(s,x,z)*w,z]
     }
     const rear=-10.593-.625*reach
     return [rear,rear+.148,-9.29,-8.67,-8.534,-8.019,-7.601,-7.24].map(at)
@@ -458,7 +466,7 @@ export function parcelParking(s:SurfaceData,top:Quad,side:Quad){
       for(let i=1;i<row.length;i++){
         const joint=i===3,loading=u> -1031.597&&i>3
         const concrete=u> -986.3
-        top(last[i-1],last[i],row[i],row[i-1],joint?0xb9b3a8:loading?0xd7d3c9:0xe4dbd1,joint?104:concrete?107:80)
+        top(last[i-1],last[i],row[i],row[i-1],joint?0xb5b1ab:loading?0xd9d6cf:0xe3dfd9,joint?104:concrete?107:110)
       }
       last=row
     }
@@ -477,7 +485,7 @@ export function parcelParking(s:SurfaceData,top:Quad,side:Quad){
   for(let k=1;k<=44;k++){
     const row=end(-998.25+.25*k)
     for(let i=1;i<row.length;i++)
-      top(last[i-1],last[i],row[i],row[i-1],i<3?0xe4dbd1:0xd9d3c9,80)
+      top(last[i-1],last[i],row[i],row[i-1],i<3?0xe3dfd9:0xd9d6cf,110)
     last=row
   }
 }
@@ -514,10 +522,15 @@ export function plazaRamp(top:Quad,side:Quad){
 }
 export function uphillDetail(s:SurfaceData){
   const axis=onRoad(s,'865860595.0')
+  const bed=spurBed(s)
   const floor=(u:number,t:number,h:number):P=>{
-    const [x,y,z]=axis.at(u,t)
-    const bed=s.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y??y+.095
-    return [x,bed+h,z]
+    const [x,,z]=axis.at(u,t)
+    return [x,bed(x,z)+h,z]
+  }
+  const taper=(v:number)=>clamp((cushionHalf-Math.abs(v))/(2*cushionStep))
+  const cushionApron=(sign:number,t:number,d:number)=>{
+    const v=cushionHalf*(2*d-1)
+    return floor(cushionStation+sign*(.202+.36*t),v,.024*(1-t)**2*taper(v))
   }
   const cushion=(x:number,y:number,z:number)=>{
     const d=x+987.43,t=z+290.42
@@ -525,15 +538,19 @@ export function uphillDetail(s:SurfaceData){
     const q=cushionProfile.find(a=>Math.abs(d-a[0])<.00072)
     if(!q)return
     const edge=Math.abs(q[0]),paint=edge===.164||edge===.032
-    return floor(cushionStation+q[0],Math.max(-2.58,Math.min(2.58,t)),.017+q[1]+(paint?.003:edge>.2&&y<.255?-.041:0))
+    const v=Math.max(-1,Math.min(1,t/2.58))*cushionHalf
+    // Unlike the tyre contact, the visible tip sits on the asphalt finish.
+    const skirt=edge>.2&&y<.255
+    const h=.016+(q[1]+(paint?.004:.001))*taper(v)-(skirt?.041:0)
+    return floor(cushionStation+q[0],v,h)
   }
   const build=(top:Quad,face:Quad,rubber?:Quad)=>{
     if(rubber)for(let j=1;j<cushionProfile.length;j++){
       const [u,h]=cushionProfile[j-1],[v,k]=cushionProfile[j]
-      const p=(a:number,t:number,l:number)=>floor(cushionStation+a,t,l+.017)
+      const p=(a:number,t:number,l:number)=>floor(cushionStation+a,t,(l+.017)*taper(t))
       for(let i=0;i<20;i++){
-        const z=-2.58+.258*i
-        rubber(p(u,z,h),p(u,z+.258,h),p(v,z+.258,k),p(v,z,k),0,105)
+        const z=-cushionHalf+cushionStep*i,b=z+cushionStep
+        rubber(p(u,z,h),p(u,b,h),p(v,b,k),p(v,z,k),0,105)
       }
     }
     const row=(i:number)=>{
@@ -560,7 +577,7 @@ export function uphillDetail(s:SurfaceData){
     }
     face(old.a,old.d,old.c,old.b,0x91958c,104)
   }
-  return {build,cushion}
+  return {build,cushion,cushionApron}
 }
 function uphillHits(s:SurfaceData,place:Place){
   const lay=(q:number[]):Quad=>(a,b,c,d)=>q.push(...a,...b,...c,...a,...c,...d)

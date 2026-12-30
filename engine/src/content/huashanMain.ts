@@ -4,6 +4,8 @@
 import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import type {SurfaceData} from './surface'
+import {approach,local,roadLevel} from './hs2Survey'
+import {apronBack,apronEdge,apronFoot,apronPoint} from './hs2Apron'
 import {roadPoint} from './huashanAvenue'
 import {entranceSill,entranceContacts} from './xiyuanPortal'
 import {hall16Walk} from './huashanSixteen'
@@ -44,6 +46,17 @@ export function avenueUnderlay(s:number,t:number,red:number){
 const access=(s:number)=>s<7.2||(s>16.47&&s<24.15)||(s>25.49&&s<36.51)||
   (s>53.99&&s<101.51)||
   (s>112.99&&s<127.51)||s>131.99
+// The contacts pass runs before SurfaceData.west is assigned. Limit the
+// amended pavement to the same authored courtyard release as WestGrade.
+const surveyed=(s:SurfaceData)=>s.west?.court??
+  s.layers?.fit?.file.sha256==='de5e09c3a8095a6c2f332d2a9a5c59ab8fa8ecf42392033f1197da7b01cf70ba'
+function withinBank(a:P,b:P,c:P,d:P){
+  const x=(a[0]+b[0]+c[0]+d[0])*.25,z=(a[2]+b[2]+c[2]+d[2])*.25
+  const [k,t]=approach(x,z)
+  return k>=-15&&k<=76.3&&(roadLevel(x,z)!==undefined||
+    k>=-12.3&&k<13.66&&t>=4.12&&t<apronEdge||
+    t>=-10.35&&t<4.12&&k<=51.49||t>=-5.9&&t<4.12&&k<=72.95)
+}
 const pink=0xb68973
 const addedBoxes:[[number,number],...[number,number][]]=[
   [107.55,1.128],[113.64,1.184],[119.68,1.55],[125.05,2.01],
@@ -72,28 +85,76 @@ function avenueJoints(data:SurfaceData,start:Quad,end=start){
   }
   // Taper the first 111 mm over three metres to meet the original bed.
   const [x,,z]=edges(6)
-  band(start,(i,k)=>roadPoint(data,3+3*k,jointSection(6,i,x,z),.111*blend(k)),15,8,0xa6a29b)
+  band(start,(i,k)=>roadPoint(data,3+3*k,jointSection(6,i,x,z),.111*blend(k)),15,8,data.west?.court?0x626568:0xa6a29b)
   // Match the .325 m pitch and 22 transverse cuts of returnSlabs().
   const {main}=returnRoad(data),[l,,r]=edges(134)
   const near=(i:number)=>roadPoint(data,134,jointSection(134,i,l,r),.111)
   const far=(i:number)=>i<17?main(257+.325*(25+i),4.1):main(270.65,4.1-8.2*(i-17)/22)
-  band(end,(i,k)=>{
+  const joint=(i:number,k:number):P=>{
     const a=near(i),b=far(i),x=lerp(a[0],b[0],k),z=lerp(a[2],b[2],k)
     return [x,data.height(x,z)+lerp(.111,.102,k),z]
-  },39,14,0xa9a7a0)
+  }
+  band(end,joint,39,14,0xa9a7a0)
+  // The last legacy zebra bar partly spanned open roadbed. Close the
+  // narrow shoulder to the actual tan paving edge, then tie its last
+  // two cuts into the dropped kerb at the end of streetPanels14().
+  const turn=257+.325*25
+  const toe=2.154-.012*(turn-257)
+  const outer=main(turn,toe+2.665,.038),inner=main(turn,1.78+2.665,.036)
+  band(end,(i,k)=>{
+    if(i===2)return joint(0,k)
+    const a=roadPoint(data,134,i===0?-2.404:-2.214,.124),b=i===0?outer:inner
+    const x=lerp(a[0],b[0],k),z=lerp(a[2],b[2],k)
+    const drop=.102+.022*blend(1-7*k)
+    return [x,data.height(x,z)+lerp(drop,i===0?.14:.138,blend(6*k-5)),z]
+  },2,14,0xbab5a9)
+}
+// Replace three 0.5 m asphalt rows with one continuous raised strip.
+// Match the original contact sections on both ends. The short alternating
+// panels sit on a low rounded crown, like the Ziwei West rubber crossing.
+const stripStart=125,stripEnd=126.5
+function stripRow(at:Trail,s:number,rise=0){
+  const [l,,r]=edges(s)
+  const left=at(s,l),mid=at(s,0),right=at(s,r)
+  return (t:number,h=rise):P=>{
+    const p=at(s,t)
+    p[1]=t<0?lerp(mid[1],left[1],t/l)+h:lerp(mid[1],right[1],t/r)+h
+    return p
+  }
+}
+function stripNodes(at:Trail,s:number,rise=0){
+  const [l,,r]=edges(s),p=stripRow(at,s,rise)
+  // Keep a node at t=0 for the two original drive panels.
+  const lane=Array.from({length:24},(_,i)=>p((i-6)*(i<6?.33:.355)))
+  return [p(l,0),...lane,p(r,0)]
+}
+function crossingStrip(at:Trail,quad:Quad,asphalt:number){
+  const row=(j:number)=>stripNodes(at,j===-6?stripStart:j===6?stripEnd:125.826+.108*j,.024*Math.cos(j*Math.PI/12)**2)
+  let a=row(-6)
+  for(let j=-6;j<6;j++){
+    const b=row(j+1)
+    for(let i=0;i<25;i++){
+      const panel=i>0&&i<24&&j>=-2&&j<2
+      quad(a[i],a[i+1],b[i+1],b[i],panel?(i%2?0x484743:0xd6ac4f):asphalt,panel?105:104)
+    }
+    a=b
+  }
 }
 function paving(data:SurfaceData,quad:Quad){
   avenueJoints(data,quad)
-  const at=paver(data)
+  const at=paver(data),asphalt=data.west?.court?0x626568:0xa6a29b
+  crossingStrip(at,quad,asphalt)
   for(let i=12;i<268;i++){
     const a=i*.5,b=a+.5,[l,c,r]=edges(a),[L,C,R]=edges(b)
     // Each side is gridded across the carriageway as well as along it.
-    for(const side of [0,1]){
+    if(a<stripStart||a>=stripEnd)for(const side of [0,1]){
       const x0=side?c:l,x1=side?r:c,z0=side?C:L,z1=side?R:C
+      const start=a===stripEnd?stripRow(at,a):(t:number)=>at(a,t)
+      const end=b===stripStart?stripRow(at,b):(t:number)=>at(b,t)
       for(let j=0;j<5;j++){
-        const p=(k:number)=>at(a,lerp(x0,x1,k/5))
-        const q=(k:number)=>at(b,lerp(z0,z1,k/5))
-        quad(p(j),p(j+1),q(j+1),q(j),0xa6a29b,104)
+        const p=(k:number)=>start(lerp(x0,x1,k/5))
+        const q=(k:number)=>end(lerp(z0,z1,k/5))
+        quad(p(j),p(j+1),q(j+1),q(j),asphalt,104)
       }
     }
     for(const side of [-1,1]){
@@ -143,7 +204,12 @@ function kioskPoint(data:SurfaceData,s:number,e:number,k:number):P{
 }
 function dormPad(data:SurfaceData,s:number,k:number):P{
   const l=edges(s)[0]-1.076
-  const t=lerp(l,-15.282,k),p=roadPoint(data,s,t)
+  if(surveyed(data)){
+    const p=roadPoint(data,s,apronBack)
+    p[1]=s>75?lerp(3.46,marketSection(data,77,false).point(l-apronBack)[1],blend((s-75)/2)):3.46
+    return apronPoint(s,k,p)
+  }
+  const t=lerp(l,apronBack,k),p=roadPoint(data,s,t)
   const road=roadPoint(data,s,l,.124)[1]
   // B143: the level bike apron continues back under the shelter.
   // The only rise is on the open approach, before the parked wheels.
@@ -155,8 +221,8 @@ function dormPad(data:SurfaceData,s:number,k:number):P{
 }
 function parkingSeat(data:SurfaceData,s:number,t:number){
   const right=t>0
-  const e=edges(s)[right?2:0]-(right?0:1.076)
-  const max=right?kioskWidth(s):-15.282
+  const e=right?edges(s)[2]:surveyed(data)?apronFoot(s).t:edges(s)[0]-1.076
+  const max=right?kioskWidth(s):apronBack
   const f=(t-e)/(max-e),n=right?6:12,k=Math.floor(f*n)
   const section=(i:number)=>right?kioskPoint(data,s,e,i/n):dormPad(data,s,i/n)
   return [roadPoint(data,s,t)[0],lerp(section(k)[1],section(k+1)[1],f*n-k),roadPoint(data,s,t)[2]] as P
@@ -206,6 +272,7 @@ function pavement(data:SurfaceData,quad:Quad,contacts=false){
 function lines(m:Lot){
   const at=paver(m.grade.surface)
   const stripe=(a:number,b:number,t:number,v:number,w:number,c:number)=>{
+    if(m.grade.court&&a<79.66)return
     m.quad(at(a,t-w/2,.127),at(a,t+w/2,.127),at(b,v+w/2,.127),at(b,v-w/2,.127),c,105)
   }
   const yellow=0xf4d57f,white=0xefece3
@@ -233,20 +300,20 @@ function lines(m:Lot){
     m.tri(q(-.645,.612),q(-.192,1.2),q(.09,.612),white,105)
   }
   arrow(121.91,3.955,1)
-
-  for(let i=0;i<23;i++){
-    const t=-1.98+i*.357
-    for(let j=0;j<6;j++){
-      const a=125.61+.072*j,b=a+.072,ys=[0,.026,.046,.051,.046,.026,0]
-      const q=(s:number,k:number,d:number)=>at(s,t+d,.121+ys[k])
-      m.quad(q(a,j,0),q(a,j,.353),q(b,j+1,.353),q(b,j+1,0),i%2?0xd6ac4f:0x484743,105)
-    }
-  }
+}
+// B143–145. Re-seat the row along the back of the low walk. Keep the
+// scooter aisle open and the existing white boxes at the gable end.
+function apronBox(s:number){
+  if(s<58||s>74)return
+  const foot=apronFoot(s)
+  return {t:foot.t+.32,h:foot.height-.022}
 }
 function planters(m:Lot){
   const p=paver(m.grade.surface)
-  for(const [s,t] of addedBoxes){
-    const h0=p(s,t)[1]+(t<0?.092:0)
+  for(const [s,offset] of addedBoxes){
+    const box=m.grade.court?apronBox(s):undefined
+    if(m.grade.court&&s<79.66&&!box)continue
+    const t=box?.t??offset,h0=box?.h??(p(s,t)[1]+(t<0?.092:0))
     const q=(i:number,j:number,h:number):P=>{
       const [x,,z]=p(s+i,t+j);return [x,h0+h,z]
     }
@@ -438,7 +505,8 @@ function square(data:SurfaceData,quad:Quad,wall:Quad,contacts=false){
     return [x,y,z]
   }
   forecourt(data,quad,wall,contacts)
-  hall16Walk(data,s=>dormPad(data,s,1),quad,wall)
+  const fitted=surveyed(data)
+  hall16Walk(data,s=>dormPad(data,s,1),quad,wall,fitted?s=>apronFoot(s).t-.002:undefined)
   // The verge in front of the west end of the bike deck is banked
   // to a low brick edge. Share its crest and toe with the two pavements.
   const grass=(s:number,f:number):P=>{
@@ -449,7 +517,8 @@ function square(data:SurfaceData,quad:Quad,wall:Quad,contacts=false){
     const h=lerp(roadPoint(data,s,t-.82,-.024)[1],3.46,w)
     return q(s,lerp(t,back,f),lerp(bottom,h,f)+.08*w*f*(1-f))
   }
-  for(let i=0;i<20;i++){
+  // The surveyed brick bank replaces this entire old, skewed wedge.
+  if(!fitted)for(let i=0;i<20;i++){
     const s=44+i*.5
     for(let j=0;j<8;j++){
       const a=j/8,b=(j+1)/8
@@ -468,11 +537,22 @@ function square(data:SurfaceData,quad:Quad,wall:Quad,contacts=false){
       const k=j/12,h=(j+1)/12
       quad(point(a,k),point(a,h),point(b,h),point(b,k),j%5===0?0xc5baaa:0xd2c8b9,106)
     }
-    if(i===0)for(let j=0;j<4;j++){
+    if(surveyed(data)&&(i===0||i===45)){
+      const edge=i===0?a:b,level=i===0?3.46:3.32
+      for(let j=0;j<12;j++){
+        const p=point(edge,j/12),q=point(edge,(j+1)/12)
+        wall(up(p,-.13),up(q,-.13),up(q,level-q[1]),up(p,level-p[1]),pink,106)
+      }
+    }else if(i===0)for(let j=0;j<4;j++){
       const p=point(a,j/15),q=point(a,(j+1)/15)
       wall(p,q,up(q,-1.62),up(p,-1.62),pink,106)
     }
   }
+  // The complete measured flights and planted strip now come from
+  // hs2Origin.bankWorks. The long landing panels of the old pair span
+  // both banks, so a centre-point clip would leave an overhang across
+  // the new stair noses at 17/18. Retire only this pair, in both passes.
+  if(surveyed(data))return
   // A pair of short flights lead from the same brick verge to the old
   // covered entrance. Final paving meets the original terrace at the back.
   for(const [u,v]of [[17.04,20.11],[21.62,23.92]]){
@@ -685,7 +765,9 @@ function terraceObjects(data:SurfaceData,wall:Quad,m?:Lot){
 
 export function avenueWorks(m:Lot,write?:Ink){
   const old=m.finishKind
-  const quad:Quad=(a,b,c,d,col,k)=>m.quad(a,b,c,d,col,k)
+  const quad:Quad=(a,b,c,d,col,k)=>{
+    if(!m.grade.court||!withinBank(a,b,c,d))m.quad(a,b,c,d,col,k)
+  }
   paving(m.grade.surface,quad)
   pavement(m.grade.surface,quad)
   lines(m)
@@ -694,7 +776,7 @@ export function avenueWorks(m:Lot,write?:Ink){
   market(m,write)
   square(m.grade.surface,quad,quad)
   const base17=roadPoint(m.grade.surface,20.86,-3.64,.126)[1]
-  for(let i=0;i<34;i++){
+  if(!m.grade.court)for(let i=0;i<34;i++){
     const k=.38+(i%17)*.569,t=i<17?.44:1.08
     const [x,,z]=roadPoint(m.grade.surface,20.11+t+.135*k,-3.966-.364*k)
     m.plant([x,lerp(base17,3.066,k/10)+.452,z],.304+.053*Math.cos(i*7),2)
@@ -728,24 +810,60 @@ export function alignAvenueLanes(data:SurfaceData){
   const b=[130,123,119,116,112,108,104,100,96,92,88,83,78,74]
   out.splice(1,out.length-2,...a.map(s=>lane(s,1)))
   back.splice(1,0,...b.map(s=>lane(s,0)))
+  if(!surveyed(data))return
+  // Keep the side street attached. linkDormWalks fits the two No. 17
+  // entrances after the final stair and bike-court sections are installed.
+  const mid=(k:number,t:number):[number,number]=>{
+    const [x,,z]=local(k,t,0)
+    return [x,z]
+  }
+  const hub=back.slice(-4,-1)
+  const joins=hub.map(p=>mid(approach(...p)[0],.36))
+  for(let j=0;j<hub.length;j++){
+    const [x,z]=hub[j]
+    for(const way of ways){
+      if(way[0]!=='1062376770.0')continue
+      const path=way[4]
+      if(eq(path[0],x,z))path.unshift(joins[j].slice() as [number,number])
+      else if(eq(path[path.length-1],x,z))path.push(joins[j].slice() as [number,number])
+    }
+  }
+  const near=back.findIndex(p=>approach(...p)[0]>-17)
+  const far=out.findIndex(p=>approach(...p)[0]<-17)
+  if(near>0&&far>0){
+    back.splice(near,back.length-1-near,mid(-14.85,-4.19),mid(-8,-2.41),mid(0,-.46),
+      ...joins,mid(55.1,-.22),mid(59.2,-2.12),mid(62,-4.22))
+    out.splice(1,far-1,mid(59.3,-8.57),mid(56.3,-6.14),mid(53.1,-4.44),mid(50.4,-4.21),
+      mid(30,-4.06),mid(8,-4.07),mid(0,-4.31),mid(-7,-5.36),mid(-14.85,-8.19))
+  }
 }
 export function avenueWorksContacts(data:SurfaceData,place:Place){
   alignAvenueLanes(data)
   entranceContacts(place)
   const panels:number[]=[],decks:number[]=[]
-  const put=(p:number[]):Quad=>(a,b,c,d)=>p.push(...a,...b,...c,...a,...c,...d)
+  const latest=surveyed(data)
+  const put=(p:number[]):Quad=>(a,b,c,d)=>{
+    if(!latest||!withinBank(a,b,c,d))p.push(...a,...b,...c,...a,...c,...d)
+  }
   const wall=put(panels),floor=put(decks)
-  for(const [s,t]of addedBoxes){
-    const h=roadPoint(data,s,t)[1]
+  const boxes:number[]=[]
+  for(const [s,offset]of addedBoxes){
+    const box=latest?apronBox(s):undefined
+    if(latest&&s<79.66&&!box)continue
+    const t=box?.t??offset,h=box?.h??roadPoint(data,s,t)[1]
     const corner=(i:number,y:number):P=>{
       const [x,,z]=roadPoint(data,s+(i<2?-.441:.441),t+(i===0||i===3?-.222:.222))
       return [x,h+y,z]
     }
     for(let i=0;i<4;i++){
       const j=(i+1)%4
-      wall(corner(i,-.059),corner(j,-.059),corner(j,.626),corner(i,.626),0)
+      if(box){
+        const a=corner(i,-.04),b=corner(j,-.04),c=corner(j,.479),d=corner(i,.479)
+        boxes.push(...a,...b,...c,...a,...c,...d)
+      }else wall(corner(i,-.059),corner(j,-.059),corner(j,.626),corner(i,.626),0)
     }
   }
+  if(boxes.length)place('hs2-bike-planters',boxes)
   for(let k=0;k<shop.length;k++){
     const {at:p,size:w}=shopWall(data,k)
     wall(p(0,1.75,.109),p(w,1.75,.109),p(w,6.26,.109),p(0,6.26,.109),0)
@@ -761,11 +879,18 @@ export function avenueWorksContacts(data:SurfaceData,place:Place){
       const h=kerbTop(a,a+.25),k=kerbTop(b,a+.25)
       deck(at(a,l-marketWidth(a),h),at(a,l,h),at(b,r,k),at(b,r-marketWidth(b),k),0)
       const x0=a<12||a>=121?edges(a)[2]:2.04,x1=a<12||a>=121?edges(b)[2]:2.04
-      if(i===12||i===267){
+      if(a>=stripStart&&a<stripEnd){
+        if(a===stripStart)crossingStrip(at,deck,0)
+        continue
+      }
+      if(i===12&&latest)continue
+      const cap=a===stripEnd||b===stripStart
+      if(i===12||i===267||cap){
         // Stitch the finely sampled joint to the two original panels.
         // Keep an unbroken shared edge on both sides of this last row.
-        const start=i===12,mid=start?5:17,n=start?15:39
-        const p=(k:number)=>start?at(a,jointSection(a,k,l,x0)):at(b,jointSection(b,k,r,x1))
+        const start=i===12||a===stripEnd,mid=cap?7:start?5:17,n=cap?25:start?15:39
+        const row=cap?stripNodes(at,start?a:b):undefined
+        const p=(k:number)=>row?row[k]:start?at(a,jointSection(a,k,l,x0)):at(b,jointSection(b,k,r,x1))
         const q=(k:number)=>start?at(b,k===0?r:k===mid?0:x1):at(a,k===0?l:k===mid?0:x0)
         const tri=(x:P,y:P,z:P)=>{v.push(...x,...(start?y:z),...(start?z:y))}
         for(const [first,last] of [[0,mid],[mid,n]]){

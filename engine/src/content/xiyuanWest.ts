@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: MIT
+import {artApproach} from './hs2East'
 import {inReturn,returnBlend,returnLevel,returnContacts} from './huashanReturn'
+import {routeContacts,routeCorrection,routeLevel,routeTree,sections} from './hs2Route'
+import {thirdWallContacts} from './hs2Dorm'
+import {clinicSkin} from './hs2StreetGrade'
+import {contacts as poolContacts} from './hs2Pool'
+import {teachRim} from './hs2Teaching'
+
 import {yardContacts,yardReturn,yardSkin,yardTree} from './xiyuanYard'
 import {rampLamp,rampTree,rampBayContacts,rampPostContact,rampPostInk,indexRampPost} from './xiyuanRampTurn'
 import {formerShore} from './huashanToe'
 import {cutBack12,hallContact,hallLamp,posts,poleLevel,quayPostContact} from './huashanTwelve'
 import type {StreetPost} from './streetFixtures'
 import {serviceWalls} from './huashanServiceReturn'
+import {basement13Contacts,basement13Fit} from './huashanThirteen'
 import {cycleBay,bayContacts,liftCourt,type Rise} from './huashanCycleBay'
 import {standWalls,innerLampContact} from './huashanCycleStands'
 import {kitchenSideContact,westStoneLift} from './xiyuanService'
@@ -15,7 +23,7 @@ import {kitchenSideContact,westStoneLift} from './xiyuanService'
 import type {ContactPage,ContactRow,SurfaceData} from './surface'
 import {bedAt,eastArea,eastLevel,forecourtLevel,quayWeight,endWalls,forkPost,lakeLip,lakeSegments,lip,plantedBank,railLevel,shoreSection,uphill,westYard} from './huashanLake'
 import {divisions,RoadRefinement,type Refinement} from './roadRefinement'
-import {front14Contacts,front14Drape} from './huashanFront14'
+import {front14Contacts,front14Drape,front14Pavement} from './huashanFront14'
 import {turnContacts} from './huashanBookTurn'
 import {stopContacts} from './huashanStop'
 import {stadiumContacts} from './huashanStadium'
@@ -24,8 +32,9 @@ import {sportsGrade,sportsWeight,sportsContacts} from './huashanSports'
 import {avenueContacts} from './huashanAvenue'
 import {walkContacts} from './huashanLakeWalk'
 import {spurContacts} from './huashanSpur'
+import {drapeSpur} from './huashanSpurProfile'
 import {parcelGrade} from './huashanParcelGrade'
-import {avenueArea,avenueGrade,benchWeight,avenuePosts,avenuePole,avenueTree,avenueTurf} from './huashanBench'
+import {avenueArea,avenueGrade,benchWeight,avenuePosts,avenuePole,avenueTree,avenueTurf,indexAvenueLamps} from './huashanBench'
 import {quayContacts,quaySurface} from './huashanQuay'
 import {dormitoryContacts} from './huashanBalconies'
 import {replaceOldFlight} from './huashanGarden'
@@ -78,7 +87,9 @@ export const stoneHeight=(s:number)=>benchHeight(s)+westStoneLift(s)
 const mix=(a:number,b:number,t:number)=>a+t*(b-a)
 const northRun=(x:number,z:number)=>x> -1250&&x< -1196.63&&z> -397&&z< -357&&Math.abs(.38*(x+1196.63)+.925*(z+387.91))<9.6
 const inside=(x:number,z:number)=>northRun(x,z)||inReturn(x,z)||(x>-1228&&x<-1164&&z>-520&&z<-372)||eastArea(x,z)||nearGate(x,z)||lakesideArea(x,z)||avenueArea(x,z)
-const cols=241,rows=232,x0=-1538,z0=-554
+// Preserve the original survey's window even as the second circuit
+// extends north of the checkpoint and east to Yuehan Road.
+const cols=496,rows=360,x0=-1538,z0=-668
 const lampPoints=[[-1204.67,-469.34],[-1203.23,-444.38],[-1190.50,-388.05],[-1201.28,-410.44],[-1219.24,-375.27]]
 // A short graded landing between the anchored lower entrance and the turn.
 // Its cross section blends back into the existing lake bank, never the water.
@@ -152,6 +163,10 @@ export class WestGrade{
     ]:[]
   }
   private offsets=new Int16Array(cols*rows)
+  private reshaped=new Set<number>()
+  private changedCell(x:number,z:number){
+    return this.reshaped.has(Math.floor((x-x0)*.5)+Math.floor((z-z0)*.5)*cols)
+  }
   private previous?:RoadRefinement
   private readonly lamps:number[]
   constructor(readonly surface:SurfaceData,attach:Attach){
@@ -168,13 +183,20 @@ export class WestGrade{
     this.court=data.layers?.fit?.file.sha256==='de5e09c3a8095a6c2f332d2a9a5c59ab8fa8ecf42392033f1197da7b01cf70ba'
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       const x=x0+2*i,z=z0+2*j
-      if(!inside(x,z)&&!approachMask(x,z)&&!sportsWeight(x,z))continue
+      const original=x<=-1058&&z>=-554&&z<=-92&&
+        (inside(x,z)||approachMask(x,z)||sportsWeight(x,z))
+      if(!original&&!this.court)continue
       const k=(z-h.z)/2*data.cols+(x-h.x)/2
-      if(data.wet[k>>3]&(1<<(k&7))||data.roads?.bridge(x,z))continue
       const from=data.grid[k],old=from*.01
-      const approach=x<=-1346?old:approachGround(x,z,design(x,z,old))
-      const y=Math.round(100*sportsGrade(x,z,old,approach))
-      if(from===y)continue
+      const base=original?sportsGrade(x,z,old,x<=-1346?old:approachGround(x,z,design(x,z,old))):old
+      const datum=original?Math.round(100*base):from
+      const y=this.court?Math.round(100*routeLevel(data,x,z,datum*.01)):datum
+      if(y===from||data.wet[k>>3]&(1<<(k&7))||data.roads?.bridge(x,z))continue
+      if(y!==datum){
+        const cell=cols*j+i
+        this.reshaped.add(cell);this.reshaped.add(cell-1)
+        this.reshaped.add(cell-cols);this.reshaped.add(cell-cols-1)
+      }
       this.offsets[cols*j+i]=y-from
       data.grid[k]=y
     }
@@ -191,29 +213,33 @@ export class WestGrade{
       const rows:Refinement[]=[],changes:[number,number,number][]=[]
       for(const [k,delta] of bed.spec.refine){
         const x=h.x+(k%width)*step,z=h.z+Math.floor(k/width)*step
-        if(!eastArea(x,z)&&!inReturn(x,z)&&!avenueArea(x,z)&&!approachMask(x,z)){
+        const refine=this.court&&routeCorrection(data,x,z)
+        if(!refine&&!eastArea(x,z)&&!inReturn(x,z)&&!avenueArea(x,z)&&!approachMask(x,z)){
           if(!revision.revised)rows.push([k,delta])
           continue
         }
         const a=(x-h.x)/h.step,b=(z-h.z)/h.step
         const prior=grade.offset(Math.floor(b)*data.cols+Math.floor(a),a%1,b%1)
         const profile=shoreSection(x,z)
-        const dy=avenueArea(x,z)?Math.round(prior*(1-benchWeight(x,z))):
+        const dy=refine?refine(x,z,prior):avenueArea(x,z)?Math.round(prior*(1-benchWeight(x,z))):
           Math.round(prior*(1-approachMask(x,z))*(1-profile.weight)*(1-quayWeight(x,z,profile.edge,profile.r))*(1-westYard(x,z))*(1-uphill(x,z).weight)*(1-returnBlend(x,z).w))
         if(revision.revised){
           if(dy!==prior)changes.push([k,prior,dy])
         }else if(dy)rows.push([k,dy])
       }
+      if(this.court&&revision.revised)teachRim(data,grade,changes)
       this.previous=grade
       if(!revision.revised)bed.grade=new RoadRefinement(data,rows)
       else if(changes.length)bed.grade=revision.revised(data,changes).grade
     }
     hall14Grade(data)
+    const roadRoots=new Set<number>()
     for(let k=0;k<data.trees.length;k+=6){
       const t=data.trees,x=t[k],z=t[k+2]
       // Match the original trunks at halls 11, 10, 9 and 7 to the
       // consecutive views at 24–36 s. Their forest entries move with them.
-      const shoreTree=avenueTree(x,z)??lakesideTree(x,z)??(
+      const revised=this.court?routeTree(x,z):undefined
+      const shoreTree=revised??avenueTree(x,z)??lakesideTree(x,z)??(
         Math.hypot(x+1005.9,z+430.9)<.04?[-1008.49551,-416.58478,3.45,8.16,0]:
         Math.hypot(x+1058.8,z+297.2)<.04?[-1046.618,-309.604,4.47,10.55,0]:
         Math.hypot(x+1049.4,z+313.9)<.04?[-1050.106,-316.144,4.53,9.86,0]:
@@ -226,9 +252,10 @@ export class WestGrade{
         Math.hypot(x+1032.22,z+287.54)<.04?[x,z,2.08,7.78,t[k+5]]:
         Math.hypot(x+1069.90,z+282.30)<.04?[-1067.2,-278.1,3.28,8.21,t[k+5]]:null)
       if(shoreTree){
+        if(revised)roadRoots.add(k/6)
         const [a,b,r,h,code]=shoreTree,old=data.cell(x,z),key=data.cell(a,b)
         data.forest.set(old,(data.forest.get(old)??[]).filter(i=>i!==k))
-        t[k]=a;t[k+2]=b;t[k+1]=data.height(a,b)-.08
+        t[k]=a;t[k+2]=b;t[k+1]=data.height(a,b)+(revised?(revised[5]??0):-.08)
         t[k+3]=r;t[k+4]=h;t[k+5]=code
         data.forest.set(key,[...(data.forest.get(key)??[]),k])
         continue
@@ -284,6 +311,7 @@ export class WestGrade{
         data.forest.set(key,[...(data.forest.get(key)??[]),k])
       }else t[k+1]+=this.delta(x,z)
     }
+    data.layers?.cuts?.relocateRoadRoots(roadRoots,data.trees)
     // The two films look both ways along these rows. Resize only mapped
     // trees identifiable against the pinned lamps and corners.
     for(const [id,radius,height] of [
@@ -343,6 +371,7 @@ export class WestGrade{
     place('xiyuan-sill',endWalls(this.court?cutBack12:0))
     if(this.court){
       serviceWalls(data,this.edges,place)
+      basement13Contacts(place)
       this.cycleRise=cycleBay(data)
       quayPostContact(place)
       bayContacts(data,place)
@@ -370,6 +399,7 @@ export class WestGrade{
     yardContacts(this,place)
     rampBayContacts(this.surface,place)
     indexRampPost(this.surface)
+    if(this.court)indexAvenueLamps(data)
     linkStreets(data)
     returnContacts(data,place)
     // The source lamp moves across the -1152 tile boundary. Index the
@@ -378,12 +408,23 @@ export class WestGrade{
     const next=data.pages.get(data.cell(-1148.92,-402.18))
     if(lampPage&&next&&!next.includes(lampPage))next.push(lampPage)
     this.parking=lakeParking(data,this.edges)
-    this.parking.forEach((car,j)=>place('xiyuan-parked-'+j,car.hull,false,car.atCourt?[0,car.hull.length]:undefined))
+    if(this.court)for(const part of sections){
+      if(part.parking)for(const car of part.parking(data)){
+        car.slab=true
+        this.parking.push(car)
+      }
+    }
+    // The one-metre network predates these bays. In particular the
+    // engineering wagon and the crossover by the No. 5 bend extend
+    // into mapped lanes. Use the same chamfered sides for both
+    // planning and contact, including where a car spans two tiles.
+    this.parking.forEach((car,j)=>place('xiyuan-parked-'+j,car.hull,false,
+      car.atCourt||car.inLane?[0,car.hull.length]:undefined))
     northContacts(data,place)
     gateContacts(place,(x,z)=>data.height(x,z))
     stadiumContacts(data,place)
     front14Contacts(data,this.edges,place)
-    stopContacts(data,place)
+    stopContacts(data,place,this.court)
     turnContacts(data,this.edges,place)
     parcelGrade(data,place)
     avenueContacts(data,place)
@@ -393,9 +434,17 @@ export class WestGrade{
     hall14Install(data,place)
     avenueIndex(data)
     lakesideShells(data,this.edges)
+    if(this.court)thirdWallContacts(this.edges)
     lakesideContacts((x,z)=>data.height(x,z),place)
     spurContacts(data,this.edges,(row,p)=>this.contacts(row,p))
     replaceOldFlight(data,this.edges)
+    if(this.court)routeContacts(data,(kind,points,support)=>{
+      // The survey graph predates the pool corner and the angled
+      // parking at Halls 4–7.
+      // Reuse the same compact walls for route planning and contact.
+      const street=!support&&/^hs2-outer-[1-5]-wall/.test(kind)
+      place(kind,points,support,street?[0,points.length]:undefined)
+    })
     linkDormWalks(data)
   }
   delta(x:number,z:number){
@@ -403,7 +452,7 @@ export class WestGrade{
     const i=(x-x0)/2,j=(z-z0)/2,k=Math.floor(i)+Math.floor(j)*cols
     const a=i%1,b=j%1,d=this.offsets
     let dy=d[k]+a*(d[k+1]-d[k])+b*(d[k+cols]-d[k])+Math.max(0,a+b-1)*(d[k]-d[k+1]-d[k+cols]+d[k+cols+1])
-    if(this.previous&&(eastArea(x,z)||inReturn(x,z)||avenueArea(x,z)||approachMask(x,z))){
+    if(this.previous&&(eastArea(x,z)||inReturn(x,z)||avenueArea(x,z)||approachMask(x,z)||(this.court&&routeCorrection(this.surface,x,z)))){
       const {shape,cols,layers}=this.surface
       const cell=Math.floor((x-shape.x)/2)+Math.floor((z-shape.z)/2)*cols
       dy+=(layers?.roadbed?.grade?.offset(cell,a,b)??0)-this.previous.offset(cell,a,b)
@@ -426,7 +475,29 @@ export class WestGrade{
     const [x,z]=xz(s,t)
     return [x,this.surface.height(x,z)+.066+h,z]
   }
+  // Preserve the signed travel pack and its save compatibility. Only a
+  // map with the live survey installed can replace the old landing Y.
+  travelFoot(id:string,x:number,z:number){
+    // The widened pool lane now covers the original grass landing at
+    // the engineering side steps. Keep its surveyed XZ and face the
+    // same doorway, with the sole on the finished concrete.
+    if(this.court&&id==='campus.engineering')
+      return this.surface.levels(x,z).find(q=>q.id.startsWith('surface.hs2-pool-drive-deck-'))?.y
+    // The bank, parcel apron and top turn share the installed paving.
+    if(this.court&&(id==='huashan.apron'||id==='huashan.bank'||id==='huashan.bend'))
+      return this.surface.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-lower-paving.'))?.y
+    if(!this.court||id!=='district.westgate.inside')return
+    return this.surface.levels(x,z).find(q=>q.id.startsWith('surface.hs-avenue-survey-gate.'))?.y
+  }
   pavement(x:number,z:number){
+    if(this.court){
+      for(const part of sections){
+        const y=part.pavement?.(this.surface,x,z)
+        if(y!==undefined)return y
+      }
+      const bend=front14Pavement(this.surface,x,z)
+      if(bend!==undefined)return bend
+    }
     const walk=pedestrianFloor(this.surface,x,z)
     if(walk!==undefined)return walk
     // The south turn is supported by the new surface over the old bed.
@@ -445,8 +516,13 @@ export class WestGrade{
     return streetY(this.surface,x,z)-.003
   }
   contacts(row:ContactPage,p:Float32Array){
+    if(this.court&&row.kind.startsWith('art24-')){
+      const revised=artApproach(row,p)
+      if(revised)return revised
+    }
+    if(this.court)for(const part of sections)part.contact?.(row,p,this)
     hall14Contact(row,p)
-    avenuePosts(row.kind,p)
+    avenuePosts(row.kind,p,this.court)
     eastContact(row,p)
     avenueRetrofit(row,p)
     if((row.kind==='building'||row.kind==='floor'||row.kind==='footing'||row.kind==='retaining'||
@@ -459,6 +535,7 @@ export class WestGrade{
     }
     if(this.court){
       hallContact(row.key,p)
+      basement13Fit(row.key,p)
       liftCourt(row.key,p,this.cycleRise)
       innerLampContact(row.key,p)
     }
@@ -494,9 +571,20 @@ export class WestGrade{
       }
       return p
     }
-    if(row.x>=-1568&&row.x<=-1312&&row.z>=-448&&row.z<=-96)sportsContacts(row.kind,p)
+    if(row.x>=-1568&&row.x<=-1312&&row.z>=-448&&row.z<=-96){
+      sportsContacts(row.kind,p)
+      if(this.court)p=poolContacts(row,p)
+    }
     if(!lamp&&!land&&row.kind!=='wall-ground'&&row.kind!=='retaining'&&row.kind!=='wall-urban_near')return p
-    if(row.x< -1376||row.x> -1080||row.z< -576||row.z> -224)return p
+    if(row.x< -1376||row.x> -1080||row.z< -576||row.z> -224){
+      if(this.court&&land&&row.x>=-1440&&row.x<=-544&&row.z>=-704&&row.z<=64){
+        for(let j=0;j<p.length;j+=3){
+          const x=p[j],z=p[j+2]
+          if(this.changedCell(x,z))p[j+1]+=this.delta(x,z)
+        }
+      }
+      return p
+    }
     for(let i=0;i<p.length;i+=3){
       const x=p[i],z=p[i+2],dy=lamp?this.lamp(x,z):this.delta(x,z)
       if(row.kind==='wall-ground'&&sportsWeight(x,z))continue
@@ -565,8 +653,9 @@ export class WestGrade{
     return paved(x,z)?streetY(this.surface,x,z)-.109:plantedBank(x,z,old)
   }
   drape(p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
+    if(this.court)for(const part of sections)part.drape?.(this.surface,p,ink,ox,oy,oz,q,band)
     eastDrape(this.surface,p,ink,ox,oy,oz,q,band)
-    avenuePole(p,ink,ox,oy,oz,q)
+    avenuePole(p,ink,ox,oy,oz,q,this.court)
     hall14Drape(this.surface,p,ink,ox,oy,oz,q)
     front14Drape(p,ink,ox,oy,oz,q)
     drape19(p,ink,ox,oy,oz,q,this.surface)
@@ -600,12 +689,30 @@ export class WestGrade{
       }
     }
     const span=32768*q
-    if(ox+span< x0||ox-span> -1068||oz+span< z0||oz-span> -230)return
+    if(ox+span<x0||ox-span> -548||oz+span<z0||oz-span>50)return
+    const original=ox-span<=-1068&&oz+span>=-554&&oz-span<=-230
     // WSP cut land, old road underlay, stone kerbs and posts. Do not
     // stretch the original hall, any imported windows or other architecture.
     for(let k=0,j=0;k<p.length;k+=3,j+=4){
       const x=ox+q*p[k],z=oz+q*p[k+2]
       const kind=ink[j+3],rgb=(ink[j]<<16)+(ink[j+1]<<8)+ink[j+2]
+      if(this.court&&kind===5){
+        const y=clinicSkin(this.surface,x,z)
+        if(y!==undefined&&Math.abs(oy+q*p[k+1]-y)<.23){
+          const to=Math.round((y-oy)/q)
+          if(to>=-32768&&to<=32767){p[k+1]=to;continue}
+        }
+      }
+      // Only the survey ground follows a new cut. A balcony or a roof
+      // sharing its footprint must stay on the building's own datum.
+      // The sports overlay owns the whole transition including its graded fringe.
+      if(this.court&&this.changedCell(x,z)&&!sportsWeight(x,z)&&(!original||!inside(x,z))&&
+          (kind===4||kind===5||rgb===0x99b761||rgb===0xb5ad99||rgb===0xb3ab92||rgb===0x797b77||rgb===0xaeaa99)){
+        const to=p[k+1]+Math.round(this.delta(x,z)/q)
+        if(to>=-32768&&to<=32767&&Math.abs(oy+to*q-this.surface.height(x,z))<.95)p[k+1]=to
+        continue
+      }
+      if(!original)continue
       // The kitchen-side kerb spans the seam between land and ground.
       // Both borders of each long slab share the centreline crossfall.
       if(band===0&&rgb===0xb5ad99&&kind===0&&x>=-1198.81&&x<=-1197.19&&
@@ -738,6 +845,7 @@ export class WestGrade{
       if(to<-32768||to>32767)continue
       if(lamp||Math.abs(oy+to*q-this.surface.height(x,z))<.95)p[k+1]=to
     }
+    drapeSpur(this.surface,p,ink,ox,oy,oz,q)
   }
 }
 // Survey frame in scripts/inspection/hs1113/west.py. The native cover

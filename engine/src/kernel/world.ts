@@ -7,6 +7,8 @@ import {envelope} from '../content/lathe'
 import {strokeAt} from '../systems/swimming'
 import {onCoping} from './copingFoot'
 import {onCourtEdge} from './courtFoot'
+import {huashanCourtFooting} from './huashanCourtRecovery'
+import {enclosedArrival} from './fiveRecovery'
 import {yuquanShoulder} from './yuquanUpgrade'
 import {playerSensorPoint} from './zones'
 import {History,matches,type Fact,type Origin} from './events'
@@ -23,7 +25,7 @@ import {tailShape,gateTicks} from './vehicleShell'
 import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
-import {disband,fallenInReach,liftBins,looseBins,rightBins,patrol,reverseTrain,settleLoose,startCollection} from '../systems/collection'
+import {disband,fallenInReach,liftBins,looseBins,rightBins,patrol,releaseBin,reverseTrain,settleLoose,startCollection} from '../systems/collection'
 import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {hailPoint} from '../systems/shuttleCall'
 import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
@@ -49,10 +51,12 @@ import {startCycle,tickSky,selectPace,forecast} from '../systems/clock'
 import {advanceWeather,fairWeather,tractionLoss,type Climate,type Season} from '../systems/weather'
 import {Rhythm} from '../systems/rhythm/session'
 import {actorDecision,actorState,type ActorContext} from '../systems/actor'
-import {upgrade,recoverApron,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
+import {checkpointRule,upgrade,recoverApron,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
 import {parkAtEntries} from './entryUpgrade'
 import {Applications} from '../systems/apps'
 import {openingStride,stride} from '../systems/stride'
+import {sandFor} from '../systems/sand'
+import {SandFooting,sandSupport} from '../systems/sandFooting'
 import {advanceFacing,face,handYaw} from '../systems/facing'
 import {Space} from '../systems/space'
 import {Locality} from '../systems/locality'
@@ -139,6 +143,7 @@ export class World{
   readonly football:Football
   readonly society:Community
   readonly physics:Physics
+  readonly sand?:SandFooting
   private readonly resident:TransferSpace
   private readonly boardingHint=new BoardingHint()
   readonly defs=new Map<string,Entity>()
@@ -236,6 +241,53 @@ export class World{
     this.recording={version:def.version,ticks:0,steps:[]}
     const spawn=this.landing(this.defs.get(def.spawn)!)
     this.physics=new Physics(def,spawn.p)
+    // Keep landing, guidance and the simulated actor on the same installed
+    // surface. Never amend the shared definition or a saved actor here.
+    const west=this.physics.stream?.data.west
+    if(west)for(const [i,e] of this.anchors.entries()){
+      const [x,,z]=e.p,y=west.travelFoot(e.id,x,z)
+      if(y===undefined)continue
+      const live:Entity={...e,p:[x,y,z]}
+      this.anchors[i]=live
+      this.defs.set(e.id,live)
+    }
+    // The shared entrance to the four Teaching II bays follows the
+    // lower Engineering road and then climbs back to the parking apron.
+    // Keep the authored turns and the original signed vehicle catalogue.
+    const street=this.physics.stream?.data
+    if(west&&street&&street.levels(-1216,-180).some(q=>q.id.startsWith('surface.hs2-engineering-road-'))){
+      const aisle=([x,,z]:Vec):Vec=>{
+        const road=street.levels(x,z).find(q=>q.id.startsWith('surface.hs2-engineering-road-'))
+        return [x,road?.y??street.height(x,z),z]
+      }
+      for(const [i,e] of this.rides.entries()){
+        const ride=e.ride,access=ride?.access
+        if(!e.id.startsWith('fleet.street.teaching-')||!ride?.cabin||!access?.trail?.length)continue
+        const trail=access.trail.map(aisle)
+        // The apron falls across the back wheels of the hatch and
+        // sedan. Seat each axle at the midpoint of its two contacts.
+        const yaw=e.yaw??0,oldPitch=ride.parkPitch??0
+        const foot=vehicleFoot(e.p,ride,yaw,oldPitch),half=ride.cabin.track/2
+        const axle=(z:number)=>{
+          const wheel=(x:number)=>aisle(vadd(foot,toVehicle([x,0,z],yaw,oldPitch)))[1]
+          return (wheel(-half)+wheel(half))/2
+        }
+        const front=ride.frontHub![2],back=ride.rearHub![2],yf=axle(front),yb=axle(back)
+        const pitch=Math.asin((yf-yb)/(back-front))
+        foot[1]=yf+front*Math.sin(pitch)
+        const p=vehicleBody(foot,ride,yaw,pitch)
+        const live:Entity={...e,p,ride:{...ride,parkPitch:pitch,access:{...access,trail,entry:trail[trail.length-1]}}}
+        // This is the installed parking pose. Subsequent warps and saves
+        // are compared with it, including a return to the original stall.
+        const q=vehicleQ(yaw,pitch)
+        this.physics.warp(e.id,p,q)
+        this.physics.fleet.fitBay(live,q,pitch)
+        this.rides[i]=live
+        this.defs.set(e.id,live)
+      }
+    }
+    const bed=sandFor(this)
+    if(bed)this.sand=new SandFooting(bed,personMass,this.physics.world,c=>this.physics.id(c))
     this.resident=residentTransfers(this.physics)
     this.locality=new Locality(def,this.physics.stream?.data.roads)
     this.seats=new SeatIndex(ents,this.physics)
@@ -273,7 +325,7 @@ export class World{
   // that fact until a real drive or warp changes a physics transform.
   private waterParking?:Set<string>
   private spatial?:Space
-  get space(){return this.spatial??=new Space(this)}
+  get space():Space{return this.spatial??=new Space(this)}
   get actor(){return this.state.actor}
   private driveType?:typeof WristDrive
   private reel?:WristDrive
@@ -1018,7 +1070,9 @@ export class World{
     physics.ensure(dest.p)
     const float=physics.waterAt(dest.p),off=a.device?.offhand
     if(!physics.canStand(dest.p,a.held??undefined,0,off?[off.id]:[]))return 'landing-blocked'
-    if(!physics.support(dest.p,.28,.34)&&!(float&&float.depth>=1.035)){
+    const support=physics.support(dest.p,.28,.34)
+    if(huashanCourtFooting(support)||enclosedArrival(this,dest.p,support))return 'landing-blocked'
+    if(!support&&!(float&&float.depth>=1.035)){
       // Only a previously recorded stance can be supported by the
       // narrow stone edge. A shared visit still requires a floor.
       if(dest!==a.returnPoint&&dest!==s.lastSafe)return 'landing-blocked'
@@ -2339,6 +2393,18 @@ export class World{
     })
   }
   private trafficContact(a:Entity,id:string,incoming:Vec,occupied:boolean,cause?:number){
+    const p=this.physics
+    if(p.wheelieBins.has(id)){
+      const speed=norm(incoming)
+      if(speed<.02||!releaseBin(this,id))return false
+      const body=p.object(id),dir=mul(incoming,1/speed)
+      const closing=speed-dot(p.velocity(id),dir)
+      if(closing>0){
+        const impulse=mul(dir,body.mass()*Math.min(4.5,closing*.86))
+        body.applyImpulseAtPoint(xyz(impulse),xyz(vadd(p.p(id),[0,1,0],.29)),true)
+      }
+      return true
+    }
     const b=this.defs.get(id)
     if(!b?.ride||!this.impactReceiver(id,a.id))return false
     this.collisions.push({a,b,incoming,occupied,cause})
@@ -2689,6 +2755,10 @@ export class World{
     a.stride=next.phase
     if(next.foot!=='left'&&next.foot!=='right')return
     const point=vadd(a.p,right(yaw),next.foot==='left'?-.094:.094)
+    if(this.sand&&!a.riding&&!a.transition&&!a.seated&&!a.righting&&!a.water){
+      const patch=this.sand.probe(a.p[0],a.p[2],a.p[1])
+      if(patch&&!patch.rigid)this.sand.strike(point[0],point[2],yaw,speed)
+    }
     this.shoeContact(next.foot,point,speed,dot(forward(yaw),step)*HZ,dot(right(yaw),step)*HZ,a.facing?.rate??0,a.p)
   }
   /** An external stride solver owns both the planted shoe and the cue.
@@ -2703,9 +2773,10 @@ export class World{
     const a=this.actor
     const floor=this.physics.footprint(point,a.held)??(fallback&&this.physics.footprint(fallback,a.held))
     if(!floor)return
-    const at:Vec=[point[0],floor.y,point[2]]
+    const sand=!a.riding&&!a.transition&&!a.seated&&!a.water&&sandSupport(this,point,floor)
+    const at:Vec=[point[0],sand?sand.height:floor.y,point[2]]
     const depth=a.water?.depth??0
-    this.emit('actor.footstep','player',floor.id,{at,surface:this.surfaceAt(floor.id,at),foot,speed,
+    this.emit('actor.footstep','player',floor.id,{at,surface:sand?sand.rigid?'rubber':'soil':this.surfaceAt(floor.id,at),foot,speed,
       longitudinal,lateral,turnRate,
       depth,...(a.water?{water:a.water.id}:{}),
       wet:depth>0?1:this.state.weather.covered?0:this.state.weather.rain})
@@ -2744,11 +2815,13 @@ export class World{
   private walk(){
     const a=this.actor,m=a.stumble?rest():a.motion
     const q=this.physics.water.at(a.p[0],a.p[2],a.p[1]),fluid=q&&wade(a,q)
+    const sand=fluid?undefined:this.sand
+    const previousSand=a.grounded?sand?.probe(a.p[0],a.p[2],a.p[1]):undefined
     const match=this.state.football
     const approachBall=match?.set||this.state.footRun?this.football.restartVelocity():undefined
     const runUp=match&&(match.phase==='play'||match.phase==='out')||this.state.training&&!match?(m.sprint?1.31:1.51):1
     const low=crouchDepth(a)
-    const limitSpeed=footSpeed(m.sprint,low)*runUp*(a.held?.84:1)*(fluid?.speed??1)
+    const limitSpeed=footSpeed(m.sprint,low)*runUp*(a.held?.84:1)*(fluid?.speed??1)*(1-(previousSand?.drag??0))
     const speed=limitSpeed/Math.max(1,Math.hypot(m.forward,m.right))
     const line=a.tether&&this.reel?.cable()
     const ballistic=!a.grounded&&Math.hypot(a.v[0],a.v[2])>Math.max(6,speed+.15)
@@ -2799,6 +2872,31 @@ export class World{
     if(limit){a.v[0]=a.v[2]=d[0]=d[2]=0;this.obstruction(limit,'boundary')}
     const result=this.physics.move('player',d,a.held,this.blocked)
     for(const hit of result.impacts)if(hit.id!==this.blocked)this.impact(hit.id,'player',hit.relative,()=>hit)
+    // Keep the controller's horizontal sweep and impacts. A deforming top
+    // can stop a falling sole before it reaches the rigid ground underneath.
+    let finish:'soil'|'rubber'|undefined
+    if(sand&&a.v[1]<=0){
+      const x=a.p[0]+result.d[0],y=a.p[1]+result.d[1],z=a.p[2]+result.d[2]
+      const surface=sand.probe(x,z,y)
+      if(surface&&(a.grounded||y<=surface.height)){
+        const speed=Math.hypot(result.d[0],result.d[2])*HZ
+        const height=sand.support(surface,x,z,a.facing?.yaw??a.yaw,speed,a.grounded?0:-a.v[1])
+        result.d[1]=height-a.p[1]
+        this.physics.follow([x,height,z])
+        result.grounded=true
+        finish=surface.rigid?'rubber':'soil'
+      }else if(previousSand&&!result.grounded){
+        // The raised lip is within an ordinary step down. Only snap back
+        // to the same field, never to a lower deck or over a ledge.
+        const floor=this.physics.footprint([x,y,z],a.held)
+        if(floor&&sand.layer(floor.id,floor.y)){
+          result.d[1]=floor.y+.012-a.p[1]
+          this.physics.follow(vadd(a.p,result.d))
+          result.grounded=true
+        }
+      }
+    }
+    if(!finish)this.sand?.release()
     // A freshly resident floor can miss a single broad-phase sweep after
     // loading a save or crossing a tile seam. Resolve the actual support at
     // the new feet inside two controller skins, including pending triangles.
@@ -2830,7 +2928,7 @@ export class World{
       // Reload the stance foot on impact. An airborne stride frozen just
       // shy of toe-off must not trigger a second strike on the same tick.
       if(a.stride!==undefined)a.stride=a.stride<.5?0:.5
-      this.emit('actor.landed','player',floor?.id,{speed:-a.v[1],at,surface:this.surfaceAt(floor?.id,at)},this.causes.jump)
+      this.emit('actor.landed','player',floor?.id,{speed:-a.v[1],at,surface:finish??this.surfaceAt(floor?.id,at)},this.causes.jump)
     }
     if(!a.grounded&&result.grounded&&a.v[1]<=0&&a.flight?.launch&&!fluid)this.reel?.land(vadd(a.p,result.d))
     if(result.grounded&&a.v[1]<=0)delete this.causes.jump
@@ -3298,7 +3396,7 @@ export class World{
       const before=new Map(p.dynamic.map(id=>[id,p.p(id)] as const))
       const speeds=new Map(p.pushables().map(id=>[id,p.velocity(id)]))
       if(s.collection?.lifting)rightBins(s,p,this.emit.bind(this))
-      if(s.collection&&p.looseBins.size)looseBins(s.collection,p)
+      if(s.collection&&p.looseBins.size)looseBins(s.collection,this)
       if(this.convoy&&s.collection)this.convoy.advanceCollection(s,p,this.emit.bind(this),a.riding?this.defs.get(a.riding):undefined)
       else if(this.settling&&s.collection&&!this.savedTow){
         this.settling=settleLoose(s.collection,p)?this.settling-1:0
@@ -3468,7 +3566,7 @@ export class World{
     if(input?.format!==1||input.map!==this.def.id)return 'incompatible'
     if(input.version===this.def.version)return 'exact'
     if(this.def.compatibility&&input.compatibility===this.def.compatibility)return 'presentation'
-    if(this.def.upgrades?.some(u=>u.from.includes(input.compatibility??'')))return 'upgrade'
+    if(checkpointRule(this.def,input))return 'upgrade'
     return 'incompatible'
   }
   // Explicit player migration only. Transactions and recordings still
@@ -3561,6 +3659,8 @@ export class World{
     this.events.restore(data.seq,data.transient?.parents)
     this.events.retain([...this.society.causes(),s.football?.cause])
     this.wakes.clear()
+    this.sand?.release()
+    this.sand?.bed.reset()
     this.motorTransfer=undefined
     this.movement?.restored?.()
     this.recording.ticks=0;this.recording.steps=[];delete this.recording.truncated;this.recording.base=this.save()

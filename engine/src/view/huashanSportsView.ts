@@ -40,13 +40,16 @@ export function sportsWsp(grade:WestGrade,p:Int16Array,ink:Uint8Array|Float32Arr
     // A grid triangle can extend past the analytic weight. Carry its
     // continuous height through every copy of the outer turf vertex.
     const shoulder=band===0&&material===0&&ink[j+3]===4&&trackShoulder(x,z,grade.surface.shape.step)
-    if(!k&&!shoulder)continue
+    // The tiled return towards Hall 20 extends outside the level court.
+    // Its signed stone and edging follow the pool approach, like the GLB.
+    const paving=band===0&&(ink[j+3]===pathStone[3]||ink[j+3]===roadCoats[2][3])
+    const apron=grade.court&&paving&&material===0&&x> -1380&&x< -1366&&z>=-132&&z< -116
+    if(!k&&!shoulder&&!apron)continue
     const kind=ink[j+3],rgb=(ink[j]<<16)+(ink[j+1]<<8)+ink[j+2]
     const soil=band===0&&material===0&&(kind===4||kind===5||kind===7||kind===9||
       rgb===0x99b761||rgb===0xb3ab92||rgb===0x797b77||rgb===0xaeaa99)
     // RoadOverlay has already applied the stone and coping finishes
     // to pool-walk. Both must follow the grade of the adjoining paving.
-    const paving=band===0&&(kind===pathStone[3]||kind===roadCoats[2][3])
     const road=material===0&&(paving||rgb===0xb5ad99||rgb===0xe2dfa9||rgb===0x797b72)
     const y=oy+q*p[i+1]
     if(!soil&&!road&&(z> -128||x> -1330))continue

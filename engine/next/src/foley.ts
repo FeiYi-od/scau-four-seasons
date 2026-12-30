@@ -65,6 +65,8 @@ const sat=(n:number)=>Math.max(0,Math.min(1,n))
 const rand=(a:number,b:number)=>a+Math.random()*(b-a)
 const aim=(p:AudioParam,v:number,t:number,k=.055)=>{p.setTargetAtTime(v,t,k)}
 const tau=2*Math.PI
+// Speed at the top of each simulated forward gear, in km/h.
+const raceShift=[112,153,192,226,259,289,320,350]
 
 // Blend the last portion of a recorded bed back into the head. The circular
 // splice lets independent tyre and wind playback rates change continuously.
@@ -448,10 +450,13 @@ export class Foley {
         pedals:{crank:pedalRate,hub:Math.abs(pedalRate)<.015?turns:0,rear:true,ground:!!support}}:undefined
     },cycle?near:0,t)
     if(this.material&&combustion&&!this.engine)this.engine=new Combustion(c,m.car,this.material,aim,t)
-    const scale=heavy?3.84:kind==='race'?8.4:6.8
-    if(v>(this.gear+1)*scale&&this.gear<5){this.gear++;this.changing=t}
-    else if(v<this.gear*scale-.84&&this.gear>0)this.gear--
-    const rpm=(heavy?654:785)+(heavy?1510:kind==='race'?6250:3470)*sat(v/scale/(1+this.gear*.74))
+    const race=kind==='race',scale=heavy?3.84:6.8
+    const up=race?raceShift[this.gear]/3.6:(this.gear+1)*scale
+    const down=race?(raceShift[this.gear-1]??0)/3.6-2:this.gear*scale-.84
+    if(v>up&&this.gear<(race?raceShift.length-1:5)){this.gear++;this.changing=t}
+    else if(this.gear>0&&v<down)this.gear--
+    const revs=race?v*3.6/raceShift[this.gear]:v/scale/(1+this.gear*.74)
+    const rpm=(heavy?654:785)+(heavy?1510:race?6250:3470)*sat(revs)
     this.engine?.bed(combustion?{rpm,gear:this.gear+1,load:t-this.changing<.14?.035:load,heavy,inside}:undefined,
       near*(inside||v>.09?1:0),t)
     const electric=!cycle&&!cart&&!combustion

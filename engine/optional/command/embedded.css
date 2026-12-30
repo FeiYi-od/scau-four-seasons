@@ -1,0 +1,23 @@
+/* Scoped to the optional module's ShadowRoot. The campus owns the WebGL view. */
+.wsc-surface,.wsc-surface #game{background:transparent!important}
+.wsc-surface,#game,#view,#overlay{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#overlay{pointer-events:none}
+#opening{position:absolute;inset:0;z-index:220;display:grid;place-items:center;color:#f5e4af;background:radial-gradient(ellipse at 50% 30%,#304d38,#0d1813);font-size:15px;letter-spacing:1px;margin:0}
+#campusExit{background:#16261e;color:#f6db9e;border-color:#b89e6559;gap:4px}
+#campusExit:hover,#campusExit:focus-visible{background:#41513a;color:#ffeec0;border-color:#e9ce8b}
+.wsc-surface>#campusExit{position:fixed;z-index:245;right:var(--edge);top:15px;padding:7px 12px}
+#prep #campusExit svg{display:none}
+#hud #identity #campusExit{height:29px;flex:none;padding:0 7px}
+#hud #identity #campusExit svg{width:17px;height:17px;display:block}
+@media(max-width:1550px){
+ #hud #identity #campusExit{width:27px;padding:0;justify-content:center}
+ #hud #identity #campusExit span{display:none}
+}
+@media(max-width:1360px){
+ .wsc-surface.hoi-mode #hud #identity #lobby,.wsc-surface.hoi-mode #hud #identity #system13{padding-inline:5px}
+ .wsc-surface.hoi-mode #hud #identity #campusExit{width:25px}
+}
+@media(max-width:785px){
+ #hud #identity #campusExit{height:27px}
+ .wsc-surface.hoi-mode #hud #identity{overflow-x:auto;justify-content:safe center;scrollbar-width:none}
+}

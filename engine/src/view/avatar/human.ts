@@ -484,7 +484,7 @@ export function makeHuman(data:ArrayBuffer,beforeFit?:()=>void){
     return ()=>{g.setDrawRange(start,length);helmet.visible=visor}
   })
   const foldStrap=(amount:number)=>{helmet.morphTargetInfluences![0]=amount}
-  return {root,rig,foldStrap,saddleHelmet,firstPerson,fitEye,sizes:target,ready,setModel,mountModel,detachModel,personalHelmet,
+  return {root,rig,skeleton,foldStrap,saddleHelmet,firstPerson,fitEye,sizes:target,ready,setModel,mountModel,detachModel,personalHelmet,
     setOutfit,setComplexion,setMask,setLine:kit.setLine,setPortrait,
     posePortrait(time:number,left:number,right:number,gear:number){
       // A fitted sleeve may own a manual matrix. Finalise the driver's

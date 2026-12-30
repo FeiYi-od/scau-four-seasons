@@ -38,6 +38,13 @@ export class Controls{
    const shared=()=>!!hud.roomRide?.()
    const roomUse=()=>!!native.onRoomRide?.()
    const roomDriver=()=>!!view.w?.guestFleet
+   // Mouse motion belongs to the displayed frame. Waiting for a 60 Hz
+   // motor tick stacks two or more turns on high refresh displays.
+   native.onMovementLook=(dx,dy)=>{
+     if(blocked()||campus()||this.freeLook())return false
+     this.turn(game(),dx,dy)
+     return true
+   }
    native.onMovementKey=code=>{
      if(blocked())return false
      const s=game()
@@ -45,7 +52,9 @@ export class Controls{
      // be assigned by the server, before any local passenger shortcut.
      if((code==='KeyF'||code==='KeyE'&&shared())&&roomUse())return true
      if(campus()||(['KeyE','KeyF','KeyG','KeyR','KeyB','KeyY','KeyX'].includes(code)&&activity(code==='KeyG')))return false
-     const common:Record<string,string>={KeyE:'use',KeyF:roomDriver()?'use':'rear',KeyB:'horn',KeyN:'low',
+     const rear=code==='KeyF'&&!roomDriver()&&!s.onBoard&&
+       (native.usingPad||native.keys.has('ShiftLeft')||native.keys.has('ShiftRight'))&&s.prompt().passenger
+     const common:Record<string,string>={KeyE:'use',KeyF:rear?'rear':'use',KeyB:'horn',KeyN:'low',
        KeyX:s.nearDoor!==undefined?'close':'cancel',Space:'jump',KeyY:'seat',KeyG:'lights'}
      const action=common[code]
      if(action==='horn'&&(!s.ride||s.rear))return false
@@ -121,14 +130,14 @@ export class Controls{
    const {label:hint,boarding,passenger,cycle}=s.prompt()
    const kind=s.parked?.kind??s.mount?.kind
    const icon=kind==='bus'?'bus':kind==='bike'||kind==='board'?'bike':kind==='cart'||kind==='trike'?'cart':'car'
-   if(hint)actions.push({id:'use',key:'E',icon:car?'leave':boarding?icon:'ride',label:hint,context:hint!=='取消'&&(!s.ride||Math.abs(s.car.speed)<.2)})
+   if(hint)actions.push({id:'use',key:car||boarding?'F':'E',icon:car?'leave':boarding?icon:'ride',label:hint,context:hint!=='取消'&&(!s.ride||Math.abs(s.car.speed)<.2)})
    if(s.ride&&!s.trip){
      if(!s.rear){
        actions.push({id:'brake',key:'空格',icon:'brake',label:'刹车',hold:true},
          {id:'horn',key:'B',icon:'bell',label:'鸣笛'},{id:'lights',key:'G',icon:'day',label:'车灯'})
      }
    }else if(!car){
-     if(passenger&&!sharedDriver)actions.push({id:'rear',key:'F',icon:'bench',label:passenger})
+     if(passenger&&!sharedDriver)actions.push({id:'rear',key:'Shift+F',icon:'bench',label:passenger})
      if(cycle&&(!sharedDriver||!passenger))actions.push({id:'seat',key:'Y',icon:'switch',label:'换座'})
      if(s.nearDoor!==undefined)actions.push({id:'close',key:'X',icon:'door',label:'关门'})
      if(!s.shutting){
@@ -138,19 +147,19 @@ export class Controls{
    }
    return {actions,boarding,speed:s.ride?s.car.speed:undefined,vehicle:s.ride?s.mount?.name??'So7':undefined,act:this.act}
  }
+ private turn(game:Game,dx:number,dy:number){
+   this.yaw-=dx
+   // Both lenses use the same world aim, including rooftop tethers.
+   const gaze=exchangePitch(this.pitch,this.first)-dy
+   const upper=this.canAim()&&!game.onBoard?1.12:.74
+   this.pitch=exchangePitch(clamp(gaze,-1.25,upper),this.first)
+   this.lastLook=game.time
+ }
  input(game:Game):Input{
    this.clock=game.time
    const n=this.native
    const sample=n?.motionSample(game.ride&&!game.rear,1/motionHz)
-   if(sample&&(sample.dx||sample.dy)){
-     this.yaw-=sample.dx
-     // Tethers can target rooftops. Clamp the world aim before mapping
-     // back to the view, so changing lenses cannot lose the high target.
-     const gaze=exchangePitch(this.pitch,this.first)-sample.dy
-     const upper=this.canAim()&&!game.onBoard?1.12:.74
-     this.pitch=exchangePitch(clamp(gaze,-1.25,upper),this.first)
-     this.lastLook=game.time
-   }
+   if(sample&&(sample.dx||sample.dy))this.turn(game,sample.dx,sample.dy)
    if(sample)this.distance=sample.zoom
    const key=(...v:string[])=>Number(v.some(k=>n?.keys.has(k)))
    const x=sample?.x??0,y=sample?.y??0

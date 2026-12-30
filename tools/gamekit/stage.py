@@ -29,6 +29,8 @@ def preflight(pages, updates):
     report = capacity.measure(updates, capacity.folder(pages))
     print(f'预计整站 {report["projected"]/capacity.MIB:.2f} MiB，'
           f'余量 {report["headroom"]/capacity.MIB:.2f} MiB')
+    if report["downloads"]:
+        raise ValueError("请将下载包发布到 GitHub Releases，未写入官网")
     if report["headroom"] < 0:
         raise ValueError("超出官网容量预算，未写入。请检查新增文件和保留的旧版本")
 

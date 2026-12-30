@@ -1,4 +1,5 @@
 import {paving as metric} from '../content/landscape'
+import {squareFinish} from '../content/hs2Inner'
 import {laneHeader,laneColour} from './grounds/lanes'
 import {finishHeader,finishStone} from './sitePaint'
 import {meadow,paving,shade,soil} from './groundPaint'
@@ -229,6 +230,7 @@ ${laneColour}
   #ifndef LABEL
     if(lathe>.5){
 ${latheLighting}
+${squareFinish}
     }else if(k==107.){
       // Worn cast concrete. Keep the fine aggregate under the larger
       // clouding and avoid a glossy highlight in the tree shade.

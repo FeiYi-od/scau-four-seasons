@@ -112,6 +112,23 @@ class Scope(unittest.TestCase):
         full_note = review["brief"](self.plan(full=True), "0" * 40, "1" * 40)
         self.assertIn("站点几何与步行", full_note)
 
+    def test_campus_interactions_and_save_migrations_are_terrain_regressions(self):
+        for name in ("hs2-inner-ride", "huashan-approaches", "sand", "sand-view",
+                     "sand-walking", "site-upgrade", "art24", "southwest-walk"):
+            path = "engine/tests/" + name + ".test.ts"
+            self.assertEqual(review["discovered_case"](path), "node", name)
+            self.assertTrue(self.plan(path)["terrain"], name)
+        self.assertIsNone(review["discovered_case"]("engine/tests/sandbox.test.ts"))
+
+    def test_installed_campus_changes_also_work_without_a_new_asset(self):
+        for path in ("engine/src/content/hs2East.ts", "engine/src/view/hs2Pool.ts"):
+            result = self.plan(path)
+            self.assertTrue(result["terrain"] and result["pair"], path)
+        for path in ("engine/src/systems/sandRim.ts", "models/southwest-walk/gate.mjs",
+                     "engine/next/src/project.ts"):
+            self.assertTrue(self.plan(path)["terrain"], path)
+        self.assertFalse(self.plan("models/southwest-walk/README.md")["terrain"])
+
     def test_terrain_regressions_must_survive_the_actual_diff(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

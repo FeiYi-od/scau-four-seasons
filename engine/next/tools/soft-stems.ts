@@ -13,6 +13,10 @@ const key=(x:number,z:number)=>Math.floor(x)*10000+Math.floor(z)
 type Candidate={id:string;face:number;xyz:number[];x:number;y:number;z:number;branch:boolean;green:number}
 
 export function softStems(meta:Atlas,surface:SurfaceData){
+ // The signed wall and matching WSP stem share the original survey datum.
+ // Regrading changes the ground beneath them, not those two triangles.
+ // Match height in that frame and keep the live wall, wood and crown checks.
+ const survey=surface.west?.survey??surface
  const buckets=new Map<number,Candidate[]>()
  for(const row of new Set([...surface.pages.values()].flat())){
    if(row.kind!=='wall-streets'||row.support)continue
@@ -27,8 +31,11 @@ export function softStems(meta:Atlas,surface:SurfaceData){
      })
      if(!thin)continue
      const x=(xyz[0]+xyz[3]+xyz[6])/3,z=(xyz[2]+xyz[5]+xyz[8])/3
-     const h=top-surface.height(x,z)
+     const h=top-survey.height(x,z)
      if(h<-.05||h>1.36)continue
+     // A lowered verge can leave a surveyed twig entirely above the
+     // driving envelope. Test its lower tip against the live grade.
+     if(survey!==surface&&top-height-surface.height(x,z)>1.36)continue
      const k=key(x,z),bucket=buckets.get(k)??[]
      bucket.push({id:row.key,face:j/9,xyz,x,y:top,z,branch:false,green:0})
      buckets.set(k,bucket)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -76,12 +77,30 @@ def check_restores(world, approvals, previous=None):
         raise ValueError("当前地图没有对应的存档迁移目标，请重新核准地图变更")
     if len(set(sources)) != len(sources) or target in sources or set(sources) != expected:
         raise ValueError("编译后存档迁移路径与源码不符，请检查校验值和历史入口")
+    # checkpointRule also accepts verified pre-survey maps. The compiler
+    # reconstructs these keys from the alignment and its district parents.
+    # They must not replace, repeat, or bypass the ordinary approval list.
+    site_rows = world.get("siteUpgrades", [])
+    if not isinstance(site_rows, list) or any(
+        not isinstance(row, dict) or not isinstance(row.get("from"), list) or not row["from"]
+        for row in site_rows
+    ):
+        raise ValueError("地形校准存档清单格式无效")
+    site = [key for row in site_rows for key in row["from"]]
+    if site:
+        alignments = [row.get("reliefHistory", {}).get("revision", {}).get("alignment")
+                      for row in approvals]
+        if (not any(a and a.get("from") in site for a in alignments)
+                or any(not isinstance(key, str) or not re.fullmatch("[0-9a-f]{64}", key) for key in site)
+                or len(set(site)) != len(site) or (expected | {target}).intersection(site)):
+            raise ValueError("地形校准存档来源无效或重复")
     if previous is not None:
         needed = {previous["compatibility"]}
-        needed.update(value for row in previous.get("upgrades", []) for value in row["from"])
-        if needed - {target} - expected:
+        for table in ("upgrades", "siteUpgrades"):
+            needed.update(value for row in previous.get(table, []) for value in row["from"])
+        if needed - {target} - expected - set(site):
             raise ValueError("新版无法承接上一版已支持的全部存档")
-    return len(sources)
+    return len(sources) + len(site)
 
 
 def check_departures(world, source, published):

@@ -132,7 +132,7 @@ export function parkAtEntries(w:World){
     v.pitch=fit.pitch;v.roll=fit.roll
     const q=vehicleQ(v.yaw,fit.pitch,fit.roll)
     p.warp(e.id,centre,q)
-    p.fleet.fitBay(e.id,q,fit.pitch)
+    p.fleet.fitBay(e,q,fit.pitch)
     changed=true
   }
   if(changed)p.world.propagateModifiedBodyPositionsToColliders()

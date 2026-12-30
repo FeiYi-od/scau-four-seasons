@@ -103,14 +103,20 @@ export class Physics{
    * dynamic Rapier rigid-body physics (tumbling, bouncing, sliding, domino hits). */
   freeBin(id:string,free:boolean){
     if(!this.wheelieBins.has(id))return
-    const o=this.object(id),c=o.collider(0)
+    const o=this.object(id),panels=this.panels.get(id)!
+    // The well is a floor and four walls. Loading only the first collider
+    // puts the entire centre of mass at the axle and makes the bin self-right.
+    for(const c of panels){
+      if(free){
+        c.setMass(11/panels.length)
+        c.setFriction(.56)
+        c.setRestitution(.12)
+      }
+      c.setActiveEvents(free?R.ActiveEvents.COLLISION_EVENTS:R.ActiveEvents.NONE)
+      c.setCollisionGroups(groups(free?ITEM:1,65535))
+    }
     if(free){
       this.ensure(vec(o.translation()))
-      c.setMass(11)
-      c.setFriction(.46)
-      c.setRestitution(.26)
-      c.setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
-      c.setCollisionGroups(groups(ITEM,65535))
       o.setBodyType(R.RigidBodyType.Dynamic,true)
       o.recomputeMassPropertiesFromColliders()
       o.enableCcd(true)
@@ -120,8 +126,6 @@ export class Physics{
       this.looseBins.add(id)
     }else{
       this.looseBins.delete(id)
-      c.setActiveEvents(R.ActiveEvents.NONE)
-      c.setCollisionGroups(groups(1,65535))
       o.setBodyType(R.RigidBodyType.KinematicPositionBased,true)
       o.enableCcd(false)
       o.setAdditionalSolverIterations(0)
@@ -1237,7 +1241,8 @@ export class Physics{
    * original solver budget. Turning upright capsules sweep no extra space. */
   private closingDistance(){
     this.sweptVehicles.length=0
-    if(this.stream?.pending.size||this.looseFrames.size||this.looseBins.size)return Infinity
+    if(this.stream?.pending.size||this.looseFrames.size)return Infinity
+    for(const id of this.looseBins)if(!this.object(id).isSleeping())return Infinity
     for(const body of this.driving.values())if(!this.vehicleSweep(body))return Infinity
     for(const key of this.moved)if(!this.loose.get(key)?.foam)return Infinity
     let reach=0
@@ -1386,10 +1391,10 @@ export class Physics{
         })
       }
       for(const id of this.looseBins){
-        const c=this.object(id).collider(0)
-        this.world.contactPairsWith(c,other=>{
+        if(this.object(id).isSleeping())continue
+        for(const c of this.panels.get(id)!)this.world.contactPairsWith(c,other=>{
           const target=this.id(other)
-          if(target===id||target==='player')return
+          if(target===id||!this.wheelieBins.has(target))return
           const {impulse,at}=this.strike(c.handle,other.handle)
           if(impulse>(this.binHits.get(id)?.impulse??0))this.binHits.set(id,{target,impulse,at})
         })

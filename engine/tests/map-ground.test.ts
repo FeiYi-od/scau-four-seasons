@@ -11,6 +11,7 @@ import {mapGround} from '../src/adapters/mapGround'
 import {treePoint} from '../src/adapters/treeIdentity'
 import {pick} from '../src/view/pick'
 import {families,family} from '../src/view/botany/forms'
+import {checkTreeSeat,treeSeats,unplantedStock} from './fixtures/hs2-trees'
 
 const def=compile(loadSources('campus'),'campus')
 const s=surfaceFor(def)!,trees=s.trees
@@ -37,6 +38,28 @@ test('ground / unique decimetre roots survive page order and resolve to actual t
   assert.equal(census.counts.siteTrees,16)
   assert.equal(census.counts.siteCrowns,5)
   assert.equal(census.total,keys.size+50+16+5)
+  if(s.west?.court){
+    assert.deepEqual([...unplantedStock.keys()],[323,327,4397])
+    const live=[...s.forest.values()].flat()
+    assert.equal(live.length,keys.size-3)
+    assert.equal(new Set(live).size,live.length)
+    for(const row of unplantedStock.keys()){
+      const p=root(row*6),id=treeID(p)
+      checkTreeSeat(s,treeSeats.find(r=>r[0]===row)!)
+      const archived=query({kind:'tree',id})
+      assert.equal(archived.total,1,id)
+      const item=archived.items[0]
+      assert.equal(item.id,id)
+      assert.equal((item.source as {row:number}).row,row)
+      assert.equal(item.reason,'archived-trunk')
+      assert.deepEqual(item.capabilities,[])
+      assert.equal(item.collision,undefined)
+      assert.equal(query({kind:'tree',around:{center:id,radius:.02}}).total,0)
+      const hit=query({hit:{point:p,treeRoot:p,treeCode:trees[row*6+5]}})
+      assert.equal(hit.total,0)
+      assert.equal(hit.reason,'tree-root-not-found')
+    }
+  }
   assert.equal(census.origin.contact.sha256,def.atlas!.contact.sha256)
   assert.equal(census.items.length,1)
   const page=query({kind:'tree',limit:2,cursor:census.next})
@@ -218,7 +241,15 @@ test('ground / prior site addresses follow the live row across pages without dup
     }
     assert.equal(item.id,stable)
     assert.equal((item.source as {row:number}).row,row)
-    assert.equal(item.collision!.id,'surface.trunk.'+Math.floor(p[0]/32)+'.'+Math.floor(p[2]/32))
+    if(s.west?.court&&row===4397){
+      assert.equal(old,'ground.tree.-11865.-5633')
+      assert.equal(id,'ground.tree.-11897.-5611')
+      assert.deepEqual(treePoint(s,old),p)
+      assert.equal(item.reason,'archived-trunk')
+      assert.deepEqual(item.capabilities,[])
+      assert.equal(item.collision,undefined)
+      assert.equal(query({kind:'tree',around:{center:old,radius:.02}}).total,0)
+    }else assert.equal(item.collision!.id,'surface.trunk.'+Math.floor(p[0]/32)+'.'+Math.floor(p[2]/32))
     if(id!==old)count++
     if(s.cell(p[0],p[2])!==s.cell(ox/100,oz/100)){
       const at=query({kind:'tree',around:{center:old,radius:.02}})
@@ -239,4 +270,36 @@ test('ground / prior site addresses follow the live row across pages without dup
   // The decimal address of this trunk rounds onto its neighbouring page.
   const key=treeID(root(10805*6))
   assert.equal(query({id:key}).total,1,key)
+})
+
+test('ground / fitted Huashan trees keep the saved pre-survey addresses and one live page',()=>{
+  if(!s.west?.court)return
+  // Measured trunk centres on the preceding map, in metres. Use the
+  // original Float32 grid rounding, including the tie at row 4443.
+  const previous=[
+    [324,-1175.4,-551.2],[372,-1139.56348,-502.58606],[374,-1169.53,-567.41],
+    [4396,-1184,-549.7],[4402,-1227.54102,-625.17297],[4440,-1158.3,-554.3],
+    [4441,-1147,-556.5],[4443,-1170.25,-526.8],[4444,-1143.7,-571.1],
+    [4480,-1119.86,-169.413],[4803,-855.70734,-536.60693],[4843,-805.56,-164.1],
+    [8450,-1214.4,-600.7],[8451,-1210.1,-593.2],[8452,-1205.8,-585.6],
+    [8479,-1151.2,-516],[8482,-1160.48,-568.14],[8846,-804.8,-157.7],
+    [11974,-1218.7,-608.3],[11975,-1197.8,-569.8],[11977,-1223.04504,-618.526],
+    [12019,-1166.9,-552.8],[12440,-810,-140.79846]
+  ]
+  assert.equal(new Set(previous.map(([row])=>row)).size,23)
+  for(const [row,x,z]of previous){
+    const pre=treeID([Math.fround(x),0,Math.fround(z)]),p=root(row*6),now=treeID(p)
+    assert.notEqual(pre,now,'transplant '+row)
+    assert.deepEqual(treePoint(s,pre),p,pre)
+    const saved=query({kind:'tree',id:pre})
+    assert.equal(saved.total,1,pre)
+    assert.deepEqual(saved.items,query({kind:'tree',id:now}).items)
+    const item=saved.items[0]
+    assert.equal((item.source as {row:number}).row,row)
+    const ids=s.forest.get(s.cell(p[0],p[2]))!
+    assert.equal(ids.filter(i=>i===6*row).length,1)
+    assert.equal(item.collision!.id,'surface.trunk.'+Math.floor(p[0]/32)+'.'+Math.floor(p[2]/32))
+    assert.equal(item.collision!.firstFace,ids.indexOf(6*row)*16)
+    assert.equal(query({kind:'tree',around:{center:pre,radius:.02}}).total,1)
+  }
 })
