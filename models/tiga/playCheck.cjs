@@ -34,6 +34,15 @@ async function check() {
       await page.locator('#boot').waitFor({state:'detached', timeout:145000})
       await visible('#gameUI .action')
       assert.deepEqual([...resources].sort(), ['field-sfx.wav','giant-sfx.wav','main.mjs','target-m1.glb','tiga.glb'])
+      const viewer = page.locator('#glass')
+      for (const exit of ['Escape', 'q']) {
+        await page.keyboard.press('q')
+        await visible('#glass')
+        await page.keyboard.press('e')
+        await page.keyboard.press(exit)
+        await viewer.waitFor({state:'hidden', timeout:5000})
+        await mode(/步行/)
+      }
       await page.keyboard.press('e')
       await mode(/已持有/)
       await page.keyboard.press('f')

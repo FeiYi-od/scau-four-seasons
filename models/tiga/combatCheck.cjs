@@ -48,6 +48,13 @@ async function check() {
     await page.waitForTimeout(260)
     await key('Shift')
     await mode(/飞行/)
+    // The item viewer must own Q even when flight binds it to descend.
+    const viewer=page.locator('#glass')
+    await page.locator('#gameUI [data-act="inspect"]').click()
+    await viewer.waitFor({state:'visible'})
+    await key('q')
+    await viewer.waitFor({state:'hidden',timeout:5000})
+    await mode(/飞行/)
     for (const [k, form, attack] of [['x',/空中型/,/兰帕尔特/],['b',/强力型/,/迪拉休姆/]]) {
       await key(k)
       await mode(form)

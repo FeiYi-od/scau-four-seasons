@@ -206,8 +206,11 @@ export async function mount({T,R,w,view,GLTFLoader,DT}){
  function unlock(){if(!mute){life.unlock();audio.unlock()}}
  addEventListener('keydown',e=>{
    if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
-   if(e.code==='Escape'&&ui.isOpen()){command('inspect');return}
-   if(ui.isOpen()&&e.code!=='KeyQ')return
+   // The open viewer owns its exit keys, even when Q normally means descend.
+   if(ui.isOpen()){
+     if(e.code==='Escape'||e.code==='KeyQ'){e.preventDefault();command('inspect')}
+     return
+   }
    if(e.code==='Tab'&&document.activeElement?.matches('button,input,select'))return
    if(giant&&s.flying&&e.code==='KeyF'){e.preventDefault();keys.add('thrust');return}
    if(giant&&s.flying&&['KeyQ','KeyE'].includes(e.code)){e.preventDefault();keys.add(e.code);return}
@@ -223,8 +226,9 @@ export async function mount({T,R,w,view,GLTFLoader,DT}){
    if(mapped[e.code])command(mapped[e.code])
  })
  addEventListener('keyup',e=>{if(liftKey===e.code)liftKey='';keys.delete(e.code);if(e.code==='KeyF')keys.delete('thrust');if(e.code==='KeyV')beam.release('keyboard')})
- addEventListener('blur',()=>{liftKey='';keys.clear();beam.release()})
- document.addEventListener('visibilitychange',()=>{if(document.hidden)beam.release()})
+ function releaseInput(){liftKey='';keys.clear();beam.release()}
+ addEventListener('blur',releaseInput)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseInput()})
  addEventListener('pointerdown',unlock,true)
  const canvas=view.renderer.domElement
  canvas.style.touchAction='none';canvas.style.cursor='grab';canvas.style.pointerEvents='auto'
