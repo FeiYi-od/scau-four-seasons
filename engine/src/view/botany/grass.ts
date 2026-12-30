@@ -2,6 +2,7 @@
 import * as T from 'three'
 import {soilHeight} from './ground'
 import {pathRoots} from './pathRoots'
+import {onJumpStrip} from '../../systems/sandRim'
 import {finishes} from '../../content/landscape'
 import type {ContactPage,SurfaceData} from '../../content/surface'
 
@@ -123,7 +124,7 @@ export class GrassGrid{
     this.masks.push(mesh)
     if(!coverOnly)this.raster(p,mesh.scale.x,mesh.position.x,mesh.position.y,mesh.position.z,false,a)
   }
-  private raster(p:Int16Array|Float32Array,step:number,x:number,y:number,z:number,coverOnly:boolean,a?:Uint8Array){
+  private raster(p:Int16Array|Float32Array,step:number,x:number,y:number,z:number,coverOnly:boolean,a?:Uint8Array,maxCover=.25){
     const n=this.n
     const minX=this.startX,minZ=this.startZ,maxX=minX+2*this.radius,maxZ=minZ+2*this.radius
     const pitch=this.step
@@ -170,7 +171,7 @@ export class GrassGrid{
         const h=y0+f*dy+g*rise
         if(!soil){
           const offset=h-this.soil[k]
-          if(offset>-.091&&offset<.25)this.covered[k]=1
+          if(offset>-.091&&offset<maxCover)this.covered[k]=1
         }else if(h>this.h[k]){
           // Preserve the survey's double precision at the 9 cm cut.
           // NaN means unknown and -Infinity rules out this world cell.
@@ -210,10 +211,13 @@ export class GrassGrid{
       for(let j=low(this.startZ);j<=high(this.startZ);j++){
         for(const row of this.data.pages.get(i*65536+j)??[]){
           if(!row.support||next.has(row))continue
-          if(row.layer?(!groundCover.test(row.kind)&&!(row.layer==='architecture'&&doorstep.has(row.kind))):!localPaving.test(row.kind))continue
+          if(!row.kind.startsWith('hs2-')&&(row.layer?(!groundCover.test(row.kind)&&!(row.layer==='architecture'&&doorstep.has(row.kind))):!localPaving.test(row.kind)))continue
           const points=this.paving.get(row)??this.data.triangles(row)
           next.set(row,points)
-          this.raster(points,1,0,0,0,true)
+          // The revised lawn falls 25–36 cm below the three granite
+          // treads at Huashan 5. Only those treads need the deeper mask.
+          const tread=this.data.west?.court&&doorstep.has(row.kind)&&row.kind.endsWith('-693341426')
+          this.raster(points,1,0,0,0,true,undefined,tread?.42:.25)
         }
       }
     }
@@ -240,6 +244,7 @@ export class GrassGrid{
         const i=this.active[j]
         if(this.covered[i]===1)continue
         if(this.data.west&&sportsDeck(this.x[i],this.z[i]))continue
+        if(onJumpStrip(this.x[i],this.z[i],rootInset))continue
         this.active[keep++]=i
       }
       count=keep

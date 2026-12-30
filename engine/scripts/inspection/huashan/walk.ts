@@ -66,7 +66,17 @@ export function entrances(w:World){
       path.push([avg(0),y,avg(1)])
     }
     const a=path[0],b=path.at(-1)!
-    assert([2.15,1.45,1.1,2.95,4.6].some(range=>{
+    // Seven's west return joins the upper landing. Extending the lower
+    // tread axis would put the visitor on the transverse stair or rail.
+    const westReturn=key==='architecture-entry-2-693341424'
+    if(westReturn){
+      const spur=approaches.find(r=>r[0]==='hs.link.d07.2')
+      assert(spur&&spur[4].length>=5,key)
+      const landing=spur[4].slice(-5).map(point)
+      assert(plane(landing.at(-1)!,b)<.35&&landing.every(p=>Math.abs(p[1]-b[1])<.035),key)
+      assert(place(w,landing[0]),key)
+      for(let i=1;i<landing.length;i++)clear(w,spur[0],landing[i-1],landing[i])
+    }else assert([2.15,1.45,1.1,2.95,4.6].some(range=>{
       const d=range/Math.max(.01,plane(a,b))
       return place(w,point([a[0]+(a[0]-b[0])*d,a[2]+(a[2]-b[2])*d]))
     }),key)
@@ -77,8 +87,8 @@ export function entrances(w:World){
     }
     for(let j=1;j<path.length;j++)adjacent+=clear(w,key,path[j-1],path[j])
     for(const [name,,,,line]of approaches){
-      const x=point(line.at(-1)!)
-      if(plane(a,x)<1.55)links+=clear(w,name,x,a)
+      const x=point(line.at(-1)!),threshold=westReturn?b:a
+      if(plane(threshold,x)<1.55)links+=clear(w,name,x,threshold)
     }
   }
   return {entrances:stairs.size,treads,adjacent,links}
@@ -111,7 +121,9 @@ function roads(w:World){
         return walkSurface(w.physics.stream!.data,...xz)
       }
       if(key==='693294867.0'){
-        const steps=w.physics.stream!.data.levels(...xz).filter(v=>v.id.startsWith('surface.hsreal-east-steps.'))
+        const levels=w.physics.stream!.data.levels(...xz)
+        if(levels.some(v=>v.id.startsWith('surface.hs2-rise45-treads.')))return at
+        const steps=levels.filter(v=>v.id.startsWith('surface.hsreal-east-steps.'))
         if(steps.length)at[1]=Math.max(...steps.map(v=>v.y))
       }
       return at
@@ -128,7 +140,8 @@ function roads(w:World){
       let p=sample(a)
       for(let j=1;j<=n;j++){
         const q=sample([a[0]+dx*j/n,a[1]+dz*j/n])
-        const requireContact=live||key==='hs.link.d10-11.2'||key==='693294867.0'||key.startsWith('hs.walk.')||process.argv.includes('--live')
+        const requireContact=live||key==='hs.link.d10-11.2'||key==='693294867.0'||key==='755197934.0'||
+          key.startsWith('hs.walk.')||process.argv.includes('--live')
         if(requireContact){
           const stream=w.physics.stream!
           for(const v of [p,q]){
@@ -154,7 +167,14 @@ function roads(w:World){
         assert(plan.reachable&&plan.points.length>=2&&plane(plan.points.at(-1)!,to)<1.25,key)
       }
     }else{route(key,a,b);route(key,b,a)}
-    surveyed+=scan(key,line)
+    // The old 45 stair chord crosses the new guard. Keep both route endpoints
+    // and walk the two angled flights through the ends of their level landing.
+    const onFoot:XZ[]=key==='693294867.0'?[a,[-990.33,-389.67],[-988.141505,-391.525859],
+      [-987.143232,-391.851359],[-985.408049,-392.768445],end]:
+      // Follow the open south apron around the lab stair retaining wall.
+      key==='755197934.0'?[a,[-981.4,-347.5],[-987.9,-347.5],[-987.9,-341],[-972,-341],
+        [-967,-341],[-962,-341],[-957.3,-350.54],...line.slice(1)]:line
+    surveyed+=scan(key,onFoot)
     if(process.argv.includes('--progress')&&index%20===0)console.log(key,surveyed)
   }
   const spans:XZ[][]=[
@@ -168,8 +188,12 @@ function roads(w:World){
   for(const [i,line]of spans.entries())live+=scan('local.'+i,line,true)
   assert.equal(ways.length,200)
   // Include the surveyed dormitory approaches and all three lake ways.
-  assert.equal(ways.reduce((n,r)=>n+r[4].length-1,0),997)
-  assert.equal(surveyed,50442)
+  // The surveyed junction adds one segment and the No. 17 stair and lobby detour adds thirteen.
+  assert.equal(ways.reduce((n,r)=>n+r[4].length-1,0),1011)
+  // Each new segment contributes two directions times ceil(length / 0.5 m).
+  // The 45 stair centre line has 49 intervals each way in place of 48.
+  // The lab apron contributes 181 in place of 109 in each direction.
+  assert.equal(surveyed,50656)
   assert.equal(live,1672)
   // Also test both sides of the bridge centre line in loaded tiles.
   const lake=ways.filter(([id])=>/^61398624[123]\.0$/.test(id))

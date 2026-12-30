@@ -93,15 +93,19 @@ if(mode==='contacts'){
         const array=new Float32Array(n*3),v=new T.Vector3()
         const index=Array.from({length:n},(_,i)=>g.index?.getX(i)??i)
         for(let i=0;i<n;i++)v.fromBufferAttribute(p,index[i]).applyMatrix4(o.matrixWorld).toArray(array,3*i)
-        // The marked parking-grid retirement drops a signed prefix. Do not
-        // infer the old face key from a changed index buffer without checking.
+        // The lakeside parking grid retires a prefix. Phase II also
+        // replaces an interior run of the older lane. Verify both sides
+        // of the cut before mapping any displayed face to its source.
         if(phase==='survey')before.set(node,index)
-        const offset=before.get(node).length-n
-        assert.equal(offset,node==='hsmosaic-lakeside-19'&&phase==='client'?480*3:0)
-        assert.deepEqual(index,before.get(node).slice(offset))
+        const source=before.get(node)
+        const lane=phase==='client'&&node==='hslane-entries-mesh'
+        const first=lane?1758:0
+        const removed=lane?942:phase==='client'&&node==='hsmosaic-lakeside-19'?480:0
+        assert.equal(source.length-n,removed*3,node)
+        assert.deepEqual(index,source.slice(0,first*3).concat(source.slice((first+removed)*3)),node)
         const buf=Buffer.from(array.buffer),file='deck-'+decks.length+'.bin'
         save(file,buf)
-        decks.push({file,asset,node,phase,sha256:ref.sha256,baseFace:offset/3,faces:n/3,positions:sha(buf)})
+        decks.push({file,asset,node,phase,sha256:ref.sha256,first,removed,faces:n/3,positions:sha(buf)})
       }
     }
     scene.traverseVisible(o=>collect(o,asset))

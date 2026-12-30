@@ -247,8 +247,13 @@ test('Huashan sports grade / decode the four mounted WSP blocks and preserve the
     }
     // Keep the final heightfield and stencils in both passes. The only
     // difference here is the oval exclusion around its southern end cap.
-    const bank=roots(Object.create(live,{west:{value:undefined}}))
-    const kept=roots(live)
+    // Phase-two decks are stored in west.edges. Hiding west must not
+    // decode those synthetic rows as unrelated survey triangles.
+    const pagesBefore=new Map([...live.pages].map(([key,rows])=>
+      [key,rows.filter(row=>!row.kind.startsWith('hs2-'))] as const))
+    const original=Object.create(live,{pages:{value:pagesBefore}})
+    const bank=roots(Object.create(original,{west:{value:undefined}}))
+    const kept=roots(original)
     // Levelling the former cut admits 257 more roots off the track.
     // The same 462 centres stay inside the running-surface exclusion.
     assert.equal(bank.length,1441)
@@ -256,6 +261,43 @@ test('Huashan sports grade / decode the four mounted WSP blocks and preserve the
     assert.deepEqual(kept,bank.filter(([x,,z])=>Math.hypot(x+1384+39.8*.09386164,z+289.8-39.8*.99558525)>=45.04))
     const blocked=pathRoots(live.layers!)!
     assert(kept.every(([x,,z])=>!blocked(x,z)))
+    // With the new walk installed, keep its actual contact geometry in
+    // both passes. Only the oval stencil should differ between them.
+    const all=roots(Object.create(live,{west:{value:undefined},triangles:{value:live.triangles.bind(live)}}))
+    const installed=roots(live)
+    assert.deepEqual(installed,all.filter(([x,,z])=>Math.hypot(x+1384+39.8*.09386164,z+289.8-39.8*.99558525)>=45.04))
+    // Isolate the tiled shoulder. On these four blocks the drive must
+    // not remove a single additional root from the planted bank.
+    const walkPages=new Map([...live.pages].map(([key,rows])=>[key,rows.filter(row=>
+      !row.kind.startsWith('hs2-')||row.kind.startsWith('hs2-pool-1-deck'))] as const))
+    assert.deepEqual(roots(Object.create(live,{pages:{value:walkPages}})),installed)
+    // The F0916–20 return moves eight tufts under the walk at the gate
+    // and frees one at the opposite end. X, Z and the ground-to-walk
+    // clearance before the bend adjustment (08eb086), all in mm.
+    const shifted=[
+      [-1348249,-220443,254],[-1348543,-219633,256],[-1348851,-219094,258],
+      [-1348921,-218759,257],[-1349205,-217963,260],[-1349239,-217693,252],
+      [-1349543,-217269,259],[-1349832,-216574,254],[-1343886,-227897,245]
+    ]
+    const present=new Set(installed.map(p=>p.join(',')))
+    for(const [u,v,prior] of shifted){
+      const root=kept.find(([x,,z])=>Math.round(x*1000)===u&&Math.round(z*1000)===v)
+      assert(root,'missing bank candidate at '+[u,v])
+      const [x,,z]=root
+      const walk=live.levels(x,z).find(r=>r.id.startsWith('surface.hs2-pool-1-deck'))
+      assert(walk,'missing walk at '+[u,v])
+      const clearance=walk.y-live.height(x,z)
+      assert(clearance>.23&&clearance<.26)
+      assert.equal(clearance<.25,prior>250,'walk clearance at '+[u,v])
+      assert.equal(present.has(root.join(',')),clearance>=.25,'tuft at '+[u,v])
+    }
+    // Keep both flanks and the middle of the bank pinned independently.
+    const bands=[0,0,0,0,0]
+    for(const [,,z] of installed)bands[z< -229?0:z< -227?1:z< -221?2:z< -216?3:4]++
+    assert.deepEqual(bands,[127,98,297,321,19])
+    assert.equal(installed.length,869-8+1)
+    const free=new Set(kept.map(p=>p.join(',')))
+    assert(installed.every(p=>free.has(p.join(','))))
   }finally{for(const mesh of meshes)mesh.geometry.dispose()}
 })
 

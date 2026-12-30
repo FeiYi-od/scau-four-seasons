@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {returnView,returnMeshes,returnTrees} from './huashanReturnView'
+import {circuit,sections} from '../content/hs2Route'
 import {yardFittings} from '../content/xiyuanYard'
 import {slopeFittings,rampLamp,rampUnderlay} from '../content/xiyuanRampTurn'
 import {stoneToe} from '../content/huashanToe'
@@ -41,7 +42,7 @@ import {front14View,front14Meshes} from './huashanFront14View'
 import {bookPavement} from './huashanBookPaving'
 import {bookshopStop} from './huashanStopView'
 import {entryShoulder,stadiumSteel,stadiumTrees,stadiumVerge} from './huashanStadiumView'
-import {nearGate,fenceX,flights,gateReturn,gatePoint,gateApron,innerApron} from '../content/huashanGate'
+import {nearGate,fenceX,flights,gateReturn,gatePoint,gateApron,innerApron,gateRail,gateRailHeights} from '../content/huashanGate'
 import {avenueFrame,longBank,onRoad} from '../content/huashanAvenue'
 import {northTurn} from './huashanNorthTurn'
 import {avenueUnderlay,avenueWorks} from '../content/huashanMain'
@@ -131,7 +132,7 @@ export function gradeFurnishings(root:T.Group,grade:WestGrade){
           changed=true
           continue
         }
-        const q=(o.name==='hslake-lamp-0'?rampLamp(grade.surface,x,p.getY(k),z):undefined)??avenueLamp(x,p.getY(k),z)
+        const q=(o.name==='hslake-lamp-0'?rampLamp(grade.surface,x,p.getY(k),z):undefined)??avenueLamp(x,p.getY(k),z,false,grade.court)
         if(q){
           p.setXYZ(k,q[0],q[1],q[2])
           if(c)c.setXYZ(k,.785,.786,.761)
@@ -406,6 +407,7 @@ export function gradeFurnishings(root:T.Group,grade:WestGrade){
   })
   returnMeshes(root,grade)
   front14Meshes(root,grade)
+  if(grade.court)for(const part of sections)part.meshes?.(root,grade)
 }
 function shade(hex:number,k:number){
   const slot=(v:number)=>Math.max(0,Math.min(255,Math.round((v&255)*k)))
@@ -418,6 +420,9 @@ function unit(a:P):P{const d=Math.hypot(...a)||1;return [a[0]/d,a[1]/d,a[2]/d]}
 const lift=(p:P,h:number):P=>[p[0],p[1]+h,p[2]]
 const lerp=(a:P,b:P,t:number):P=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
 export class Lot{
+  rubble(start:number,end:number,at:(s:number,y:number,d:number)=>P,high:(s:number)=>number,tone=1){
+    rubble(this,start,end,at,high,tone)
+  }
   finishKind=92
   private bytes:number[]=[]
   private plants:number[]=[]
@@ -483,7 +488,7 @@ export class Lot{
 // A deterministic irregular stone face. Cells are clipped against their
 // Voronoi neighbours in the wall plane, then inset and bevelled in depth.
 type UV=[number,number]
-function rubble(m:Lot,start:number,end:number,at:(s:number,y:number,d:number)=>P,high=stoneHeight){
+function rubble(m:Lot,start:number,end:number,at:(s:number,y:number,d:number)=>P,high=stoneHeight,tone=1){
   const cells:UV[][]=[],sy=.365,sx=.5,n=Math.ceil((end-start)/sx)
   for(let i=-2;i<=n+2;i++){
     const column:UV[]=[]
@@ -512,8 +517,13 @@ function rubble(m:Lot,start:number,end:number,at:(s:number,y:number,d:number)=>P
     const slope=(high(x+.5)-high(x-.5))
     poly=clip(poly,-slope,1,h-slope*x)
     if(poly.length<3)continue
+    const twiceArea=poly.reduce((sum,a,i)=>{
+      const b=poly[(i+1)%poly.length]
+      return sum+a[0]*b[1]-b[0]*a[1]
+    },0)
+    if(Math.abs(twiceArea)<.0002)continue
     const center=poly.reduce<UV>((r,a)=>[r[0]+a[0]/poly.length,r[1]+a[1]/poly.length],[0,0])
-    const color=shade([0xc0bfb6,0xb7b7af,0xb8b4ab,0x96968e,0xccc8ba,0xadaea5,0xa8a69c][Math.floor(7*m.rand())],.88+.29*m.rand())
+    const color=shade([0xc0bfb6,0xb7b7af,0xb8b4ab,0x96968e,0xccc8ba,0xadaea5,0xa8a69c][Math.floor(7*m.rand())],tone*(.88+.29*m.rand()))
     const deep=.018+.022*m.rand()
     const corners=(scale:number,depth:number)=>poly.map(a=>{
       const f=scale*(.96+.04*m.rand())
@@ -703,6 +713,7 @@ export function westTrees(grade:WestGrade){
   returnTrees(grade,trees)
   hall12Trees(grade,trees)
   parcelTrees(grade,trees)
+  if(grade.court)for(const part of sections)part.crowns?.(surface,trees)
   return trees
 }
 // West faces of the existing hs17 plinths as seen on the lake walk.
@@ -896,13 +907,20 @@ function gateSign(m:Lot){
   plate(-2.83,1.027,1.61,.805,0xb7d1bb,7.21)
   plate(-2.83,1.022,1.61,.248,0x699154,7.207)
   const panel=(d:number,y:number)=>q(7.192,d-2.83,1.65+y)
+  // Keep the printed ring in the plane of the left sign. A beam
+  // aimed vertically collapses when frontage coordinates are packed.
+  const ring=(angle:number,inset:number)=>
+    panel(.19+(.215-inset)*Math.cos(angle),.24+(.155-inset)*Math.sin(angle))
   for(let j=0;j<19;j++){
     const a=j*Math.PI*2/19,b=(j+1)*Math.PI*2/19
     m.tri(panel(-.28,.555),panel(-.28+.077*Math.cos(a),.555+.077*Math.sin(a)),panel(-.28+.077*Math.cos(b),.555+.077*Math.sin(b)),0xe1c44c)
-    m.beam(panel(.19+.21*Math.cos(a),.24+.15*Math.sin(a)),panel(.19+.21*Math.cos(b),.24+.15*Math.sin(b)),.01,.021,0xfdf9dc)
+    m.quad(ring(a,0),ring(b,0),ring(b,.012),ring(a,.012),0xfdf9dc)
   }
   for(const h of [.11,.16,.21])m.beam(panel(-.5,h),panel(.49,h+.174),.013,.016,0xe4f1d3)
-  plate(-1.13,.591,1.46,.345,0x662c46,7.6)
+  // F0893–0895. The timetable hangs on the rear leaf, not on the fascia.
+  plate(-.884,.545,1.359,.446,0xd3ccc2,7.89)
+  plate(-.884,.517,1.375,.415,0x692944,7.884)
+  for(let i=1;i<8;i++)plate(-.884,.487,1.376+.048*i,.004,0x926079,7.88)
   inscription(m,'华山区运动中心',(u,v)=>q(7.196,2.83+u*.24,2.10-v*.206),0xb83d32,true)
 }
 // Only the street-side stair climbs. The turnstiles and the apron
@@ -912,13 +930,25 @@ function athletics(m:Lot){
   const q=gatePoint
   const sheet=(a:number,b:number,u:number,v:number,c:number,h=.055)=>
     m.quad(q(a,u,h),q(a,v,h),q(b,v,h),q(b,u,h),c,88)
-  const lip=(t:number)=>lift(gateApron(t,(x,z)=>m.grade.surface.height(x,z)),.113)
+  const lip=(t:number)=>gateApron(t,(x,z)=>m.grade.surface.height(x,z))
   for(let j=0;j<32;j++){
     const a=-4.04+j*.2525,b=a+.2525,l=lip(a),r=lip(b)
     const u=q(flights[0].a,a,.055),v=q(flights[0].a,b,.055)
-    m.quad(l,r,v,u,0xb2aea0,88)
-    m.quad(l,r,lift(r,-.42),lift(l,-.42),0x929287,105)
-    m.beam(l,r,.084,.032,shade(0xaea99a,.93+m.rand()*.12))
+    // A flush row of kerbstones along the patterned approach. Each
+    // joint in F0892–93 runs from the top down to the asphalt.
+    const ledge=(p:P,w:P)=>lerp(p,w,.132/Math.hypot(w[0]-p[0],w[2]-p[2]))
+    const c=ledge(l,u),d=ledge(r,v)
+    m.quad(c,d,v,u,0xb2aea0,88)
+    const ink=shade(0xc7c3b7,.94+m.rand()*.06)
+    const edge=(p:P,w:P,s:P,t:P,color:number)=>{
+      m.quad(p,w,t,s,color,105)
+      m.quad(p,w,lift(w,-.42),lift(p,-.42),shade(color,.88),105)
+    }
+    if(j%2){
+      const p=lerp(l,r,.97),w=lerp(c,d,.97)
+      edge(l,p,c,w,ink)
+      edge(p,r,w,d,0x655f54)
+    }else edge(l,r,c,d,ink)
     if(j===0||j===31){
       const p=j? r:l,w=j?v:u
       m.quad(p,w,lift(w,-.58),lift(p,-.58),0x82847b)
@@ -964,17 +994,35 @@ function athletics(m:Lot){
       }
       for(const side of [-half,half]){
         m.quad(t(lo,side),t(hi,side),t(hi,side,-1.54),t(lo,side,-1.54),0x868576,88)
+        const l=side<0?side:side-.167,r=l+.167
+        m.quad(t(lo,l,.006),t(lo,r,.006),t(hi,r,.006),t(hi,l,.006),0xc3c1b7,88)
       }
     }
-    // The installed handrail is retained and follows the new treads.
-    for(const sign of [-1,1]){
-      const d=sign*(half-.038)
-      m.beam(q(a,d,.097),q(b,d,.097),.156,.22,0xbbbbaf)
-      for(const h of [.34,.631,.99])m.pipe(q(a,d,h),q(b,d,h),h>.8?.033:.021,0xd9dbd4,8,true)
-      for(let j=0;j<=4;j++){
-        const u=a+(b-a)*j/4
-        m.pipe(q(u,d,.14),q(u,d,1),.026,0xcbcec3,7,true)
-      }
+  }
+  // F0896–97. A double upright at mid-flight and four small tubes
+  // beneath the continuous top rail. The last two posts stand level.
+  for(const sign of [-1,1]){
+    const [foot,bend,end]=gateRail(sign)
+    for(const h of gateRailHeights){
+      const r=h>.8?.027:.014
+      m.pipe(lift(foot,h),lift(bend,h),r,0xd9dbd4,8,true)
+      m.pipe(lift(bend,h),lift(end,h),r,0xd9dbd4,8,true)
+    }
+    const top=gateRailHeights[gateRailHeights.length-1]
+    const post=(p:P,base:P)=>{
+      m.pipe(lift(base,-.037),lift(p,top),.025,0xcbcec3,8,true)
+      m.pipe(lift(base,.003),lift(base,.028),.048,0xa9aca6,8,true)
+    }
+    post(foot,foot)
+    const fourth=(flights[0].floor+flights[0].top)*.5+.055
+    for(const u of [.473,.527]){
+      const p=lerp(foot,bend,u)
+      post(p,[p[0],fourth,p[2]])
+    }
+    post(bend,bend)
+    for(const u of [.5,1]){
+      const p=lerp(bend,end,u)
+      post(p,p)
     }
   }
   for(const sign of [-1,1]){
@@ -1021,8 +1069,34 @@ function athletics(m:Lot){
   m.finishKind=105
   const steel=0xbabfb8
   for(const t of [-2.17,-.56,2.17])m.beam(q(7.38,t,1.25),q(7.93,t,1.25),.051,2.45,steel)
-  m.beam(q(7.58,-2.21,2.47),q(7.58,-.53,2.47),.55,.113,0xafb4ae)
-  m.beam(q(7.58,-.53,2.47),q(7.58,2.21,2.47),.051,.05,0xafb4ae)
+  // The canopy projects beyond the three turnstile lanes. Its two rows
+  // of four panels are visible from the stair, with a thin tie above the
+  // open half. Keep every upright on the original contact bank.
+  const roof=(s:number,t:number,h=0)=>q(s,t,2.454-.038*(s-7.02)+h)
+  for(let j=0;j<=4;j++){
+    const t=-2.256+j*.637
+    m.beam(roof(7.02,t),roof(8.464,t),.046,.058,0x777870)
+    if(j<4)m.quad(roof(7.02,t,.017),roof(7.02,t+.637,.017),
+      roof(8.464,t+.637,.017),roof(8.464,t,.017),j%2?0xdcdcd0:0xe0dfd4,105)
+  }
+  for(const s of [7.02,7.742,8.464])
+    m.beam(roof(s,-2.279),roof(s,.315),.049,.058,0x979a90)
+  m.beam(q(7.58,.293,2.431),q(7.58,2.21,2.431),.042,.045,0x9c9f95)
+  // Grille ends flush with the turnstile bank. Only the blue notice
+  // and its pale rules can be resolved on the original oblique view.
+  for(let i=0;i<=10;i++){
+    const s=7.18+i*.092
+    m.beam(q(s-.011,-.55,1.242),q(s+.011,-.55,1.242),.035,2.329,0x63645f)
+  }
+  for(const h of [.109,.928,2.392])m.beam(q(7.18,-.55,h),q(8.10,-.55,h),.04,.045,0x767970)
+  const notice=(a:number,b:number,lo:number,hi:number,t:number,ink:number)=>
+    m.quad(q(a,t,lo),q(b,t,lo),q(b,t,hi),q(a,t,hi),ink,105)
+  notice(7.265,8.04,.206,1.926,-.525,0xced1c9)
+  notice(7.29,8.015,.231,1.901,-.521,0x1f4771)
+  for(let j=0;j<28;j++){
+    const y=1.803-j*.054
+    notice(7.33,j%5===4?7.792:7.973,y,y+(j===0?.018:.007),-.517,0x7d98ad)
+  }
   for(const h of [1.03,2.37])m.beam(q(7.88,-2.17,h),q(7.88,-.56,h),.05,.041,steel)
   stadiumSteel(m)
   gateSign(m)
@@ -1030,6 +1104,12 @@ function athletics(m:Lot){
   for(const t of [-2.04,-1.56,-1.08,-.60]){
     const f=(s:number,d:number)=>q(s,t+d,.048)
     m.solid([f(7.18,-.076),f(7.18,.076),f(8.1,.076),f(8.1,-.076)],.946,steel)
+    for(let j=0;j<8;j++){
+      const edge=(k:number,h:number)=>q(7.18-.077*Math.sin(k*Math.PI/8),t-.076*Math.cos(k*Math.PI/8),h)
+      m.quad(edge(j,.048),edge(j+1,.048),edge(j+1,.994),edge(j,.994),
+        [0xbabbb6,0x9d9f9b,0x878a86,0xb4b7b3,0xd6d7cd,0xc9ccc5,0x969992,0x838681][j],105)
+      m.tri(q(7.18,t,.994),edge(j,.994),edge(j+1,.994),0x666963)
+    }
     m.beam(q(7.195,t,1.01),q(8.1,t,1.01),.171,.044,0x535e60)
     m.beam(q(7.25,t,1.15),q(7.39,t,1.15),.118,.21,0x2b302f)
   }
@@ -1209,5 +1289,20 @@ export function westFrontages(grade:WestGrade){
   const back=new Lot(grade,[-1095,1,-417],613273)
   returnView(back,inscription)
   entries.push(back.finish('hsreturn','华山路口至西湖下坡','huashan/613986273.0',['district.hsroads.yard','district.hsroads.lake','district.hsroads.north']))
+  if(grade.court){
+    for(const [name,way,hosts,part] of circuit){
+      const lots:[Lot,string][]=[]
+      const add=(pivot:Point,label:string)=>{
+        const lot=new Lot(grade,pivot,Math.round(pivot[0]*319+pivot[2]*4831)>>>0)
+        lots.push([lot,label])
+        return lot
+      }
+      part.build(grade.surface,add,undefined,inscription)
+      for(const [i,[lot,label]] of lots.entries()){
+        const page=lot.finish('hs2-'+name+'-'+i,label,'huashan/'+way,hosts.map(h=>'district.hsroads.'+h))
+        if(page.spec.faces||page.spec.clumps)entries.push(page)
+      }
+    }
+  }
   return entries
 }

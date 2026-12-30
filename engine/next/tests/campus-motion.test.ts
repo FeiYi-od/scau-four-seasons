@@ -22,13 +22,14 @@ test('The same body walks, runs, lands, crouches and stops without restarting a 
  t.mock.method(globalThis,'fetch',async()=>new Response(new Uint8Array(readFileSync('next/data/joints.wasm'))))
  await initJoints()
  const bank=decodeClips(JSON.parse(gunzipSync(readFileSync('next/data/motions.bin')).toString()))
- const {skin,anchor,body,pose,soles}=await testSkin('player',m=>performer(m,bank))
+ const {skin,anchor,body,pose,soles,hands}=await testSkin('player',m=>performer(m,bank))
  assert(skin)
  const s=new Game(g,undefined,undefined,false),p=s.p
  p.place({x:0,y:75,z:-20});p.yaw=0;p.last=p.point();s.refresh()
  const motion=campusMotion(anchor,skin,g)
  const {hip,head,handL,handR,footL,footR}=skin.human.rig
  const bones=[hip,head,handL,handR,footL,footR]
+ const palms=hands()
  const prev=bones.map(()=>new Vector3()),point=new Vector3(),shoes=soles(.028)
  const trace:number[]=[],support:number[]=[],forearm:number[]=[]
  const maxima=bones.map(()=>0),when=maxima.slice()
@@ -56,6 +57,15 @@ test('The same body walks, runs, lands, crouches and stops without restarting a 
      if(j>693)peakIdle=Math.max(peakIdle,step)
      prev[i].copy(point)
    })
+   // Check the skinned fingers too. The wrist alone can follow a clean
+   // arc while a finger helper snaps straight to the airborne pose.
+   if(j>=215&&j<=297){
+     body.skeleton.update()
+     for(const [i,band] of palms.entries())for(const vertex of band){
+       body.getVertexPosition(vertex,point).applyMatrix4(body.matrixWorld)
+       assert(point.distanceTo(prev[i+2])<.18,'stretched fingers at step '+j)
+     }
+   }
    const contact=p.runout&&p.grounded&&trace.length<5
    if(contact){
      const lead=1-p.jumpFoot

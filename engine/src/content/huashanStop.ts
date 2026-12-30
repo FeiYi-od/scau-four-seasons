@@ -10,11 +10,14 @@ import {galleryBikes19,middlePad19} from './huashanNineteen'
 
 // The bus stop is on the building apron, measured back from its road kerb.
 // Keep the artwork vertical even though the pavement climbs along the road.
-export function stopFrame(s:SurfaceData){
-  const road=onRoad(s,'613986272.0'),a=14.694,b=3.535
+export function stopFrame(s:SurfaceData,survey=s.west?.court){
+  // In the return view at 07:29.5 only the right edge is visible.
+  const road=onRoad(s,'613986272.0'),a=survey?15.45:14.694,b=3.535
   const y=road.at(a,0)[1]+.181+.011*(b-2.68)
   const [x,,z]=road.at(a,b)
   const [u,,v]=road.at(a-1,b),d=Math.hypot(u-x,v-z)
+  // Back at 07:16.5, edge-on at 07:18, then the front at 07:19.5.
+  // The long edges of the plate run parallel to the pavement here.
   const dx=(u-x)/d,dz=(v-z)/d
   return (right:number,height:number,out=0):P=>[x+right*dx-out*dz,y+height,z+right*dz+out*dx]
 }
@@ -73,7 +76,7 @@ export function stopMopeds(s:SurfaceData){
   ]
 }
 
-export function stopContacts(s:SurfaceData,place:Place){
+export function stopContacts(s:SurfaceData,place:Place,survey=s.west?.court){
   const shell=(name:string,p:P[],h:number)=>{
     const lift=(a:P):P=>[a[0],a[1]+h,a[2]]
     const sides:number[]=[]
@@ -86,6 +89,6 @@ export function stopContacts(s:SurfaceData,place:Place){
   stopMopeds(s).forEach(({point:q},i)=>{
     shell('huashan-still-ride-'+i,[q(-.73,-.202,-.05),q(.73,-.202,-.05),q(.73,.202,-.05),q(-.73,.202,-.05)],1.07)
   })
-  const p=stopFrame(s)
+  const p=stopFrame(s,survey)
   shell('huashan-bookshop-stop',[p(-.07,-.05,-.07),p(.07,-.05,-.07),p(.07,-.05,.07),p(-.07,-.05,.07)],2.03)
 }

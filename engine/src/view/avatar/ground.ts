@@ -3,6 +3,7 @@ import type {Vector3} from 'three'
 import type {Vec} from '../../content/schema'
 import {stairs} from '../../kernel/stairs'
 import type {World} from '../../kernel/world'
+import {sandSupport} from '../../systems/sandFooting'
 
 export interface FootSurface {
   /** Toe contact inset from the legacy rigid shoe, in rig metres. */
@@ -50,7 +51,7 @@ export class Footing implements FootSurface {
       const moving=p.footprint(at,this.world.actor.held)
       if(moving&&!this.ramps.includes(moving.id)&&(!hit||moving.y>hit.y))hit=moving
     }
-    return hit?hit.y-y:undefined
+    return hit?(sandSupport(this.world,at,hit)?.height??hit.y)-y:undefined
   }
 }
 

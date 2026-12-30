@@ -1,0 +1,378 @@
+{
+  "schema": 1,
+  "id": "campus.five",
+  "map": "campus",
+  "title": "校园街巷与公共建筑",
+  "requires": [],
+  "models": {
+    "piaoxiang73": "models/piaoxiang73.glb.gz",
+    "heyuan77": "models/heyuan77.glb.gz",
+    "house15": "models/house15.glb.gz",
+    "sanjiao89": "models/sanjiao89.glb.gz",
+    "heishan90": "models/heishan90.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "district.piaoxiang73",
+      "name": "飘香路 · 北门管控口",
+      "p": [
+        1393,
+        -20,
+        340
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "piaoxiang73"
+      }
+    },
+    {
+      "id": "district.piaoxiang73.arrival",
+      "name": "飘香路 · 北门管控口",
+      "p": [
+        1395.45,
+        -19.846,
+        331.2
+      ],
+      "tags": [
+        "district.taishan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          1395.67,
+          -17.95,
+          340.8
+        ],
+        "aliases": [
+          "飘香路北门",
+          "泰山飘香路",
+          "北门管控口"
+        ]
+      }
+    },
+    {
+      "id": "district.heyuan77",
+      "name": "荷园饭堂",
+      "p": [
+        947.91785,
+        -14.84,
+        -325.92423
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "heyuan77"
+      }
+    },
+    {
+      "id": "district.heyuan77.arrival",
+      "name": "荷园饭堂",
+      "p": [
+        947.0855,
+        -12.328,
+        -316.762
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          947.9178,
+          -9.39,
+          -325.9242
+        ],
+        "aliases": [
+          "荷园",
+          "荷园食堂",
+          "启林南饭堂"
+        ]
+      }
+    },
+    {
+      "id": "district.house15",
+      "name": "十五号楼",
+      "p": [
+        -730.4959717,
+        -2.02,
+        88.7939987
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "house15"
+      }
+    },
+    {
+      "id": "district.house15.arrival",
+      "name": "十五号楼",
+      "p": [
+        -756.55558,
+        -4.05606,
+        89.44272
+      ],
+      "tags": [
+        "district.history"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -748.57468,
+          -0.8,
+          88.578
+        ],
+        "aliases": [
+          "十五号楼西门",
+          "15号楼",
+          "历史建筑区十五号楼"
+        ]
+      }
+    },
+    {
+      "id": "district.sanjiao89",
+      "name": "三角市便民服务站",
+      "p": [
+        -286.02118,
+        1.0,
+        94.2403
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "sanjiao89"
+      }
+    },
+    {
+      "id": "district.sanjiao89.arrival",
+      "name": "三角市便民服务站",
+      "p": [
+        -296.6,
+        -0.423,
+        100.0
+      ],
+      "tags": [
+        "district.songshan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -286.05823,
+          3.404,
+          96.75231
+        ],
+        "aliases": [
+          "三角市便民站",
+          "三角市木屋",
+          "三角市维修铺"
+        ]
+      }
+    },
+    {
+      "id": "district.heishan90",
+      "name": "黑山 12 栋南巷",
+      "p": [
+        -224.38356,
+        -4.897,
+        485.64188
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "heishan90"
+      }
+    },
+    {
+      "id": "district.heishan90.arrival",
+      "name": "黑山 12 栋南巷",
+      "p": [
+        -252.6731,
+        -4.61528,
+        486.63011
+      ],
+      "tags": [
+        "district.south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -252.73074,
+          -1.987,
+          482.20048
+        ],
+        "aliases": [
+          "黑山十二栋",
+          "黑山12栋",
+          "黑山南巷"
+        ]
+      }
+    }
+  ],
+  "paths": [
+    {
+      "id": "walk.district.piaoxiang73.arrival",
+      "destination": "district.piaoxiang73.arrival",
+      "site": "piaoxiang73",
+      "walkOnly": true,
+      "points": [
+        [
+          1396.4,
+          -20.02,
+          314.0
+        ],
+        [
+          1396.4,
+          -19.98,
+          318.1
+        ],
+        [
+          1396.4,
+          -19.921,
+          319.3
+        ],
+        [
+          1396.0,
+          -19.916,
+          324.1
+        ],
+        [
+          1395.45,
+          -19.846,
+          331.2
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.heyuan77.arrival",
+      "destination": "district.heyuan77.arrival",
+      "site": "heyuan77",
+      "walkOnly": true,
+      "points": [
+        [
+          946.8051,
+          -12.2864,
+          -313.6747
+        ],
+        [
+          946.9317,
+          -12.2952,
+          -315.0689
+        ],
+        [
+          947.0855,
+          -12.328,
+          -316.762
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.house15.arrival",
+      "destination": "district.house15.arrival",
+      "site": "house15",
+      "walkOnly": true,
+      "points": [
+        [
+          -754.00576,
+          -4.04452,
+          89.47318
+        ],
+        [
+          -755.20568,
+          -4.04979,
+          89.45885
+        ],
+        [
+          -756.55558,
+          -4.05606,
+          89.44272
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.sanjiao89.arrival",
+      "destination": "district.sanjiao89.arrival",
+      "site": "sanjiao89",
+      "walkOnly": true,
+      "points": [
+        [
+          -296.6,
+          -1.0175,
+          113.5
+        ],
+        [
+          -296.6,
+          -1.025,
+          111.0
+        ],
+        [
+          -296.6,
+          -1.018,
+          108.0
+        ],
+        [
+          -296.6,
+          -0.919,
+          105.0
+        ],
+        [
+          -296.6,
+          -0.683,
+          102.0
+        ],
+        [
+          -296.6,
+          -0.423,
+          100.0
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.heishan90.arrival",
+      "destination": "district.heishan90.arrival",
+      "site": "heishan90",
+      "walkOnly": true,
+      "points": [
+        [
+          -201.20161,
+          -4.91601,
+          486
+        ],
+        [
+          -204.63523,
+          -4.91388,
+          485.38487
+        ],
+        [
+          -214.38883,
+          -5.1183,
+          485.17178
+        ],
+        [
+          -222.39492,
+          -5.07652,
+          484.75593
+        ],
+        [
+          -225.79463,
+          -4.74966,
+          484.80017
+        ],
+        [
+          -229.38314,
+          -4.73128,
+          485.70695
+        ],
+        [
+          -239.38229,
+          -4.64429,
+          485.83708
+        ],
+        [
+          -248.38153,
+          -4.64018,
+          485.9542
+        ],
+        [
+          -252.6731,
+          -4.61528,
+          486.63011
+        ]
+      ]
+    }
+  ]
+}

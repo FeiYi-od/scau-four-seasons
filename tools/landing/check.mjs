@@ -33,16 +33,18 @@ try{
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' horizontal overflow')
       if(shots)await cleanShot(page,join(shots,label+'-'+name+'.png'))
     }
-    await page.goto(home.href)
+    const shared=new URL(home)
+    shared.searchParams.append('v','old')
+    await page.goto(shared.href)
+    assert.equal(page.url(),home.href)
     await page.waitForFunction(()=>document.querySelector('#letterTitle img')?.naturalWidth>0)
     assert.equal(await page.locator('#repository').getAttribute('href'),'https://github.com/KevinYoung-Kw/scau-wushan')
     assert.match(await page.locator('#startPlace').textContent(),/体育馆广场/)
     assert.equal(await page.title(),'游历华南农业大学')
-    const build=await page.locator('html').getAttribute('data-build')
+    assert.equal(await page.locator('html').getAttribute('data-build'),null)
     const play=new URL(await page.locator('#go').getAttribute('href'),home)
     assert.equal(play.pathname,new URL('play.html',home).pathname)
-    assert.match(build||'',/^(?:[a-f0-9]{16})?$/)
-    assert.equal(play.searchParams.get('v'),build||null)
+    assert.equal(play.searchParams.get('v'),null)
     await frame('cover')
     await press('#gameGuide')
     await page.waitForSelector('#contributors dt')
@@ -68,8 +70,8 @@ try{
     await page.keyboard.press('Escape')
     await press('#explore')
     await page.waitForURL(/explore\.html\?quality=clear/)
-    assert.equal(new URL(page.url()).searchParams.get('v'),build||null)
-    assert.equal(await page.locator('html').getAttribute('data-build'),build)
+    assert.equal(new URL(page.url()).searchParams.get('v'),null)
+    assert.equal(await page.locator('html').getAttribute('data-build'),null)
     await page.waitForFunction(()=>document.querySelector('#photo')?.naturalWidth>0)
     assert((await page.locator('#places button').count())>=39)
     assert(await page.evaluate(()=>{
@@ -105,7 +107,7 @@ try{
     await press('#empty button')
     assert.equal(await page.locator('#find').inputValue(),'')
     await press('#tabs button:text-is("历史建筑区")')
-    for(const id of ['district.twelve.entry','district.thirteen.entry','district.house14.arrival','district.art24.entry']){
+    for(const id of ['district.twelve.entry','district.thirteen.entry','district.house14.arrival','district.house15.arrival','district.art24.entry']){
       assert.equal(await page.locator('#places img[data-id="'+id+'"]').count(),1)
     }
     await press('#tabs button:text-is("全部")')
@@ -178,9 +180,37 @@ try{
       }
       if(shot)await frame(shot)
     }
+    // Verify what the search actually selects before the user touches a result.
+    // The older dormitory, market and two gates must keep their own shortcuts.
+    for(const [query,id,title,area] of [
+      ['飘香路北门','district.piaoxiang73.arrival','飘香路 · 北门管控口','泰山'],
+      ['荷园食堂','district.heyuan77.arrival','荷园饭堂','启林南'],
+      ['15 号楼','district.house15.arrival','十五号楼','历史建筑区'],
+      ['三角市木屋','district.sanjiao89.arrival','三角市便民服务站','嵩山'],
+      ['黑山十二栋','district.heishan90.arrival','黑山 12 栋南巷','南区']
+    ]){
+      await page.fill('#find',query)
+      const point=new URL(await page.locator('#play').getAttribute('href'),home)
+      assert.equal(point.hash,'#'+id,query)
+      assert.equal(point.searchParams.get('quality'),'clear')
+      assert.equal(point.searchParams.get('v'),null)
+      assert.equal(await page.locator('#title').textContent(),title)
+      assert.equal(await page.locator('#region span').textContent(),area)
+      await page.waitForFunction(id=>{
+        const photo=document.querySelector('#photo')
+        const thumb=document.querySelector('#places [aria-current=true] img')
+        return photo?.dataset.id===id&&thumb?.dataset.id===id&&photo.naturalWidth>thumb.naturalWidth&&thumb.naturalWidth>0
+      },id)
+    }
     // Choosing the right building alone is insufficient: check the actual
     // play target before any manual click on a door, vehicle or bridge bank.
     for(const [query,id] of [
+      ['泰山宿舍北门','district.tsnorth.entry'],['北门管控口','district.piaoxiang73.arrival'],
+      ['荷园','district.heyuan77.arrival'],['QN-006','district.heyuan77.arrival'],
+      ['三十五号楼','district.hs042.arrival'],['十五号楼','district.house15.arrival'],
+      ['华山15栋','campus.hs.d15.court'],['LS-013','district.house15.arrival'],
+      ['三角市维修铺','district.sanjiao89.arrival'],['三角市','district.ss001.entry'],
+      ['黑山 12 栋','district.heishan90.arrival'],['华山12栋','district.hs17.open'],
       ['东区篮球场','district.northfield.court'],['单杠','district.northfield.fitness'],['东区记分牌','district.northfield.board'],
       ['十二号楼','district.twelve.entry'],['LS-011','district.thirteen.entry'],
       ['24 号楼','district.art24.entry'],['二十四号楼','district.art24.entry'],
@@ -225,7 +255,7 @@ try{
     const link=new URL(await page.locator('#play').getAttribute('href'),home)
     assert.equal(link.pathname,new URL('play.html',home).pathname)
     assert.equal(link.searchParams.get('quality'),'clear')
-    assert.equal(link.searchParams.get('v'),build||null)
+    assert.equal(link.searchParams.get('v'),null)
     assert.match(link.hash,/^#[a-z][a-z0-9_.-]+$/)
     assert(!requests.some(url=>/\/engine\.[a-f0-9]+\.js|\/play\.html/.test(url)), 'home unexpectedly downloaded the game')
     await press('#play')

@@ -181,7 +181,12 @@ export function cueFor(w:World,e:Fact):Cue|undefined{
       parts=[{...noise(kick?910:1510,kick?295:480,kick?.079:.062,kick?.149:.094,kick?.051:.021),attack:kick?.069:.037}]
       break
     }
-    case 'melee.blocked':parts=[noise(2260*range,540,.123,.046),tone(199*range,88,.083,.075)];break
+    case 'melee.blocked':{
+      const kick=d.kind==='kick',pitch=range*(kick?.72:1)
+      parts=[noise(2260*pitch,540,.108,.035),tone(199*pitch,72,kick?.143:.102,kick?.103:.073)]
+      samples=[{group:'palm',gain:kick?.18:.21,speed:pitch}]
+      break
+    }
     case 'melee.hit':{
       const target=e.target?w.defs.get(e.target):undefined
       const soft=target?.resident||d.response==='recoil',ball=target?.body?.shape==='ball'
@@ -199,9 +204,10 @@ export function cueFor(w:World,e:Fact):Cue|undefined{
           {group:'cloth',gain:.14*mass,speed:pitch*1.24,delay:.021}]
         break
       }
-      const grain=ball?2380:3770
-      parts=[noise(grain*range,grain*.27,.161*force,.058),
-        tone((ball?189:228)*range,77,.183*force,ball?.122:.089,.004)]
+      const kick=d.kind==='kick',grain=ball?2380:kick?2190:3340
+      parts=[noise(grain*range,grain*.27,.134*force,.042),
+        tone((ball?189:kick?155:228)*range,kick?57:77,(kick?.23:.19)*force,ball||kick?.122:.089,.004)]
+      if(!ball)samples=[{group:'palm',gain:.26*force,speed:range*(kick?.76:1.08)}]
       if(d.response==='topple')parts.push(noise(2650,742,.108,.109,.029))
       break
     }

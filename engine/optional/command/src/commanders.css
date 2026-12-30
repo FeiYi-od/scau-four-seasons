@@ -1,0 +1,139 @@
+#hq #ordersGo:hover{background:#c0f2ff}
+#hud #hq{position:absolute;left:var(--edge);top:calc(var(--top) + 44px);bottom:154px;width:248px;padding:12px;background:linear-gradient(165deg,#102531fa,#0a1822fa);border:1px solid #accfd443;border-radius:7px;overflow:auto;scrollbar-color:#5d7786 #10202d;scrollbar-width:thin;display:flex;flex-direction:column;gap:8px}
+#hq>*{flex-shrink:0}
+#hq .hqTitle{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#e8f6ff}
+#hq button{padding:4px;color:#d7e6ed;font-size:12px}
+#hq button:hover{color:#f4f0e4}
+#hq .hqTitle button{padding:4px 10px;border-color:#9ac5d54a}
+#hq #hqStrength{color:#adc3cc;font-size:12px;white-space:nowrap;margin:0 0 3px}
+#orbat{display:grid;gap:6px;margin-bottom:3px}
+#hq .army{padding:6px 7px 8px;border:1px solid #8eafb833;border-radius:5px;background:#546d7715;overflow:hidden}
+#hq .army.picked{background:#71ceea11;border-color:#7cc1d880}
+#hq .armyName{width:100%;border:0;justify-content:space-between;background:none;padding:0 0 6px}
+#hq .armyName strong{font-size:13px;letter-spacing:.5px}
+#hq .armyName small{font-size:11px;color:#aac3cc;white-space:pre}
+#hq .army.picked .armyName strong{color:var(--cyan)}
+#hq .army div,#hq .tasks{display:flex;gap:4px}
+#hq .army div button,#hq .tasks button{position:relative;flex:1;padding:5px 0}
+#hq .army div button{border:1px solid #8ab9c127;padding:4px 0 6px}
+#hq .army i{display:block;height:2px;position:absolute;left:4px;right:4px;bottom:2px;background:linear-gradient(to right,#86cebf var(--strength),#db836b55 var(--strength))}
+#hq button.selected{color:#f4f0e4;background:#6bddfd1f;border-color:#91d3ec73}
+#hq button.waiting{color:#d2ac73}
+#hq .tasks button{font-size:11px;gap:3px;padding:7px 0}
+#hq #taskZones b{color:#f2ce85;font:bold 12px Consolas}
+#hq #briefLine{font-size:11px;color:#aac1cd;line-height:1.55}
+#hq #ordersGo{margin-top:auto;font-weight:bold;color:#0a2b3b;background:#9ee4f5;border-color:transparent;min-height:35px}
+@media(max-height:840px){
+ #hud #hq{gap:5px;padding:9px 10px}#hq .army{padding:4px 6px 5px}#hq .armyName{padding-bottom:4px}#hq #ordersGo{min-height:30px}
+}
+@media(max-height:750px){
+ #hud #hq{gap:4px}#hq #orbat{gap:4px;margin:0}#hq .tasks button,#hq button{padding:4px 0}#hq .army div button{padding:2px 0 5px}#hq .armyName{padding-bottom:2px}
+}
+@media(max-width:1049px) and (min-width:741px){
+ #hud #hq{width:215px;padding:8px}#hud #tac.big{left:calc(var(--edge) + 223px)}
+ #hq .armyName small{font-size:10px}#hq .armyName strong{font-size:12px}#hq .tasks button{font-size:10px}
+}
+@media(max-width:740px){
+ #hud #hq{bottom:148px;top:auto;left:var(--edge);right:var(--edge);width:auto;gap:4px;padding:6px 8px}
+ #hud #hq :is(#orbat,#briefLine,#hqStrength,.hqTitle:first-child){display:none}
+ #hud #hq .hqTitle{float:left}#hud #hq{display:grid;grid-template-columns:1fr 1fr}
+ #hud #hq #ordersGo{min-height:28px;margin:0}#hud #hq .tasks button{font-size:10px;padding:4px 0}#hud #hq .tasks b{font-size:10px}
+ #hud #tac.big{bottom:236px}
+}
+@media(max-width:640px){#hud #hq{bottom:112px}#hud #tac.big{bottom:196px}#hud #hq .hqTitle{font-size:11px}#hud #hq #taskZones{grid-column:1/-1;grid-row:1}#hud #hq:has(#taskZones:not([hidden])){grid-template-columns:1fr 1fr 1fr}#hud #hq .tasks button{font-size:10px}#hud #hq button{font-size:10px;padding:3px}#hud #hq #trackZone{grid-row:2;grid-column:2}#hud #hq:has(#trackZone:not([hidden])) .tasks:last-of-type{display:none}}
+
+#hud #hq.overlook{bottom:188px;max-height:570px;background:linear-gradient(155deg,#102531f7,#0a1822ed)}
+#hud:has(.overlook:not([hidden])) #tac:not(.big){width:248px}
+#hud #hq.red{--cyan:#ffa893}
+#hq.red button.selected,#hq.red .army.picked{background:#f3896a19;border-color:#e789736b;color:#ffc2b2}
+#hq.red #ordersGo{background:#ffb8a6;color:#471a0c}
+#hq .army div button.fighting{border-color:#f4ba64}
+#dispatches{border-top:1px solid #bfdaee32;padding:10px 0;flex:1 1 auto;min-height:0;overflow:hidden;line-height:1.8;font-size:11px;color:#a9bec9}
+#dispatches strong{font-weight:500;color:#d4e2eb;font-size:12px}
+#recent{white-space:pre-line;overflow-wrap:anywhere;margin-top:4px}
+@media(max-width:1180px){#hud #hq.overlook{display:none}}
+@media(max-width:740px),(max-height:705px){#dispatches{display:none}}
+@media(min-height:706px) and (max-height:840px){#dispatches{padding:4px 0;line-height:1.55}#recent{margin-top:1px}}
+@media(max-height:810px){#hud #hq.overlook{bottom:170px;gap:3px}#hud #hq.overlook #briefLine{display:none}#hud #hq.overlook #orbat{gap:3px}#hud #hq.overlook .army{padding:3px 6px}#hud #hq.overlook .army div button{padding:2px 0 4px}#hud #hq.overlook .armyName{padding-bottom:2px}#hud:has(.overlook:not([hidden])) #tac:not(.big){height:138px}}
+
+#hq .hqTitle #reservePick{font-size:11px;padding:4px 7px;margin-left:auto;margin-right:5px}
+#hq .hqTitle #reservePick:enabled{color:#f6d394;border-color:#f6cd8954}
+@media(max-width:1049px){#hq .hqTitle button{padding:4px 6px}#hq .hqTitle #reservePick{padding:4px 5px}#hq .hqTitle{font-size:12px}}
+
+/* Army strength stays visible when a brigade carries a different order. */
+#hq .army div .sub{font-size:11px;display:flex;justify-content:space-between;padding:4px 7px 7px;gap:3px}
+#hq .sub b{font-weight:500;color:var(--cyan)}
+#hq .sub span{color:#c5d3dc}
+#hq .sub.fighting span{color:#ffce84}
+#hq #phaseActions button{background:#5aa9c319;color:var(--cyan);border-color:#75d2e859;min-height:27px}
+#hq #phaseActions button:hover{background:#86e0ff33}
+#hq #phaseActions #advancePlan{color:#ffd48f;border-color:#e0b67366}
+#hq #phaseActions button,#hq #taskAdjust button,#hq #stances button{padding:5px 1px}
+#hq #briefLine.important{color:var(--gold)}
+#hud #hq.overlook{max-height:632px}
+#hud #hq #ordersGo{position:sticky;bottom:0;z-index:2}
+@media(max-height:865px) and (min-width:741px){
+ #hud #hq{gap:4px;padding:8px 10px}
+ #hud #hq .army{padding:4px 6px}
+ #hud #hq .army .sub{padding:2px 5px 5px}
+ #hud #hq .armyName{padding-bottom:3px}
+ #hud #hq .tasks button{padding:4px 0}
+ #hud #hq #briefLine.important{display:block}
+ #hud #hq #orbat{gap:4px}
+}
+@media(max-height:766px) and (min-width:741px){
+ #hud #hq .army{display:flex;align-items:center;justify-content:space-between;padding:4px 5px;gap:3px}
+ #hud #hq .armyName{flex:0 0 71px;display:flex;flex-direction:column;align-items:start;gap:0;padding:0}
+ #hud #hq .armyName strong{font-size:11px}
+ #hud #hq .armyName small{font-size:10px}
+ #hud #hq .army div{flex:1;min-width:0}
+ #hud #hq .army .sub{flex-direction:column;align-items:center;padding:2px 2px 4px;gap:0;font-size:10px}
+ #hud #hq.overlook #dispatches{display:none}
+}
+@media(max-width:740px){
+ #hud #hq,#hud #hq:has(#taskZones:not([hidden])){grid-template-columns:1fr 1fr;grid-template-rows:auto;gap:4px}
+ #hud #hq #subjectRow,#hud #hq #briefLine,#hud #hq #dispatches{display:none}
+ #hud #hq #taskZones,#hud #hq #trackZone,#hud #hq #stances,#hud #hq #taskAdjust,#hud #hq #phaseActions{display:flex;grid-area:auto;gap:3px}
+ #hud #hq #taskZones{grid-column:1/-1;grid-row:1}
+ #hud #hq #phaseActions{grid-column:1/2}
+ #hud #hq #ordersGo{grid-column:2/3;position:static}
+ #hud #hq .tasks button,#hud #hq #taskZones button{font-size:10px;padding:3px 0;min-height:25px}
+ #hud #tac.big{bottom:248px}
+}
+@media(max-width:640px){#hud #tac.big{bottom:211px}}
+@media(max-width:440px){
+ #hud #hq{padding:4px;gap:3px}
+ #hud #hq .tasks button{letter-spacing:-.3px;font-size:10px}
+ #hud #hq #phaseActions:has(#advancePlan:not([hidden])) #unplan{display:none}
+}
+
+#hq #dispatches{container-type:size}
+#dispatches #recent{line-height:18px;max-height:calc(100% - 24px);overflow:hidden}
+@container(max-height:42px){#dispatches #recent{display:none}}
+@container(max-height:20px){#dispatches #summary{display:none}}
+@media(max-width:740px){#hud #performance{top:114px;right:6px;transform:scale(.8);transform-origin:right top}}
+#hud #performance button{padding:5px 7px}
+#hud #performance pre{font-variant-numeric:tabular-nums}
+#hq[data-field=campus] #taskZones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#hq[data-field=campus] #taskZones button{font-size:11px;white-space:nowrap;padding-block:4px}
+#hq[data-field=campus] #taskZones button b{font-size:12px}
+#hq[data-field=campus] #taskZones button:nth-child(3n+2){border-color:#adc99370}
+@media(max-height:805px){
+ #hq[data-field=campus] .army{padding:4px}
+ #hq[data-field=campus] #taskZones button{padding-block:2px}
+}
+@media(max-width:740px){#hq[data-field=campus] #taskZones{display:flex;overflow-x:auto;gap:5px}#hq[data-field=campus] #taskZones button{flex:none;min-width:70px}}
+
+#hq .army .wingGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#hq .army .wingGrid .sub{min-width:0;overflow:hidden;padding:4px 5px 6px}
+#hq .army .wingGrid .sub span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.advFold{margin:6px 0;border:1px solid #88c2d828;border-radius:5px;padding:4px 6px;background:#07152066}
+.advFold summary{cursor:pointer;font-size:11px;color:#9cc6d8;padding:2px 2px;list-style:none}
+.advFold summary:before{content:"▸ ";color:#7dd8f5}
+.advFold[open] summary:before{content:"▾ "}
+
+.briefingCard{position:relative;background:#ebe3cf;border:1px solid #b5a98e;border-left:4px solid #9e2d26;border-radius:0;padding:12px 15px;margin-bottom:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.briefingCard::after{content:"实兵演习";position:absolute;top:10px;right:12px;border:2px solid rgba(168,42,35,.65);color:rgba(168,42,35,.72);font:700 11px "SimSun","Microsoft YaHei",serif;padding:2px 5px;transform:rotate(-8deg);letter-spacing:1px;pointer-events:none}
+.briefingCard .bHead{display:flex;justify-content:space-between;font:700 11px Consolas,"Microsoft YaHei";color:#7d241e;letter-spacing:.6px;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid #c9be9f;padding-right:64px}
+.briefingCard p{margin:5px 0 0!important;font-size:12.5px!important;line-height:1.68!important;color:#2a261f!important}
+.briefingCard strong{color:#12100c;font-weight:700}

@@ -5,11 +5,38 @@ import unittest
 
 import numpy as np
 
-from bind_grade import CLEAR, lattice, signed_work, sweep
+from bind_grade import CLEAR, huashan_rows, lattice, signed_work, sweep
 from street_clearance import constraints
 
 
 class GradeJoins(unittest.TestCase):
+    def test_huashan_control_preserves_only_unchanged_survey_contacts(self):
+        def row(key, value):
+            return dict(page=key, chunk=1, fragment=0, frame=[10, -1152, 4, -200, .001],
+                        corners=[[value]], fans=[])
+
+        def packet(*rows):
+            return dict(geometry="mesh", sitefit="sites", relief="grade", rows=list(rows))
+
+        signed = packet(row("a", 10), row("b", 20), row("remove", 1))
+        # Both local bakes round a differently from the signed version.
+        # A changed corner, new row and removed row must still pass through.
+        before = packet(row("a", 11), row("b", 20), row("remove", 1))
+        after = packet(row("new", 1), row("b", 26), row("a", 11))
+        merged = huashan_rows(after, signed, before)
+        self.assertEqual(merged["rows"], [row("a", 10), row("b", 26), row("new", 1)])
+        with self.assertRaisesRegex(ValueError, "stale Huashan control"):
+            huashan_rows(after, signed, dict(before, geometry="other"))
+        with self.assertRaisesRegex(ValueError, "empty Huashan control"):
+            huashan_rows(after, signed, packet())
+        with self.assertRaisesRegex(ValueError, "duplicate grade block"):
+            huashan_rows(after, signed, packet(row("a", 11), row("a", 11)))
+        distant = dict(row("other", 8), frame=[10, 0, 0, 0, .001])
+        with self.assertRaisesRegex(ValueError, "control outside Huashan"):
+            huashan_rows(after, signed, packet(row("a", 11), distant))
+        with self.assertRaisesRegex(ValueError, "outside Huashan"):
+            huashan_rows(packet(row("b", 26), distant), signed, before)
+
     def test_choose_the_actual_coarse_height_and_do_not_join_different_floors(self):
         self.assertEqual(lattice([-6121, -6120], [1, 4]), -6120)
         self.assertEqual(lattice([81, 82, 80], [1, 2, 4]), 80)

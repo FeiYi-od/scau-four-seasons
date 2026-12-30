@@ -22,6 +22,7 @@ export function loadMarks(panel:HTMLElement,ready:()=>void){
 const cells=['garage','gear','photo','closet','missions','activities','powers','saves',
   'shuttle','album','settings','help','phone','weather','wallpapers','mail']
 const marks:Record<string,string>={
+  moon:'<path fill="#f5e4be" d="M42 7a12 12 0 1 0 12 17A13 13 0 0 1 42 7"/><path d="M31 22v27a5 5 0 0 0 10 0" fill="none" stroke="#ffe6c4" stroke-width="3" stroke-linecap="round"/><path fill="#cc4636" d="M8 40C11 17 48 17 54 40q-8-4-15 0-8-4-15 0-8-4-16 0"/><path d="M14 34h34m-37 3h40" fill="none" stroke="#ffe7c6" stroke-width="1.4"/>',
   convoy:'<path fill="#e2ffc3" d="M14 21h32l-3 29H18z"/><path fill="#699132" d="M22 25h4l1 20h-3zm11 0h4l-1 20h-3z"/><path fill="#f1ffdf" d="M11 15h10l2-4h13l2 4h10v5H11z"/><g stroke="#254033" stroke-width="4" fill="#ffe892"><circle cx="22" cy="49" r="4"/><circle cx="41" cy="49" r="4"/></g><path fill="#ffe15c" d="M47 25h14l-3 9 4 2-17 15 5-12-5-2z"/>',
   drop:'<path d="M10 29Q31 9 54 29L35 47h-6zM23 24l7 22m11-22-7 22" fill="none" stroke="#edfff6" stroke-width="2"/><path d="M7 30a25 21 0 0 1 50 0q-9-7-17 0-8-7-16 0-8-7-17 0" fill="#fff7de"/><path d="M17 26Q18 14 32 9q-9 9-8 21zm30 0Q46 14 32 9q9 9 8 21z" fill="#ffad51"/><rect x="24" y="42" width="16" height="13" rx="3" fill="#ffedb1"/><path fill="#b55429" d="M30 42h4v13h-4z"/>',
   line:'<path fill="none" stroke="#9af0ff" stroke-width="2.7" d="M4 43Q37 62 42 16M11 59Q39 46 53 7"/><path fill="#f2fdfd" d="M8 32q20-3 23-23l7 5 11-3-5 12 5 6Q27 32 24 52l-5-10-13 2 7-9z"/><path fill="#3f648d" d="M21 31l17-12-11 18z"/>',
@@ -31,7 +32,7 @@ const marks:Record<string,string>={
 // raster used on the small screen local and derive it from trusted paths only.
 const tones:Record<string,[string,string]>={
   convoy:['#b5df68','#31774e'],drop:['#67c6cf','#245578'],line:['#6a85c8','#182952'],
-  bag:['#ffb776','#bd5439']
+  moon:['#385462','#111b2a'],bag:['#ffb776','#bd5439']
 }
 const extras=new Map<string,HTMLImageElement>()
 function loadExtras(ready:()=>void){

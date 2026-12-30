@@ -40,7 +40,7 @@ export function campusContacts(w:World,g:Ground){
     const query=layouts.get(id)??g.world.createCollider(new R.ColliderDesc(source.shape)
       .setTranslation(p.x,p.y,p.z).setRotation(q))
     g.names.set(query.handle,id)
-    if(body?.isDynamic())loads.set(id,body)
+    if(body&&(body.isDynamic()||w.physics.wheelieBins.has(id)))loads.set(id,body)
     if(body||variants.has(id))copies.push({id,body,source,query,p,q,enabled:query.isEnabled()})
   })
   g.live=new LiveContacts(w,g,loads)

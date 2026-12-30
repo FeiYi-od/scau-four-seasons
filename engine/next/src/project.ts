@@ -35,6 +35,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    if(b?.mode==='fixed'&&b.shape==='box')boxes.push([e.id,...e.p,...b.size,b.rotation??e.yaw??0])
  }
  const runtime=await createMovement({w,view,scene:view.scene,renderer:view.renderer,data:surfaceFor(w.def)!,boxes,student})
+ if(w.sand)runtime.game().g.useSand(w.sand.bed)
  view.movementPlayer=runtime.avatar
  view.movementDefault=runtime.portrait
  view.movementMesh=runtime.vehicleMesh
@@ -70,6 +71,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
  }
  function arrive(keepCamera=false){
    const a=w.actor,s=runtime.game(),p=s.p
+   s.g.sand?.release()
    p.place({x:a.p[0],y:a.p[1],z:a.p[2]});p.last=p.point()
    p.yaw=wave((a.facing?.yaw??a.yaw)+Math.PI)
    input.yaw=wave(a.yaw+Math.PI)
@@ -191,6 +193,20 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
      input.bind(native,hud,view,runtime.game,blocked,activity.prompt,campusControl)
    },
    campusInput(){return campusControl()&&!blocked()},
+   // Late-mounted campus fixtures need the same narrow-phase shape in the
+   // fitted motor's static query world. Only publish after a full pose batch.
+   contacts:{
+     add(id:string,shape:Parameters<typeof w.physics.attachSkin>[1]){
+       const g=runtime.game().g,c=g.world.createCollider(shape)
+       g.names.set(c.handle,id)
+       return c
+     },
+     publish(){
+       const g=runtime.game().g
+       g.world.step()
+       g.generation++
+     }
+   },
    overlays(){present();if(blocked())input.clear()}
  }
 }

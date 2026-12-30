@@ -202,7 +202,11 @@ export class Sightlines{
     this.restore.clear()
     for(const root of this.hidden)root.visible=true
     this.hidden.length=0
-    const next=this.candidate,warm=this.warm
+    // Crossing the warm-up radius can otherwise evict the last GPU program
+    // mid-compile. Keep just the previous candidate while still mounted.
+    // Warm its replacement before retiring the old material references.
+    const warm=this.warm
+    const next=this.candidate??(warm&&this.nearby&&this.active.has(this.nearby)?this.nearby:undefined)
     this.warm=this.candidate=undefined
     if(next&&warm&&next!==this.nearby){
       let screen=this.screens.get(next)

@@ -8,6 +8,7 @@ import {rotationAt,rotationPath,turningCast,type RotationPath} from './rotatingC
 import type {World} from '../../src/kernel/world'
 import {COURTYARD_CAR} from '../../src/kernel/protocol'
 import {personMass} from '../../src/kernel/physics'
+import {releaseBin} from '../../src/systems/collection'
 import {bumperExchange,contactPatch,velocity} from '../../src/systems/vehicleImpact'
 import {residentAxis} from '../../src/systems/community/stature'
 import {vehicleBody,vehicleQ} from '../../src/systems/riding'
@@ -277,11 +278,14 @@ export class LiveContacts{
  }
  private load(hit:Hit,v:P,dt:number,mass:number,force:number){
    const body=this.loads.get(hit.id)
-   if(!body?.isDynamic()||!body.isEnabled()||this.w.physics.stored.has(hit.id))return
+   if(!body?.isEnabled()||this.w.physics.stored.has(hit.id))return
    const n=hit.normal1,at=hit.witness1,u=body.velocityAtPoint(at)
    const d=Math.hypot(n.x,n.z)
    if(d<.18)return
    const x=n.x/d,z=n.z/d,closing=(u.x-v.x)*x+(u.z-v.z)*z
+   if(this.w.physics.wheelieBins.has(hit.id)){
+     if(closing<=.02&&!body.isDynamic()||!releaseBin(this.w,hit.id))return
+   }else if(!body.isDynamic())return
    if(closing<=.02)return {x:v.x,z:v.z,closing:0}
    // Bounded horizontal impulse at the witness retains off-centre torque.
    // Downward floor contact and a receding handoff cannot launch cargo.

@@ -2,6 +2,8 @@
 // node next/tools/fleet/bikes.mjs && node --import tsx --test next/tests/saddle.test.ts
 import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {readCage} from '../../src/view/atelier/cage'
 import test from 'node:test'
 import {Bone,Mesh,Quaternion,Triangle,Vector3} from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -15,6 +17,7 @@ import {bindMount} from '../src/fleet/render'
 import type {Mount,Vec} from '../src/fleet/schema'
 
 const root='local/v15/rebind/'
+const cage=readCage(Uint8Array.from(gunzipSync(readFileSync('public/models/atelier.bin.gz'))).buffer)
 const ids=['blue','yellow','cycle','moped','clean.mint','f76Gale','f76Breeze','f76Pearl','f76Ruby','f76Cloud','f76Plum','f76Maple']
 const mounts:Mount[]=ids.map(id=>JSON.parse(readFileSync(root+'fleet/'+id+'.json','utf8')))
 const length=(p:P,q:P)=>Math.hypot(dist(p,q),p.y-q.y)
@@ -95,8 +98,10 @@ test(file+' · rendered grips and pedals agree with the physical skeleton at res
   const mesh=vehicle.root.getObjectByName('Steering') as Mesh
   const surfaces=m.steering.grips.map(v=>gripSurface(mesh,point(v)))
   for(const [index,seat] of m.seats.entries()){
-   const {scene:rig,pose,joint,hands,body}=await testSkin(file)
+   const {scene:rig,pose,joint,hands,body,skin:actor}=await testSkin(file)
+   if(actor&&!index)actor.human.setPortrait(cage,actor.base,true)
    const bands=hands()
+   const held=[new Vector3(),new Vector3()]
    const bones:Bone[]=[]
    rig.traverse(n=>{if(n instanceof Bone)bones.push(n)})
    const last=bones.map(()=>new Quaternion())
@@ -129,6 +134,13 @@ test(file+' · rendered grips and pedals agree with the physical skeleton at res
      wrist=Math.max(wrist,hand.distanceTo(point(f.mountHands![i])))
      ankle=Math.max(ankle,foot.distanceTo(point(f.mountFeet![i])))
      const offset=new Vector3(a.x,a.y,a.z)
+     if(!index&&file==='player'){
+      // A wrist can hit a moving IK target perfectly while the target
+      // itself slides on the rubber. Check the rendered bar's frame.
+      const local=mesh.worldToLocal(hand.clone().add(offset))
+      if(j===76)held[i].copy(local)
+      assert(local.distanceTo(held[i])<.003,m.id+' '+k+' '+j+' drift '+local.distanceTo(held[i]))
+     }
      const pad=vehicle.root.getObjectByName('Foot'+index+'_'+i)!.getWorldPosition(new Vector3())
      pad.y+=ankleY
      slip=Math.max(slip,foot.add(offset).distanceTo(pad))

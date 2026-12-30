@@ -244,6 +244,33 @@ export function walkFrontages(grade:WestGrade,Builder:typeof Lot){
   const data=grade.surface,{sample,point}=edge(data)
   return pieces.map(([l,r])=>{
     const m=new Builder(grade,point((l+r)*.5,3),40873+l)
+    if(l===30){
+      // The grass beside the bookshop turn is a coarse visual triangle,
+      // up to 31 cm under the surveyed dry ground at the first station.
+      // Return the verge to it just outside the footway. Leave the
+      // existing pedestrian grade, entrance and road apron untouched.
+      const start=edge(data).strip(l)
+      const widths=[3.58,3.58+.135*.32,3.715,5.81,7.23]
+      const row=(j:number)=>widths.map((d,k):P=>{
+        if(!j)return start[k+4]
+        const [x,,z]=point(l-.38*j,d)
+        return [x,data.height(x,z)-.021-.004*j,z]
+      })
+      let near=row(0)
+      const sink=(p:P)=>raised(p,-.56)
+      for(let i=1;i<=5;i++){
+        const far=row(i)
+        for(let k=0;k<4;k++){
+          m.quad(far[k],near[k],near[k+1],far[k+1],k===3?0x778f51:0x809452,4)
+          if(i===5)m.quad(far[k],far[k+1],sink(far[k+1]),sink(far[k]),0x75894e,4)
+        }
+        for(const k of [0,4])m.quad(near[k],far[k],sink(far[k]),sink(near[k]),0x7a8c4e,4)
+        near=far
+      }
+      // This short end face sits entirely below the first walkable ring.
+      for(let k=1;k<=3;k++)
+        m.quad(start[k],start[k+1],sink(start[k+1]),sink(start[k]),k===3?0x9d9a86:0x938f82,90)
+    }
     ribbon(data,l,r,(a,b,c,d,k,s)=>{
       const trim=s%3===0?0xc1bdaf:0xb4b1a6
       if(s>=205&&s<264&&k<6)paving(m,a,b,c,d,k,s,trim)

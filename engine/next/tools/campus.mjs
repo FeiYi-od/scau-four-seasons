@@ -76,7 +76,7 @@ try{
      await page.locator('[data-action="movement:use"]').tap()
      await wait(()=>!wushanNext.game().onBoard)
    }else if(mode==='rear'){
-     await press('f');await wait(()=>wushanNext.game().ride);await shot('rear')
+     await press('Shift+f');await wait(()=>wushanNext.game().ride);await shot('rear')
      assert(await page.evaluate(()=>wushanNext.game().rear))
      await press('c');await shot('interior')
      await press('c');await press('e')

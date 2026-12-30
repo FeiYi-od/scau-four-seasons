@@ -62,16 +62,6 @@ class Discovery(TestCase):
                 with self.assertRaises(ValueError):
                     discovery.base_url()
 
-    def test_home_and_directory_share_the_compiled_player_version(self):
-        with TemporaryDirectory() as tmp:
-            root = Path(tmp) / 'site'
-            with self.assertRaises(ValueError):
-                build.landing(root, 'bad"&quality=clear')
-            revision = 'a3bd590610d30e27'
-            build.landing(root, revision)
-            for path in ('index.html', 'explore.html'):
-                self.assertIn(f'data-build="{revision}"', (root / path).read_text())
-
     def test_complete_static_shell(self):
         base = 'https://example.org/games/scau/'
         with TemporaryDirectory() as tmp, patch.dict('os.environ', {'WUSHAN_PUBLIC_URL': base}):
@@ -87,6 +77,10 @@ class Discovery(TestCase):
             self.assertEqual(links, [base + p for p in ('', 'explore.html', 'play.html', 'about.html')])
             for url in links:
                 page = (root / (url[len(base):] or 'index.html')).read_text()
+                if not url.endswith('about.html'):
+                    self.assertEqual(page.count(discovery.CLEAN_URL), 1)
+                    self.assertNotIn('data-build=', page)
+                    self.assertNotRegex(page, r'[?&]v=')
                 self.assertEqual(page.count('<link rel="canonical"'), 1)
                 self.assertIn(f'rel="canonical" href="{url}"', page)
                 self.assertIn(f'property="og:image" content="{base}wushan.jpg"', page)
@@ -97,6 +91,16 @@ class Discovery(TestCase):
                     self.assertEqual(json.loads(graph)['@graph'][0]['url'], base)
             self.assertTrue((root / 'wushan.jpg').is_file())
             guide = (root / 'about.html').read_text()
+            for target in ("apps", "apps/wushan.command", "apps/wushan.night"):
+                self.assertIn(f'href="./play.html#{target}"', guide)
+            self.assertIn('name="wushan-fallback" content="404.html"', player.read_text())
+            fallback = (root / '404.html').read_text()
+            script, = re.findall(r'<script>(.*?)</script>', fallback, re.S)
+            self.assertIn(build.digest(script), fallback)
+            self.assertIn('/releases/download/wushan-letters-downloads/', fallback)
+            for prefix in ("", "archive/b150ec5/", "archive/d6991615be2b/"):
+                for kind in ("ride", "source", "fleet"):
+                    self.assertIn(f"['{prefix}wushan-{kind}.zip',", fallback)
             rows, _ = credits.people()
             for row in rows['profiles'] + rows['signatures']:
                 self.assertIn(row.get('login') or row['name'], guide)

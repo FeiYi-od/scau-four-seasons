@@ -1,0 +1,280 @@
+{
+  "name": "三角市便民服务站",
+  "blender": "5.2.2 LTS",
+  "installed": false,
+  "scope": "R74.4 原件按稳定 ID 原样提取与审计。在地形副本中试装，不改游戏正式资产。",
+  "originalAudit": {
+    "SS-087": {
+      "schema": 1,
+      "site": "SS-087",
+      "source": {
+        "file": "Wushan-R74.4.blend",
+        "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+        "bytes": 3756618205
+      },
+      "edited": {
+        "file": "site.blend",
+        "sha256": "f3025e4c81cbfb4241de04805b6d84e4a925770c6101e6ea0c5215b15270cbdb",
+        "bytes": 16257793
+      },
+      "manifestSha256": "d9835406f5db5bc86e5febcecf684dba2302301d0198e84f36c5db1b37e206af",
+      "issues": [],
+      "changes": [],
+      "ok": true,
+      "summary": {
+        "editable": 1,
+        "references": 79,
+        "dependencies": 0,
+        "changed": 0,
+        "info": 0,
+        "warning": 0,
+        "error": 0
+      },
+      "margin_m": 26.0
+    }
+  },
+  "builds": [
+    {
+      "scene": "Scene",
+      "frame": "local",
+      "objects": 4595,
+      "meshes": 4202,
+      "cameras": [
+        "Awning",
+        "Match",
+        "Side"
+      ],
+      "materials": 62,
+      "sign": "便民服务站",
+      "frontNormalXY": [
+        0.0,
+        -1.0
+      ]
+    },
+    {
+      "scene": "Scene",
+      "frame": "R74.4 reference",
+      "objects": 4595,
+      "meshes": 4202,
+      "cameras": [
+        "Awning",
+        "Match",
+        "Side"
+      ],
+      "materials": 62,
+      "sign": "便民服务站",
+      "frontNormalXY": [
+        -0.99961,
+        -0.02785
+      ]
+    }
+  ],
+  "previews": {
+    "engine": "Cycles OptiX",
+    "resolution": [
+      1440,
+      810
+    ],
+    "samples": 12,
+    "views": [
+      "front",
+      "side",
+      "door",
+      "back"
+    ],
+    "scope": "实际地形、原点位树木及木屋。窗口无材质参照使用素色。"
+  },
+  "pending": [
+    "店面实际尺寸和落点待实测",
+    "SS-087 走向不一致，保留原件待核",
+    "正式游戏资产及通行待接入实测"
+  ],
+  "originalEstimate": {
+    "surface": {
+      "source": "R74.4 terrain74/checked/bed.npy",
+      "units": "m",
+      "samplesLocalXYAndCampusZ": [
+        [
+          -4.92,
+          0,
+          6.69255
+        ],
+        [
+          4.92,
+          0,
+          6.409631
+        ],
+        [
+          -4.92,
+          3.04,
+          6.928892
+        ],
+        [
+          4.92,
+          3.04,
+          6.633972
+        ]
+      ],
+      "maxDifference": 0.519261
+    },
+    "clearance": {
+      "source": "R74.4 珠江路 852603764",
+      "toRoadAxisM": 14.65,
+      "assumedRoadWidthM": 7.2,
+      "toRoadEdgeM": 11.05
+    }
+  },
+  "terrainTrial": {
+    "scene": "五山 · SS-087",
+    "source_mesh": "参照 五山地貌 · DSM 滤波与场坪修正",
+    "objects": 1340,
+    "original": {
+      "low_m": -0.30163,
+      "high_m": 0.23314
+    },
+    "origin": [
+      -286.02118,
+      -94.2403,
+      6.83371
+    ],
+    "local_offset_m": [
+      -0.76,
+      0.0,
+      0.13371
+    ],
+    "footprint_samples": 2436,
+    "terrain_range_m": [
+      6.45535,
+      6.93771
+    ],
+    "floor_clearance_m": 0.089,
+    "slabs": [
+      {
+        "name": "便民站 · 顺坡条基",
+        "samples": 2352,
+        "top_m": 0.004,
+        "minimum_clearance_m": -0.09576
+      },
+      {
+        "name": "便民站 · 门前作业坪",
+        "samples": 1615,
+        "top_m": 0,
+        "minimum_clearance_m": 0.14788
+      },
+      {
+        "name": "便民站 · 踏面 1",
+        "samples": 340,
+        "top_m": -0.112,
+        "minimum_clearance_m": 0.14077
+      },
+      {
+        "name": "便民站 · 踏面 2",
+        "samples": 340,
+        "top_m": -0.224,
+        "minimum_clearance_m": 0.04223
+      },
+      {
+        "name": "便民站 · 踏面 3",
+        "samples": 128,
+        "top_m": -0.344,
+        "minimum_clearance_m": 0.02405
+      },
+      {
+        "name": "便民站 · 踏面 4",
+        "samples": 56,
+        "top_m": -0.468,
+        "minimum_clearance_m": 0.01677
+      }
+    ],
+    "props": {
+      "supports": {
+        "压脚砖": 2,
+        "角钢货架侧板": 4,
+        "双层工具柜": 1,
+        "电扇脚座": 1,
+        "方钢桌腿": 4,
+        "气筒底座": 2,
+        "摞放旧纸箱": 1,
+        "凳脚": 8,
+        "圆凳盘座": 2,
+        "椅脚滚轮": 5,
+        "垫盆碎砖": 1,
+        "路锥方脚": 1,
+        "修理立板": 1,
+        "收费小板": 1,
+        "小板压脚": 1,
+        "旧纸板下的收纳箱": 1
+      },
+      "points": 36,
+      "max_gap_m": 0.001236
+    },
+    "approaches": {
+      "door": {
+        "width_m": 0.87,
+        "columns": 3520,
+        "max_step_m": 0.112,
+        "headroom_m": 2.506
+      },
+      "repair": {
+        "width_m": 0.81,
+        "columns": 3318,
+        "max_step_m": 0.1338,
+        "headroom_m": 1.83663
+      }
+    },
+    "neighbors": {
+      "trees": [
+        "全域 · 乔木 0 #1519",
+        "全域 · 乔木 1 #1027",
+        "全域 · 乔木 2 #1195",
+        "全域 · 林下 1 #1582",
+        "林间更新 · 2 #4620"
+      ],
+      "triangles": 1690420,
+      "lower_bound_m": {
+        "kiosk": 0.11357,
+        "roof": 0.06298,
+        "awning": 0.01148,
+        "apron": 0.13767,
+        "lower_step": 0.22766,
+        "last_step": 2.20428
+      }
+    },
+    "roofLimit": "木门前最低为瓦当。维修摊约 1.837 米的限制来自绑绳余头.011，不在木门前。条基顶面局部在地形下方，木地板始终高于地面。"
+  },
+  "campusReopen": {
+    "source": "Wushan-R74.4.blend",
+    "sourceSha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+    "scene": "00 · R74.4 五山地形巡看",
+    "sourceSceneObjects": 25192,
+    "trialSceneObjects": 29703,
+    "scope": "三处模型同装于整校工作副本。另存后重新读取三处集合与相关地形、建筑、道路、植被点层复验。对象总数仅用于识别本次联合检查。",
+    "scriptSha256": "a0a23e059296b2548674a2ca66eae9df5b6bca82a85511fd09d8f72917b10dcb",
+    "inputCandidateSha256": "ad2f3ccf3a0a7198e4ec34987faa239fd12d0e70975096e28694afcce1165d7f",
+    "originalMeasurementsMatch": "terrainTrial",
+    "reopenedProps": 36,
+    "maxGapM": 0.001236,
+    "reopenedApproaches": {
+      "door": {
+        "width_m": 0.87,
+        "columns": 3520,
+        "max_step_m": 0.112,
+        "headroom_m": 2.50601
+      },
+      "repair": {
+        "width_m": 0.81,
+        "columns": 3318,
+        "max_step_m": 0.13379,
+        "headroom_m": 1.83649
+      }
+    },
+    "unchangedWorldAndMeshSha256": {
+      "五山地貌 · DSM 滤波与场坪修正": "ceed16705a3ed382615b843e72a1fd4a42bb93044835bcde08a375928ee53464",
+      "校园车行道": "7d4a9eb58686a73b73a9a829da191d74fabfd689fae10303f75ffcf7712a7419",
+      "路缘石及慢行带": "9b74ddeb8f2cbd7464189ba1de06231288f664d0995715197b042f511260985f",
+      "人行道与连通路径": "82bb517652b9980a1e2d45b35b0bca6322f4177975d2a3fee7902fc43e6625e9",
+      "车道缘面": "0e9a566110189e50e459aa5dd77db4a05f5eb8e2f655c0e95bd4db92858e250c",
+      "待核建筑 ｜ 2c4c82a0-9": "4686763cae201efcbbc148ceb150b69e468b6f4fd7b661813d96eb22b938ca9a"
+    }
+  }
+}

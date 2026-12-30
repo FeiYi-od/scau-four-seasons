@@ -88,6 +88,21 @@ function media(path,expected){
   return key
 }
 manifest.player=media('models/player.bin.gz')
+if(maps.includes('campus')){
+  const {planAssets,planPath}=await import('../../models/southwest-walk/planAssets.mjs')
+  const packed=siteGzip(Buffer.from(JSON.stringify(planAssets())),{level:dev?2:9})
+  payload(planPath(hash(packed)),packed)
+}
+// Optional local model for the southwest parking row. Use the regular
+// manifest and offline payloads so unmodified builds request no extra files.
+const whale=process.argv.find(arg=>arg.startsWith('--blue-whale='))
+if(whale&&maps.includes('campus')){
+  const {parkingAssets}=await import('../../models/southwest-walk/blueWhaleAssets.mjs')
+  for(const [key,bytes] of await parkingAssets(whale.slice('--blue-whale='.length))){
+    const packed=siteGzip(bytes,{level:dev?2:9})
+    payload(key+hash(packed).slice(0,12)+'.gz',packed)
+  }
+}
 // Optional player models are independent of the resident atlas below.
 if(maps.includes('campus')&&!disabled.includes('campus.people')&&!process.argv.includes('--no-cast'))
   manifest.characters=(await import('./art/cast.mjs')).shipCast(media)
@@ -301,7 +316,7 @@ const legal=[...outputFiles.filter(f=>f.path.endsWith('.LEGAL.txt')).map(f=>f.te
   ...(maps.includes('campus')?['content/campus/CREDITS.md','content/campus/LICENSE-MIT','content/campus/LICENSE']:[]),
   ...(manifest.characters?.length||maps.includes('campus')?['art/NOTICE.md']:[]),
   ...(manifest.records?['art/ripple/NOTICE.md']:[]),
-  ...(modular?['optional/NOTICE.md','optional/convoy/NOTICE.md','optional/art/NOTICE.md','optional/carry/NOTICE.md','optional/breakout/NOTICE.md','optional/bag/NOTICE.md']:[]),
+  ...(modular?['optional/NOTICE.md','optional/convoy/NOTICE.md','optional/art/NOTICE.md','optional/carry/NOTICE.md','optional/breakout/NOTICE.md','optional/bag/NOTICE.md','optional/command/NOTICE.md','optional/night/NOTICE.md','experiences/wushan-after-dark/licenses/CAST.md']:[]),
   ...(manifest.atelierSteps?['docs/hold-motion.md','docs/ual-motion.md','docs/style100-motion.md']:[]),
   ...(manifest.atelier?['art/atelier/NOTICE.md','art/atelier/upstream/LICENSE.ASSETS.md']:[]),
   // The trolley is rebuilt in the client. Both the file and HTTP edition

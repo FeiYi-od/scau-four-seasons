@@ -1,0 +1,282 @@
+/* The independent setup screen shares a root with the match in the campus edition. */
+#prep{
+ --brass:#ebcc87;--paper:#f5f0dd;--faint:#b2c2b6;--line13:#afc5af38;
+ --blue:#94d9fb;--red:#ffab95;--side:var(--blue);--px:clamp(20px,2.15vw,42px);
+ --gap:clamp(10px,1.9vh,24px);--row:clamp(36px,4.9vh,50px);
+ position:fixed;inset:0;display:grid;grid-template-columns:clamp(414px,34.6vw,574px) minmax(0,1fr);
+ background:#101e18;color:var(--paper);font:14px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+ z-index:205;isolation:isolate;font-variant-numeric:tabular-nums;overflow:hidden;color-scheme:dark;
+}
+#prep[data-side="1"]{--side:var(--red)}
+#prep [hidden]{display:none!important}
+#prep :is(h1,h2,h3,p){margin:0}
+#prep :is(button,summary){touch-action:manipulation}
+#prep :is(button,summary):focus-visible{outline:2px solid #fffacb;outline-offset:2px}
+#prep>article{
+ z-index:2;min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ background:linear-gradient(160deg,#283d30 0%,#1d2f25 31%,#17261e 90%);
+ border-right:1px solid #b9bf9166;box-shadow:8px 0 42px #07150f40;
+}
+#prep .lobbyHeader{padding:clamp(19px,3.3vh,40px) var(--px) var(--gap);background:linear-gradient(90deg,#bb3433 0 14%,#e6c67e 14% 25%,#b7c9ac44 25%) 0 0/100% 3px no-repeat}
+#prep .prepLogo{display:flex;gap:10px;align-items:center;color:var(--brass)}
+#prep h1{font:700 clamp(26px,2.07vw,36px)/1.2 SimSun,STSong,"Microsoft Yahei",serif;letter-spacing:.085em;color:#fff6d9}
+#prep .prepLogo small{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12px;color:#c2d0bd;letter-spacing:1px}
+#prep .prepLogo i{width:4px;height:4px;background:var(--brass);transform:rotate(45deg)}
+#prep .prepLogo #campusExit{position:static;display:inline-flex!important;margin-left:auto;align-self:center;background:#132119;color:#e3e9db;border-color:var(--line13);font-size:12px;min-height:32px}
+#prep .prepLogo:has(#campusExit) small{display:none}
+#prep .modePick{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:clamp(15px,2.9vh,33px)}
+#prep .modePick button{
+ gap:clamp(10px,1vw,19px);text-align:left;position:relative;justify-content:flex-start;
+ padding:7px clamp(9px,1.2vw,22px);color:#e1e9dc;background:#14251c;border:1px solid #95aa935c;
+ min-width:0;min-height:clamp(66px,9.3vh,96px);
+}
+#prep .modePick svg{color:var(--brass);flex:none}
+#prep .modePick button strong{display:block;font-size:clamp(18px,1.45vw,23px);letter-spacing:.05em;line-height:1.38}
+#prep .modePick button small{display:block;font-size:12px;color:inherit;opacity:.86;margin-top:3px}
+#prep .modePick button[aria-pressed=true]{
+ color:#16251c!important;background:linear-gradient(105deg,#f2d998,#e1c17b)!important;
+ border-color:#ffeab5!important;box-shadow:0 3px 12px #07171045;
+}
+#prep .modePick button[aria-pressed=true] svg{color:#59471e}
+#prep .modePick button[aria-pressed=true]::after{
+ content:"";width:10px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;
+ position:absolute;top:10px;right:9px;transform:rotate(-45deg);
+}
+#prep .modePick button:hover{border-color:#f7d894!important}
+#prep .lobbyScroll{
+ overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8ca38766 transparent;
+ display:flex;flex-direction:column;gap:var(--gap);padding:0 var(--px) var(--gap);scroll-padding-bottom:10px;
+}
+#prep .lobbySetup,#prep .storyPane{flex:none}
+#prep h3{
+ display:flex;align-items:center;gap:12px;font-size:14px;color:var(--paper);font-weight:600;
+ margin:var(--gap) 0 8px;letter-spacing:.05em;
+}
+#prep h3:first-child{margin-top:0}
+#prep h3 span{margin-left:auto;font-weight:400;font-size:12px;color:var(--faint);letter-spacing:.02em}
+#prep h3 #commander{color:var(--side)}
+#prep .choices,#prep .launch,#prep .r9story>div{display:flex;gap:6px}
+#prep .choices button,#prep .r9story button,#prep .launch button,#prep #resumeSolo{
+ flex:1;min-width:0;min-height:var(--row);padding:4px;
+ border:1px solid #a5bda33f;color:#e0e9df;background:#101f1882;font-size:13px;
+ font-weight:500;transition:background .15s,border-color .15s,color .15s;
+}
+#prep .choices button:hover:enabled,#prep .r9story button:hover,#prep .launch button:hover{border-color:var(--brass)!important}
+#prep .choices[data-setting=size] button[data-value][aria-pressed=false]{border-color:#a5bda33f;color:#e0e9df}
+#prep .choices button[aria-pressed=true]{
+ color:#ffeab7!important;border-color:#e4c47ac7!important;background:#e5c17814!important;
+ box-shadow:inset 0 -2px 0 #e6c47c52;font-weight:600;
+}
+#prep .choices[data-setting=team] button{font-size:14px;gap:6px}
+#prep .choices[data-setting=team] button[data-value="0"] svg{color:var(--blue)}
+#prep .choices[data-setting=team] button[data-value="1"] svg{color:var(--red)}
+#prep .choices[data-setting=team] button[aria-pressed=true]{
+ border-color:var(--side)!important;color:#f1faf9!important;box-shadow:inset 3px 0 var(--side);
+ background:color-mix(in srgb,var(--side) 13%,#182d25)!important;
+}
+#prep .lobbySetup p{color:var(--faint);font-size:13px;line-height:1.6;margin:7px 0 0}
+#prep .lobbySetup #docDesc{min-height:1.6em}
+#prep .moreOpt{margin:var(--gap) 0 0;border-block:1px solid var(--line13)}
+#prep .moreOpt summary{
+ display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--brass);font-size:13px;
+ list-style:none;min-height:calc(var(--row) - 2px);
+}
+#prep .moreOpt summary b{font-weight:500}
+#prep .moreOpt summary span{margin-left:auto;color:var(--faint);font-size:12px}
+#prep .moreOpt summary:after{content:"";width:6px;height:6px;border:solid var(--brass);border-width:0 1px 1px 0;transform:rotate(45deg);margin:-3px 4px 0 6px}
+#prep .moreOpt[open] summary:after{transform:rotate(225deg);margin-top:3px}
+#prep .moreOpt[open]{padding-bottom:10px}
+#prep .moreOpt .choices+.choices{margin-top:6px}
+#prep[data-battle=true] .moreOpt :is([data-setting=field],[data-setting=exercise],[data-setting=mode]),
+#prep[data-mode=eliminate] .moreOpt [data-setting=exercise]{display:none}
+#prep .storyPane{display:grid;gap:8px;margin-top:auto}
+#prep .storyPane h3{margin:0}
+#prep .r9story{border:0;padding:0;margin:0}
+#prep .r9story button{padding:8px 11px;background:linear-gradient(110deg,#a3bc8e12,#a3bc8e05);border-color:#b2c7a537}
+#prep .r9story button small{display:flex;justify-content:space-between;align-items:center;color:var(--brass);font:700 12px Consolas,monospace}
+#prep .r9story button span{font:12px "Microsoft YaHei UI",sans-serif;color:var(--faint)}
+#prep .r9story b{display:block;font-size:15px;margin:3px 0 0;letter-spacing:.05em;font-weight:600}
+#prep .lobbyTools{
+ background:#14241c;box-shadow:0 -7px 25px #09180f25;border-top:1px solid var(--line13);
+ padding:var(--gap) var(--px) max(10px,env(safe-area-inset-bottom));
+}
+#prep .lobbyTools #resumeSolo{width:100%;margin-bottom:8px;justify-content:space-between;color:var(--brass);padding:5px 15px}
+#prep #resumeSolo span{font-size:12px;color:#d3dfd4;overflow:hidden;text-overflow:ellipsis}
+#prep .launch{gap:9px}
+#prep .launch button{font-weight:600;letter-spacing:.03em;min-height:clamp(46px,6vh,63px);font-size:14px;background:#2d4136;color:var(--paper)}
+#prep .launch #frontHQ,#prep .launch:has(#frontHQ[hidden]) #startHQ{
+ flex:1.45;font-size:16px;color:#fff7e4;background:linear-gradient(105deg,#a52725,#bf342d);border:1px solid #d69268;
+ box-shadow:inset 0 1px #ffcc9e38;
+}
+#prep .launch #frontHQ:hover,#prep .launch:has(#frontHQ[hidden]) #startHQ:hover{background:#d03932!important;color:white!important}
+#prep .launch #frontHQ:after,#prep #resumeSolo:after{content:"";border:solid currentColor;border-width:1.5px 1.5px 0 0;width:7px;height:7px;transform:rotate(45deg);margin-left:6px}
+#prep #resumeSolo b{margin-right:auto}
+#prep .quick{display:flex;align-items:center;justify-content:space-evenly;margin-top:6px}
+#prep .quick button{background:none;color:#c1d0c3;border:none;font-size:13px;padding:4px 0;min-height:32px}
+#prep .quick button:hover{background:transparent!important;color:var(--brass)!important}
+#prep .quick #backHQ{color:var(--brass)}
+#prep .preview{
+ position:relative;min-width:0;min-height:0;overflow:auto;display:grid;
+ grid-template-rows:auto minmax(240px,1fr) auto;align-content:start;
+ padding:clamp(18px,4.2vh,65px) clamp(28px,3.4vw,80px) clamp(15px,3.4vh,58px);
+ gap:clamp(16px,2.6vh,34px);
+ background:radial-gradient(ellipse at 42% 33%,#263b2db5,transparent 72%),#0f1c17;
+}
+#prep .mapInfo{position:relative}
+#prep .corner{display:flex;align-items:center;gap:10px;line-height:1.5;color:#ccdbcd;font-size:13px;letter-spacing:.045em}
+#prep .corner i{display:block;width:8px;height:8px;background:var(--side);box-shadow:0 0 12px color-mix(in srgb,var(--side) 40%,transparent)}
+#prep .missionName{display:flex;gap:20px;align-items:center;justify-content:space-between;margin:8px 0}
+#prep .mapInfo h2{font:700 clamp(38px,3.4vw,68px)/1.22 SimSun,"STSong","Microsoft YaHei",serif;letter-spacing:.085em}
+#prep .lobbyClock{display:flex;align-items:center;gap:7px;color:var(--brass)}
+#prep #clockCaption{color:#c1cdbd;font-size:13px}
+#prep .lobbyClock strong{font:600 clamp(21px,1.8vw,30px)/1 Consolas,monospace;letter-spacing:.03em;margin-left:5px}
+#prep #mandate{font-size:clamp(14px,1.05vw,18px);color:#d7e2d8;line-height:1.65}
+#prep .mapPlate{
+ position:relative;box-shadow:0 4px 40px #0003;isolation:isolate;width:100%;max-height:44vw;
+ align-self:center;height:100%;border:1px solid #99b5955c;
+}
+#prep #planImage{position:absolute;inset:0;width:100%;height:100%}
+#prep .mapPlate:after{
+ content:"";position:absolute;inset:-1px;pointer-events:none;
+ --mark:linear-gradient(#e3c885,#e3c885);
+ background:var(--mark) left top/19px 2px,var(--mark) right top/19px 2px,var(--mark) left bottom/19px 2px,var(--mark) right bottom/19px 2px,
+ var(--mark) left top/2px 19px,var(--mark) right top/2px 19px,var(--mark) left bottom/2px 19px,var(--mark) right bottom/2px 19px;
+ background-repeat:no-repeat;
+}
+#prep .north,#prep .legend,#prep .scale{position:absolute;pointer-events:none;font-size:12px;color:#f4f3de;text-shadow:0 1px 4px #000}
+#prep .north{top:14px;right:17px;display:grid;justify-items:center;gap:0;font:600 14px Consolas,monospace}
+#prep .legend{bottom:14px;left:18px;display:flex;gap:17px;align-items:center}
+#prep .legend span{display:flex;align-items:center;gap:6px}
+#prep .legend span:before{content:"";width:9px;height:9px;display:block;border:1px solid;background:repeating-linear-gradient(-45deg,transparent 0 2px,currentColor 2px 3px)}
+#prep #legendBlue{color:var(--blue)}
+#prep #legendRed{color:var(--red)}
+#prep .scale{display:flex;align-items:center;gap:6px;bottom:14px;right:18px;font:12px Consolas,monospace}
+#prep .scale i{height:6px;border:solid currentColor;border-width:0 1px 1px;display:block}
+#prep .atlasHeading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#prep .atlasHeading b{font-size:15px;font-weight:600;letter-spacing:.06em}
+#prep .atlasHeading small{font-size:12px;color:var(--faint)}
+#prep .atlasTabs{display:flex;gap:9px}
+#prep .atlasTabs button{
+ position:relative;display:flex;align-items:center;gap:12px;flex:1;min-width:0;
+ border:1px solid #8eaa8c45;color:#dfebdf;background:#adbcad0c;min-height:clamp(42px,5.6vh,66px);
+ font-size:15px;padding:0 6px;
+}
+#prep .atlasTabs button span{font:600 13px Consolas,monospace;color:#b8c6b7}
+#prep .atlasTabs button[aria-pressed=true]{color:#feebbd;background:#e6be7017;border-color:#daba77;box-shadow:inset 0 -2px #daba77}
+#prep .atlasTabs button[aria-pressed=true] span{color:var(--brass)}
+#prep[data-battle=true] .atlasTabs{gap:23px}
+#prep[data-battle=true] .atlasTabs button:not(:first-child):before{
+ content:"";position:absolute;left:-15px;pointer-events:none;width:6px;height:6px;transform:rotate(45deg);border:solid #bcaf7d;border-width:1.5px 1.5px 0 0;
+}
+#prep .atlasReadout{display:flex;align-items:center;gap:24px;min-height:27px;font-size:13px;color:#ced9ce;margin-top:12px}
+#prep .atlasReadout strong{color:var(--brass);font-weight:500;border-right:1px solid var(--line13);padding-right:20px}
+#prep .atlasReadout b{margin-right:4px;font:700 14px Consolas,monospace;color:#fae5ac}
+@media(max-height:827px),(max-width:1199px){
+ #prep{--gap:11px;--row:36px;--px:23px}
+ #prep .lobbyHeader{padding-top:17px}
+ #prep .modePick{margin-top:14px}
+ #prep .modePick button{min-height:64px;padding:7px 10px}
+ #prep h3{margin-bottom:6px;font-size:13px}
+ #prep .lobbySetup p{margin-top:5px;font-size:12px}
+ #prep .storyPane{gap:6px}
+ #prep .r9story button{padding:6px 10px}
+ #prep .lobbyTools{padding-bottom:7px}
+ #prep .preview{padding:24px clamp(21px,2.6vw,38px) 20px;gap:17px}
+ #prep .missionName{margin:5px 0}
+ #prep .atlasReadout{margin-top:8px}
+ #prep .atlasHeading{margin-bottom:7px}
+ #prep .launch #frontHQ{font-size:15px}
+}
+@media(max-height:735px){
+ #prep{--gap:9px;--row:34px}
+ #prep .lobbyHeader{padding-top:13px}
+ #prep .prepLogo svg{width:32px;height:32px}
+ #prep .modePick{margin-top:12px}
+ #prep .modePick button{min-height:59px;padding-block:5px}
+ #prep .modePick button strong{font-size:18px}
+ #prep .modePick button small{margin-top:1px}
+ #prep .lobbyTools{padding-bottom:5px}
+ #prep .lobbyTools .quick{margin-top:4px}
+ #prep .preview{padding-block:18px 12px;gap:14px}
+ #prep .mapInfo h2{font-size:38px}
+ #prep .atlasReadout{margin-top:6px}
+ #prep .atlasTabs button{min-height:39px}
+}
+@media(max-width:1120px){
+ #prep .preview{gap:15px;padding-inline:18px}
+ #prep .mapPlate{max-height:48vw}
+ #prep .atlasReadout{gap:14px}
+ #prep .atlasReadout strong{padding-right:12px}
+ #prep .atlasTabs button{gap:6px;font-size:14px}
+ #prep[data-battle=true] .atlasTabs{gap:16px}
+ #prep[data-battle=true] .atlasTabs button:not(:first-child):before{left:-11px;width:5px;height:5px}
+}
+@media(min-width:811px) and (max-width:995px){
+ #prep{grid-template-columns:374px minmax(0,1fr);--px:17px}
+ #prep .modePick button{gap:8px;padding-inline:10px}
+ #prep .modePick svg{width:27px}
+ #prep .modePick button strong{font-size:17px}
+ #prep .modePick button small{font-size:11px}
+ #prep .atlasReadout{gap:11px;font-size:12px}
+ #prep .atlasReadout b{margin:0}
+ #prep .atlasReadout strong{padding-right:8px}
+ #prep .atlasTabs button{flex-direction:column;gap:3px;min-height:56px}
+ #prep .mapPlate{max-height:40vw}
+ #prep .lobbyTools .launch button{font-size:13px}
+ #prep .lobbyTools .quick button{font-size:12px}
+ #prep .mapInfo h2{font-size:32px}
+}
+@media(max-width:810px){
+ #prep{--px:clamp(13px,4vw,30px);--gap:13px;--row:40px;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;background:#192a20;scroll-padding-bottom:117px}
+ #prep>article{display:contents}
+ #prep .lobbyHeader{order:1;flex:none;padding-top:14px}
+ #prep .prepLogo svg{width:29px;height:29px}
+ #prep .prepLogo h1{font-size:24px}
+ #prep .prepLogo small{font-size:11px}
+ #prep .modePick{margin-top:13px;gap:7px}
+ #prep .modePick button{min-height:61px;gap:8px;padding:5px 8px}
+ #prep .modePick svg{width:26px}
+ #prep .modePick button strong{font-size:17px}
+ #prep .modePick button small{font-size:11px}
+ #prep .preview{order:2;flex:none;display:grid;grid-template-rows:auto auto auto;overflow:visible;gap:10px;padding:12px var(--px)}
+ #prep .corner{font-size:11px}
+ #prep .missionName{margin:4px 0}
+ #prep .mapInfo h2{font-size:26px}
+ #prep .lobbyClock svg{width:17px}
+ #prep #clockCaption{font-size:12px}
+ #prep .lobbyClock strong{font-size:18px;margin-left:0}
+ #prep #mandate{font-size:12px}
+ #prep .mapPlate{height:clamp(188px,53vw,315px);max-height:none}
+ #prep .north{right:8px;top:8px;font-size:11px}
+ #prep .north svg{width:15px;height:15px}
+ #prep .legend{bottom:7px;left:9px;font-size:10px;gap:10px}
+ #prep .scale{bottom:7px;right:9px;font-size:10px}
+ #prep .atlasHeading b{font-size:13px}
+ #prep .atlasHeading small{font-size:11px}
+ #prep .atlasTabs{gap:5px}
+ #prep .atlasTabs button{flex-direction:column;gap:1px;font-size:13px;min-height:46px}
+ #prep .atlasTabs button span{font-size:11px}
+ #prep .atlasReadout{gap:10px;margin:6px 0 0;font-size:11px;min-height:20px;flex-wrap:wrap}
+ #prep .atlasReadout strong{padding-right:8px}
+ #prep .atlasReadout b{font-size:12px;margin-right:1px}
+ #prep .lobbyScroll{order:3;flex:none;overflow:visible;padding:14px var(--px)}
+ #prep .lobbyTools{order:4;flex:none;position:sticky;bottom:0;z-index:5;padding-block:10px max(4px,env(safe-area-inset-bottom))}
+ #prep .quick button{font-size:12px}
+ #prep .lobbySetup .choices button{font-size:12px}
+ #prep .moreOpt summary span{font-size:11px}
+ #prep .launch button{font-size:13px}
+ #prep .r9story button{padding:8px}
+ #prep .r9story b{font-size:14px}
+}
+@media(max-width:368px){
+ #prep .modePick svg,#prep .launch #frontHQ:after{display:none}
+ #prep .modePick button{justify-content:center}
+ #prep .lobbyTools .launch #frontHQ{font-size:13px}
+ #prep .launch #startHQ,#prep .quick button{font-size:11px}
+ #prep .moreOpt summary span{font-size:10px}
+ #prep .atlasReadout{gap:6px}
+ #prep .atlasReadout strong{display:none}
+ #prep .r9story button small span{font-size:11px}
+}
+#prep #terrainVersion{margin-left:auto;white-space:nowrap;font:11px Consolas,"Microsoft YaHei",monospace;letter-spacing:.05em;color:#becdb9}
+@media(max-width:570px){#prep .corner:has(#terrainVersion){gap:6px;flex-wrap:wrap}#prep #terrainVersion{font-size:10px;letter-spacing:0}}

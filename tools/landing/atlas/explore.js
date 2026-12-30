@@ -4,9 +4,7 @@ const {zones,menu,photos,game,web}=JSON.parse($('#data').textContent)
 $('#data').remove()
 $('#home').hidden=!web
 const options=new URLSearchParams()
-const build=document.documentElement.dataset.build
 if(web&&new URLSearchParams(location.search).get('quality')==='clear')options.set('quality','clear')
-if(web&&build)options.set('v',build)
 const play=game+(options.toString()?'?'+options:'')
 const field=$('#find'),list=$('#places'),choices=$('#choices'),go=$('#play'),tabs=$('#tabs')
 const button=(parent,text,fn)=>{

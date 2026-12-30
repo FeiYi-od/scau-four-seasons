@@ -12,7 +12,7 @@ const profiles={
  car:[1550,9970,24,.67,.48],bus:[7240,19100,14,.68,.84],
  bike:[118,445,10,.65,.69],board:[87,277,7.6,.61,.77],
  trike:[365,1420,11,.62,.49],cart:[88,190,3.8,.84,.54],
- tractor:[1930,6450,9,.69,.59],race:[791,9080,37,.51,.28]
+ tractor:[1930,6450,9,.69,.59],race:[791,8500,350/3.6,.51,.28]
 }
 export function tune(m:Mount){
  if(m.id==='hsparcel42')return [3640,12300,17,.64,.79]
@@ -43,7 +43,7 @@ export class RunningGear extends Axles {
  }
  rack(left:number,v:number){
    const k=this.base/(this.base/Math.tan(this.config[3])+this.track/2)
-   const atSpeed=this.base*(this.single?5.4:this.vehicle.kind==='race'?13:9.8)
+   const atSpeed=this.base*(this.single?5.4:this.vehicle.kind==='race'?13+Math.min(13,.0035*v*v):9.8)
    return left*Math.atan(k/Math.sqrt(1+(k*v*v/atSpeed)**2))
  }
  override constrain(g:Ground,c:Motor){
@@ -65,9 +65,19 @@ export class RunningGear extends Axles {
  override solve(c:Motor,gas:number,brake:boolean,rack:number,occupied:boolean,dt:number){
    const [m,power,max,,cg]=this.config,v=c.speed,u=c.side,w=c.omega
    const curvature=Math.tan(rack)/this.base,abs=Math.abs(v)
+   // A low-drag single seater is traction limited at launch and power
+   // limited up the straight. Downforce increases the tyre budget only,
+   // without changing the car's mass or loading wheels that left the road.
+   const race=this.vehicle.kind==='race'
+   const aero=race&&v>0?Math.min(2.55,.00036*v*v):0
    const pressure=brake?1:!occupied?releasePressure:gas*v<-.12?Math.abs(gas):0
    const limit=gas<0?Math.min(max*.41,6.8):max
-   const drive=pressure?0:gas*power*clamp((limit-abs)/(limit*.29))
+   // Approximate delivered power in watts. The race car reaches its
+   // straight-line speed against drag. Keep the ordinary reverse limiter.
+   const raceDrive=race&&gas>0
+   const thrust=raceDrive?Math.min(power*(1+.43*aero),690000/Math.max(1,v)):power
+   const drive=pressure?0:gas*thrust*clamp(raceDrive?1+limit-abs:(limit-abs)/(limit*.29))
+   const braking=race&&occupied?14.2*(1+aero):brakeForce
    let down=0,bank=0,tip=0,torque=0,fx=0,fz=0,grade=0,traction=0
    const rate=this.single||this.vehicle.kind==='cart'?16:10
    for(let i=0;i<this.patches.length;i++){
@@ -83,11 +93,11 @@ export class RunningGear extends Axles {
      const sn=Math.sin(t.angle),cs=Math.cos(t.angle)
      const left=u+w*t.z,forward=v-w*t.x,along=forward*cs+left*sn
      t.rotation+=along*dt/t.radius
-     const cap=t.mu*f*(this.vehicle.kind==='race'?1.26:1)
+     const cap=t.mu*f*(race?1.26*(1+aero):1)
      if(cap<.001)continue
      t.slip=Math.atan2(left*cs-forward*sn,Math.max(3.8,Math.abs(along)))
      const lateral=-cap*Math.tanh(m*fraction*(front?149:190)*t.slip/cap)
-     const stop=(pressure*brakeForce+t.resistance+(!gas?(this.vehicle.pedals?.12:.31):0))*fraction*m
+     const stop=(pressure*braking+t.resistance+(!gas?(this.vehicle.pedals?.12:.31):0))*fraction*m
      const longitudinal=fraction*drive-clamp(.73*m*fraction*along/dt,-stop,stop)
      const limit=Math.max(1,Math.hypot(longitudinal,lateral)/cap)
      const dx=(lateral*cs+longitudinal*sn)/limit,dz=(longitudinal*cs-lateral*sn)/limit
@@ -95,7 +105,7 @@ export class RunningGear extends Axles {
    }
    const slope=traction>.999?clamp(grade/(this.base*this.base*.25),-.48,.48):0
    this.longitudinal=fz/m;this.lateral=fx/m
-   c.speed+=dt*(fz/m-.0049*v*abs-9.81*slope+w*u)
+   c.speed+=dt*(fz/m-(race?.000936:.0049)*v*abs-9.81*slope+w*u)
    c.side+=dt*(fx/m-w*v)
    c.omega+=dt*(torque/(m*this.radius2)-.39*w*traction)
    if(!drive&&Math.abs(c.speed)<.032&&traction>.48)c.speed=0

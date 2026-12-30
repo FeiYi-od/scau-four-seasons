@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Reversible transfers for low decks, stand-up scooters and saddles. One
 // normalized clock drives both the root and the moving contact points.
-import {Vector3} from 'three'
+import {Quaternion,Vector3} from 'three'
+import {steeringAngle} from './render'
 import {clamp,delta,dist,local,type P} from '../ground'
 import {ankleY,seatHipY,type PoseFrame} from '../pose'
 import type {Motor} from '../drive'
@@ -138,6 +139,11 @@ export function saddleSupports(a:Person,c:Motor,index:number,t:number,landing:P)
   }
   return rel(p)
  })
+ // Move the palm and its wrist together around the actual tilted fork.
+ // The shoulder solver supplies the reach, without sliding on the rubber.
+ const steering=m.steering
+ const pin=new Vector3(...steering.pivot)
+ const barTurn=new Quaternion().setFromAxisAngle(new Vector3(...steering.axis).normalize(),steeringAngle(m,c.steer))
  const hands=pair(i=>{
   const s=side(i),near=s===sign
   if(passenger){
@@ -152,22 +158,13 @@ export function saddleSupports(a:Person,c:Motor,index:number,t:number,landing:P)
     blend(blend(.883+.134*bal,.897,rest),rail[1],touch),
     blend(blend(.085+.107*bal,.181,rest),rail[2],touch)] as Vec
   }
-  const steering=m.steering
-  const pin=new Vector3(...steering.pivot)
-  const axis=new Vector3(...steering.axis).normalize()
-  const grip=new Vector3(...steering.grips[i]).sub(pin).applyAxisAngle(axis,c.steer).add(pin)
-  // The outer palm rolls toward the inner end of the sleeve as the bars
-  // turn. The measured offset is from the centreline to the wrist joint.
-  const outer=step(.18,.65,-s*c.steer)
-  const strain=step(.54,.652,steering.grips[i][2]-hip[2])
-  const slide=s*(.013-.052*outer*strain),palm=.042
-  const cs=Math.cos(c.steer),sn=Math.sin(c.steer)
-  const goal=c.at(grip.x+slide*cs-palm*sn,grip.y+.057+.005*outer,grip.z-slide*sn-palm*cs)
-  const p=rel(goal)
+  const [x,y,z]=steering.grips[i]
+  const wrist=new Vector3(x+s*.013,y+.057,z-.042).sub(pin).applyQuaternion(barTurn).add(pin)
+  const p=rel(c.at(wrist.x,wrist.y,wrist.z))
   const reach=near?step(.14,board?.385:swing?.402:.451,t):step(board?.316:.446,board?.554:.739,t)
   const around=arch(reach)
   return [blend(s*.217,p[0],reach)+s*.044*around,
     blend(.862,p[1],reach)+.061*around,blend(.093,p[2],reach)+.036*around] as Vec
  })
- return {bars:true,openMount:true,mountHands:hands,mountHold:step(.112,.259,t),mountFeet:feet,mountPlant:step(.158,.27,t),transfer:t}
+ return {bars:true,barTurn,openMount:true,mountHands:hands,mountHold:step(.112,.259,t),mountFeet:feet,mountPlant:step(.158,.27,t),transfer:t}
 }

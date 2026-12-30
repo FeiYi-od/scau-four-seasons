@@ -6,14 +6,19 @@ import {gunzipSync} from 'node:zlib'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {priorHuashanGrades} from '../scripts/inspection/relief/huashanGrades'
+import commons from '../src/adapters/commonsDecks.json'
+import streets from '../src/adapters/streetDecks.json'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
-import {surfaceFor} from '../src/content/surface'
+import {registerSurface,surfaceFor} from '../src/content/surface'
 import {checkSills} from '../src/content/huashanSills'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
+import {assembleApron} from '../src/view/aprons'
 import {gradeParts} from '../src/view/grounds/gradedParts'
 import {modelHit,registerModel} from '../src/view/modelSource'
+import {connectStreets} from '../src/view/streetDecks'
+import {gradeFurnishings,westFrontages} from '../src/view/xiyuanWest'
 
 const campus=compile(loadSources('campus'),'campus'),s=surfaceFor(campus)!
 const parts=s.layers!.relief!.spec.graded!,models=Object.fromEntries(parts.map(g=>[g.asset,g.sha256]))
@@ -63,18 +68,23 @@ test('Huashan 5 / retain the old court, reject partial welds and unrelated model
 
 // Desktop and touch rays once hit turf under these five approaches.
 // Check the *source* index, independent of the renderer's local batch ID.
-const hits:[string,number,number,number,number][]=[
-  ['hsporch-road_mesh-0',21040,-1254.807896,2.126079,-237.624970],
-  ['hslake-road_mesh-0',24187,-1227.148183,2.137412,-249.490054],
-  ['hsporch-entries-mesh',829,-1227.659356,1.879052,-269.896488],
-  ['hsporch-entries-mesh',1199,-1248.712426,1.694523,-261.880559],
-  ['hsporch-entries-mesh',1360,-1268.948908,1.638319,-250.132230],
-]
+const hits=[
+  ['hsporch-road_mesh-0',21040,-1254.807896,2.126079,-237.624970,'outer-6','outer-3-deck-1.-40.-8'],
+  ['hslake-road_mesh-0',24187,-1227.148183,2.137412,-249.490054,'outer-6','outer-3-deck-2.-40.-8'],
+  ['hsporch-entries-mesh',829,-1227.659356,1.879052,-269.896488,'inner-8','inner-link3-deck.-39.-9'],
+  ['hsporch-entries-mesh',1199,-1248.712426,1.694523,-261.880559,'inner-7','inner-link2-deck.-40.-9'],
+  ['hsporch-entries-mesh',1360,-1268.948908,1.638319,-250.132230,'inner-6','inner-link1-deck.-40.-8'],
+] as const
 
 test('Huashan 5 / every walk keeps its source face and has a real floor at the repaired gap',async()=>{
   if(!joints.length)return
   await ready()
-  const w=new World(campus,true)
+  // The signed GLB welds belong to the pre-court survey. Bind its own
+  // physics before the street pass reindexes the original road faces.
+  const survey={...campus},prior=s.west?.survey??s
+  registerSurface(survey,prior)
+  const old=new World(survey,true),w=new World(campus,true)
+  const scene=new T.Group(),material=new T.ShaderMaterial({side:T.DoubleSide})
   try{
     for(const asset of ['hsporch','hslake']){
       const source=campus.models[asset]
@@ -109,12 +119,36 @@ test('Huashan 5 / every walk keeps its source face and has a real floor at the r
         const ray=new T.Ray(new T.Vector3(x,y+1,z),new T.Vector3(0,-1,0))
         const hit=ray.intersectTriangle(vertex(face.a),vertex(face.b),vertex(face.c),false,new T.Vector3())
         assert(hit&&Math.abs(hit.y-y)<.00001)
-        const p=w.physics
+        const p=old.physics
         p.refresh([x,y,z]);p.ensure([x,y,z])
         const floor=p.support([x,y,z],.12,.12,['player'])
         assert(floor&&Math.abs(hit.y-floor.y)<.1,'Unbacked '+name+'/'+faceIndex)
-        assert(Math.abs(hit.y-s.height(x,z))<.1)
+        assert(Math.abs(hit.y-prior.height(x,z))<.1)
+      }
+      if(s.west?.court){
+        assert(connectStreets(glb.scene,asset,source.sha256,commons,streets,material)>0)
+        gradeFurnishings(glb.scene,s.west)
+        scene.add(glb.scene)
       }
     }
-  }finally{w.dispose()}
+    if(!s.west?.court)return
+    for(const row of westFrontages(s.west)){
+      if(row.spec.id==='hs2-inner-1'||hits.some(h=>row.spec.id==='hs2-'+h[5]))
+        scene.add(assembleApron(row,material,false))
+    }
+    scene.updateMatrixWorld(true)
+    function installed(x:number,y:number,z:number,lot:string,deck:string,label:string){
+      const ray=new T.Raycaster(new T.Vector3(x,y+1,z),new T.Vector3(0,-1,0))
+      const visible=ray.intersectObject(scene,true)[0]
+      assert.equal(visible?.object.name,'site.hs2-'+lot+'.pavement',label)
+      const foot:[number,number,number]=[x,visible.point.y,z]
+      w.physics.refresh(foot);w.physics.ensure(foot)
+      const floor=w.physics.support(foot,.12,.12,['player'])
+      assert.equal(floor?.id,'surface.hs2-'+deck)
+      assert(floor&&Math.abs(visible.point.y-floor.y)<.001,'Unbacked installed pavement '+label)
+    }
+    for(const [name,face,x,y,z,lot,deck] of hits)installed(x,y,z,lot,deck,name+'/'+face)
+    // The upper lawn once crossed the east edge of this landing by 63 mm.
+    installed(-1247.396742,1.586,-262.528851,'inner-7','inner-link2-deck.-40.-9','entry 4 east edge')
+  }finally{old.dispose();w.dispose()}
 })

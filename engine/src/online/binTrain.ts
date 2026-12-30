@@ -10,6 +10,7 @@ import {binPose} from '../view/vehicle/binPose'
 import {binIds,position} from './binBook'
 import type {CampusLink} from './link'
 import type {VehicleWorld} from './vehicleWorld'
+import {rideRange} from './vehicleTrack'
 import type {BinRide} from '../systems/binRide'
 import {roomDelayMs} from './timeline'
 import type {BinSample,RoomBin,RoomFrame} from './types'
@@ -160,7 +161,7 @@ export class BinTrain{
         continue
       }
       const points=this.tracks.get(id)??[],last=points.at(-1)
-      if(last&&(at<=last.at||at-last.at>420||dist(position(last.pose),position(r))>18||
+      if(last&&(at<=last.at||at-last.at>420||dist(position(last.pose),position(r))>rideRange(at-last.at,remote.speed)||
         before.get(id)?.driver!==b.driver))points.length=0
       else if(last&&r.every((n,i)=>n===last.pose[i])){
         if(!remote.speed&&(points.length===1||at-last.at>190)){

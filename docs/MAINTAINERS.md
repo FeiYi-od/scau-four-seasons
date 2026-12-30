@@ -131,7 +131,18 @@ python3 -I tools/ci/terrain.py world
 
 ## 官网容量与旧资源
 
-**投稿时先区分两种增长。** `python3 -I tools/ci/review.py --staged` 或共建摘要按 Git 中的模型和媒体文件统计净变化，同一内容改名不算新增副本。复制件先查[美术库](../engine/docs/campus-art.md)，核实来源、许可、依赖和实例变换后再共用。手工母件与新增离线包优先放在[固定版本的 Release](../tools/release/USAGE.md)，留下校验值和导入说明。官网保留仍在使用的下载地址。
+**投稿时先区分两种增长。** `python3 -I tools/ci/review.py --staged` 或共建摘要按 Git 中的模型和媒体文件统计净变化，同一内容改名不算新增副本。复制件先查[美术库](../engine/docs/campus-art.md)，核实来源、许可、依赖和实例变换后再共用。手工母件与新增离线包优先放在[固定版本的 Release](../tools/release/USAGE.md)，留下校验值和导入说明。官网保留运行文件、署名和下载入口。历史下载和独立母件放 Releases。
+
+**官网只引导到当前游戏。** 发布链接用 `play.html#地点` 或 `play.html#apps/应用标识`，不把构建号拼进网址。模型、脚本和应用仍按内容寻址，保留上版与缓存宽限期，验收后按实际发布提交更新运行锁。手机端从应用空间验证目录、安装和退出，目录中的共享依赖不用单独提供安装入口。
+
+**下载包先验后迁。** 只把已获准公开的文件传到对应项目 Release，明确版本、下载方式、来源和 SHA-256。历史版本关闭 Latest。发布后从公开链接重新下载并核对字节、包内可读性、恢复路径和在用引用，再从官网副本按清单移除。保留旧浏览器入口，脚本和文档改用 Release 附件直链。不要给 ZIP 路径写一个假压缩包。官网容量检查和引擎 CI 会拦住新增的独立下载包、历史站点和 Blender 母件，游戏使用的带指纹动作来源包及历史小入口除外。旧版网页保留在 Git 历史中，不改写分支。
+
+复核[五山来信下载档案](https://github.com/KevinYoung-Kw/scau-wushan/releases/tag/wushan-letters-downloads)时，使用带历史提交的 Pages 仓库。校验器只读指定提交，以原始路径逐份核对下载包和网页资料。需要重做时用 `--pack 新目录` 代替 `--verify`，不改线上附件。
+
+~~~sh
+gh release download wushan-letters-downloads -R KevinYoung-Kw/scau-wushan -D ../letters
+python3 -IB tools/release/letters.py --pages ../scau-pages --verify ../letters
+~~~
 
 **试装后看整站。** 引擎检查只取官网文件表，把候选目录和本次生成的美术库按网址覆盖，未覆盖的旧文件继续占空间。改了内容指纹，新旧地址会同时计入。只更新了源模型、未装入引擎时，网站增量可能为零。文件表取不到或被截断时只显示候选大小。站点发布体积、Git 历史、玩家首屏流量分别核算。
 
