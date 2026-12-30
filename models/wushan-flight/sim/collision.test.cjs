@@ -66,6 +66,30 @@ const check=(hit,expect)=>{
        console.log(kind,mode,'PASS')
     }
  }
+ const atlas=require('../../../engine/content/campus/atlas.json')
+ if(atlas.layers?.some(r=>r.path==='campus/five.bin.gz')){
+    // Probe the actual render mesh after quantisation. Ignore tree crowns
+    // only for the vertical ray to small sheltered roofs, never for aircraft.
+    for(const [site,x,z,y] of [
+       ['piaoxiang73',1397,341,-16.1],['heyuan77',944.5,-344,-.1],
+       ['house15',-725.8,86.5,12.5],['sanjiao89',-284,92.5,3.95],
+       ['heishan90',-244.9,488.4,8.53]
+    ]){
+       const roof=check(ray({x,y:60,z},{x,y:ground(x,z),z},true),'building')
+       assert(Math.abs(roof.y-y)<.08,site+' surface '+roof.y)
+       console.log(site,'surface',roof.y.toFixed(2),'PASS')
+    }
+    for(const kind of ['z','u','f']){
+       for(const [x,y,z,target] of [[-725.8,15.5,86.5,12.5],[944.5,3,-344,-.1],[-244.9,11.5,488.4,8.5]]){
+          const m=Object.assign(start(kind,'start'),{mode:'manual',x,y,z,grounded:false,
+             speed:kind==='f'?40:0,vs:-10,throttle:.15})
+          stepFlight(m,{},.65,terrain)
+          check(m.crash,'building')
+          assert(m.fault&&m.crash.vy<0&&Math.abs(m.crash.y-target)<1.1)
+          console.log(kind,'installed impact',x,m.crash.part,m.crash.y.toFixed(2),'PASS')
+       }
+    }
+ }
  const south={yaw:-Math.PI/2}
  const tower=sweep(pose(-651,33,2025,'z',south),pose(-651,33,2154,'z',south))
  check(tower,'building');assert(tower.nz<-.95&&tower.t>.83&&tower.t<.91)

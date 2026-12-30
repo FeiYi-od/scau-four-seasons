@@ -2,11 +2,14 @@
 """Pull offline navigation geometry from the same engine as land.py."""
 import json,gzip,sys,pathlib
 from collections import Counter
+from installed import installed
 p=pathlib.Path(sys.argv[1])
 r=gzip.open(p/'public/campus/navigation.bin.gz').read()
 j=json.loads(r[4:int.from_bytes(r[:4],'little')+4])
 assert (j['x'],j['z'],j['cols'],j['rows'])==(-1600,-1152,3201,1985)
 meta={k:j[k] for k in ['roads','boundary','districts','water','plazas','sport']}
+_,models=installed(p,json.loads((p/'content/campus/atlas.json').read_text('utf8')))
+meta['installed']=[[name,x,z] for _,name,(x,_,z),_ in models]
 plots=json.loads((p/'content/campus/plots.json').read_text('utf8'))
 meta['plots']=[i['shape'] for i in plots]
 places=json.loads((p/'content/campus/locations.json').read_text('utf8'))

@@ -4,6 +4,7 @@
 const {chromium}=require('playwright'), assert=require('node:assert/strict')
 const {resolve}=require('node:path'),{pathToFileURL}=require('node:url')
 const prod=process.argv.includes('--prod')
+const installed=require('./chart.json').installed??[]
 const capture=process.argv.includes('--images')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
@@ -19,6 +20,21 @@ const capture=process.argv.includes('--images')
      const state=()=>p.evaluate(()=>window.flightTest())
      const fly=async s=>{await p.evaluate(seconds=>window.flyFor(seconds),s);return state()}
      const snap=async label=>{if(capture)await p.screenshot({path:resolve(__dirname,'qa/'+id+'-'+label+'.jpg'),quality:94})}
+     for(const [name] of installed){
+       assert.equal(await p.locator('#destination option').filter({hasText:name}).count(),1)
+     }
+     if(!prod&&id==='z'&&installed.length){
+       await p.click('#scenic')
+       if(capture)await p.click('[data-view=down]')
+       for(const [site,[name,x,z]] of installed.entries()){
+         await p.selectOption('#destination',name)
+         const hover=await fly(160)
+         assert.equal(hover.stage,'hold',name)
+         assert(!hover.fault&&Math.hypot(hover.x-x,hover.z-z)<.05,name)
+         await snap('site-'+site)
+         console.log('hover',name,hover.pos,'PASS')
+       }
+     }
      await p.selectOption('#practice','impact')
      if(!prod)await fly(id==='f'?.61:1.9)
      await p.waitForSelector('#hitPanel',{timeout:15000})
@@ -46,6 +62,16 @@ const capture=process.argv.includes('--images')
          const wet=await fly(.37)
          assert.equal(wet.crash.kind,'water')
          await snap('water')
+       }
+       if(installed.length){
+         await p.evaluate(speed=>window.placeForTest({
+           x:944.5,y:.35,z:-344,vs:-10,speed,throttle:.15
+         }),id==='f'?40:0)
+         const roofHit=await fly(.65)
+         assert.equal(roofHit.crash?.kind,'building',id+' missed the dining hall roof')
+         assert(roofHit.wreck&&Math.abs(roofHit.crash.y+.1)<.08)
+         await snap('heyuan')
+         console.log(id,'heyuan77 roof',roofHit.crash.y,'PASS')
        }
      }
      await p.click('#tour')

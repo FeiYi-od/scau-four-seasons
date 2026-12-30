@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 // The coordinate frame and rendered overview come from 游历五山, engine/content/campus.
 import * as T from 'three'
+import chart from './chart.json'
 export const sites=[
  ['图书馆',-495,12],['宁荫湖',-514,-284],['华山',-1023,-390],['西园',-1105,-443],
  ['六一运动场',-268,-612],['启林北',1199,-466],['启林南',886,-165],['泰山',905,480],
- ['紫荆桥',436,486],['华农牌坊',-135,552],['田家炳体育馆',-130,248]
+ ['紫荆桥',436,486],['华农牌坊',-135,552],['田家炳体育馆',-130,248],
+ ...(chart.installed??[])
 ]
 const V=T.Vector3, PI=Math.PI
 export const route=new T.CatmullRomCurve3([
