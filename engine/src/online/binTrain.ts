@@ -9,6 +9,9 @@ import type {AvatarFrame} from '../view/avatar'
 import {binPose} from '../view/vehicle/binPose'
 import {binIds,position} from './binBook'
 import type {CampusLink} from './link'
+import type {VehicleWorld} from './vehicleWorld'
+import {rideRange} from './vehicleTrack'
+import type {BinRide} from '../systems/binRide'
 import {roomDelayMs} from './timeline'
 import type {BinSample,RoomBin,RoomFrame} from './types'
 
@@ -32,6 +35,8 @@ export class BinTrain{
   private originals=new Map<string,Original>()
   private tracks=new Map<string,Point[]>()
   private rows=new Map<string,RoomBin>()
+  private parked=new Set<string>()
+  private readonly ride:BinRide
   private frame?:RoomFrame
   private previous:string[]=[]
   private pending?:{id:string;time:number}
@@ -39,9 +44,26 @@ export class BinTrain{
   private glance=0
   readonly trains=new Map<string,string[]>()
   constructor(private w:World,private link:CampusLink,private emitPose:()=>void,private tell:(s:string)=>void){
-    w.binRide.leave(true)
+    if(!w.binRide)throw Error('请先启用清运列车')
+    this.ride=w.binRide
+    this.ride.leave(true)
     w.physics.movedBins.clear()
-    w.binRide.shared=this
+    this.ride.shared=this
+  }
+  get hint(){
+    if(this.ride.seat)return {text:'钻出垃圾桶',seated:true}
+    const id=this.ride.target()
+    if(id)return {text:this.occupied(id)?'桶里有人':'钻进垃圾桶',seated:false}
+  }
+  // A visitor arriving during a recovery needs the last parked chassis even
+  // while its driver is on foot. Never reserve a duplicate of the local car.
+  parkRescue(f:RoomFrame,bodies:VehicleWorld){
+    const parked=new Set<string>()
+    for(const {parked:anchor,driver} of f.bins??[])if(anchor&&driver&&driver!==this.link.id){
+      if(bodies.apply({...anchor,driver,passengers:[]}))parked.add(anchor.id)
+    }
+    for(const id of this.parked)if(!parked.has(id))bodies.park(id)
+    this.parked=parked
   }
   available(id:string){
     const driver=this.rows.get(id)?.driver
@@ -49,14 +71,19 @@ export class BinTrain{
       !this.frame?.missing?.includes(driver)&&Math.abs(this.frame?.vehicles?.find(v=>v.driver===driver)?.speed??1)<=.45)
   }
   occupied(id:string){return !!this.rows.get(id)?.rider}
+  trainFor(id:string){
+    // Guest trains belong to the last complete room frame. Never infer
+    // towing order from player distance or save a remote train locally.
+    for(const train of this.trains.values())if(train.includes(id))return train
+  }
   get passenger(){
-    const id=this.w.binRide.seat?.id
+    const id=this.ride.seat?.id
     return id?{id,driver:this.rows.get(id)?.driver??'',slot:0}:undefined
   }
   interact(id:string){
     const now=performance.now()
     if(this.passenger){
-      if(!this.w.binRide.leave(false,this.frame?.actors,this.link.id))return
+      if(!this.ride.leave(false,this.frame?.actors,this.link.id))return
       this.release(now)
     }else if(this.occupied(id))this.tell('这个桶里已经有人了')
     else if(!this.pending&&this.available(id)){
@@ -134,7 +161,7 @@ export class BinTrain{
         continue
       }
       const points=this.tracks.get(id)??[],last=points.at(-1)
-      if(last&&(at<=last.at||at-last.at>420||dist(position(last.pose),position(r))>18||
+      if(last&&(at<=last.at||at-last.at>420||dist(position(last.pose),position(r))>rideRange(at-last.at,remote.speed)||
         before.get(id)?.driver!==b.driver))points.length=0
       else if(last&&r.every((n,i)=>n===last.pose[i])){
         if(!remote.speed&&(points.length===1||at-last.at>190)){
@@ -147,10 +174,10 @@ export class BinTrain{
       this.tracks.set(id,points)
     }
     for(const id of this.tracks.keys())if(!this.rows.has(id))this.tracks.delete(id)
-    const seat=w.binRide.seat
-    if(seat&&seat.id!==mine){w.binRide.leave(true,f.actors,self);this.emitPose()}
-    if(mine&&!w.binRide.seat){
-      if(this.pending?.id===mine&&now-this.pending.time<1600&&w.binRide.enter(mine))this.pending=undefined
+    const seat=this.ride.seat
+    if(seat&&seat.id!==mine){this.ride.leave(true,f.actors,self);this.emitPose()}
+    if(mine&&!this.ride.seat){
+      if(this.pending?.id===mine&&now-this.pending.time<1600&&this.ride.enter(mine))this.pending=undefined
       else if(now-this.released>400)this.release(now)
     }
     if(this.pending&&(this.occupied(this.pending.id)||now-this.pending.time>1500)){
@@ -171,8 +198,8 @@ export class BinTrain{
       Object.assign(b,{yaw,pitch,roll,down:row[7],floor:at[1]-binHeight(pitch,roll)})
       p.warp(id,at,vehicleQ(yaw,pitch,roll))
     }
-    w.binRide.follow()
-    const seat=w.binRide.seat
+    this.ride.follow()
+    const seat=this.ride.seat
     if(seat&&now-this.glance>140){
       const turn=clamp(wave(w.actor.yaw-seat.yaw),-1.25,1.25)
       if(this.link.send({op:'glance',turn}))this.glance=now
@@ -194,7 +221,7 @@ export class BinTrain{
     const w=this.w,p=w.physics
     const seated=this.passenger
     this.pending=undefined
-    w.binRide.leave(true)
+    this.ride.leave(true)
     if(seated)this.release(performance.now())
     for(const [id,{body,bin}] of this.originals){
       const c=w.state.collection
@@ -202,11 +229,12 @@ export class BinTrain{
       c.bins[id]={...bin}
       p.warp(id,body.p,body.q)
     }
-    this.originals.clear();this.tracks.clear();this.rows.clear();this.trains.clear()
+    this.originals.clear();this.tracks.clear();this.rows.clear();this.trains.clear();this.parked.clear()
+    this.frame=undefined
     p.remoteBins.clear();p.movedBins.clear();this.previous=[]
   }
   dispose(){
     this.reset()
-    if(this.w.binRide.shared===this)this.w.binRide.shared=undefined
+    if(this.ride.shared===this)this.ride.shared=undefined
   }
 }

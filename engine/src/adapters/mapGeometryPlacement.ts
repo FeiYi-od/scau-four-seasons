@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Resolve saved source addresses and runtime addresses separately. WSP faces
 // keep their indices, while a cut contact page compacts its survivors.
+import {layCourse} from '../content/stoneCourse'
 import {alignJoints} from '../view/joints'
+import {isZhumingTurf,zhumingTurf} from '../view/grounds/zhuming'
 import {gunzipSync} from 'node:zlib'
 import {readSpatialAsset} from '../content/compileAtlas'
 import {maxLayerBytes} from '../content/contactLayers'
@@ -13,7 +15,7 @@ import type {Vec} from '../content/schema'
 type Binding={site:string;asset:string;sha256:string}
 type Chunk=SiteCut['render'][number]
 type Physical=SiteCut['physical'][number]
-export type Placement=Binding&{status:'retired'|'lowered'|'fitted'}
+export type Placement=Binding&{recipe?:string;status:'retired'|'lowered'|'fitted'}
 type ContactRef={id:string;sourceFace:number}|{id:string;activeFace:number}
 const binding=({site,asset,sha256}:SiteCut):Binding=>({site,asset,sha256})
 
@@ -73,6 +75,49 @@ export class GeometryPlacements{
     }
     return values
   }
+  // The bake records vertices in the last local WSP frame (after drape
+  // and site fits). Reapplying any of those transforms would tilt the slab
+  // twice. Derived triangles retain a parent, not an address of their own.
+  private readonly courses=new WeakMap<Block,Int16Array>()
+  private course(block:Block,index:number){
+    const layer=this.surface.layers?.relief,entries=layer?.entries
+    const plan=entries?.at(block.ref.page,block.chunk)
+    if(!layer||!entries||!plan)return
+    if(block.fragment!==plan.fragment||block.part[0]!==plan.size)throw Error('geometry-course-mismatch')
+    if(plan.course){
+      const {spans,batch}=plan.course
+      const span=spans.find(([i,n])=>index>=i&&index<i+n)
+      if(!span)return
+      const recipe=entries.spec.courses![batch].source
+      const host={site:'relief',asset:layer.file.path,sha256:layer.file.sha256,recipe}
+      let position=this.courses.get(block)
+      if(!position){
+        if(!(block.ink instanceof Uint8Array))throw Error('Unpigmented paving slab')
+        position=block.position.slice()
+        layCourse(plan.course,block.part[4],block.position,block.ink,position)
+        this.courses.set(block,position)
+      }
+      if(!span[2])return {placement:{...host,status:'retired' as const}}
+      return {placement:{...host,status:'fitted' as const},position}
+    }
+    const target=entries.edit(block.ref.page,block.chunk,index)
+    if(!target)return
+    let position=this.courses.get(block)
+    if(!position){
+      position=block.position.slice()
+      for(const [i,,old,y] of plan.edits){
+        if(i>=plan.size)break
+        if(y.length===9){position.set(y,9*i);continue}
+        position.set(old,9*i)
+        for(let j=0;j<3;j++)position[9*i+3*j+1]=y[j]
+      }
+      this.courses.set(block,position)
+    }
+    const recipe=target[4]===undefined?undefined:entries.spec.recipes?.[target[4]]
+    const placement:Placement={site:'relief',asset:layer.file.path,sha256:layer.file.sha256,status:'fitted',recipe}
+    return {placement,position}
+  }
+  private readonly lawn=new WeakMap<Block,Int16Array>()
   edit(block:Block,index:number):{placement:Placement;position?:Int16Array;finish?:number}|undefined{
     const hits=this.chunks.get(block.ref.page)?.get(block.chunk)
     // A terrain edit of a neighbouring face must not claim a retired source.
@@ -81,9 +126,25 @@ export class GeometryPlacements{
       if(row.drop.some(([start,n])=>start<=index&&index<start+n))return {placement:{...host,status:'retired'}}
     }
     const fit=this.surface.layers?.fit,b=fit?.block(block.ref.page,block.chunk)
+    if(b?.omit?.some(([i,n])=>i<=index&&index<i+n)&&fit)
+      return {placement:{site:'sitefit',asset:fit.file.path,sha256:fit.file.sha256,status:'retired'}}
+    const course=this.course(block,index)
+    if(course)return course
+    // R41 material addresses survive draping. Preserve the raw page for
+    // source queries and cache the same 3D corners used by the renderer.
+    if(this.atlas&&block.ink instanceof Uint8Array&&isZhumingTurf(block.ref.page,block.ink,index*12)){
+      let position=this.lawn.get(block)
+      if(!position){
+        const skin=zhumingTurf(this.surface,block.ref.page,block.part,block.position,block.ink)
+        if(skin){position=skin.position;this.lawn.set(block,position)}
+      }
+      if(position){
+        const {path:asset,sha256}=this.atlas.geometry
+        return {placement:{site:'zhuming',recipe:'zhuming',asset,sha256,status:'fitted'},position,finish:4}
+      }
+    }
     if(b&&fit){
       const host={site:'sitefit',asset:fit.file.path,sha256:fit.file.sha256}
-      if(b.omit?.some(([i,n])=>i<=index&&index<i+n))return {placement:{...host,status:'retired'}}
       const start=9*index
       let lo=0,hi=b.finish?.length??0
       while(lo<hi){const mid=(lo+hi)>>>1;const [i,n]=b.finish![mid];if(i+n<=index)lo=mid+1;else hi=mid}
@@ -147,6 +208,40 @@ export class GeometryPlacements{
     if(!this.rows){
       this.rows=new Map()
       for(const list of this.surface.pages.values())for(const r of list)this.rows.set(r.key,r)
+      const layer=this.surface.layers?.relief
+      if(layer?.entries)for(const [id,{row,drop}] of layer.entries.retiredSides){
+        this.rows.set(id,row)
+        // Runs refer to survivors of the previous owners. Resolve them
+        // against their original source ordinals before merging cuts.
+        const cuts=this.contacts.get(id)??[],spans:Physical['drop']=[]
+        for(const [first,n]of drop)for(let index=first;index<first+n;index++){
+          let source=index
+          for(const c of cuts){
+            if(source<c.first)break
+            source+=c.n
+          }
+          if(source>=row.length)throw Error('Invalid original side address '+id)
+          const tail=spans.at(-1)
+          if(tail&&tail[0]+tail[1]===source)tail[1]++
+          else spans.push([source,1])
+        }
+        this.bindContact(id,{site:'relief',asset:layer.file.path,sha256:layer.file.sha256},
+          {id,faces:row.length,drop:spans})
+      }
+      if(layer?.entries)for(const [id,r] of layer.entries.retiredWalls){
+        this.rows.set(id,r)
+        const host={site:'relief',asset:layer.file.path,sha256:layer.file.sha256}
+        // Earlier district cuts retain their original owner. Relief only
+        // retired the faces still present on the archived contact page.
+        const drop:Physical['drop']=[]
+        let cursor=0
+        for(const {first,n} of this.contacts.get(id)??[]){
+          if(first>cursor)drop.push([cursor,first-cursor])
+          cursor=first+n
+        }
+        if(cursor<r.length)drop.push([cursor,r.length-cursor])
+        this.bindContact(id,host,{id,faces:r.length,drop})
+      }
     }
     const {id}=input
     if(!this.rows.has(id))this.retiredPages(id)

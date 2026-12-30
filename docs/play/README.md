@@ -19,7 +19,7 @@
 | --- | --- |
 | 移动与环顾 | **W A S D** 移动。点一下画面，移动鼠标环顾，**L** 释放鼠标。 |
 | 蹲走、跳跃与攀爬 | **N** 蹲下或起身。面向可抓的边缘，向前走并按 **空格**。持续向前会翻上去，松开方向可以悬挂，再按 **空格** 攀上，按 **N** 松手。 |
-| 驾驶与搭车 | 靠近车门按 **E** 驾驶，按 **F** 坐空着的乘客位。两轮车倒地后先扶正。 |
+| 驾驶与搭车 | 靠近车门按 **E** 或 **F** 驾驶。单人按 **Shift + F** 选乘客位，联机时按 **F** 搭车。两轮车倒地后先扶正。 |
 | 紫荆小巴 | 到[泰山九栋站](https://kevinyoung-kw.github.io/scau-wushan/play.html#shuttle.taishan9)接管驾驶位。按住 **K** 或屏幕上的手咪，松开结束。红灯表示发话，绿灯表示收到信号。手咪仅模拟按压和灯光，不会录音。 |
 | 空手对练 | 进入环顾后点左键出拳，轻点右键踢腿。触屏点按出拳，长按后松开踢腿。[独立练习](https://kevinyoung-kw.github.io/scau-wushan/play.html?combat=1)使用单独的进度。 |
 | 看地图、换视角 | **M** 打开地图，**Z** 切换小地图，**C** 切换视角。 |
@@ -29,6 +29,16 @@
 触屏用左侧摇杆移动，右侧滑动环顾，靠近物件后点动作按钮。另见[手柄键位](../../engine/README.md#手柄操作)。
 
 试试[林风石边](https://kevinyoung-kw.github.io/scau-wushan/play.html#here_1016_-4630_0_0_600)或[东区石墙](https://kevinyoung-kw.github.io/scau-wushan/play.html#here_7015_-4891_180_0_600)。两个落点都已面向石沿，原地跳就能抓住。触屏点一下跳跃，抓稳后再点攀上。想试车可以直接去[东区实验楼南院](https://kevinyoung-kw.github.io/scau-wushan/play.html#here_7714_-5590_284_0_600)。
+
+## 手机里的应用空间
+
+按 **P** 或点手机，第二排的「应用空间」和「GitHub」紧挨着。轻点应用名称查看操作与适用场景，点「安装」即可启用。新图标会直接出现在手机桌面。轻点打开，长按或右键管理，也可从「已安装」停用、重开或卸载。底部横条上划回桌面，侧键收起手机。离线版用配套 apps 文件夹中的 .wsmod 文件导入。
+
+轻点桌面时钟看天气，长按时钟或右键点它可以换壁纸。「设置 → 壁纸」里也能选颜色、湖畔景色或自己在校园拍的照片。
+
+单人时，安装「五山兵棋」后点「进入备战」，选中分队后右键下令，按 **M** 在地图和三维实景间切换。安装「五山怪谈」后可以从序章开始夜班。退出应用即可回到校园。
+
+想体验空中落点选「五山突围」，想在楼间穿行选「双腕飞索」，找相机和补给选「校园背包」。和朋友一起去西北广场接桶，先在各自的手机安装并启用相同版本的「清运列车」。[操作与存档说明](../../engine/docs/app-space.md)
 
 ## 去哪里玩
 
@@ -40,7 +50,7 @@
 | [体育馆四楼](https://kevinyoung-kw.github.io/scau-wushan/play.html#sport.bird.4) | 在场边找阿澄按 **E** 约[羽毛球](../../engine/docs/badminton-singles.md)。**J** 发长球，**R** 发短球，**K** 扣杀。 |
 | [紫荆桥东引道](https://kevinyoung-kw.github.io/scau-wushan/play.html#district.eastapproach.gantry) | 从测速架往西上桥，沿藤廊到[西岸](https://kevinyoung-kw.github.io/scau-wushan/play.html#campus.zijing)。往东穿过林荫道，就到[芷园南路口](https://kevinyoung-kw.github.io/scau-wushan/play.html#district.eastapproach.crossing)。 |
 | [东区运动场北侧](https://kevinyoung-kw.github.io/scau-wushan/play.html#district.northfield.court) | 从北篮球场沿着围网往南走，去看[大屏](https://kevinyoung-kw.github.io/scau-wushan/play.html#district.northfield.board)和[健身带](https://kevinyoung-kw.github.io/scau-wushan/play.html#district.northfield.fitness)。 |
-| [西北广场](https://kevinyoung-kw.github.io/scau-wushan/play.html#clean.start) | 骑上[清运车](../../engine/docs/collection.md)，按 **T** 接桶，**Y** 逐个松开。联机时同伴空手靠近停稳的分类桶，按 **E** 进出，每桶蹲一人。也可以从[地库入口](https://kevinyoung-kw.github.io/scau-wushan/play.html#arena.garage.entry)开下去找 D57 车位。 |
+| [西北广场](https://kevinyoung-kw.github.io/scau-wushan/play.html#clean.start) | 在手机「[应用空间](../../engine/docs/app-space.md)」安装清运列车。骑上[清运车](../../engine/docs/collection.md)，按 **T** 接桶，**Y** 逐个松开。也可以从[地库入口](https://kevinyoung-kw.github.io/scau-wushan/play.html#arena.garage.entry)开下去找 D57 车位。 |
 | [华山快递站](https://kevinyoung-kw.github.io/scau-wushan/play.html#huashan.driver) | 到蓝色厢式轻卡旁按 **E** 上车，或从[华山下院](https://kevinyoung-kw.github.io/scau-wushan/play.html#huashan.shedwalk)沿台阶走上校道。 |
 | [创客空间](https://kevinyoung-kw.github.io/scau-wushan/play.html#district.maker18.door) | 点手机顶部的天气卡片切到夜晚，试着从第一人称看展厅灯光。[同机位光影对照](https://kevinyoung-kw.github.io/scau-wushan/studies/) |
 

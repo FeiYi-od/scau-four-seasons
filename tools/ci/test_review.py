@@ -45,6 +45,10 @@ class Scope(unittest.TestCase):
         self.assertFalse(self.plan("engine/docs/arena-views.md")["web"])
         self.assertTrue(review["plan"]([("D", "engine/content/packs/old.json")])["web"])
 
+    def test_street_source_and_contours_rebuild_installed_bindings(self):
+        for filename in ("east_verges.py", "east_verges.faces.json", "path_roots.py", "path_roots.contours.json"):
+            self.assertTrue(self.plan("engine/scripts/inspection/sitefit/" + filename)["pair"], filename)
+
     def test_maintenance_and_manual_runs(self):
         for path in (".github/workflows/contributions.yml", ".agents/skills/wushan-maintain/SKILL.md",
                      "AGENTS.md", "tools/ci/check_contributions.py"):
@@ -107,6 +111,57 @@ class Scope(unittest.TestCase):
         self.assertIn("站点几何与步行", note)
         full_note = review["brief"](self.plan(full=True), "0" * 40, "1" * 40)
         self.assertIn("站点几何与步行", full_note)
+
+    def test_campus_interactions_and_save_migrations_are_terrain_regressions(self):
+        for name in ("hs2-inner-ride", "huashan-approaches", "sand", "sand-view",
+                     "sand-walking", "site-upgrade", "art24", "southwest-walk"):
+            path = "engine/tests/" + name + ".test.ts"
+            self.assertEqual(review["discovered_case"](path), "node", name)
+            self.assertTrue(self.plan(path)["terrain"], name)
+        self.assertIsNone(review["discovered_case"]("engine/tests/sandbox.test.ts"))
+
+    def test_installed_campus_changes_also_work_without_a_new_asset(self):
+        for path in ("engine/src/content/hs2East.ts", "engine/src/view/hs2Pool.ts"):
+            result = self.plan(path)
+            self.assertTrue(result["terrain"] and result["pair"], path)
+        for path in ("engine/src/systems/sandRim.ts", "models/southwest-walk/gate.mjs",
+                     "engine/next/src/project.ts"):
+            self.assertTrue(self.plan(path)["terrain"], path)
+        self.assertFalse(self.plan("models/southwest-walk/README.md")["terrain"])
+
+    def test_terrain_regressions_must_survive_the_actual_diff(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=t@example.org",
+                    "-c", "commit.gpgSign=false", *args], cwd=root, text=True).strip()
+
+            def plan(*args):
+                return subprocess.run([sys.executable, "-I", SCRIPT, *args], cwd=root, text=True,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+            git("init", "-q")
+            old = "engine/tests/teaching-four-steps.test.ts"
+            survey = "tools/terrain_survey/test_garden_walk.py"
+            for name in (old, survey):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("# " + name)
+            git("add", ".")
+            git("commit", "-qm", "prior coverage")
+            base = git("rev-parse", "HEAD")
+            renamed = "engine/tests/map-four.test.ts"
+            git("mv", old, renamed)
+            self.assertEqual(plan("--staged").returncode, 0)
+            git("mv", renamed, "engine/tests/four.test.ts")
+            self.assertIn(old, plan("--staged").stderr)
+            git("rm", survey)
+            git("commit", "-qm", "missing cases")
+            result = plan("--base", base, "--head", "HEAD")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(old, result.stderr)
+            self.assertIn(survey, result.stderr)
 
     def test_git_range_deleted_paths_untrusted_names_and_staged_only(self):
         with tempfile.TemporaryDirectory() as tmp:

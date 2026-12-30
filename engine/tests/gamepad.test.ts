@@ -4,6 +4,7 @@ import test,{type TestContext} from 'node:test'
 import {button,PadReader,PadState,type PadDevice} from '../src/app/gamepad'
 import {Controls} from '../src/app/input'
 import type {View} from '../src/view/scene'
+import type {PhoneLens} from '../src/systems/phoneAim'
 import {ShuttleRadio} from '../src/view/vehicle/shuttleRadio'
 import type {World} from '../src/kernel/world'
 import {DT,rest,type Cmd} from '../src/kernel/protocol'
@@ -117,10 +118,12 @@ test('the fitted driver consumes the existing triggers, right stick, brake and b
   d.axes[2]=.9;d.buttons[button.rs].value=1
   assert.equal(sample().dx,0)
   assert.equal(view.lookBehind,true)
-  Object.assign(view,{phoneLens:{side:'rear',zoom:1}})
+  const lens:PhoneLens={side:'rear',zoom:1}
+  Object.assign(view,{phoneLens:lens})
   d.buttons[button.rs].value=0;sample()
   const photo=sample()
-  assert.ok(photo.dx>0&&photo.y===0&&!photo.brake,'photo aiming consumes the stick but never the pedal')
+  assert.ok((lens.offset?.rear?.yaw??0)<0,'right stick pans the sensor')
+  assert.ok(photo.dx===0&&photo.dy===0&&photo.y===0&&!photo.brake,'photo aiming never turns the driver or presses a pedal')
 })
 test('B recalls equipment only during play, with the bell and racket still taking priority',t=>{
   const {actor,world,actions,tap}=setup(t)
@@ -328,7 +331,8 @@ test('a held pad does not keep reclaiming prompts from another device',t=>{
 
 test('a camera shutter never starts a ride, opens the throttle or throws the held object',t=>{
   const {d,actor,view,frame,tap,log,actions}=setup(t)
-  Object.assign(view,{phoneLens:{side:'rear',zoom:1}})
+  const lens:PhoneLens={side:'rear',zoom:1}
+  Object.assign(view,{phoneLens:lens})
   actor.riding='bike'
   d.axes=[1,-1,.6,.7];frame()
   tap('rt');tap('x');tap('lb');tap('rb')
@@ -337,7 +341,8 @@ test('a camera shutter never starts a ride, opens the throttle or throws the hel
   actor.riding='';actor.held='basket'
   tap('a');tap('b')
   assert.deepEqual(actions,['shoot','camera','photo-zoom:1','photo-zoom:2','shoot','end-photo'])
-  assert(log.some(cmd=>cmd.type==='look'))
+  assert.ok((lens.offset?.rear?.pitch??0)<0)
+  assert(!log.some(cmd=>cmd.type==='look'))
   assert(!log.some(cmd=>cmd.type==='charge'||cmd.type==='throw'))
 })
 
@@ -381,6 +386,7 @@ test('phone navigation continues without physics and never leaks its button into
 test('a pad disconnect releases only its own wrist and leaves keyboard ownership intact',t=>{
   const {c,world,press,setPads,frame,log}=setup(t)
   Object.assign(world.state,{appearance:{reel:true}})
+  Object.assign(world,{tetherReady:true})
   c.lineDown('key')
   press('lt')
   setPads([]);frame()

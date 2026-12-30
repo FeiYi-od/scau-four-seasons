@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
+import type {Party,PartyInput,Outing} from './party'
 import type {Vec} from '../content/schema'
 import type {BodyCue} from './cue'
 
 export type Side=0|1
 export type Topic='walk'|'badminton'|'football'|'parcel'
-export type Lobby={capacity?:number;title:string;topic:Topic;open:boolean;owner:string;locked:boolean}
-export type Listing={capacity?:number;id:string;title:string;topic:Topic;seats:number;online:number;activity:'idle'|'offer'|'badminton'|'football';locked:boolean}
+export type Lobby={cup?:Party;festival?:Party;disc?:Party;party?:Party;capacity?:number;title:string;topic:Topic;open:boolean;owner:string;locked:boolean}
+export type Listing={cup?:{kind:Outing;seeking:boolean};festival?:{kind:Outing;seeking:boolean};disc?:'offer'|'live';outing?:Outing;seeking?:true;capacity?:number;id:string;title:string;topic:Topic;seats:number;online:number;activity:'idle'|'offer'|'badminton'|'football';locked:boolean}
 export type LobbyAction={op:'lobby';kind:'publish'|'hide'|'lock'|'unlock';topic?:Topic}
 export type Sport='badminton'|'football'
 export type Action='kick'|'smash'|'drop'|'clear'|'wave'
@@ -22,6 +23,7 @@ export type RoomActor={id:string;name:string;cue?:BodyCue;p:Vec;yaw:number;speed
 export type Stroke='primary'|'short'|'power'|'call'|'through'
 export type CourtInput={op:'play';x:number;z:number;fast:boolean;key?:Stroke;power?:number}
 export type RoomInput=
+  | PartyInput
   | {op:'pose';cue?:BodyCue;p:Vec;yaw:number;speed:number;mode:'foot'|'ride'|'sit'|'swim';look?:string;hair?:string;attire?:string;height?:number;dye?:string;vehicle?:VehiclePose;bins?:BinSample[]}
   | {op:'bin';bin:number}
   | {op:'board';id:string;driver:string}
@@ -38,7 +40,13 @@ export type LiveMatch={
  ball:Vec;velocity:Vec;serve:Side;owner?:string;hits:number;hint:string;target?:Vec;doubles?:boolean;receiver?:string
 }
 export type Parcel={holder:string;first:string;offerUntil?:number;accepted?:string;since:number;delivered?:number}
-export type RoomFrame={tick:number;lobby?:Lobby;actors:RoomActor[];events:RoomEvent[];offer?:Offer;game?:LiveMatch;host?:string;parcel?:Parcel;missing?:string[];vehicles?:RoomVehicle[];bins?:RoomBin[]}
+// This key cannot arrive in JSON. A local activity shares the renderer and
+// controls without creating a lobby, a visitor, or a network reservation.
+// Modules that only read RATE (including the convoy Mod) must eliminate
+// this allocation entirely to keep their installed package digest stable.
+export const localRound=/* @__PURE__ */ Symbol('campus activity')
+export function roundParty(f?:RoomFrame){return f?.[localRound]?.party??f?.lobby?.party}
+export type RoomFrame={[localRound]?:{kind:string;party?:Party};tick:number;lobby?:Lobby;actors:RoomActor[];events:RoomEvent[];offer?:Offer;game?:LiveMatch;host?:string;parcel?:Parcel;missing?:string[];vehicles?:RoomVehicle[];bins?:RoomBin[]}
 export const RATE=60
 export type Say=(kind:RoomEvent['kind'],text:string,by?:string,actor?:string)=>void
 export interface MatchEngine { actors:RoomActor[];game:LiveMatch; step():void; play(id:string,input:CourtInput):void; substitute?(id:string):boolean }

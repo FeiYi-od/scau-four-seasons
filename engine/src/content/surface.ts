@@ -1,12 +1,24 @@
 // SPDX-License-Identifier: MIT
 import {mountEastLab,plinthFaces} from './eastLabPlinth'
+import {mountSongshan,songshanFaces,songshanFoundation} from './songshan'
 import {StreetPosts,streetFaces} from './streetFixtures'
+import {expandEntryTape} from './entryTape'
+import {expandFanTape} from './fanTape'
 import type {ContactLayers} from './contactLayers'
 import type {Finishes} from './finishes'
 import type {Cover} from './cover'
+import {poyangKind,stairId} from './entrance'
+import {entranceWall} from './entranceWalls'
 import {shallowKerb,shoreId,vergeId,walkDeck} from './relief'
+import {entryKerb,huashanPath} from './entryKerb'
 import {roadProfile} from './roadProfile'
+import {surveyedCrossing} from './roadCrossing'
+import {surveyedLane} from './roadLane'
+import {walkingRoutes} from './roadWalk'
+import {stairPoints} from './roadStairs'
 import {retiredCourtSlab,xiyuanWest} from './xiyuanWest'
+import {linkFootways} from './hs2FootLinks'
+import {seatBenchTree} from './hs2Rise45'
 import {edgeKind} from './roadEdges'
 import type {Roads} from './roads'
 import type {WorldDef,Vec} from './schema'
@@ -27,8 +39,10 @@ type Header={schema:1;joins?:[number,number,number,number][];x:number;z:number;w
 export function unpack<T>(bytes:Uint8Array){
   const n=new DataView(bytes.buffer,bytes.byteOffset).getUint32(0,true)
   if(n>bytes.length-4||n>8e6)throw Error('Bad page header')
-  const header=JSON.parse(new TextDecoder().decode(bytes.subarray(4,n+4))) as T
-  return {header,data:bytes.subarray(n+4)}
+  const header=JSON.parse(new TextDecoder().decode(bytes.subarray(4,n+4)))
+  let data=bytes.subarray(n+4)
+  if(header?.fanTape!==undefined)data=expandFanTape(header,data)
+  return {header:header as T,data:header?.entryTape===undefined?data:expandEntryTape(header,data)}
 }
 
 /** Immutable after compilation. Several independent headless worlds can share
@@ -36,6 +50,7 @@ export function unpack<T>(bytes:Uint8Array){
 export class SurfaceData{
   readonly alignRoad?:ReturnType<typeof roadProfile>
   readonly west?:ReturnType<typeof xiyuanWest>
+  readonly walkVia?:(from:Vec,to:Vec)=>Vec|{points:Vec[];preferred?:boolean}|undefined
   readonly grid:Int16Array
   // The original tree count stays in the signed header. Appended rows share
   // the same six-float layout, physics pages, canopy batches and shade grid.
@@ -44,6 +59,7 @@ export class SurfaceData{
   readonly pages=new Map<number,ContactPage[]>()
   readonly forest=new Map<number,number[]>()
   private roadPages?:Map<number,ContactPage[]>
+  private replacedApron?:ContactPage
   readonly shape:Header
   readonly raw:Uint8Array
   readonly cols:number
@@ -86,7 +102,11 @@ export class SurfaceData{
           const key=u*65536+v
           if(!this.pages.has(key))this.pages.set(key,[])
           this.pages.get(key)!.push(row)
-          if(row.layer&&(row.kind==='hsreal-bridge-deck'||row.kind===walkDeck)&&row.support){
+          // Only decks qualify. The water field and sub-deck samples
+          // remain live, including at the slanted edge of the road.
+          const lakeWalk=row.kind==='hs2-east-bridge-deck'
+          if(row.support&&(lakeWalk||row.layer&&(row.kind==='hsreal-bridge-deck'||
+              row.kind===walkDeck||row.layer==='relief'&&row.kind===poyangKind))){
             const index=this.bridgePages??=new Map<number,ContactPage[]>()
             if(!index.has(key))index.set(key,[])
             index.get(key)!.push(row)
@@ -143,6 +163,11 @@ export class SurfaceData{
     this.alignRoad=roadProfile(this)
     layers?.relief?.mount(this)
     mountEastLab(this,attach)
+    mountSongshan(this,attach)
+    const project=this.project.bind(this)
+    surveyedCrossing(this,project)
+    surveyedLane(this,project)
+    walkingRoutes(this,project)
     // Index the final tree positions after all authored transplants.
     for(let i=0;i<this.trees.length;i+=6){
       const key=this.cell(this.trees[i],this.trees[i+2])
@@ -153,7 +178,27 @@ export class SurfaceData{
     if(this.west?.court&&cover)this.cover=cover.withoutHorizontal(retiredCourtSlab)
     // During assembly, a query can see an attached WestGrade page before
     // its runtime triangles are available. Drop any cached raw decode.
-    if(this.west)supportFaces.delete(this)
+    if(this.west){
+      supportFaces.delete(this)
+      // Validate the original flights before the grade, then bind the
+      // active routes to the replacement court and the unchanged north stair.
+      if(roads?.walk?.stairs){
+        const stairs=stairPoints(this)
+        if(!stairs)throw Error('Missing Huashan stair binding')
+        roads.walk.stairs=stairs
+      }
+    }
+    if(this.west?.court){
+      // The signed relief apron sits up to 1.5 m above the rebuilt
+      // 2/3 passage. Keep it in the pre-grade survey for save migration.
+      const spec=layers?.relief?.spec,cell=this.cell(-1165,-307),pages=this.pages.get(cell)
+      if(spec&&entryKerb(spec,huashanPath.id)&&pages?.some(p=>p.support&&p.kind==='hs2-inner-door1-deck-0')){
+        this.replacedApron=pages.find(p=>p.layer==='relief'&&p.key===huashanPath.id)
+        if(this.replacedApron)this.pages.set(cell,pages.filter(p=>p!==this.replacedApron))
+      }
+      seatBenchTree(this)
+      this.walkVia=linkFootways(this)
+    }
   }
   cell(x:number,z:number){return Math.floor(x/this.shape.tile)*65536+Math.floor(z/this.shape.tile)}
   omitted(k:number){return !!(this.gaps[k>>3]&(1<<(k&7)))}
@@ -173,18 +218,28 @@ export class SurfaceData{
     for(const row of span)this.project(row,x,z,()=>{dry=true})
     return !dry
   }
-  height(x:number,z:number,g=this.grid){
+  height(x:number,z:number,g=this.grid,without?:ReadonlyMap<number,number>){
     const h=this.shape,c=this.cols
     const px=Math.max(0,Math.min(this.cols-1.000001,(x-h.x)/h.step))
     const pz=Math.max(0,Math.min(this.rows-1.000001,(z-h.z)/h.step))
     const i=px|0,j=pz|0,k=j*c+i,u=px-i,v=pz-j
-    return (g[k]+(g[k+1]-g[k])*u+(g[k+c]-g[k])*v+
-      Math.max(0,u+v-1)*(g[k]-g[k+1]-g[k+c]+g[k+c+1])+(this.layers?.roadbed?.grade?.offset(k,u,v)??0))*.01
+    let a=g[k],b=g[k+1],e=g[k+c],f=g[k+c+1]
+    // Earlier drawing passes are addressed by quantised corner values.
+    // Undo later grades at the integer nodes. Subtracting two interpolated
+    // floats can change rounding on a half step of the 2 mm WSP lattice.
+    if(without){
+      a-=without.get(k)??0;b-=without.get(k+1)??0
+      e-=without.get(k+c)??0;f-=without.get(k+c+1)??0
+    }
+    return (a+(b-a)*u+(e-a)*v+
+      Math.max(0,u+v-1)*(a-b-e+f)+(this.layers?.roadbed?.grade?.offset(k,u,v,without)??0))*.01
   }
-  triangles(row:ContactPage){
+  /** Restore can read the pre-entry face while retaining every earlier
+   * street, cut and authored placement in the same signed contact row. */
+  triangles(row:ContactPage,priorEntrance=false){
     const edge=this.west?.edges.get(row)
     if(edge)return edge.slice()
-    const assembled=plinthFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
+    const assembled=(priorEntrance?undefined:entranceWall(row))??plinthFaces(row)??songshanFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
     if(assembled)return this.west?.contacts(row,assembled.slice())??assembled
     const raw=row.layer?this.layers!.data(row.key)!:this.raw,n=row.length,out=new Float32Array(n*9),at=row.offset
     for(let k=0;k<9;k++){
@@ -225,14 +280,19 @@ export class SurfaceData{
     const h=this.shape,i=Math.floor((x-h.x)/h.step),j=Math.floor((z-h.z)/h.step)
     if(this.omitted(j*(this.cols-1)+i))return
     let edge:{id:string;y:number;face:number}|undefined
-    for(const row of rows)this.project(row,x,z,(y,face)=>{
-      if(y>(edge?.y??grade)&&y<grade+1.76)edge={id:row.key,y,face}
-    })
+    for(const row of rows){
+      if(this.west&&row===this.replacedApron)continue
+      this.project(row,x,z,(y,face)=>{
+        if(y>(edge?.y??grade)&&y<grade+1.76)edge={id:row.key,y,face}
+      })
+    }
     return edge
   }
   roadHeight(x:number,z:number){
     const street=this.west?.pavement(x,z)
     if(street!==undefined)return street
+    const crossing=this.roads?.survey?.(x,z)
+    if(crossing)return crossing.y
     const grade=this.height(x,z)
     return this.roadPages?this.roadEdge(x,z,grade)?.y??grade:grade
   }
@@ -250,7 +310,21 @@ export class SurfaceData{
       if(priorShore&&row.layer==='relief'&&shoreId(row.key))continue
       if(!row.support&&row.kind!=='floor'&&row.kind!=='deck'&&row.kind!=='land'&&row.kind!=='footing')continue
       this.project(row,x,z,y=>{
-        if(!hits.some(s=>Math.abs(s.y-y)<.005))hits.push({id:row.key,y})
+        const same=hits.find(s=>Math.abs(s.y-y)<.005)
+        if(!same)hits.push({id:row.key,y})
+        else if(same.id.startsWith('surface.ground.')&&
+            (row.kind.startsWith('hs2-boulevard-deck-')||row.kind.startsWith('hs2-hall-deck')||
+             row.kind.startsWith('hs2-teach-boulevard-deck'))){
+          // At a flush tie-in the last five millimetres of taper still
+          // belong to the road. Keep the top contact, with one level.
+          same.id=row.key
+          same.y=Math.max(same.y,y)
+        }
+        else if(same.id.startsWith('surface.ground.')&&same.y<y&&
+            this.roads?.survey?.(x,z)?.id===row.key){
+          same.id=row.key
+          same.y=y
+        }
       })
     }
     // Foundations are exposed in sunken courtyards but continue underneath
@@ -259,6 +333,39 @@ export class SurfaceData{
     const hasKerb=hits.length>1&&hits.some(q=>q.id.startsWith('surface.relief-kerb.'))
     for(let i=hits.length-1;i>=0;i--){
       const bed=hits[i]
+      // At 45 the bank is filled up to the new flight and grass bench.
+      // No pedestrian layer remains underneath the new treads.
+      if(x>=-996&&x<=-977&&z>=-408&&z<=-384&&
+         (bed.id.startsWith('surface.ground.')||bed.id.startsWith('surface.hsreal-east-steps.'))&&
+         hits.some(q=>q.y>bed.y&&q.id.startsWith('surface.hs2-rise45-'))){
+        hits.splice(i,1)
+        continue
+      }
+      // A filled approach replaces both the old stone path and the soil
+      // below it. Do not offer the buried soil as a travel destination.
+      if(this.replacedApron&&this.west&&bed.id.startsWith('surface.ground.')&&
+         hits.some(q=>q.id.startsWith('surface.hs2-inner-door1-deck-')&&q.y>bed.y&&q.y-bed.y<.37)){
+        hits.splice(i,1)
+        continue
+      }
+      // The hospital forecourt is solid fill. Its retaining wall rises
+      // more than one storey above the old cut on the downhill side.
+      if(bed.id.startsWith('surface.ground.')&&hits.some(q=>q.y>bed.y&&
+          q.id.startsWith('surface.hs2-vet-')&&q.id.includes('-deck'))){
+        hits.splice(i,1)
+        continue
+      }
+      // Where the rebuilt Huashan Road deck runs over the archived lower
+      // paving at the depot approach, expose only the top roadway contact.
+      if(bed.id.startsWith('surface.hsreal-lower-paving.')&&x> -960&&
+         hits.some(q=>q.id.startsWith('surface.hs2-lab-road-')&&q.y>bed.y&&q.y-bed.y<.12)){
+        hits.splice(i,1)
+        continue
+      }
+      if(bed.id.startsWith('surface.ground.')&&hits.some(q=>q.y>bed.y&&songshanFoundation(q.id))){
+        hits.splice(i,1)
+        continue
+      }
       if((bed.id.startsWith('surface.ground.')||bed.id.startsWith('surface.roadbed-edge.')||
           bed.id.startsWith('surface.xiyuan-shore.')||bed.id.startsWith('surface.relief-kerb.'))&&
           hits.some(q=>(q.id.startsWith('surface.xiyuan-approach.')||q.id.startsWith('surface.xiyuan-junction-'))&&
@@ -284,12 +391,11 @@ export class SurfaceData{
         hits.splice(i,1)
         continue
       }
-      // The Huashan quay also covers a sloping grid. Offer the lower
-      // ground only where the requested clearance fits below the deck.
-      if(bed.id.startsWith('surface.ground.')&&hits.some(q=>
-        (q.id.startsWith('surface.roadbed-edge.')||vergeId(q.id)||q.id.startsWith('surface.huashan-quay-deck.'))&&
-        q.y>bed.y&&q.y<bed.y+clearance))hits.splice(i,1)
-      else if(bed.id.startsWith('surface.footing.')&&hits.some(q=>q!==bed&&q.y>bed.y&&q.y<bed.y+clearance))hits.splice(i,1)
+      const ground=bed.id.startsWith('surface.ground.'),footing=bed.id.startsWith('surface.footing.')
+      if((ground||footing)&&hits.some(q=>q.y>bed.y&&(
+        (q.y<bed.y+clearance&&(footing||q.id.startsWith('surface.roadbed-edge.')||vergeId(q.id)||q.id.startsWith('surface.huashan-quay-deck.')||stairId(q.id)))||
+        this.layers?.relief?.entries?.buries(q.id,q.y-bed.y)
+      )))hits.splice(i,1)
     }
     return hits.sort((a,b)=>a.y-b.y)
   }
@@ -298,8 +404,9 @@ export class SurfaceData{
     const tile=this.cell(x,z),road=this.roads
     const k=bounds&&road?road.cell(x,z):-1,flags=road?.cost[k]??0
     return {bounds,tile,levels:this.levels(x,z),terrain:bounds?this.height(x,z):undefined,wet:bounds&&this.isWet(x,z),
-      cell:k,roadCost:flags&63,pedestrian:!!(flags&128),nearEdge:!!(flags&64),
-      deck:bounds?road?.upper(x,z):undefined,bridge:bounds?road?.bridge(x,z):undefined,
+      cell:k,roadCost:flags&63,walkCost:road?.walk?.cells.get(k)??(flags&63),
+      pedestrian:!!(flags&128)||!!road?.walk?.cells.has(k),nearEdge:!!(flags&64),
+      deck:bounds?road?.upper(x,z):undefined,bridge:bounds?road?.crossingAt(x,z):undefined,
       layers:[...new Set(this.pages.get(tile)?.map(r=>r.kind)??[])]}
   }
 }

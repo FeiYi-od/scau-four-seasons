@@ -52,7 +52,16 @@ const notice=[
   '五山引擎 · 人物工坊',
   '人体原始网格由 Mint 提供，Young Man in White T-Shirt，CC0 1.0。\nhttps://mint.gg/free-3d-models/young-man-in-white-t-shirt',
   '头部原始拓扑与人体目标参数来自 MakeHuman Community，CC0 1.0。\nhttps://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.ASSETS.md',
+  '人物动作 · Quaternius Universal Animation Library 1 / 2 · CC0 1.0',
+  'https://quaternius.com/packs/universalanimationlibrary.html',
+  'https://quaternius.com/packs/universalanimationlibrary2.html',
   'https://creativecommons.org/publicdomain/zero/1.0/',
+  'The 100STYLE Dataset — Ian Mason, Sebastian Starke, Taku Komura · CC BY 4.0',
+  'https://www.ianxmason.com/100style/',
+  'HOLD — RAI Institute & Boston Dynamics · CC BY 4.0',
+  'https://github.com/rai-opensource/hold',
+  'https://creativecommons.org/licenses/by/4.0/',
+  '五山引擎对动作选段、重定向、重采样、镜像、循环衔接，调整朝向、手臂姿态与足底接触。动作数据保留各自的许可。',
   '五山引擎项目重新雕刻网格，创作发型、肤色、五官与衣装。美术原稿在项目内使用 ImageGen 生成。',
   'SHA-256 (uncompressed)\nplayer.bin  '+sha(body)+'\natelier.bin '+sha(geometry),
   await read('content/campus/LICENSE-MIT')
@@ -69,7 +78,9 @@ for(const pkg of [...packages].sort()){
 }
 notice.push(...outputFiles.filter(f=>f.path.endsWith('.LEGAL.txt')).map(f=>f.text))
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const payload=JSON.stringify({player:player.toString('base64'),cage:cage.toString('base64'),roster}).replaceAll('<','\\u003c')
+const preview=process.env.WUSHAN_PREVIEW||''
+if(!['','motion','crouch.shallow','crouch.deep'].includes(preview))throw Error('未知的工坊预览入口')
+const payload=JSON.stringify({preview,player:player.toString('base64'),cage:cage.toString('base64'),roster}).replaceAll('<','\\u003c')
 const html=`<!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">

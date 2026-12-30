@@ -1,8 +1,13 @@
 *.wsp binary
 *.wav binary
+*.glb binary
+*.webp binary
+*.css text eol=lf
 *.gz binary
 *.json text eol=lf
 *.ts text eol=lf
 *.mjs text eol=lf
 *.py text eol=lf
 *.csv -text
+# Windows checkouts must match the aerial receipt's source digest.
+scripts/inspection/sitefit/overflight.cpp text eol=lf

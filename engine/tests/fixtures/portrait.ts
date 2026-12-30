@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {compile} from '../../src/content/compiler'
 import {loadSources} from '../../src/content/load'
+import {beforeArtSources} from './preArt'
 import type {Pack,Vec} from '../../src/content/schema'
 import parkway from './ten/parkway.json'
 
@@ -36,9 +37,23 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
     // checkpoint reader, before restoring the earlier individual bays.
     const revision=prior.find(i=>i.atlas)?.upgrades?.find(q=>q.reliefHistory)?.reliefHistory?.revision
     if(!revision)throw Error('Missing historic Huashan approaches')
+    // The earlier atlas predates the shifted plot outlines and raised
+    // travel stops. Its original outlines still live in the source index.
+    const outlines:{id:string;p:Vec;base:number;shape:number[][][][];floorsHint?:string}[]=
+      JSON.parse(readFileSync('content/campus/plots.json','utf8'))
     for(const input of prior){
       const pack=input.data as Pack
       for(const e of pack.entities??[]){
+        const site=revision.alignment?.positions[e.id]
+        if(site){
+          e.p=[...site]
+          if(e.plot){
+            const original=outlines.find(o=>o.id===e.id)
+            if(!original||site.some((v,i)=>v!==original.p[i]))throw Error('Missing historic plot '+e.id)
+            const {shape,base,floorsHint}=original
+            Object.assign(e.plot,{shape,base,floorsHint})
+          }
+        }
         const row=revision.entities[e.id]
         if(!row)continue
         e.p=[...row.p]
@@ -132,7 +147,7 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
 
 export function beforeStories(){
   const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community','football','liuyi','liuyiprops','hs17','tianhe','shuttles','exteriors','footprints','ripple','collection','hn001','parcel42','zijing','tsexpress','northfield','eastapproach'].map(k=>'content/packs/campus.'+k+'.json')
-  const sources=loadSources('campus').filter(s=>!added.includes(s.file))
+  const sources=beforeArtSources().filter(s=>!added.includes(s.file))
   // The pre-story vehicle package predates the walkable roof profiles.
   for(const source of sources)for(const entity of (source.data as Pack).entities??[])
     if(entity.ride?.cabin)delete entity.ride.cabin.deck

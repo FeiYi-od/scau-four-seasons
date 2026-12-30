@@ -8,8 +8,10 @@ import {Soccer} from './soccer'
 import {stops,venues,capacity,enrollment,invitationLine} from './venues'
 import {VehicleBook} from './vehicleBook'
 import {validVehicle} from './vehicles'
-import {isBin,validSamples} from './binBook'
+import {isBin,validSamples} from './binProtocol'
 import {validCue} from './cue'
+import {partyInput,type Party} from './party'
+import {PartyGame} from './partyGame'
 
 const names=['榕风','木棉','青禾','晚樱','知夏','照野']
 const num=(x:unknown,max:number)=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=max
@@ -18,6 +20,7 @@ function intent(v:unknown):v is RoomInput {
   if(!v||typeof v!=='object'||Array.isArray(v))return false
   const s=v as Record<string,unknown>
   switch(s.op){
+    case 'party':return partyInput(s)
     case 'pose':return Array.isArray(s.p)&&s.p.length===3&&[0,1,2].every(i=>num((s.p as unknown[])[i],5000))
       &&num(s.yaw,1e6)&&num(s.speed,300)&&Number(s.speed)>=0&&['foot','ride','sit','swim'].includes(s.mode as string)
       &&[s.look,s.hair,s.attire,s.dye].every(f=>f===undefined||typeof f==='string'&&/^[a-zA-Z0-9_.-]{1,30}$/.test(f))
@@ -61,6 +64,7 @@ export class RoomGame {
     this.events.push({kind,text,id:++this.serial,at:this.tick,by,actor})
     if(this.events.length>8)this.events.shift()
   }
+  readonly parties=new PartyGame(this.visitors,this.missing,this.say)
   add(id:string){
     if(this.visitors.has(id))return
     const inUse=new Set([...this.visitors.values()].map(a=>a.name))
@@ -110,6 +114,7 @@ export class RoomGame {
     this.missing.delete(id)
     const a=this.visitors.get(id)
     if(!a)return
+    this.parties.drop(id)
     this.withdraw(id)
     this.fleet.release(id)
     this.lastDrive.delete(id)
@@ -151,7 +156,7 @@ export class RoomGame {
   }
   private handover(a:RoomActor,act:Extract<RoomInput,{op:'parcel'}>['act']){
     const p=this.parcel
-    if(!this.posed.has(a.id)||this.match?.game.players.includes(a.id)||this.offer&&enrollment(this.offer).includes(a.id))return
+    if(!this.posed.has(a.id)||this.parties.playing(a.id)||this.match?.game.players.includes(a.id)||this.offer&&enrollment(this.offer).includes(a.id))return
     if(act!=='return'&&a.mode!=='foot')return
     if(act==='take'&&!p&&near(a,stops.west.point)){
       this.parcel={holder:a.id,first:a.id,since:this.tick}
@@ -207,6 +212,12 @@ export class RoomGame {
     const playing=m?.game.players.includes(id)
     const carrying=this.parcel?.holder===id&&!this.parcel.delivered
     switch(v.op){
+      case 'party':
+        if(m||o||!this.posed.has(id))break
+        if(v.act!=='drop'&&(carrying||a.mode!=='foot'))break
+        if(v.act==='ask'&&!this.allow(id,'ask',RATE))break
+        this.parties.handle(id,v,this.tick)
+        break
       case 'pose':
         if(!playing&&!this.fleet.passenger(id)){
           const old=this.fleet.get(id)
@@ -221,8 +232,7 @@ export class RoomGame {
           a.p=[...v.p];a.yaw=Math.atan2(Math.sin(v.yaw),Math.cos(v.yaw));a.mode=v.mode;a.speed=v.speed
           if(v.cue)a.cue=[...v.cue]
           else delete a.cue
-          this.fleet.drive(a,v.vehicle,v.bins)
-          if(v.bins)this.fleet.bins.update(a,this.fleet.get(id),v.bins)
+          if(this.fleet.drive(a,v.vehicle,v.bins)&&v.bins)this.fleet.bins.update(a,this.fleet.get(id),v.bins)
           if(this.fleet.get(id))this.lastDrive.set(id,this.tick)
           else this.lastDrive.delete(id)
           if(this.allow(id,'look',RATE*2)){
@@ -237,7 +247,8 @@ export class RoomGame {
         break
       case 'bin':
         if(!playing&&!carrying&&this.posed.has(id)&&!this.fleet.passenger(id)&&!this.fleet.get(id)&&
-          this.allow(id,'board',RATE/5)&&this.fleet.bins.board(id,v.bin)){
+          this.allow(id,'board',RATE/5)&&this.fleet.bins.board(id,v.bin,driver=>
+            !this.missing.has(driver)&&Math.abs(this.fleet.get(driver)?.speed??1)<=.45)){
           delete a.cue
           this.unready(id)
         }
@@ -272,7 +283,7 @@ export class RoomGame {
         break
       case 'parcel':this.handover(a,v.act);break
       case 'ask':
-        if(m||o||carrying||!this.allow(id,'ask',RATE))break
+        if(m||o||this.parties.state||carrying||!this.allow(id,'ask',RATE))break
         this.offer={host:id,sport:v.sport,format:v.format,ends:this.tick+RATE*65,ready:[],extra:[]}
         this.say('line',invitationLine(this.offer,a.name),venues[v.sport].host,venues[v.sport].actor)
         break
@@ -305,6 +316,7 @@ export class RoomGame {
   }
   step(){
     this.tick++
+    this.parties.step(this.tick)
     for(const [id,name] of this.pending){
       if(!this.missing.has(id)&&this.tick>=(this.cooldown.get(id+'/name')??0))this.student(id,name)
     }
@@ -324,7 +336,7 @@ export class RoomGame {
     }
     while(this.events.length&&this.tick-this.events[0].at>4*RATE)this.events.shift()
   }
-  frame():RoomFrame{
+  frame():RoomFrame&{party?:Party}{
     const m=this.match
     const actors=[...this.visitors.values()].filter(a=>this.posed.has(a.id)&&!m?.game.players.includes(a.id))
     if(m)actors.push(...m.actors)
@@ -334,6 +346,6 @@ export class RoomGame {
       if(i>=0)actors[i]={...actors[i],parcel:p.offerUntil?'offer':'hold'}
     }
     const vehicles=this.fleet.list(),bins=this.fleet.bins.list()
-    return {tick:this.tick,actors,events:this.events,offer:this.offer,game:m?.game,host:this.previous?.host,parcel:this.parcel,missing:this.missing.size?[...this.missing]:undefined,...(vehicles?{vehicles}:{}),...(bins?{bins}:{})}
+    return {tick:this.tick,actors,...(this.parties.state&&{party:this.parties.state}),events:this.events,offer:this.offer,game:m?.game,host:this.previous?.host,parcel:this.parcel,missing:this.missing.size?[...this.missing]:undefined,...(vehicles?{vehicles}:{}),...(bins?{bins}:{})}
   }
 }

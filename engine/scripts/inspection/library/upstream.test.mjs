@@ -50,6 +50,47 @@ test('districts / identity is based on the drawing and the tracked file, not a s
   assert.throws(()=>indexDistricts(root,[],runtime),/Missing tracked/)
 })
 
+test('districts / match a single GLB inside XZ or a complete ordered set, never the transport bytes alone',t=>{
+  const root=mkdtempSync(join(tmpdir(),'wushan-signed-inputs-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const paths=[],hash=v=>createHash('sha256').update(v).digest('hex')
+  function add(s,b){
+    const path='src/districts/'+s
+    mkdirSync(dirname(join(root,path)),{recursive:true})
+    writeFileSync(join(root,path),b)
+    paths.push(path)
+    return path
+  }
+  add('regions.json','[{"id":"a","name":"华山"}]')
+  const packed=Buffer.from('/Td6WFoAAATm1rRGAgAhARYAAAB0L+WjAQAvZ2xURgIAAAAwAAAAHAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifX0gABUgK53xGsJbAAFIMIpA/z4ftvN9AQAAAAAEWVo=','base64')
+  const archive=add('a/buildings/HS-001.glb.xz',packed)
+  add('a/buildings/unreviewed.xz',packed)
+  const glb='d52ea15ab28b6a8dbc5a7623dd23c044eaa0f6460322c22030cc6b976e365637'
+  const entry=add('a/auditorium/main.py','frame')
+  const room=add('a/auditorium/room.py','floor')
+  const ordered=['main.py','room.py']
+  add('a/auditorium/assembly-inputs.json',JSON.stringify({schema:1,entry:'main.py',ordered}))
+  const combined=hash(JSON.stringify([['main.py',hash('frame')],['room.py',hash('floor')]]))
+  function row(source,sha256,id){
+    const model=hash(id)
+    return {id,files:[{path:'public/models/'+id+'.glb.gz',sha256:model}],
+      detail:{sourcePages:[{site:id,model,source,sha256}]}}
+  }
+  const book={rows:[row(archive,glb,'x'),row(entry,combined,'y')]}
+  const links=()=>indexDistricts(root,paths,book).register.projects.flatMap(p=>p.matches)
+  const result=indexDistricts(root,paths,book).register
+  const item=result.projects.flatMap(p=>p.files).find(f=>f.path===archive)
+  assert.equal(item.sha256,hash(packed))
+  assert.equal(item.unpacked.sha256,glb)
+  assert.deepEqual(links().map(m=>m.via),['sha256','sha256'])
+  assert.deepEqual(links().find(m=>m.id==='y').inputs,[entry,room])
+  book.rows[0].files[0].sha256=hash('changed')
+  writeFileSync(join(root,room),'changed')
+  assert.deepEqual(links().map(m=>m.via),['revision','revision'])
+  paths.splice(paths.indexOf(room),1)
+  assert.deepEqual(links().find(m=>m.id==='y').changed,[room])
+})
+
 test('districts / exported pieces only bind verified inputs to the installed model',t=>{
   const root=mkdtempSync(join(tmpdir(),'wushan-exports-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))

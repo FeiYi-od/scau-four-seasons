@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: MIT */
+/* Match lists and artwork to the live rail. The camera, physical device,
+ * toast and achievement pop-ups outside this surface keep their own colors. */
+#modal.field #handset :is(.mod-space,.footprints,.market){
+  --dim:var(--quiet);--accent:inherit;color:var(--paper);font-size:var(--text)
+}
+#modal.field #handset :is(.mod-space,.footprints) nav{
+  display:flex;align-items:center;gap:1.5em;min-height:44px;padding:0;margin:0;
+  border-radius:0;background:none;border-bottom:1px solid var(--rule)
+}
+#modal.field #handset :is(.mod-space,.footprints) nav button{
+  flex:none;position:relative;min-height:44px;min-width:44px;box-shadow:none;background:none;
+  font-size:var(--text);color:var(--quiet);font-weight:540
+}
+#modal.field #handset :is(.mod-space,.footprints) nav button[aria-pressed=true]{color:var(--paper);font-weight:650}
+#modal.field #handset :is(.mod-space,.footprints) nav button[aria-pressed=true]:after{
+  content:"";position:absolute;inset:auto 12% 0;height:3px;border-radius:0;transform:skew(-22deg);background:var(--accent)
+}
+#modal.field #handset .mod-list{background:none;border-radius:0;padding:0}
+#modal.field #handset .mod-list article{border-color:var(--rule);gap:12px;min-height:var(--line)}
+#modal.field #handset .mod-link{padding:8px 0}
+#modal.field #handset .mod-link span{display:flex;flex-wrap:wrap;gap:1px .7em}
+#modal.field #handset .mod-link b{flex-basis:100%;font-size:var(--text)}
+#modal.field #handset .mod-list .mod-mark{width:clamp(40px,12cqw,48px)}
+#modal.field #handset .mod-space :is(small,footer,.mod-credit,.mod-transfer,.mod-feedback){color:var(--quiet);font-size:var(--note);line-height:1.44}
+#modal.field #handset .mod-space :is(.mod-note,.mod-empty b){color:var(--pale)}
+#modal.field #handset .mod-space :is(.mod-button,.mod-button.active){min-width:65px;color:var(--pale);font-size:var(--text)}
+#modal.field #handset .mod-space .mod-button:before{inset:3px 0;background:#ffffff14;border-radius:3px}
+#modal.field #handset .mod-space .mod-button:is(.active,.main),
+#modal.field #handset .mod-space .mod-link:focus-visible+.mod-button:not(:disabled){color:#10222a}
+#modal.field #handset .mod-space .mod-button:is(.active,.main):before,
+#modal.field #handset .mod-space .mod-link:focus-visible+.mod-button:not(:disabled):before{
+  background:var(--accent);clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)
+}
+#modal.field #handset .mod-space .mod-button:is(.remove,.danger),#modal.field #handset .mod-space .mod-feedback p{color:#ffc8ad}
+#modal.field #handset .mod-space .mod-button:is(.remove,.danger):before{background:#8f392b47;box-shadow:none}
+#modal.field #handset .mod-space .mod-confirm{background:#532a2778;color:var(--paper);border-radius:3px;padding:10px}
+#modal.field #handset .mod-info :is(.mod-hint,.downloading){background:#ffffff12;color:var(--paper)}
+#modal.field #handset .mod-info header{border-radius:4px;padding:12px;gap:12px}
+#modal.field #handset .mod-space.mod-info header small{color:inherit}
+#modal.field #handset .mod-info header .mod-mark{width:clamp(44px,15cqw,62px)}
+#modal.field #handset .mod-info .mod-credit{padding:8px 0}
+#modal.field #handset .mod-info :is(.mod-actions,.mod-confirm>div){margin-bottom:9px}
+#modal.field #handset .mod-info .mod-actions .mod-button:before{inset:0}
+#modal.field #handset .mod-info footer{border-color:var(--rule)}
+/* The original album, stamp art, and personal snapshots remain the content. */
+#modal.field #handset .footprints{--pad:0px;--rail:44px}
+#modal.field #handset .footprints header{height:clamp(72px,22cqw,102px);border-radius:3px}
+#modal.field #handset .footprints .stamp-total{padding:0 4cqw 0 0;width:37%}
+#modal.field #handset .stamp-total b{font-size:clamp(26px,8cqw,36px)}
+#modal.field #handset .stamp-total>div{margin:2px 0 5px;font-size:var(--text)}
+#modal.field #handset .footprints nav{background:#0a222ef7}
+#hud #modal.field #handset .footprints h3{margin:14px 0 8px;color:var(--paper)}
+#modal.field #handset .footprints h3 small{color:var(--pale)}
+#modal.field #handset .stamp-grid ul{margin:0;row-gap:12px;column-gap:10px}
+#modal.field #handset .stamp-print{width:clamp(54px,18cqw,76px)}
+#modal.field #handset .footprints li button{border-radius:3px;background:#eaf5ff0e;padding:8px 4px}
+#modal.field #handset .stamp-caption strong{font-size:var(--note);color:var(--paper)}
+#modal.field #handset .collected .stamp-caption strong{color:var(--pale)}
+#modal.field #handset .footprints :is(.stamp-alerts b,.stamp-clue,.stamp-caption time,.stamp-state,.stamp-earned,.stamp-story small,.stamp-return,.stamp-erase){
+  color:var(--quiet);border-color:var(--rule)
+}
+#modal.field #handset .footprints :is(.stamp-alerts,.stamp-return,.stamp-erase,.stamp-route){min-height:44px;border-color:var(--rule);margin:0;width:100%;border-radius:3px}
+#modal.field #handset .footprints :is(.stamp-empty button,.stamp-earned svg){color:var(--pale)}
+#modal.field #handset .footprints .stamp-erase.confirm{color:#ffbeab}
+#modal.field #handset .footprints .stamp-route{background:var(--accent);color:#10222a}
+#modal.field #handset .stamp-showcase:not(.personal){height:clamp(90px,31cqw,140px);border-radius:3px}
+#modal.field #handset .stamp-detail .stamp-story{padding:11px 0}
+#modal.field #handset .stamp-detail .personal+.stamp-story{padding-top:8cqw}
+#modal.field #handset .stamp-detail h2{margin:5px 0;font-size:1.3em}
+#modal.field #handset .stamp-detail p{font-size:var(--text)}
+/* Keep the real rendered gear and let the delivery status update in place. */
+#modal.field #handset .market{--orange:var(--accent)}
+#modal.field #handset .market small{color:var(--quiet);font-size:var(--note)}
+#modal.field #handset .delivery-status{background:none;border-radius:0;gap:9px;padding:0}
+#modal.field #handset .delivery-status b{font-size:var(--text)}
+#modal.field #handset .market .gear-group{border-radius:3px;background:#102f3eac}
+#modal.field #handset .market .gear-item{
+  display:grid;grid-template-columns:clamp(68px,22cqw,100px) minmax(0,1fr) auto;align-items:center;gap:10px;
+  color:var(--paper);padding:7px;min-height:70px
+}
+#modal.field #handset .market .gear-item strong{font-size:var(--text)}
+#modal.field #handset .pocket-gear{grid-template-columns:1fr;gap:2px}
+#modal.field #handset .market .gear-item canvas{
+  border-radius:3px;background:linear-gradient(145deg,#adc5c9,#edf3e6);
+  height:clamp(55px,16cqw,74px);grid-column:auto
+}
+#modal.field #handset .market .gear-item em,#modal.field #handset .delivery-status nav button{
+  background:#ffffff16;color:var(--pale);border-radius:3px;font-size:var(--note);padding:4px 10px;min-width:52px
+}
+#modal.field #handset .delivery-status nav button{min-height:44px}
+#modal.field #handset .market .gear-item:focus em,#modal.field #handset .delivery-status nav button:first-child{background:var(--accent);color:#10222a}
+#modal.field #handset .market .gear-option{background:#ffffff0a;color:var(--pale);border-color:var(--rule);min-height:44px;font-size:var(--note)}
+#modal.field #handset .market .gear-item:disabled{opacity:.63}
+#modal.field #handset .weather-now{margin:0 0 10px;padding:12px;border-radius:3px}
+#modal.field #handset .weather-now time{font-size:clamp(28px,8cqw,38px)}
+#modal.field #handset .weather-now p{margin:6px 0 0;color:var(--paper)}
+#modal.field #handset .sky-choices .seasons{padding:0;background:none;gap:4px}
+#modal.field #handset .sky-choices button{
+  min-height:44px;color:var(--paper);font-size:var(--note);border-radius:3px;background:#102f3eb8;box-shadow:none
+}
+#modal.field #handset .sky-choices button[aria-pressed=true]{background:var(--accent);color:#10222a}
+#modal.field #handset .sky-choices [aria-pressed=true] svg{color:inherit}
+#hud #modal.field #handset .sky-choices h3{display:flex;align-items:baseline;justify-content:space-between;margin:12px 0 6px}
+#modal.field #handset .road-water{margin:12px 0 0;border-color:var(--rule);color:var(--paper)}
+@media(hover:hover){
+  #modal.field #handset :is(.market,.mod-space,.footprints,.sky-choices) button:enabled:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+}
+
+/* A contact sheet, one original photo, or three wallpaper prints per row. */
+#modal.field #handset .camera-roll{height:auto;min-height:0}
+#modal.field #handset .filmstrip{padding:0;gap:6px}
+#modal.field #handset .filmstrip header{color:var(--quiet);margin:0 0 6px}
+#modal.field #handset .filmstrip img{border-radius:3px}
+#modal.field #handset .roll-empty{
+  grid-template-columns:auto 1fr auto;justify-items:start;align-items:center;gap:12px;
+  padding:6px 0;font-size:var(--text)
+}
+#modal.field #handset .roll-empty>svg{width:28px;height:28px;color:var(--accent);background:none;padding:0;border-radius:0}
+#modal.field #handset .roll-empty button,#modal.field #handset .photo-detail footer button{
+  color:#10222a;background:var(--accent);border-radius:3px;padding:5px 12px;font-size:var(--text);min-height:44px
+}
+#modal.field #handset .photo-detail{height:var(--field-height);grid-template-rows:auto minmax(0,1fr) auto}
+#modal.field #handset .photo-detail :is(header,footer){font-size:var(--note);color:var(--paper)}
+/* The field header already takes the user back to the contact sheet. */
+#modal.field #handset .photo-detail [data-action=album-grid]{display:none}
+#modal.field #handset .photo-detail header{color:var(--quiet);justify-content:center}
+#modal.field #handset .photo-detail footer a{color:var(--pale)}
+#modal.field #handset .papers{grid-template-columns:repeat(3,minmax(0,1fr));--tile:5.1cqw;gap:13px 12px}
+#modal.field #handset .paper-screen{border-radius:clamp(8px,3cqw,16px)}
+#modal.field #handset .paper-screen time{font-size:5.25cqw}
+#modal.field #handset .papers .pick-wall{border-radius:6px;background:#ffffff12;color:var(--pale)}
+#modal.field #handset .paper-caption{font-size:var(--note)}
+#modal.field #handset .paper-caption svg{color:#10222a}
+#modal.field #handset .papers .pick-wall:not(.wide){font-size:var(--note)}
+#modal.field #handset .papers .paper-screen>i:last-child{padding-block:.85cqw;border-radius:2cqw}
+@media(max-width:340px){
+  #modal.field #handset .roll-empty{gap:8px;font-size:14px}
+  #modal.field #handset .roll-empty button{font-size:14px}
+}

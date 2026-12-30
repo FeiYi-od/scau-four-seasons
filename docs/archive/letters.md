@@ -4,7 +4,7 @@
 
 - [旧网页源码、开发指南和复测工具](https://github.com/KevinYoung-Kw/scau-wushan/tree/wushan-letters-archive-20261220/web)
 - [完整快照](https://github.com/KevinYoung-Kw/scau-wushan/tree/wushan-letters-archive-20261220) · [下载快照 ZIP](https://github.com/KevinYoung-Kw/scau-wushan/archive/refs/tags/wushan-letters-archive-20261220.zip)
-- [旧作离线版](https://kevinyoung-kw.github.io/scau-wushan/wushan-ride.zip) · [旧版署名](https://github.com/KevinYoung-Kw/scau-wushan/blob/wushan-letters-archive-20261220/web/README.md#资料与署名)
+- [旧作离线版](https://github.com/KevinYoung-Kw/scau-wushan/releases/download/wushan-letters-downloads/wushan-ride.zip) · [各期离线包、网页源码与车队](https://github.com/KevinYoung-Kw/scau-wushan/releases/tag/wushan-letters-downloads) · [旧版署名](https://github.com/KevinYoung-Kw/scau-wushan/blob/wushan-letters-archive-20261220/web/README.md#资料与署名)
 
 归档标签 `wushan-letters-archive-20261220` 指向 `00b1688074f056768bd9d0c9e4ae43ab14434a61`，保留当时的 WebGL 客户端、旧启动器、网页测试、模型和装配脚本。旧离线包有独立版本，构建结果可能不同。
 
@@ -29,7 +29,7 @@ git show 7f229f5afcd8435738f91e2f8d394bc05c936d0c:wushan.py > "$out/letters.py"
 python3.13 -IB "$out/letters.py" web --out "$out/kit"
 ```
 
-已有这两份输入时，可在最后一行加 `--source-zip <建模源码包> --web-zip <历史网页源码包>`。后者也可从[历史目录](https://kevinyoung-kw.github.io/scau-wushan/archive/d6991615be2b/wushan-source.zip)取得。前者按文件名和内容计算整树指纹，压缩方式不影响验证。
+已有这两份输入时，可在最后一行加 `--source-zip <建模源码包> --web-zip <历史网页源码包>`。后者也可从[四区夜骑网页源码包](https://github.com/KevinYoung-Kw/scau-wushan/releases/download/wushan-letters-downloads/d6991615be2b-wushan-source.zip)取得。前者按文件名和内容计算整树指纹，压缩方式不影响验证。
 
 | 复核对象 | SHA-256 |
 | --- | --- |

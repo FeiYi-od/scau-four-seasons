@@ -13,17 +13,31 @@ export function packKey(v: unknown): v is PackKey {
     validId.test(v[0]) && !v[0].split('.').some(k=>['constructor','prototype','__proto__'].includes(k)) &&
     isVersion(v[1]) && isDigest(v[2])
 }
+export const convoyId='campus.convoy'
+export const hasConvoy=(keys:Rules)=>keys.some(([id])=>id===convoyId)
 export function validRules(v: unknown): v is Rules {
-  if (!Array.isArray(v) || v.length > maxEntries) return false
-  // 9..32 packs are committed by the build as one aggregate, never a truncated prefix.
-  if (v.length === 1 && Array.isArray(v[0]) && v[0][0] === '@set')
-    return v[0].length === 3 && typeof v[0][1] === 'string' && /^(9|[12]\d|3[0-2])$/.test(v[0][1]) && isDigest(v[0][2])
-  return v.every((p, i) => packKey(p) && (!i || v[i - 1][0] < p[0]))
+  if (!Array.isArray(v) || v.length > maxEntries+1) return false
+  // Only the short, known extension fits alongside the eight maximum-size JSON
+  // rows in a 2048-byte greeting. An existing aggregate stays intact.
+  if (v.length>maxEntries && !v.some(row=>Array.isArray(row)&&row[0]===convoyId))return false
+  if (Array.isArray(v[0]) && v[0][0] === '@set')
+    return v.length<=2 && (v.length===1||packKey(v[1])&&v[1][0]===convoyId) &&
+      v[0].length === 3 && typeof v[0][1] === 'string' && /^(9|[12]\d|3[0-2])$/.test(v[0][1]) && isDigest(v[0][2])
+  return Array.from(v).every((p, i) => packKey(p) && (!i || v[i - 1][0] < p[0]))
+}
+
+export function mergeSharedMods(base:Rules,enabled:Rules):Rules {
+  if(!validRules(base)||!enabled.every(packKey))throw Error('联机包清单有误。')
+  const keys=[...base,...enabled].sort(([a],[b])=>a<b?-1:a>b?1:0)
+  if(!validRules(keys))throw Error('联机模组重复或超出房间容量。')
+  return keys.map(([id,version,digest])=>[id,version,digest] as const)
 }
 export type Difference = 'missing_pack' | 'extra_pack' | 'pack_version' | 'pack_hash' | 'pack_set'
 export function difference(room: Rules, local: Rules): {code: Difference, pack?: string} | undefined {
-  if (room[0]?.[0] === '@set' || local[0]?.[0] === '@set')
-    return JSON.stringify(room) === JSON.stringify(local) ? undefined : {code:'pack_set'}
+  if (room[0]?.[0] === '@set' || local[0]?.[0] === '@set'){
+    if (JSON.stringify(room[0]) !== JSON.stringify(local[0]))return {code:'pack_set'}
+    return difference(room.slice(1),local.slice(1))
+  }
   for (const [pack, version, digest] of room) {
     const own = local.find(p => p[0] === pack)
     if (!own) return {code:'missing_pack', pack}
@@ -40,6 +54,11 @@ export function helloFields(world: string, mods: Rules) {
 }
 export function packHint(reason: unknown, name: unknown) {
   const id = typeof name === 'string' && name.length <= 100 && validId.test(name) ? '「' + name + '」' : ''
+  if(name===convoyId){
+    if(reason==='missing_pack')return '请在「应用空间」启用清运列车，再加入房间。'
+    if(reason==='extra_pack')return '朋友未启用清运列车，请先在「应用空间」停用。'
+    if(reason==='pack_version'||reason==='pack_hash')return '清运列车的版本或内容不同，请和朋友使用同一版游戏。'
+  }
   switch (reason) {
     case 'missing_pack':return '缺少房间启用的模组' + id + '，请与房主使用同一份游戏包。'
     case 'extra_pack':return '你多启用了模组' + id + '，请停用后重新加入。'

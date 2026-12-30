@@ -3,7 +3,11 @@
 // genuine source assets. No mutation of the base WSP or cached contact file.
 import type {ContactRow,Page} from './surface'
 import type {WorldDef} from './schema'
+import type {SiteFit} from './siteFit'
+import type {RoadCorrection} from './roadbed'
 import type {BuildingPart,Elevations} from './elevation'
+import {taishanRemnant,verifyTaishanRemnant} from './taishanRemnant'
+import {veterinaryFootings,verifyVeterinaryFootings} from './veterinaryFootings'
 type Span=[first:number,count:number]
 type Edit=[vertex:number,before:number,after:number]
 type RootMove=[index:number,oldX:number,oldY:number,oldZ:number,x:number,y:number,z:number]
@@ -16,7 +20,7 @@ type TreeSize=[index:number,oldWidth:number,oldHeight:number,width:number,height
 export type Sapling=[x:number,y:number,z:number,radius:number,height:number,code:number,wash:number]
 type Contact={id:string;faces:number;drop:Span[]}
 type Chunk={page:string;chunk:number;fragment:number;faces:number;drop:Span[];lower:Edit[]}
-export type SiteCut={fallback?:false;site:string;asset:string;sha256:string;retire?:string[];grid:Edit[];survey?:{road:string;grid:Edit[]};trees?:RootMove[];treeSizes?:TreeSize[];saplings?:Sapling[];physical:Contact[];render:Chunk[]}
+export type SiteCut={fallback?:false;site:string;asset:string;sha256:string;retire?:string[];grid:Edit[];survey?:{road:string;grid:Edit[]};trees?:RootMove[];inheritTrees?:[row:number,site:string,sha256:string][];retainRootSplits?:true;treeSizes?:TreeSize[];saplings?:Sapling[];physical:Contact[];render:Chunk[]}
 // A newer survey can already be present in the signed WSP. Its replaced
 // entrance pieces belong to source rows, never to an optional GLB.
 export type Renewal={schema:1;geometry:string;contact:string;ledger:string;
@@ -69,7 +73,9 @@ export class SiteCuts{
   private readonly chunks=new Map<string,Map<number,Chunk[]>>()
   readonly all:SiteCut[]
   private readonly permanent=new Set<Chunk>()
-  constructor(readonly sites:SiteCut[],pages:Page[],readonly renewal?:Renewal,elevation?:Elevations){
+  private readonly taishanSide?:Chunk
+  private readonly veterinary?:SiteCut
+  constructor(readonly sites:SiteCut[],pages:Page[],readonly renewal?:Renewal,elevation?:Elevations,private readonly fit?:SiteFit){
     const available=new Map(pages.map(p=>[p[11],p[3]]))
     check(Array.isArray(sites)&&sites.length<=128)
     // Keep signed placement records available to export tools. Public
@@ -95,6 +101,13 @@ export class SiteCuts{
       for(const b of r.physical)check(/^surface\.wall-ground\.-?\d+\.-?\d+$/.test(b.id)&&b.drop?.length)
       this.all.push({site:'r78-entries',asset:'wsp.ground',sha256:r.geometry,
         grid:[],physical:r.physical,render:r.render})
+      const old=taishanRemnant(r,elevation)
+      if(old){
+        this.taishanSide=old.render[0]
+        this.all.push(old)
+      }
+      this.veterinary=veterinaryFootings(r,elevation)
+      if(this.veterinary)this.all.push(this.veterinary)
     }
     check(this.all.length>0)
     const hosts=new Set<string>()
@@ -160,6 +173,25 @@ export class SiteCuts{
   // Only retire added supports with a declared component owner. Legacy
   // contacts still require exact source spans. A parcel alone is insufficient.
   supersedes(id?:string){return !!id&&this.retired.has(id)}
+  // A WSP chunk can contain a whole road and part of the adjacent building.
+  // The renderer collapses retired triangles in place, so only edits that
+  // share a face (including a protected paving face) are incompatible.
+  verifyRoadbed(rows:readonly RoadCorrection[]){
+    for(const b of rows){
+      const sites=this.chunks.get(b.page)?.get(b.chunk)
+      if(!sites)continue
+      const road=new Set(b.protect)
+      for(const [v] of b.lower)road.add(Math.floor(v/3))
+      for(const part of sites){
+        if(part.fragment!==b.fragment||part.faces!==b.faces||
+          part.lower.some(([v])=>road.has(Math.floor(v/3)))||
+          part.drop.some(([start,n])=>{
+            for(let i=start;i<start+n;i++)if(road.has(i))return true
+            return false
+          }))throw Error('Conflicting roadbed render block '+b.page+'/'+b.chunk)
+      }
+    }
+  }
   validateModels(d:WorldDef){
     for(const s of this.sites)check(d.models[s.asset]?.sha256===s.sha256&&
       d.entities.some(e=>e.view?.kind==='model'&&e.view.asset===s.asset))
@@ -178,7 +210,7 @@ export class SiteCuts{
   // specific road revision. It cannot silently override a later resurvey.
   projected(grid:Int16Array,trees:Float32Array,road?:string){
     const used=new Set(this.sites.flatMap(s=>s.grid.map(([k])=>k)))
-    const roots=new Set<number>()
+    const roots=new Map<number,{site:SiteCut;row:RootMove}>()
     for(const s of this.sites){
       if(s.survey!==undefined){
         check(s.survey&&road&&s.survey.road===road)
@@ -188,16 +220,38 @@ export class SiteCuts{
           used.add(k)
         }
       }
+      // Moves authored after the relief bake keep its original soil triangle ids.
+      if(s.retainRootSplits!==undefined)check(s.retainRootSplits===true&&!!s.trees?.length)
+      // A newer site may have to take over an existing planting. Require
+      // the exact former owner, model and centimetre target. An unsigned
+      // duplicate, an out-of-order packet or a third owner still fails.
+      const inherited=new Map<number,[string,string]>()
+      if(s.inheritTrees!==undefined){
+        check(s.retainRootSplits&&Array.isArray(s.inheritTrees)&&s.inheritTrees.length>0&&s.inheritTrees.length<=s.trees!.length)
+        for(const entry of s.inheritTrees){
+          check(Array.isArray(entry)&&entry.length===3&&!inherited.has(entry[0]))
+          inherited.set(entry[0],[entry[1],entry[2]])
+        }
+      }
       if(s.trees!==undefined){
         check(Array.isArray(s.trees)&&s.trees.length<=trees.length/6)
         for(const row of s.trees){
           check(Array.isArray(row)&&row.length===7&&row.every(Number.isSafeInteger))
           const [k,...v]=row
-          check(k>=0&&k<trees.length/6&&!roots.has(k))
-          for(let j=0;j<3;j++)check(Math.round(trees[k*6+j]*100)===v[j]&&Math.abs(v[j]-v[j+3])<=4000)
-          roots.add(k)
+          const prior=roots.get(k),from=inherited.get(k)
+          check(k>=0&&k<trees.length/6)
+          if(prior){
+            check(from&&prior.site.site===from[0]&&prior.site.sha256===from[1]&&!prior.site.retainRootSplits)
+            inherited.delete(k)
+          }
+          for(let j=0;j<3;j++){
+            const value=prior?prior.row[4+j]:Math.round(trees[k*6+j]*100)
+            check(value===v[j]&&Math.abs(v[j]-v[j+3])<=4000)
+          }
+          roots.set(k,{site:s,row})
         }
       }
+      check(!inherited.size)
       if(s.treeSizes!==undefined){
         const local=new Set(s.trees?.map(([i])=>i))
         check(Array.isArray(s.treeSizes)&&s.treeSizes.length<=local.size)
@@ -213,6 +267,24 @@ export class SiteCuts{
       for(const [k,,y] of s.survey?.grid??[])grid[k]=y
       for(const [i,,,,x,y,z] of s.trees??[])trees.set([x*.01,y*.01,z*.01],i*6)
       for(const [i,,,width,height]of s.treeSizes??[])trees.set([width*.01,height*.01],6*i+3)
+    }
+  }
+  // SiteFit settles the signed roots first. A later surveyed road may
+  // relocate the same tree again. Keep the original source XYZ and the
+  // soil splits intact, and expose the final target on the runtime copy.
+  relocateRoadRoots(ids:Set<number>,forest:Float32Array){
+    if(!ids.size)return
+    for(const [i,site] of this.sites.entries()){
+      // Only replacement sites that retain the predecessor's soil splits
+      // publish the inherited root. Base survey rows stay in survey space.
+      if(!site.retainRootSplits||!site.trees?.some(([id])=>ids.has(id)))continue
+      const trees=site.trees.map((row):RootMove=>{
+        const [id,x,y,z]=row
+        if(!ids.has(id))return row
+        const k=id*6,cm=(j:number)=>Math.round(forest[k+j]*100)
+        return [id,x,y,z,cm(0),cm(1),cm(2)]
+      })
+      this.all[i]=this.sites[i]={...site,trees}
     }
   }
   settleRoots(roots:Edit[]){
@@ -248,6 +320,8 @@ export class SiteCuts{
     if(!specs)return false
     for(const spec of specs){
       check(first===spec.fragment&&spec.faces*9===v.length)
+      if(spec===this.taishanSide)verifyTaishanRemnant(v)
+      if(this.veterinary?.render.includes(spec))verifyVeterinaryFootings(spec,v)
       for(const [i,before,after] of spec.lower){
         check(v[3*i+1]===before)
         v[3*i+1]=after
@@ -255,6 +329,7 @@ export class SiteCuts{
       // An old GLB shell remains visible while loading. Survey withdrawals
       // are unconditional because their replacement is in the base WSP.
       if(keepSource&&!this.permanent.has(spec))continue
+      this.fit?.withdraw(page,chunk,spec.drop,v)
       // Collapse in place to preserve all other source addresses.
       for(const [start,count] of spec.drop)for(let j=start*9;j<(start+count)*9;j+=9){
         v.copyWithin(j+3,j,j+3);v.copyWithin(j+6,j,j+3)

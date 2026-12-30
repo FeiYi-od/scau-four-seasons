@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import {lstatSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
 import {dirname,join,resolve} from 'node:path'
 import {test} from 'node:test'
 
@@ -11,8 +12,12 @@ const moduleUrl=new URL('../scripts/art/inventory.mjs',import.meta.url)
 const {inventory}:{inventory:(root:string)=>Promise<Index>}=await import(moduleUrl.href)
 
 test('art inventory fingerprints file bytes, preserves path IDs and skips private inputs',async t=>{
-  const root=mkdtempSync(resolve('.art-inventory-'))
-  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const root=mkdtempSync(join(tmpdir(),'wushan-art-inventory-'))
+  const junctions:string[]=[]
+  t.after(()=>{
+    for(const path of junctions)unlinkSync(path)
+    rmSync(root,{recursive:true,force:true})
+  })
   const write=(file:string,data:string)=>{
     mkdirSync(dirname(join(root,file)),{recursive:true})
     writeFileSync(join(root,file),data)
@@ -29,9 +34,23 @@ test('art inventory fingerprints file bytes, preserves path IDs and skips privat
   write('content/packs/credentials.json','must never parse')
   write('content/campus/atlas.json',JSON.stringify({textures:[{path:'campus/sky.webp.gz'}]}))
   write('unrelated/skip.webp','hidden')
-  symlinkSync(join(root,'unrelated'),join(root,'public','ignored'))
-  symlinkSync(join(root,c),join(root,'public','alias.webp'))
-  symlinkSync(join(root,c),join(root,'content','packs','other.json'))
+  try{
+    symlinkSync(join(root,'unrelated'),join(root,'public','ignored'),'dir')
+    symlinkSync(join(root,c),join(root,'public','alias.webp'))
+    symlinkSync(join(root,c),join(root,'content','packs','other.json'))
+  }catch(error){
+    if(process.platform!=='win32'||(error as NodeJS.ErrnoException).code!=='EPERM')throw error
+    // A non-elevated Windows account can still create real directory
+    // junctions. Test both recursive discovery and a named manifest
+    // behind a link. Reading that manifest must fail the test.
+    write('unrelated/arena.json','must never parse')
+    for(const name of ['public/unlisted','content/venues']){
+      const path=join(root,name)
+      symlinkSync(join(root,'unrelated'),path,'junction')
+      junctions.push(path)
+      assert(lstatSync(path).isSymbolicLink())
+    }
+  }
   const report=await inventory(root)
   assert.deepEqual(report,await inventory(root))
   assert.deepEqual(report,JSON.parse(JSON.stringify(report)))
@@ -66,7 +85,7 @@ test('shipped map volumes, fleet and character have production references',async
 
 test('authoring surveys must have the same site and revision as a published drawing',async t=>{
   const {mapDocuments,inventory}=await import('../scripts/art/inventory.mjs')
-  const root=mkdtempSync(resolve('.art-source-'))
+  const root=mkdtempSync(join(tmpdir(),'wushan-art-source-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
   const sha256='a'.repeat(64),record={id:'terrace',sha256,asset:'porch'}
   const save=(name:string,sites:object[])=>{

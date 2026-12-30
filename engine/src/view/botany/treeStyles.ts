@@ -4,6 +4,7 @@
 import * as T from 'three'
 import {paint19} from '../../content/huashanNineteen'
 import {paintStreetTrees14} from '../../content/huashanFront14'
+import {sections} from '../../content/hs2Route'
 import {walkPaint} from '../../content/huashanLakeWalk'
 import profiles from './treeProfiles.json'
 import type {SurfaceData} from '../../content/surface'
@@ -31,6 +32,7 @@ export function trunkPaint(s:SurfaceData){
   walkPaint(s,heights)
   paint19(s,heights)
   paintStreetTrees14(s,heights)
+  if(s.west?.court)for(const part of sections)part.paint?.(s,heights)
   if(s.west)for(const [id,x,z,h] of [[8581,-1049.6,-332.72,1.23],[4602,-1036.18,-304.4,1.1],[4551,-1050.106,-316.144,1.19],[16268,-1057.934,-325.882,1.25],[16267,-1046.618,-309.604,1.17]]){
     if(Math.hypot(s.trees[id*6]-x,s.trees[id*6+2]-z)<.03)heights.set(id,h)
   }

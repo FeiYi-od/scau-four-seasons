@@ -281,7 +281,10 @@ const entity = z.strictObject({
     sockets:palmSockets.optional().describe('Replace the built-in palm contacts. Omit left for a one-handed tool.'),
   }).optional(),
   anchor:z.strictObject({target:vec,meet:id.optional(),travel:z.boolean().optional(),aliases:z.array(label).max(24).optional(),plan:plan.optional(),
+    shortLabel:label.max(18).optional().describe('Short name for the entrance picker. The map directory keeps the full place name.'),
     transfer:z.strictObject({entrance:id,room:id,label:label.max(18),
+      landing:z.strictObject({back:label.max(18),radius:positive.max(2.35)}).optional()
+        .describe('Allow a deliberate two-way interaction at the landings without a navigation destination.'),
       lanes:z.array(z.array(vec).min(1).max(6)).max(8).optional()}).optional()
       .describe('Route to an accessible entrance outside the room. Confirm travel there. Optional waypoint polylines inside the room are checked against real obstacles.')
   }).optional(),
@@ -431,7 +434,8 @@ export type CastUpdate={newPlayers?:string[];repost?:Record<string,Vec[]>}
 /** A passenger seat can keep its entrance while its number or cushion moves.
  * Each address is local to a single host, pinned by both checkpoint digests. */
 export type Refit=Record<string,Record<string,{slot:string;at?:Vec}>>
-export type CheckpointUpgrade=CastUpdate&{relief?:string;bankOnly?:true;terracesOnly?:true;bridgeRefit?:'zijing';refit?:Refit;from:string[];introduced?:string[];parked?:string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]}
+export type CheckpointUpgrade=CastUpdate&{arrivals?:{id:string;p:Vec;target:Vec}[];relief?:string;bankOnly?:true;terracesOnly?:true;entriesOnly?:true;bridgeRefit?:'zijing';refit?:Refit;from:string[];introduced?:string[];parked?:string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]}
 export type WorldDef={schema:1;upgrades?:CheckpointUpgrade[];sky?:Pack['sky'];compatibility?:string;milestones?:MilestoneSpec[];apps?:PhoneApp[];atlas?:import('./surface').Atlas;id:string;version:string;spawn:string;title:string;packs:string[];
+  siteUpgrades?:CheckpointUpgrade[]
   entities:Entity[];rules:Rule[];actions:Activity[];index:Record<string,SourceRef>;
   paths:NonNullable<Pack['paths']>;models:Record<string,Asset>;refs:Record<string,string[]>}

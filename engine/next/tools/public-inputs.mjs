@@ -55,8 +55,14 @@ export async function hands(page,touch){
   const waitCount=n=>page.waitForFunction(n=>
     wushan.events(0).events.filter(e=>e.type==='melee.swing').length>=n,n,{timeout:4500})
   const x=touch?500:640,y=touch?170:350
-  if(touch)await page.touchscreen.tap(x,y)
-  else{
+  if(touch){
+    await page.locator('#hud.resting').waitFor({state:'attached',timeout:8000})
+    const f=await page.evaluate(()=>wushanNext.stats().frames)
+    await page.touchscreen.tap(x,y)
+    await page.waitForFunction(f=>!document.querySelector('#hud.resting')&&wushanNext.stats().frames>f+6,f)
+    assert.deepEqual(await swings(),[],'waking the controls threw a punch')
+    await page.touchscreen.tap(x,y)
+  }else{
     if(await page.evaluate(()=>!!document.pointerLockElement))await page.keyboard.press('l')
     await page.waitForFunction(()=>!document.pointerLockElement)
     const f=await page.evaluate(()=>wushanNext.stats().frames)

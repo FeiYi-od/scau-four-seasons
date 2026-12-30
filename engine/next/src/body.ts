@@ -68,12 +68,12 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
  type Student=Pick<TravelState,'playerPortrait'|'appearance'>
  let fitted:Portrait=base,worn:Student['appearance']
  let suit:NonNullable<Student['appearance']>['outfit']=home
- function customize(close:boolean,outfit:number,tail:number,morphs:Record<string,number>,state?:Student){
+ function customize(close:boolean,outfit:number,tail:number,morphs:Record<string,number>,state?:Student,clothes=state?.appearance){
    if(first!==close){human.firstPerson(first=close);rig.helmet.visible=false}
    if(state){
      // A committed wardrobe edit replaces the save object. A camera
      // update must never re-create the face or undo a committed style.
-     const p=state.playerPortrait??base,clothes=state.appearance
+     const p=state.playerPortrait??base
      const next=clothes?.outfit??(p.attire==='authored'?home:p.attire)
      if(fitted!==p){
        fitted=p
@@ -231,7 +231,9 @@ export function bindContacts(model:Group,human:ReturnType<typeof makeHuman>,id=0
      tips.quaternion.copy(finger.quaternion).multiply(q.setFromAxisAngle(curl,open+.87*grip-.008*touch))
      const thumb=touch?delta.set(-sign*.0017,.0047,0).multiplyScalar(touch).applyQuaternion(palm.quaternion):undefined
      human.grip[i](grip,false,f.dt,palm.position,palm.quaternion,undefined,thumb,0,undefined,0,(1-load)*(1-.74*hello))
-     return touch
+     // Keep fitted sleeves anchored on the bars as well as the wheel.
+     // The wheel-specific thumb and finger curl above stays independent.
+     return f.barTurn&&!f.passenger&&!f.rear?(f.mountHold??1):touch
    }
  })
  return (f:PoseFrame,bodyFrame:number)=>{

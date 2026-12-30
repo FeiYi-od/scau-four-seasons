@@ -126,3 +126,32 @@
 .ws-fade .ws-skip span{font-size:clamp(15px,1.31vw,19px);color:#d1d9d5}
 @media(max-width:1000px){.ws-cue{max-width:75vw;white-space:normal;text-align:center;line-height:1.8;text-wrap:balance}}
 @media(prefers-reduced-motion:reduce){#ws-pitch *,.ws-fade span{animation:none}}
+
+/* A short, recallable control line, beside the same map as the other
+   campus activities. Its hit target is independent of the text height. */
+#ws-pitch .ws-cue:has([data-action=pitch-guide]){
+  display:flex;align-items:center;gap:9px;max-width:calc(100vw - 2 * (var(--left) + var(--dial,172px) + 14px));
+  width:max-content;line-height:1.6;white-space:normal;text-wrap:balance;background:#081a22d9;
+  padding:3px 7px 3px 12px;border-radius:6px;min-height:36px
+}
+#ws-pitch .ws-cue button[data-action=pitch-guide]{
+  position:relative;pointer-events:auto;touch-action:manipulation;padding:0 5px;flex:none;
+  margin:0;min-height:28px;gap:5px;border:0;background:none;font:600 13px/1.5 system-ui;color:#ffe4a2;white-space:nowrap
+}
+#ws-pitch .ws-cue button[data-action=pitch-guide]:before{content:"";position:absolute;inset:-8px -6px}
+#ws-pitch .ws-cue button[aria-expanded=true]{padding-left:11px;border-left:1px solid #ffffff30;border-radius:0}
+#ws-pitch .ws-cue:has(button[aria-expanded=false]){padding:3px 9px}
+#hud:not(.touch):has(#ws-pitch:not([hidden]) .ws-cue:not(:empty)) #messages{bottom:calc(var(--bottom) + 76px)}
+.touch #ws-pitch .ws-cue:has([data-action=pitch-guide]){max-width:calc(100vw - var(--left) - var(--right,16px));font-size:13px}
+.touch #play:not(.ws-playing) .ws-cue:has([data-action=pitch-guide]){
+  bottom:auto;top:calc(var(--top) + 64px)
+}
+.touch.immersive #play:not(.ws-playing) .ws-cue:has([data-action=pitch-guide]){
+  top:calc(var(--here) + var(--map-height) + 6px);left:var(--left);transform:none
+}
+.touch.immersive #play.no-minimap:not(.ws-playing) .ws-cue:has([data-action=pitch-guide]){top:calc(var(--top) + 52px)}
+@media(max-width:580px){
+ .touch #play.ws-playing .ws-cue:has([data-action=pitch-guide]){
+   right:var(--right,16px);max-width:calc(100vw - var(--left) - var(--right,16px) - 124px)
+ }
+}

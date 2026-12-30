@@ -221,14 +221,16 @@ def northbank(region,Site):
     a=Site(region,'history-twelve','twelve','十二号楼 · 体育教研部')
     f=Frame(a,-49.224,1.883)
     a.notes='PR 25 · 门牌与原 OSM 383469184 对齐。以南阶第一踏步为接地基准，旧地块外壳和屋顶同步退出；周边沿用现有湖岸。'
-    a.anchor('entry','十二号楼 · 南阶',f(-8.698,.006,7.287),f(-6.848,2.13,3.567))
+    entry=a.anchor('entry','十二号楼 · 南阶',f(-8.698,.006,7.287),f(-6.848,2.13,3.567))
+    entry['anchor']['aliases']=['体育教研部','原教职员食堂','LS-010']
     habitat(a,f(0,5,0),[24.5,12.2,14.6])
     install(a,f,(-12.2,-6.38,12.2,7.45),5.85)
 
     a=Site(region,'history-thirteen','thirteen','十三号楼 · 校友会')
     f=Frame(a)
     a.notes='PR 25 · 保留前阶与廊柱。绝对标高按十三号楼南阶单独配准。两栋的相对平面坐标、朝向和比例沿用投稿，不复写校园树木或湖面。'
-    a.anchor('entry','十三号楼 · 前廊',f(0,-.204,11.42),f(0,3.1,5))
+    entry=a.anchor('entry','十三号楼 · 前廊',f(0,-.204,11.42),f(0,3.1,5))
+    entry['anchor']['aliases']=['校友会','原员生娱乐场','LS-011']
     habitat(a,f(0,4,2),[27,11,17.2])
     install(a,f,(-13.7,-5.45,13.7,10.65),3.45)
 

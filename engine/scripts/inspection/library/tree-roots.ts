@@ -10,6 +10,7 @@ import {surfaceFor} from '../../../src/content/surface'
 import type {WorldDef} from '../../../src/content/schema'
 import {plantingFor} from '../../../src/adapters/sitePlantings'
 import {spraysFor} from '../../../src/adapters/siteSprays'
+import type {Planter} from '../../../src/content/entrance'
 import {treeID,treeOrigins} from '../../../src/adapters/treeIdentity'
 import {planGrove} from '../../../src/view/grounds/grovePlan'
 import {trunkPaint} from '../../../src/view/botany/treeStyles'
@@ -20,7 +21,8 @@ type Reference={
   basis:'forest'|'site'|'box'|'boundary'
   addresses?:{before:string;current:string}
   planting?:{site:string;row:number}
-  row?:number;from?:number[];contact:string;reservedBy?:string;source?:string;alias?:string;earlier?:string;priorStreet?:string;street?:boolean;baseY?:number;wash?:number
+  planter?:Planter
+  row?:number;from?:number[];contact:string;reservedBy?:string;source?:string;alias?:string;earlier?:string;priorStreet?:string;street?:boolean;inherited?:true;baseY?:number;wash?:number
 }
 export function treeRoots(game:WorldDef){
   const s=surfaceFor(game),atlas=game.atlas
@@ -32,9 +34,19 @@ export function treeRoots(game:WorldDef){
   const crowns=Array.from(spraysFor(atlas)?.byId.values()??[],({id,name,p,source,sprays})=>
     ({id,name,p,source,sprays:sprays.length}))
   const owners=new Map<number,string>()
-  const origins=treeOrigins(s)
+  const origins=treeOrigins(s),inherited=new Set<number>()
+  const soil=new Map<number,Planter>()
+  for(const {tree,planter} of s.layers?.relief?.spec.entries?.trees??[])if(planter)soil.set(tree,planter)
   for(const site of s.layers?.cuts?.sites??[])for(const [index] of site.trees??[]){
-    if(owners.has(index))throw Error('Duplicate owned root '+index)
+    if(owners.has(index)){
+      // A signed transfer changes the custodian of the same forest row.
+      // Keep the published address; never count both names as two trunks.
+      const grant=site.inheritTrees?.find(([id])=>id===index)
+      const old=s.layers!.cuts!.sites.find(p=>p.asset===owners.get(index))
+      if(!grant||!old||old.site!==grant[1]||old.sha256!==grant[2]||inherited.has(index)||
+         origins.get(index)?.owner!==site.asset)throw Error('Duplicate owned root '+index)
+      inherited.add(index)
+    }
     owners.set(index,site.asset)
   }
   const brush=trunkPaint(s),frame=s.shape
@@ -54,6 +66,9 @@ export function treeRoots(game:WorldDef){
     return {id,host,shape,code,p:[x,y,z].map(precision),scale:precision(scale),height:precision(height),...ref,
       ground:precision(ground),relief:precision(dy)||undefined,
       inset:ref.baseY!==undefined?precision(y-ref.baseY):undefined,
+      // Preserve the original walk surface comparison. A planter is a
+      // separate support. Report the measured offset to both surfaces.
+      soilResidual:ref.planter?precision(y-ref.planter.y*.001):undefined,
       support:support?.id,residual:support?precision(y-support.y):null}
   }
   const held=new Map<number,string>()
@@ -73,8 +88,8 @@ export function treeRoots(game:WorldDef){
     const planted=s.saplings[row-frame.trees]
     const host=planted?.asset??from?.owner??owners.get(row)??'campus'
     rows.push(record(from?.id??current,host,s.trees.subarray(i,i+6),
-      {row,addresses,reservedBy:held.get(row),basis:boundary?'boundary':'forest',contact,
-        alias:from?.alias,earlier:from?.earlier,priorStreet:from?.priorStreet,street:from?.street,from:from?.from,wash:brush.get(row),
+      {row,addresses,planter:soil.get(row),reservedBy:held.get(row),basis:boundary?'boundary':'forest',contact,
+        alias:from?.alias,earlier:from?.earlier,priorStreet:from?.priorStreet,street:from?.street,inherited:inherited.has(row)||undefined,from:from?.from,wash:brush.get(row),
         source:planted?game.models[planted.asset].sha256:from?.source,
         planting:planted&&{site:planted.site,row:planted.row}}))
   }

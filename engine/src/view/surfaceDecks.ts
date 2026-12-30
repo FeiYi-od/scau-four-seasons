@@ -5,8 +5,8 @@ import * as T from 'three'
 import {paving as metric} from '../content/landscape'
 import type {surfaceLibrary} from './sitePaint'
 
-type Profile={name:string;vertices:number;faces:number;material:string;axis:number;runs:number[][]}
-type Book=Record<string,{sha256:string;parts:Profile[]}>
+export type Profile={name:string;vertices:number;faces:number;material:string;axis:number;runs:number[][]}
+export type Book=Record<string,{sha256:string;parts:Profile[]}>
 const installed=new WeakSet<T.Mesh>()
 const header=/*glsl*/`
 varying vec3 deckLayer;
@@ -87,20 +87,37 @@ const finish=/*glsl*/`
   }
 `
 
+// The same signed face list drives the independent material passes and
+// authoring checks. Reject ambiguous ownership before touching a mesh.
+export function deckFaces(profile:Profile){
+  const slots=new Uint8Array(profile.faces)
+  for(const row of profile.runs){
+    const [i,n,kind,stride=0,count=1]=row
+    if((row.length!==3&&row.length!==5)||![i,n,kind,stride,count].every(Number.isSafeInteger)||
+        n<=0||i<0||stride<0||count<1||kind<1||kind>8||count>1&&stride<n||
+        i+(count-1)*stride+n>profile.faces)return
+    for(let j=0;j<count;j++){
+      const first=i+j*stride
+      for(let f=first;f<first+n;f++){
+        if(slots[f])return
+        slots[f]=kind
+      }
+    }
+  }
+  return slots
+}
+
 function bind(o:T.Mesh,profile:Profile,library:ReturnType<typeof surfaceLibrary>,noise:T.Texture){
   const base=o.material,g=o.geometry,index=g.index
   if(!(base instanceof T.MeshStandardMaterial)||base.map||base.transparent||base.name!==profile.material||
       !index||index.count!==3*profile.faces||g.getAttribute('position').count!==profile.vertices||
       installed.has(o))return false
+  const slots=deckFaces(profile)
+  if(!slots)return false
   const attr=new Uint8Array(profile.vertices)
   const sports=profile.runs.some(([, ,kind])=>kind===4||kind===5||kind===8)
-  for(const [i,n,kind,stride=0,count=1] of profile.runs){
-    if(![i,n,kind,stride,count].every(Number.isSafeInteger)||n<=0||i<0||stride<0||count<1||
-        kind<1||kind>8||count>1&&stride<n||i+(count-1)*stride+n>profile.faces)return false
-    for(let j=0;j<count;j++){
-      const first=3*(i+j*stride)
-      for(let k=first;k<first+3*n;k++)attr[index.getX(k)]=kind
-    }
+  for(let i=0;i<slots.length;i++)if(slots[i]){
+    for(let k=i*3;k<i*3+3;k++)attr[index.getX(k)]=slots[i]
   }
   g.setAttribute('surfaceDeck',new T.BufferAttribute(attr,1))
   const m=base.clone(),old=base.onBeforeCompile,key=base.customProgramCacheKey()+'-campus-deck-v3-'+Number(sports)

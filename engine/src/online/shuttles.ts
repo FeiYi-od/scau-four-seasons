@@ -5,7 +5,7 @@ import {clamp,plane} from '../kernel/math'
 import {advance,launch,predict} from '../systems/badmintonFlight'
 import {planReturn,type StrokeIntent} from './shuttleStroke'
 import {smashHeight} from './shuttleLabels'
-import {court as c} from './venues'
+import {court as c,reserves} from './venues'
 import {RATE,type MatchEngine,type CourtInput,type LiveMatch,type RoomActor,type Say,type Side} from './types'
 
 const [X,Y,Z]=c
@@ -14,12 +14,6 @@ const other=(side:Side):Side=>side===0?1:0
 const at=(side:Side,x:number,z:number):Vec=>[X+dir(side)*x,Y,Z+z]
 type Shot=StrokeIntent['shot']
 type Move={x:number;z:number;fast:boolean;until:number;strike?:StrokeIntent;expires:number;rest:number;chase:number}
-const reserves=[
-  {id:'sport.bird.ning',name:'小宁',look:'ning'},
-  {id:'sport.bird.chen',name:'阿澄',look:'lin'},
-  {id:'sport.bird.yang',name:'阿扬',look:'jun'},
-  {id:'sport.bird.yu',name:'小雨',look:'qiao'}
-]
 const depth=(p:Vec)=>Math.abs(p[0]-X)
 function idle():Move{return {x:0,z:0,fast:false,until:0,expires:0,rest:0,chase:0}}
 /** A fixed step match. Only footwork and stroke intent cross the wire.
@@ -46,7 +40,7 @@ export class ShuttleMatch implements MatchEngine{
   private readAt=0
   private homes:Vec[]=[]
   private attackLane=[0,0]
-  constructor(humans:RoomActor[],private say:Say,private doubles=false){
+  constructor(humans:RoomActor[],private say:Say,private doubles=false,private solo?:'bird'|'spar'){
     if(!humans.length||humans.length>(doubles?4:2))throw Error('羽毛球人数超出球场容量')
     if(new Set(humans.map(a=>a.id)).size!==humans.length||humans.some(a=>a.bot||reserves.some(b=>b.id===a.id)))
       throw Error('羽毛球场需要不同的玩家')
@@ -146,7 +140,7 @@ export class ShuttleMatch implements MatchEngine{
       g.hint=shot==='clear'?'高远球':'吊球'
     }else{
       const input=m.strike??{
-        shot,power:.77,deep:0,fast:false,aim:this.doubles?
+        shot,power:.77,deep:0,fast:false,aim:this.solo==='spar'?clamp((opp.p[2]-Z)*.32,-.44,.44):this.doubles?
           this.openLane(i,shot==='clear'?5.38:shot==='drop'?1.14:3.8,shot)/2.6:opp.p[2]>Z?-.81:.81
       }
       const plan=planReturn(g.ball,a.p,input,this.doubles)
@@ -260,6 +254,9 @@ export class ShuttleMatch implements MatchEngine{
         // Sustained chasing takes the edge off automatic recovery steps.
         // Standing still recovers them. Manual movement stays responsive.
         speed=(a.bot?3.92:4.55)*(1-.36*clamp((m.chase-9)/16))
+        // Long singles rallies need intentional footwork. The passive
+        // recovery steps taper, while a manual run keeps its full reach.
+        if(this.solo==='bird')speed*=1-.36*clamp((g.hits-7)/10)
         if(this.doubles&&slot!==this.receiver){
           // The covering partner yields space before shoulders touch.
           const partner=this.actors[slot^2].p
@@ -338,7 +335,17 @@ export class ShuttleMatch implements MatchEngine{
       g.velocity[1]>=0||h>2.25||plane(g.ball,a.p)>=reach||dir(side)*(g.ball[0]-a.p[0])>.52)return
     const front=depth(this.actors[this.last].p)
     if(!this.doubles){
-      this.hit(this.receiver,front>4.38?'drop':g.hits%4===3&&h>2.02?'smash':'clear')
+      // Three playable returns complete one feed. The trainer lets the
+      // last shuttle land. A net, fault or long shot still loses the point.
+      if(this.solo==='spar'&&g.hits>=6)return
+      // A deep, repeated clear used to be answered with a clear forever
+      // when the other side served. Read the rally in turns, not odd
+      // strokes (which always belong to the same server).
+      const change=this.solo==='bird'&&g.hits>=6
+      const turn=Math.floor((g.hits-1)/2)
+      const attack=change?turn%3===1&&h>1.87:g.hits%4===3&&h>2.02
+      const open=front>(change&&turn%3!==0?3.6:4.38)
+      this.hit(this.receiver,this.solo==='spar'?'clear':open?'drop':attack?'smash':'clear')
       return
     }
     const partner=this.actors[this.receiver^2]

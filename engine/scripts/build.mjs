@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 import {createWriteStream,mkdirSync,readFileSync,writeFileSync,renameSync,existsSync} from 'node:fs'
 import {once} from 'node:events'
 import {dirname} from 'node:path'
+import {gunzipSync} from 'node:zlib'
 import {siteGzip} from './siteGzip.mjs'
 import {register} from 'tsx/esm/api'
 register()
@@ -87,6 +88,21 @@ function media(path,expected){
   return key
 }
 manifest.player=media('models/player.bin.gz')
+if(maps.includes('campus')){
+  const {planAssets,planPath}=await import('../../models/southwest-walk/planAssets.mjs')
+  const packed=siteGzip(Buffer.from(JSON.stringify(planAssets())),{level:dev?2:9})
+  payload(planPath(hash(packed)),packed)
+}
+// Optional local model for the southwest parking row. Use the regular
+// manifest and offline payloads so unmodified builds request no extra files.
+const whale=process.argv.find(arg=>arg.startsWith('--blue-whale='))
+if(whale&&maps.includes('campus')){
+  const {parkingAssets}=await import('../../models/southwest-walk/blueWhaleAssets.mjs')
+  for(const [key,bytes] of await parkingAssets(whale.slice('--blue-whale='.length))){
+    const packed=siteGzip(bytes,{level:dev?2:9})
+    payload(key+hash(packed).slice(0,12)+'.gz',packed)
+  }
+}
 // Optional player models are independent of the resident atlas below.
 if(maps.includes('campus')&&!disabled.includes('campus.people')&&!process.argv.includes('--no-cast'))
   manifest.characters=(await import('./art/cast.mjs')).shipCast(media)
@@ -98,9 +114,10 @@ for(const [bank,bytes] of audioFiles){
   const key='models/foley-'+bank+'.bin.'+hash(bytes).slice(0,12)+'.gz'
   manifest.audio[bank]=payload(key,bytes)
 }
-let vehicleRig=false
+let vehicleRig=false,campusDefinition
 for(const map of maps){
   const def=compile(sourced.filter(s=>s.data.map===map),map,{disabled})
+  if(map==='campus')campusDefinition=def
   // On-demand media. The game and the self-contained HTML use the same
   // hash-checked bytes. Do not ship any of it in a world with no cabinet.
   for(const {rhythm} of def.entities){
@@ -117,8 +134,19 @@ for(const map of maps){
   const {shipCharacterFiles}=await import('./avatar/registry.ts')
   const guestBodies=shipCharacterFiles(def,payload,process.argv.includes('--builtin-avatars'))
   if(portraits)manifest.atelier=media('models/atelier.bin.gz')
+  // One content-addressed library shared by every workshop. No boot preload.
+  if(portraits&&!manifest.atelierSteps){
+    const {sources}=await import('./atelier/sources.ts')
+    const moves=siteGzip(JSON.stringify(sources),{level:9})
+    manifest.atelierSteps=payload('models/atelier-steps.'+hash(moves).slice(0,12)+'.gz',moves)
+  }
   const raw=def.atlas&&readSpatialAsset(def.atlas.geometry)
   const paths={},details={},presentation={},practicals={},surface=def.atlas&&campus(def.atlas,raw)
+  const courses=map==='campus'&&def.atlas?
+    (await import('./campus/roadCells.ts')).roadCells(def,data=>{
+      const bytes=siteGzip(data,{level:dev?2:9})
+      return payload('campus/courses.'+hash(bytes).slice(0,12)+'.gz',bytes)
+    }):undefined
   const profile='content/authoring/campus-art.json'
   const cards=map==='campus'&&existsSync(profile)?JSON.parse(readFileSync(profile,'utf8')):{}
   const vehicleDetails=[...new Set(def.entities.flatMap(e=>e.view?.detailAsset?[e.view.detailAsset]:[]))]
@@ -165,8 +193,13 @@ for(const map of maps){
   const regions=map==='campus'&&def.atlas?.layers?.length&&!process.argv.includes('--eager-sites')?
     (await import('./campus/model-regions.ts')).modelRegions(def)?.filter(r=>r.asset!=='huize'||!fine):undefined
   const mods=communityRules(sourced,map,disabled)
-  manifest.maps[map]={roomProtocol:2,...mods.length&&{mods},title:def.title,version:def.version,paths,details,path,surface,regions,...Object.keys(practicals).length&&{practicals},...Object.keys(presentation).length&&{presentation},
+  manifest.maps[map]={roomProtocol:2,courses,...mods.length&&{mods},title:def.title,version:def.version,paths,details,path,surface,regions,...Object.keys(practicals).length&&{practicals},...Object.keys(presentation).length&&{presentation},
     ...maps.length>1&&{portraits},...guestBodies&&{guestBodies},...vehicleDetails.length&&{vehicleDetails}}
+  if(map==='campus'&&def.atlas&&existsSync('content/authoring/detail-packets.json')){
+    const directory=JSON.parse(readFileSync('content/authoring/detail-packets.json','utf8'))
+    if(directory.geometry!==def.atlas.geometry.sha256)throw Error('Reconcile architectural details with the new WSP')
+    manifest.maps[map].architectural={...directory,packets:directory.packets.map(p=>({...p,path:media(p.path,p)}))}
+  }
   if(map==='campus'&&def.atlas?.cover){
     // Optional presentation only. Never put aerial art in the physics or save key.
     const receipt='content/authoring/overflight.json'
@@ -174,20 +207,27 @@ for(const map of maps){
       const card=JSON.parse(readFileSync(receipt,'utf8'))
       if(card.schema!==1||card.geometry!==def.atlas.geometry.sha256||card.contact!==def.atlas.contact.sha256)
         throw Error('Re-export the relief plate after replacing the source terrain')
-      const aerial=readFileSync('public/campus/overflight.bin.gz')
-      if(aerial.length!==card.bytes||hash(aerial)!==card.sha256)throw Error('Corrupt relief plate')
-      manifest.maps[map].overflight=payload('campus/overflight.'+card.sha256.slice(0,12)+'.bin.gz',aerial)
       const sectors='content/authoring/flight-regions.json'
-      if(existsSync(sectors)){
-        const catalog=JSON.parse(readFileSync(sectors,'utf8'))
-        if(catalog.schema!==1||catalog.source.geometry!==card.geometry||catalog.source.contact!==card.contact)
-          throw Error('Aerial regions do not match the terrain')
-        manifest.maps[map].sectors=catalog.tiles.map(({box,file,bytes,sha256})=>{
-          if(!/^sector-[-0-9]+-[-0-9]+\.bin\.gz$/.test(file))throw Error('Invalid aerial sector')
-          const data=readFileSync('public/campus/flight/'+file)
-          if(data.length!==bytes||hash(data)!==sha256)throw Error('Corrupt aerial sector '+file)
-          return {box,path:payload('campus/flight/'+sha256.slice(0,16)+'.bin.gz',data)}
-        })
+      const catalog=existsSync(sectors)?JSON.parse(readFileSync(sectors,'utf8')):undefined
+      const {staleFlight}=await import('./inspection/sitefit/flightSource.ts')
+      const stale=staleFlight(def,card,catalog)
+      if(stale){
+        if(!dev)throw Error('Rebake campus aerial with the current map: '+stale)
+        console.warn('Omitting stale campus aerial from this development build: '+stale)
+      }else{
+        const aerial=readFileSync('public/campus/overflight.bin.gz')
+        if(aerial.length!==card.bytes||hash(aerial)!==card.sha256)throw Error('Corrupt relief plate')
+        manifest.maps[map].overflight=payload('campus/overflight.'+card.sha256.slice(0,12)+'.bin.gz',aerial)
+        if(catalog){
+          if(catalog.schema!==1||catalog.source.geometry!==card.geometry||catalog.source.contact!==card.contact)
+            throw Error('Aerial regions do not match the terrain')
+          manifest.maps[map].sectors=catalog.tiles.map(({box,file,bytes,sha256})=>{
+            if(!/^sector-[-0-9]+-[-0-9]+\.bin\.gz$/.test(file))throw Error('Invalid aerial sector')
+            const data=readFileSync('public/campus/flight/'+file)
+            if(data.length!==bytes||hash(data)!==sha256)throw Error('Corrupt aerial sector '+file)
+            return {box,path:payload('campus/flight/'+sha256.slice(0,16)+'.bin.gz',data)}
+          })
+        }
       }
     }
     const {bakeFields}=await import('./lighting/bake.ts')
@@ -222,8 +262,26 @@ if(tile){
 }
 // Freeze the standalone manifest after every shared asset has been registered.
 // The HTTP transfer codec below then augments its own directory only.
-const nativeDirectory=compact||preview||movementWeb?directory(preview):''
+const modular=maps.includes('campus')
+const nativeDirectory=compact||preview||movementWeb||modular?directory(preview):''
+const catalog=modular?await (await import('./mods.mjs')).buildMods({emit,manifest,def:campusDefinition,disabled}):[]
 const movementNotice=movementWeb?(await import('../next/tools/web.mjs')).webPack(manifest,emit):''
+// Static file hosts cannot be relied on to send Content-Encoding. The
+// resource loader already checks and inflates .gz assets. Give the web
+// directory the compressed identity only, after freezing the standalone
+// manifest. Gameplay, save versions and authoring files keep their IDs.
+if(compact&&!dev&&manifest.maps.campus){
+  const campus=manifest.maps.campus,original=campus.path
+  const data=readFileSync(out+original+'.gz')
+  const ref=manifest.files[original]
+  const restored=gunzipSync(data,{maxOutputLength:ref.bytes})
+  if(restored.length!==ref.bytes||hash(restored)!==ref.sha256)
+    throw Error('Corrupt compressed campus definition')
+  const path='maps/campus.'+campus.version.slice(0,12)+'.'+hash(data).slice(0,12)+'.json.gz'
+  manifest.files[path]=emit(path,data)
+  delete manifest.files[original]
+  campus.path=path
+}
 const worker=compact?await (await import('./contactDelivery.mjs')).contactDelivery(manifest,emit,out,hash):''
 // The same typed-array placement routine is included in the standalone
 // and web clients. File hosts without workers use the cooperative path.
@@ -239,10 +297,16 @@ const portraitWorker=maps.includes('campus')&&models?(await build({
   alias:{three:'three/src/Three.Core.js'}
 })).outputFiles[0].text:''
 const client=(decoder='',live=false)=>build({
+  // Headless worlds keep a built-in wrist controller for recordings. Exclude
+  // even its empty initialisers from every modular browser entry.
+  plugins:modular?[{name:'runtime-drivers',setup(ctx){
+    ctx.onResolve({filter:/\/optional\/tether\/driver$/},()=>({path:'wrist',namespace:'headless',sideEffects:false}))
+    ctx.onLoad({filter:/.*/,namespace:'headless'},()=>({contents:'export const WristDrive=undefined'}))
+  }}]:[],
   inject:maps.includes('campus')?['src/adapters/campusView.ts']:[],
   entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',outdir:out,write:false,
   target:['es2022','safari17','chrome118'],minify:!dev,charset:'utf8',legalComments:'external',metafile:true,
-  define:{__MOVEMENT__:String(movement||live),__MOVEMENT_WEB__:String(live),__PORTRAIT_WORKER__:JSON.stringify(portraitWorker),__PARTITION_WORKER__:JSON.stringify(partitionWorker),__FOOTPRINT_TILE__:JSON.stringify(tile),__HANDSET_ICONS__:JSON.stringify('data:image/webp;base64,'+readFileSync('art/handset/apps.webp','base64')),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
+  define:{__HANDSET_ICONS__:JSON.stringify('data:image/webp;base64,'+readFileSync('art/handset/apps.webp','base64')),__MODULAR__:String(modular),__MOD_CATALOG__:JSON.stringify(catalog),__MOVEMENT__:String(movement||live),__MOVEMENT_WEB__:String(live),__PORTRAIT_WORKER__:JSON.stringify(portraitWorker),__PARTITION_WORKER__:JSON.stringify(partitionWorker),__FOOTPRINT_TILE__:JSON.stringify(tile),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
 })
 const {outputFiles,metafile}=await client(worker,movementWeb)
 const js=outputFiles.find(f=>f.path.endsWith('.js')).text
@@ -252,6 +316,8 @@ const legal=[...outputFiles.filter(f=>f.path.endsWith('.LEGAL.txt')).map(f=>f.te
   ...(maps.includes('campus')?['content/campus/CREDITS.md','content/campus/LICENSE-MIT','content/campus/LICENSE']:[]),
   ...(manifest.characters?.length||maps.includes('campus')?['art/NOTICE.md']:[]),
   ...(manifest.records?['art/ripple/NOTICE.md']:[]),
+  ...(modular?['optional/NOTICE.md','optional/convoy/NOTICE.md','optional/art/NOTICE.md','optional/carry/NOTICE.md','optional/breakout/NOTICE.md','optional/bag/NOTICE.md','optional/command/NOTICE.md','optional/night/NOTICE.md','experiences/wushan-after-dark/licenses/CAST.md']:[]),
+  ...(manifest.atelierSteps?['docs/hold-motion.md','docs/ual-motion.md','docs/style100-motion.md']:[]),
   ...(manifest.atelier?['art/atelier/NOTICE.md','art/atelier/upstream/LICENSE.ASSETS.md']:[]),
   // The trolley is rebuilt in the client. Both the file and HTTP edition
   // also carry its editable, unminified dimensions and component list.
@@ -315,8 +381,17 @@ if(!dev){
   console.log('Standalone',(f.bytesWritten/1048576).toFixed(2)+' MiB')
 }
 emit('index.html',shell(false).replace('</head>',links+'</head>').replace('<!--JS-->',()=>webDirectory+start),true)
+if(modular&&!dev){
+  // Sidecars contain only the approved gzip members, in catalogue order.
+  // They are excluded from the HTTP publish list and from standalone HTML.
+  for(const app of catalog.filter(r=>r.mode!=='library')){
+    const parts=[...app.requires.map(id=>catalog.find(r=>r.id===id)),app]
+    emit('apps/'+app.id+'.wsmod',Buffer.concat(parts.map(r=>readFileSync(out+r.path))))
+  }
+}
 const inputs=Object.values(metafile.outputs).find(o=>o.entryPoint)?.inputs??{}
 const emitted=Object.fromEntries(Object.entries(inputs).filter(([,v])=>v.bytesInOutput).map(([k,v])=>[k,v.bytesInOutput]))
 if(movement)await (await import('../next/tools/project.mjs')).stage(out,artifacts)
+if(modular&&Object.keys(emitted).some(key=>key.startsWith('optional/')))throw Error('Optional module in the initial client')
 emit('meta.json',JSON.stringify({schema:1,dev,script,manifest,artifacts,arrival:opening.files,inputs:emitted}))
 console.log('Client', Buffer.byteLength(js),'bytes', (siteGzip(js).length/1048576).toFixed(2)+' MiB gzip')

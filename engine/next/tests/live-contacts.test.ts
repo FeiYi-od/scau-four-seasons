@@ -184,6 +184,27 @@ function collision(id:string,angle:number,dx:number,speed:number,frames=84){
  }finally{clear()}
 }
 
+test('a runner pushes a parked bin on contact and cannot release one with a passenger',()=>{
+ const {w,s,sync,walk,clear}=setup(),id='clean.bin0',physics=w.physics
+ try{
+   physics.warp(id,[x,h+.535,z+2],yawQ(0))
+   sync(true)
+   physics.occupiedBin=id
+   walk(84)
+   assert(!physics.looseBins.has(id))
+   physics.occupiedBin=undefined
+   walk(12)
+   assert(physics.looseBins.has(id)&&physics.velocity(id)[2]>0)
+   assert(s.events.some(e=>e.name==='load.contact'))
+ }finally{clear()}
+})
+
+test('A parked wheelie bin takes the very first bumper contact without a preceding strike',()=>{
+ const hit=collision('clean.bin0',0,0,7,110)
+ assert(hit.travel>.3,'an untouched bin behaved like a fixed wall')
+ assert(hit.events.includes('load.contact'))
+})
+
 test('A parked bike rolls before the bumper. A heavier offset saloon yaws and costs the driver more momentum',t=>{
  const direct=collision(bike,0,0,8),angled=collision('fleet.street.teaching-sedan',0,.36,8)
  t.diagnostic(JSON.stringify({direct,angled}))
@@ -245,6 +266,32 @@ test('A grazing triangle at the East Lab bicycle row does not brake a departing 
    t.diagnostic(JSON.stringify({speed:c.speed,moved:c.z-start}))
    assert(c.speed< -4&&c.z-start>1.95,JSON.stringify([s.events,c.impact]))
    assert(!s.events.some(e=>e.name==='car.hit'))
+ }finally{clear()}
+})
+
+test('Both landing actions keep walking in the movement rig but give E and touch to the campus',()=>{
+ const {s,w,p,clear}=setup()
+ try{
+   const prompt=activities(w,()=>s,{} as Parameters<typeof activities>[2])
+   const lobby='district.ss002.entry',hall='district.ss002.hall'
+   function arrive(id:string){
+     w.run({type:'travel',id});w.advance(18)
+     const [x,y,z]=w.actor.p
+     p.place({x,y,z});p.last=p.point();p.grounded=w.actor.grounded;s.refresh()
+     assert(p.grounded)
+   }
+   arrive(lobby)
+   assert.equal(w.floorTransfer?.id,hall)
+   assert(prompt.prompt()&&!prompt.active)
+   arrive(hall)
+   assert.equal(w.floorTransfer,undefined)
+   w.run({type:'mark',id:'district.ss001.entry'});w.advance(2)
+   const transfer=()=>w.floorTransfer
+   assert.equal(transfer()?.id,lobby)
+   assert(prompt.prompt()&&!prompt.active)
+   arrive(lobby)
+   assert.equal(w.actor.destination,'district.ss001.entry')
+   assert.equal(transfer(),undefined)
  }finally{clear()}
 })
 

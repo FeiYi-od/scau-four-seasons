@@ -43,7 +43,7 @@ def page(src, dst, **parts):
 
 
 def cover(out):
-    links = read(COVER / "links.js")
+    links = discovery.CLEAN_URL + read(COVER / "links.js")
     script = read(COVER / "album.js") + "\n" + read(COVER / "entry.js")
     notices = read(COVER / "OFL-Iansui.txt") + "\n" + read(COVER / "LICENSE-MIT")
     graph = discovery.structured()
@@ -116,13 +116,18 @@ def atlas(out):
             if f.is_symlink() or not sha256(f.read_bytes()).hexdigest().startswith(f.stem):
                 raise ValueError("Preview content changed: " + path)
             copyfile(f, out / path)
+    # Keep the directory, native links and searchable aliases in the document.
+    # Its stylesheet is identical across builds until the design changes.
+    css = (ATLAS / "explore.css").read_bytes()
+    data["style"] = "./explore/" + sha256(css).hexdigest()[:24] + ".css"
+    (out / data["style"]).write_bytes(css)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     places = "".join(f'<li><a href="./play.html#{s["main"]}">{escape(s["name"])}</a></li>' for s in data["menu"])
     summary = (f'用照片选择华南农业大学的出发点。浏览 {len(data["menu"])} 处地点、{len(ids)} 个入口，'
                '从紫荆桥、六一运动场或学生宿舍开始漫游。')
-    page(ATLAS / "explore.html", out / "explore.html", STOPS=payload, PLACES=places,
+    page(ATLAS / "explore.html", out / "explore.html", STOPS=payload, PLACES=places, CLEAN=discovery.CLEAN_URL,
          META=discovery.head("explore.html", "校园地图与出发点 · 游历华南农业大学", summary),
-         STYLE=read(ATLAS / "explore.css"), SCRIPT=read(ATLAS / "explore.js"))
+         STYLE=data["style"], SCRIPT=read(ATLAS / "explore.js"))
     return len(data["menu"]), len(ids)
 
 
@@ -148,6 +153,7 @@ def landing(out):
         cover(stage)
         places, points = atlas(stage)
         guide(stage, places, points)
+        copyfile(SOURCE / "legacy-404.html", stage / "404.html")
         if out.exists():
             out.rmdir()
         stage.rename(out)
@@ -157,4 +163,5 @@ def landing(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    landing(parser.parse_args().out)
+    args = parser.parse_args()
+    landing(args.out)

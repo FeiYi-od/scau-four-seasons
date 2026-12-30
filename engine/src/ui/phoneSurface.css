@@ -1,0 +1,304 @@
+/* SPDX-License-Identifier: MIT
+ * Size the native pages from the glass. The camera, games and wardrobe
+ * own their own full-bleed surfaces and input geometry. */
+#handset:is([data-page=library],[data-page=settings],[data-page=help],[data-page=saves],
+  [data-page=weather],[data-page=github],[data-page=worlds],[data-page=album],
+  [data-page=wallpapers],[data-page=activities]) {
+  --ink:#172c27;
+  --font-muted:#576962;
+  --paper:#f3f5f1;
+  --sheet:#fff;
+  --line:#1d403314;
+  --leaf:#08634e;
+  --gutter:clamp(9px,4cqw,15px);
+  --inset:clamp(8px,3.6cqw,13px);
+  --badge:clamp(28px,11cqw,34px);
+  --rhythm:clamp(6px,3.2cqw,11px);
+  --text:clamp(13px,5.1cqw,15px);
+  --note:clamp(11.5px,4.25cqw,12.5px);
+  --corner:clamp(14px,6cqw,19px);
+  background:var(--paper);
+  color:var(--ink);
+}
+#handset:is([data-page=library],[data-page=settings],[data-page=help],[data-page=saves],
+  [data-page=weather],[data-page=github],[data-page=worlds],[data-page=album],
+  [data-page=wallpapers],[data-page=activities]) .phone-body {
+  padding:4px var(--gutter) 10px;
+  overscroll-behavior:contain;
+  scroll-padding-block:8px;
+  text-wrap:pretty;
+}
+#handset:is([data-page=library],[data-page=settings],[data-page=help],[data-page=saves],
+  [data-page=weather],[data-page=github],[data-page=worlds],[data-page=album],
+  [data-page=wallpapers],[data-page=activities]) .phone-body :is(button,a):focus-visible {
+  outline:2px solid var(--leaf);
+  outline-offset:-3px;
+}
+#handset:is([data-page=settings],[data-page=help],[data-page=saves],[data-page=weather]) .phone-body h3 {
+  font-size:clamp(12px,4.6cqw,14px);
+  line-height:1.4;
+  color:#3b584e;
+  font-weight:620;
+  letter-spacing:0;
+  margin:14px 5px 7px;
+}
+#handset:is([data-page=help],[data-page=saves]) .phone-body>h3:first-child {margin-top:0}
+
+/* Rows track the icon column. Only adjacent actions share a divider. */
+#handset:is([data-page=library],[data-page=settings],[data-page=saves],[data-page=worlds],
+  [data-page=activities],[data-page=github]) .phone-body :is(.row,.system-options button,.project-app a) {
+  position:relative;
+  padding:clamp(7px,1.5cqh,10px) var(--inset);
+  min-height:clamp(46px,9cqh,55px);
+  gap:var(--rhythm);
+  border:none;
+  background-color:var(--sheet);
+  color:var(--ink);
+  font-size:var(--text);
+  line-height:1.38;
+}
+#handset:is([data-page=library],[data-page=settings],[data-page=saves],[data-page=worlds],
+  [data-page=activities],[data-page=github]) .phone-body :is(.row+.row,.system-options button+button,.project-app a+a)::before {
+  position:absolute;
+  content:"";
+  inset:0 0 auto calc(var(--inset) + var(--badge) + var(--rhythm));
+  height:1px;
+  background:var(--line);
+  pointer-events:none;
+}
+#handset:is([data-page=library],[data-page=settings],[data-page=github]) :is(.app-directory,.system-options,.project-app),
+#handset:is([data-page=saves],[data-page=help]) .tips {border-radius:var(--corner);overflow:hidden;background:var(--sheet)}
+#handset:is([data-page=settings],[data-page=saves],[data-page=worlds],[data-page=activities]) .phone-body>.row:not(.row+.row){
+  border-top-left-radius:var(--corner);border-top-right-radius:var(--corner)
+}
+#handset:is([data-page=settings],[data-page=saves],[data-page=worlds],[data-page=activities]) .phone-body>.row:not(:has(+.row)){
+  border-bottom-left-radius:var(--corner);border-bottom-right-radius:var(--corner)
+}
+#handset:is([data-page=library],[data-page=settings],[data-page=saves],[data-page=worlds],
+  [data-page=activities],[data-page=github]) .phone-body :is(.row,.project-app a)>span {gap:2px;min-width:0}
+#handset:is([data-page=library],[data-page=settings],[data-page=saves],[data-page=worlds],
+  [data-page=activities],[data-page=github]) .phone-body :is(.row,.project-app a)>span>b {
+  font-size:var(--text);line-height:1.38;font-weight:580
+}
+#handset:is([data-page=library],[data-page=settings],[data-page=saves],[data-page=worlds],
+  [data-page=activities],[data-page=github]) .phone-body :is(.row,.project-app a)>span>small {
+  font-size:var(--note);line-height:1.45;letter-spacing:0;color:var(--font-muted);overflow-wrap:anywhere
+}
+#handset:is([data-page=library],[data-page=settings],[data-page=saves],[data-page=worlds],
+  [data-page=activities],[data-page=github]) .phone-body :is(.row,.system-options button,.project-app a)>svg:last-child {
+  color:#75857f;width:15px;height:15px;flex:none
+}
+#handset:is([data-page=library],[data-page=settings]) :is(.app-directory,.system-options) {
+  --badge:clamp(29px,11cqw + 3px,37px)
+}
+#handset:is([data-page=library],[data-page=settings]) .phone-body :is(.row,.system-options button)>:is(.app-mark,.mod-mark) {
+  --tile:var(--badge);
+  width:var(--tile);height:var(--tile);flex:none;filter:none
+}
+#handset:is([data-page=library],[data-page=settings],[data-page=saves],[data-page=worlds],
+  [data-page=activities],[data-page=github]) .phone-body :is(.row,.project-app a)>svg:first-child {
+  width:var(--badge);height:var(--badge);padding:clamp(5px,2cqw,7px);
+  border-radius:29%;flex:none;stroke-width:1.95;box-sizing:border-box;
+  color:var(--tone,#176149);background:var(--tint,#e5f2eb)
+}
+#handset:is([data-page=settings],[data-page=saves],[data-page=activities]) .row:is([data-action=quality],[data-action=models],
+  [data-action=orientation],[data-action=export],[data-action^="travel:"]) {--tone:#20608a;--tint:#e7f2fc}
+#handset:is([data-page=settings],[data-page=saves],[data-page=activities]) .row:is([data-action=closet],[data-action=cinema],
+  [data-action=record],[data-action^="start:"]) {--tone:#a25b1d;--tint:#fff0dd}
+#handset:is([data-page=settings],[data-page=activities]) .phone-body .row em {
+  flex:none;max-width:37%;font-size:var(--note);font-weight:550;
+  white-space:normal;overflow-wrap:anywhere;text-align:right;line-height:1.45;color:#41665a
+}
+#handset[data-page=activities] .phone-body .row em {color:var(--leaf);font-weight:620}
+@media(hover:hover){
+  #handset:is([data-page=library],[data-page=settings],[data-page=saves],[data-page=worlds],
+    [data-page=activities],[data-page=github]) .phone-body :is(.row,.system-options button,.project-app a):hover {background-color:#f7faf8}
+}
+#handset:is([data-page=library],[data-page=settings],[data-page=saves],[data-page=worlds],
+  [data-page=activities],[data-page=github]) .phone-body :is(.row,.system-options button,.project-app a):not(:disabled):active {background-color:#e4f0e9}
+
+/* A consistent reading edge keeps long key names from stacking vertically. */
+#handset:is([data-page=help],[data-page=saves]) .tips>div {
+  margin-inline:var(--inset);padding-block:10px;min-height:44px;
+  border-color:var(--line);font-size:var(--text);line-height:1.5
+}
+#handset:is([data-page=help],[data-page=saves]) .tips>div:last-child {border:0}
+#handset[data-page=help] .tips>div {
+  display:grid;grid-template-columns:clamp(63px,28cqw,90px) minmax(0,1fr);align-items:baseline;gap:var(--rhythm)
+}
+#handset[data-page=help] .tips b {overflow-wrap:anywhere;color:var(--leaf);font-size:clamp(12px,4.7cqw,14px);font-weight:630}
+#handset[data-page=help] .tips span {color:#3e514c;font-size:clamp(12px,4.6cqw,13px)}
+#handset[data-page=help] .phone-body p {margin:14px 6px;color:var(--font-muted)}
+#handset[data-page=saves] .tips b {font-variant-numeric:tabular-nums;font-weight:550;color:var(--font-muted)}
+#handset[data-page=saves] .phone-body .row[data-action=save] {
+  --tone:#fff;--tint:#ffffff26;min-height:clamp(60px,13cqh,77px);
+  background:linear-gradient(110deg,#106552,#084937);color:white
+}
+#handset[data-page=saves] .phone-body .row[data-action=save] :is(span>small,svg:last-child) {color:#e3f6ea}
+#handset[data-page=saves] .phone-body .row[data-action=save]:active {filter:brightness(.88)}
+#handset[data-page=saves] .row[data-action=save]+.row::before {display:none}
+#handset[data-page=settings] .time>div {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:0;margin-bottom:13px
+}
+#handset[data-page=settings] .time .app-tile {
+  min-height:54px;border-radius:13px;gap:5px;padding:8px 0;
+  font-size:clamp(12px,4.4cqw,13px);color:var(--moment,#245f59);background:var(--daylight,#dfefe8)
+}
+#handset[data-page=settings] .time .app-tile>svg {width:23px;height:23px;padding:0;color:inherit;background:none}
+#handset[data-page=settings] .time .app-tile:nth-child(2) {--daylight:#dfedf7;--moment:#25618d}
+#handset[data-page=settings] .time .app-tile:nth-child(3) {--daylight:#fee9cf;--moment:#924a16}
+#handset[data-page=settings] .time .app-tile:nth-child(4) {--daylight:#253951;--moment:#ffedb7}
+#handset[data-page=settings] .time .app-tile:active {filter:brightness(.92)}
+
+/* A compact repository masthead and one prominent direct link. */
+#handset[data-page=github] .project-app header {
+  isolation:isolate;position:relative;padding:17px 6px;gap:5px;
+  color:white;background:radial-gradient(ellipse at 91% 135%,#196e5d,transparent 63%),linear-gradient(135deg,#132a31,#122229 80%)
+}
+#handset[data-page=github] .project-app header::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(circle at center,#a8f6ca63 1px,transparent 1.35px) 0 0/13px 13px;
+  mask-image:linear-gradient(105deg,black,transparent 36%,transparent 69%,black)
+}
+#handset[data-page=github] .project-app header .code {
+  --tile:clamp(45px,10cqh,60px);background:none;filter:none;transform:none
+}
+#handset[data-page=github] .project-app header .code svg {width:95%;height:95%}
+#handset[data-page=github] .project-app header b {font-size:clamp(17px,6.8cqw,20px)}
+#handset[data-page=github] .project-app header small {font-size:clamp(10px,4cqw,12px);color:#c7e5db;white-space:nowrap}
+#handset[data-page=github] .project-app a {--tone:#3b5853;--tint:#edf3f0}
+#handset[data-page=github] .phone-body .project-app a:first-of-type {--tone:#fff;--tint:#106552;color:#075643}
+#handset[data-page=github] .phone-body .project-app a:first-of-type>svg:last-child {color:var(--leaf)}
+#handset[data-page=album] .filmstrip:has(.roll-empty) {
+  min-height:100%;align-content:center;padding-bottom:8cqh
+}
+#handset[data-page=album] .roll-empty {margin:0;gap:13px;font-size:var(--text)}
+#handset[data-page=album] .roll-empty>svg {
+  width:64px;height:64px;padding:16px;border-radius:20px;background:linear-gradient(145deg,#d7ebdc,#e6f0e7)
+}
+#handset[data-page=album] .roll-empty button {
+  min-height:44px;min-width:108px;border-radius:24px;background:#106552;color:white;font-weight:590
+}
+
+/* Toggle state is provided by the control, never inferred from its label. */
+#handset[data-page=settings] .phone-body .row[aria-pressed] em {
+  position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden
+}
+#handset[data-page=settings] .phone-body .row[aria-pressed]::after {
+  content:"";width:36px;height:22px;flex:none;border-radius:12px;
+  background:radial-gradient(circle,#fff 8px,transparent 9px) left center/22px 22px no-repeat #788781;
+  box-shadow:inset 0 0 0 1px #0001
+}
+#handset[data-page=settings] .phone-body .row[aria-pressed=true]::after {
+  background-color:#097659;background-position:right center
+}
+@media(prefers-reduced-motion:no-preference){
+  #handset[data-page=settings] .phone-body .row[aria-pressed]::after {
+    transition:background-color 150ms ease-out,background-position 150ms ease-out
+  }
+}
+
+/* The palette tracks simulated weather. Distant hills and a low line of
+ * campus roofs stay below the weather symbol and the local time. */
+#handset[data-page=weather] .weather-now {
+  --high:#126077;--low:#85beae;
+  background:linear-gradient(100deg,#102d4140,transparent 80%),
+    radial-gradient(ellipse at 85% 118%,#ffdf97,transparent 60%),
+    linear-gradient(135deg,var(--high) 24%,var(--low));
+  padding:clamp(12px,5cqw,18px) var(--gutter) 13px;
+  border-radius:var(--corner);margin:0 0 10px;
+}
+#handset[data-page=weather] .weather-now:is(.overcast,.mist,.rain,.night){
+  background:linear-gradient(125deg,var(--high) 18%,var(--low))
+}
+#handset[data-page=weather] .weather-now.overcast {--high:#394f63;--low:#8ca7b4}
+#handset[data-page=weather] .weather-now.mist {--high:#3b5e65;--low:#a8b8ad}
+#handset[data-page=weather] .weather-now.rain {--high:#133d4a;--low:#3c798f}
+#handset[data-page=weather] .weather-now.night {--high:#14263e;--low:#2e5876}
+#handset[data-page=weather] .weather-now::before {
+  content:"";position:absolute;inset:auto 0 0;height:45%;z-index:-1;
+  clip-path:polygon(0 58%,13% 37%,21% 33%,36% 49%,50% 42%,68% 15%,72% 15%,80% 28%,95% 11%,100% 13%,100% 100%,0 100%);
+  background:linear-gradient(176deg,#114c554d,#26485085)
+}
+#handset[data-page=weather] .weather-now::after {
+  inset:auto 0 0;height:34%;background:linear-gradient(165deg,#143f46a6,#133a3dca);
+  clip-path:polygon(0 30%,7% 28%,22% 34%,32% 27%,40% 33%,47% 25%,58% 29%,68% 23%,72% 24%,72% 16%,70% 14%,72% 14%,
+    78% 6%,84% 14%,86% 14%,84% 16%,84% 22%,86% 22%,86% 11%,84% 10%,87% 9%,92% 1%,97% 9%,100% 10%,99% 11%,
+    99% 19%,100% 19%,100% 100%,0 100%)
+}
+#handset[data-page=weather] .weather-now time {
+  font-size:clamp(32px,13cqw,43px);font-weight:530;letter-spacing:-.045em;font-variant-numeric:tabular-nums
+}
+#handset[data-page=weather] .weather-now b {font-size:var(--text);margin-top:3px}
+#handset[data-page=weather] .weather-now>svg {height:clamp(35px,16cqw,52px);width:clamp(35px,16cqw,52px);top:13%;right:7%}
+#handset[data-page=weather] .weather-now p {margin:24px 0 0;font-size:clamp(12px,4.5cqw,14px);line-height:1.45}
+#handset[data-page=weather] .sky-choices h3 {
+  display:flex;justify-content:space-between;align-items:center;gap:5px;margin-top:12px
+}
+#handset[data-page=weather] .sky-choices h3 small {font-size:var(--note);letter-spacing:0;color:var(--font-muted)}
+#handset[data-page=weather] .sky-choices>div {gap:5px}
+#handset[data-page=weather] .sky-choices :is(button,.seasons button) {
+  border-radius:13px;gap:5px;background:white;color:#38574e;
+  font-size:clamp(12px,4.6cqw,14px);padding:8px 1px;min-height:59px
+}
+#handset[data-page=weather] .sky-choices .seasons {gap:0;border-radius:14px;background:#e4ebe5}
+#handset[data-page=weather] .sky-choices .seasons button {
+  min-height:44px;padding:4px 0;background:none;border-radius:11px
+}
+#handset[data-page=weather] .sky-choices button[aria-pressed=true] {color:white;background:#126151}
+#handset[data-page=weather] .sky-choices .seasons button[aria-pressed=true] {
+  background:var(--sheet);color:#114a3d;box-shadow:0 1px 2px #152f2917;font-weight:640
+}
+#handset[data-page=weather] .sky-choices button:active {filter:brightness(.92)}
+#handset[data-page=weather] .road-water {margin-top:15px;padding:13px 6px 0}
+#handset[data-page=weather] .road-water>div {font-size:var(--text)}
+#handset[data-page=weather] .road-water meter {width:100%;height:13px;display:block;margin-top:4px}
+@container case (max-width:235px){
+  #handset:is([data-page=settings],[data-page=saves],[data-page=activities],[data-page=library],[data-page=github]) .phone-body {
+    --gutter:8px;--inset:7px;--rhythm:6px;--badge:26px
+  }
+}
+@container case (max-height:455px){
+  #handset[data-page=github] .project-app header {
+    grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;
+    justify-items:start;align-items:center;column-gap:9px;row-gap:1px;padding:11px
+  }
+  #handset[data-page=github] .project-app header .code {grid-row:span 2;--tile:40px}
+  #handset[data-page=github] .project-app header small {font-size:clamp(9px,3.8cqw,11px);max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  #handset[data-page=weather] .weather-now {padding-block:11px 9px}
+  #handset[data-page=weather] .weather-now p {margin-top:17px}
+  #handset[data-page=weather] .weather-now time {font-size:32px}
+  #handset[data-page=weather] .weather-now>svg {width:34px;height:34px}
+  #handset[data-page=weather] .sky-choices svg {width:20px;height:20px}
+  #handset[data-page=weather] .sky-choices .seasons {padding:2px}
+}
+
+/* Use the same clock placement, crop, and artwork as the springboard. */
+#handset .papers{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 12px;
+  padding:4px 5px;align-items:start;--tile:7.5cqw
+}
+#handset .papers h3{grid-column:1/-1;margin:6px 0 -4px;font-size:14px}
+#handset .papers button{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:7px;color:inherit;align-content:start;font-size:13px;padding:0;min-width:0}
+#handset .papers button:active{transform:scale(.98)}
+#handset .paper-screen{
+  display:block;position:relative;width:100%;border-radius:clamp(12px,5cqw,18px);overflow:hidden;
+  aspect-ratio:1/1.67;box-shadow:0 2px 6px #1e324815
+}
+#handset .paper-screen canvas{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:50% 26%}
+#handset .paper-screen time{
+  position:absolute;top:10%;left:8%;font:490 7.25cqw/1 system-ui,sans-serif;letter-spacing:-.035em
+}
+#handset .paper-screen>i{display:flex;position:absolute;left:5%;right:5%;justify-content:space-around;top:39%;opacity:.93}
+#handset .paper-screen>i:last-child{top:auto;bottom:6%;padding-block:1.7cqw;border-radius:3.5cqw;background:#ffffff42}
+#handset .paper-caption{display:flex;align-items:center;justify-content:center;font-weight:540;gap:5px}
+#handset .paper-caption svg{display:none}
+#handset .papers [aria-pressed=true] .paper-screen{outline:2px solid var(--leaf);outline-offset:2px}
+#handset .papers [aria-pressed=true] .paper-caption{color:var(--leaf);font-weight:650}
+#handset .papers [aria-pressed=true] .paper-caption svg{display:block;width:16px;height:16px;background:var(--leaf);padding:2px;border-radius:50%;color:white}
+#handset .papers .pick-wall{
+  background:#e1eee8;color:var(--leaf);border-radius:16px;min-height:60px;
+  aspect-ratio:1/1.67;align-content:center;justify-items:center;justify-self:center
+}
+#handset .papers .pick-wall svg{width:25px;height:25px}
+#handset .papers .pick-wall.wide{grid-column:1/-1;aspect-ratio:auto;display:flex;align-items:center;justify-content:center}

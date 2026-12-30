@@ -5,6 +5,9 @@ import {latheBounds} from '../content/lathe'
 import {playerInZone,zoneDestination} from '../kernel/zones'
 import {cabinEntries,pilot} from './cabin'
 import {vehicleFoot} from './riding'
+import {bareGround} from './bareGround'
+import {gardenDeparture} from '../content/huashanDormWalk'
+import {foodApproach} from '../content/hs2BoulevardLinks'
 import {RoadPlanner} from './roadPlanner'
 import {deskLandings,seatPassage,seatApproach,seatEntries,seatReach} from './transfer'
 import {chairPath} from './chairStep'
@@ -14,6 +17,7 @@ import {dist,plane,vadd,delta,clamp,dot,inBox,right,forward,look,wave} from '../
 // Keep write-capable methods (ensure, canStand, step, request) outside the
 // navigation port. Neither a map preview nor an Agent should page in physics.
 export type NavigationSource=Readonly<Pick<World,'def'|'defs'|'actor'|'state'|'position'|'anchors'|'doors'|'zones'|'rides'>> & {
+  readonly space?:Pick<import('./space').Space,'trace'>
   readonly movement?:Pick<NonNullable<World['movement']>,'driver'>
   readonly seats:Pick<World['seats'],'resolve'>
   readonly physics:Readonly<Pick<World['physics'],'mutable'|'cast'|'support'|'outside'|'dryEdge'|'waterAt'|'standBlocker'|'contactBox'|'traceWalk'>> & {
@@ -24,15 +28,16 @@ export type RouteMode='walk'|'ride'
 type Path=World['def']['paths'][number]
 export type Itinerary={
   points:Vec[];distance:number;reachable:boolean;via:string[];blocked?:string;alternative?:string;parking?:Vec;approach?:boolean
-  transfer?:{entrance:string;label:string;destination:string}
+  transfer?:{entrance:string;label:string;destination:string;radius?:number}
   advisory?:{code:string;at:Vec}
   boarding?:{id:string;yaw:number}
   interaction?:{kind:'sit';host:string;slot:string;yaw:number}
 }
+const breaksGrade=(points:Vec[])=>points.some((p,i,v)=>i>0&&Math.abs(p[1]-v[i-1][1])>.2+plane(p,v[i-1])*.65)
 const length=(pts:Vec[])=>pts.reduce((total,p,i)=>total+(i?dist(pts[i-1],p):0),0)
-function finish(raw:Vec[],via:string[],extra:Partial<Itinerary>={}):Itinerary{
+function finish(raw:Vec[],via:string[],extra:Partial<Itinerary>={},tolerance=.06):Itinerary{
   const points:Vec[]=[]
-  for(const q of raw)if(!points.length||dist(points.at(-1)!,q)>.06)points.push(q)
+  for(const q of raw)if(!points.length||dist(points.at(-1)!,q)>tolerance)points.push(q)
   return {points,via,distance:length(points),reachable:true,...extra}
 }
 function foot(a:Vec,b:Vec,q:Vec){
@@ -70,6 +75,7 @@ export class Navigation{
   private localStops=new Set<string>()
   private meeting=new Map<string,Entity[]>()
   private zoneStops=new Map<string,Entity[]>()
+  private landings:Entity[]=[]
   private built=false
   private ignoredAtRuntime:string[]=[]
   private fittings:{centre:Vec;radius:number}[]=[]
@@ -96,7 +102,8 @@ export class Navigation{
       }
     }
     for(const p of w.def.paths){
-      if(p.destination)this.corridors.set(p.destination,p)
+      if(p.destination)this.corridors.set(p.destination,p.site==='hs037'&&surface?
+        {...p,points:foodApproach(surface,p.points)}:p)
       else for(const v of p.points)add(v,p.id,p.rideOnly)
     }
     // Atlas landmarks use the outdoor graph. A local stop belongs to an
@@ -123,6 +130,7 @@ export class Navigation{
     }
     const authored=this.nodes.slice()
     for(const e of w.anchors){
+      if(e.anchor?.transfer?.landing)this.landings.push(e)
       if(e.anchor?.meet)meeting(e.anchor.meet,e.id)
       if(this.outdoor&&!e.tags?.includes('route.entry')&&
         (this.corridors.has(e.id)||!authored.some(v=>dist(e.p,v)<16)))continue
@@ -172,6 +180,48 @@ export class Navigation{
   }
   get driverId(){return this.w.actor.riding??this.w.movement?.driver?.()?.id}
   get mode():RouteMode{return this.driverId?'ride':'walk'}
+  /** Only a surveyed two-way landing can provide an exit. The destination
+   * stays in the world, even when the route displayed is one floor long. */
+  landingExit(start:Vec,goal:Vec){
+    let best:Entity|undefined
+    for(const point of this.landings){
+      const room=this.w.defs.get(point.anchor!.transfer!.room)!
+      if(playerInZone(start,room)&&!playerInZone(goal,room)&&
+        (!best||dist(start,point.p)<dist(start,best.p)))best=point
+    }
+    return best
+  }
+  private indoor(start:Vec,point:Entity){
+    this.prepare(point.id)
+    if(this.clear(start,point.p))return finish([start,point.p],[])
+    const link=point.anchor!.transfer!
+    let best:Itinerary|undefined
+    const consider=(points:Vec[])=>{
+      if(points.slice(1).some((p,i)=>!this.clear(points[i],p)))return
+      // Preserve the small alignment step before traversing a tight aisle.
+      const leg=finish(points,[],{},link.landing?.002:.06)
+      if(!best||leg.distance<best.distance)best=leg
+    }
+    for(const lane of link.lanes??[]){
+      consider([start,...lane,point.p])
+      if(link.landing)for(let i=1;i<lane.length;i++){
+        const join=foot(lane[i-1],lane[i],start)
+        consider([start,join,...lane.slice(i),point.p])
+      }
+    }
+    if(!best&&link.landing){
+      const aisle=this.levelLink(start,point.p)
+      if(aisle)return finish(aisle,[])
+    }
+    return best??this.failure(start,point.p,'route.indoor')
+  }
+  private viaExit(start:Vec,goal:Vec){
+    const point=this.landingExit(start,goal)
+    if(!point)return
+    const leg=this.indoor(start,point),link=point.anchor!.transfer!,pad=link.landing!
+    return leg.reachable?{...leg,transfer:{entrance:point.id,destination:link.entrance,
+      label:pad.back,radius:pad.radius}}:leg
+  }
   to(id:string,start=this.w.actor.p,mode=this.mode):Itinerary{
     if(id==='navigation.pin'){
       const pin=this.w.state.pin
@@ -180,6 +230,10 @@ export class Navigation{
     const slot=this.w.seats.resolve(id)
     const e=this.w.defs.get(slot?.host??id)
     if(!e)throw Error('unknown-id')
+    if(mode==='walk'&&this.landings.length){
+      const exit=this.viaExit(start,slot?.p??this.w.position(e.id))
+      if(exit)return exit
+    }
     const link=e.anchor?.transfer
     if(link){
       const room=this.w.defs.get(link.room)!
@@ -187,16 +241,7 @@ export class Navigation{
         const leg=this.to(link.entrance,start,mode)
         return leg.reachable?{...leg,transfer:{entrance:link.entrance,label:link.label,destination:id}}:leg
       }
-      this.prepare(id)
-      if(this.clear(start,e.p))return finish([start,e.p],[])
-      let best:Itinerary|undefined
-      for(const lane of link.lanes??[]){
-        const points=[start,...lane,e.p]
-        if(points.slice(1).some((p,i)=>!this.clear(points[i],p)))continue
-        const leg=finish(points,[])
-        if(!best||leg.distance<best.distance)best=leg
-      }
-      return best??this.failure(start,e.p,'route.indoor')
+      return this.indoor(start,e)
     }
     if(e.seat)return this.seat(e,start,mode,slot?.slot)
     if(e.ride&&mode==='walk')return this.vehicle(e,start)
@@ -460,16 +505,73 @@ export class Navigation{
     // An exact 3D landmark includes its own approach (stairs, gallery etc.).
     const anchor=this.w.anchors.find(e=>dist(e.p,goal)<.08)
     if(anchor)return this.to(anchor.id,start,mode)
-    if(mode==='walk'&&road&&plane(start,goal)<24&&this.supported(goal)){
-      const steps=this.walkProfile(start,goal)
-      if(steps)return finish(steps,[])
+    if(mode==='walk'){
+      const exit=this.viaExit(start,goal)
+      if(exit)return exit
     }
-    return this.plan(start,goal,mode)
+    if(!road||mode!=='walk')return this.plan(start,goal,mode)
+    const route=this.nearbyWalk(start,goal)
+    const span=plane(start,goal)
+    // The closest street node and a direct succession of small rises can
+    // both lead across a bank. Include mid-walk replans on the outer bend.
+    if(span<32&&route.reachable&&
+       route.via.every(v=>v===this.w.def.id+'.roads')&&breaksGrade(route.points))
+      return this.contour(start,goal,route.points)??route
+    return route
+  }
+  private nearbyWalk(start:Vec,goal:Vec){
+    const steps=this.shortWalk(start,goal)
+    if(steps)return finish(steps,[])
+    const plan=this.plan(start,goal,'walk')
+    // The destination tile may have streamed out on the return leg.
+    // Only shorten an ordinary road detour across verified bare ground.
+    const stream=this.w.physics.stream,road=this.outdoor,span=plane(start,goal)
+    if(road&&stream&&span<24&&plan.reachable&&!plan.approach&&plan.distance>span&&
+       plan.via.every(v=>v===this.w.def.id+'.roads')&&this.supported(start)){
+      const archive=bareGround(road.data,stream.active)
+      if(archive(goal)&&this.fits(start,goal,this.halfWidth(false))){
+        const path=this.walkProfile(start,goal,archive)
+        if(path&&!breaksGrade(path)){
+          const direct=finish(path,[])
+          if(direct.distance<plan.distance)return direct
+        }
+      }
+    }
+    // A turning stair can be narrower than a street cell even where the
+    // grid connects. Each leg must still pass the normal live walk checks.
+    const via=this.outdoor?.data.walkVia?.(start,goal)
+    if(via&&(plan.blocked==='road.gap'||plan.approach||
+        (plan.reachable&&'points' in via&&via.preferred))&&this.supported(start)){
+      const stops='points' in via?via.points:[via]
+      if(!stops.length)return plan
+      const points:Vec[]=[start]
+      for(const end of [...stops,goal]){
+        const leg=this.shortWalk(points.at(-1)!,end)
+        if(!leg){
+          // Beyond the last bend, a distant foot of the stair can be in
+          // a nonresident tile. Resume ordinary grid navigation there.
+          if(end===goal&&'points' in via&&via.preferred&&plan.reachable){
+            const check=this.w.space?.trace(goal,goal,'walk')
+            if(check?.status==='clear'&&check.evidence==='static'){
+              const tail=this.plan(points.at(-1)!,goal,'walk')
+              if(tail.reachable&&!tail.approach)return finish([...points,...tail.points.slice(1)],tail.via)
+            }
+          }
+          return plan
+        }
+        points.push(...leg.slice(1))
+      }
+      return finish(points,[])
+    }
+    return plan
+  }
+  private shortWalk(a:Vec,b:Vec){
+    if(plane(a,b)<24&&this.supported(b))return this.walkProfile(a,b)
   }
   /** A pin on a nearby porch need not share the street's elevation or
    * its one-metre mask. Follow successive resident supports, one tread
    * at a time. Never activate a tile or jump between stacked floors. */
-  private walkProfile(start:Vec,goal:Vec){
+  private walkProfile(start:Vec,goal:Vec,archive?:ReturnType<typeof bareGround>){
     const p=this.w.physics,span=plane(start,goal)
     if(!span||Math.abs(goal[1]-start[1])>span*.65+.2||p.dryEdge(start))return
     if(this.w.doors.some(e=>this.w.state.gates[e.id].mode==='closed'&&gateIntersection(start,goal,e)!==undefined))return
@@ -478,8 +580,8 @@ export class Navigation{
     for(let i=1;i<=steps;i++){
       const q=vadd(start,run,i/steps)
       q[1]=prior[1]
-      const base=p.support(q,.235,.235,this.ignoredAtRuntime)
-      if(!base||p.dryEdge(q))return
+      const base=p.support(q,.235,.235,this.ignoredAtRuntime)??archive?.(q)
+      if(!base||archive&&!base.id.startsWith('surface.ground.')||p.dryEdge(q))return
       q[1]=base.y
       points.push(q)
       prior=q
@@ -797,6 +899,39 @@ export class Navigation{
     }
     return best
   }
+  /** Only a short, unmarked walk on exposed terrain may leave the
+   * original corridor. Signed stairs, upper decks and indoor destinations
+   * keep their own approach. Verify every shortened chord at sole height. */
+  private contour(start:Vec,goal:Vec,points:Vec[]){
+    const road=this.outdoor!,g=road.roads,stream=this.w.physics.stream!
+    const bare=([x,y,z]:Vec)=>{
+      if(g.upper(x,z)!==undefined||g.bridge(x,z)||g.walk?.stairs?.has(g.cell(x,z)))return false
+      const levels=road.data.levels(x,z)
+      return levels.length===1&&levels[0].id.startsWith('surface.ground.')&&Math.abs(levels[0].y-y)<.085
+    }
+    if(!bare(goal)||!points.every(bare))return
+    const width=this.halfWidth(false),avoid=this.obstacles(undefined,width)
+    const archive=bareGround(road.data,stream.active)
+    const profile=(a:Vec,b:Vec)=>{
+      if(!this.fits(a,b,width))return
+      const path=dist(a,b)<.06?[a,b]:this.walkProfile(a,b,archive)
+      if(path&&!breaksGrade(path))return path
+    }
+    // A bank can leave many more candidate cells on the high side.
+    // Search uphill in both directions, then verify the requested direction.
+    const down=start[1]>goal[1]
+    const trail=down?road.contour(goal,start,avoid,(a,b)=>!!profile(b,a))?.reverse():
+      road.contour(start,goal,avoid,(a,b)=>!!profile(a,b))
+    if(!trail)return
+    // Coalesce near-duplicates in favour of the requested endpoints.
+    const line=[start],inner=trail.filter(p=>dist(start,p)>.06&&dist(p,goal)>.06)
+    for(const v of [...inner,goal]){
+      const path=profile(line.at(-1)!,v)
+      if(!path)return
+      line.push(...path.slice(1))
+    }
+    return finish(line,[this.w.def.id+'.roads'])
+  }
   private longTrip(start:Vec,goal:Vec,mode:RouteMode,e?:Entity):Itinerary{
     const w=this.w,road=this.outdoor!
     if(e?.plot?.entries.length){
@@ -845,7 +980,8 @@ export class Navigation{
     const exit=departure?finish(departure.points,[departure.path.id]):(this.inside(start)||this.gallery(start))?this.portal(start,goal,false,riding):finish([start],[])
     const entry=endPath?finish([...endPath.points,goal],[endPath.id]):needsEntry?this.portal(goal,start,true,riding):finish([goal],[])
     if(!entry||!exit)return this.failure(start,goal)
-    const from=exit.points.at(-1)!,to=entry.points[0]
+    let from=exit.points.at(-1)!
+    const to=entry.points[0]
     // The exit may already be on the requested threshold. Snapping back
     // to a street cell underneath that deck creates a false vertical turn.
     // Join only the final walk step, with sole support and a clear capsule.
@@ -857,6 +993,10 @@ export class Navigation{
     const loose=new Set<number>(),stable=this.obstacles(e?.id,width,loose)
     const avoid=loose.size?new Set(stable):stable,radius=e?.plot?110:e?4.25:48
     for(const cell of loose)avoid.add(cell)
+    if(!riding&&road.data.west&&exit.points.length===1&&avoid.has(road.roads.cell(from[0],from[2]))){
+      const path=gardenDeparture(road.data,from,to,(a,b)=>this.fits(a,b,width)&&this.clear(a,b))
+      if(path){exit.points.push(...path);from=path.at(-1)!}
+    }
     // Starting beside a parked scooter or a locked door can put the player
     // in a conservatively masked cell. Validate the connector against live
     // geometry, not just the distance to the nearest node across that wall.
@@ -872,11 +1012,17 @@ export class Navigation{
     const sweep=chassis&&chassis.shape==='box'&&this.fittings.length?
       this.fittingMask(Math.hypot(chassis.size[0],chassis.size[2])*.5):undefined
     const wide=riding&&width>.5
-    const options={avoid,sweep,riding,wide,walkClearance:!riding,radius,outline:!!e?.plot,startRadius:4.25,acceptStart:(q:Vec)=>connects(leave??from,q)}
+    // An arbitrary pin can lie on a signed wall. A nearer cell behind
+    // the wall may be isolated. Prefer the same open approach used for
+    // building outlines, without paging in the remote collision stream.
+    const wall=!e&&!endPath&&!needsEntry&&!riding&&road.needsWallApproach(to)
+    const options={avoid,sweep,riding,wide,walkClearance:!riding,radius,outline:!!e?.plot||wall,
+      startRadius:4.25,acceptStart:(q:Vec)=>connects(leave??from,q)}
     const external=road.route(leave??from,arrive??to,options,loose.size?stable:undefined)
     if(!external)return this.failure(start,goal,'road.gap')
     const end=external.points.at(-1)!,driveEnd=length(exit.points)+(leave?dist(from,leave):0)+external.startGap+external.distance
-    const approach=!!e?.plot||!(arrive&&plane(end,arrive)<.01)&&(plane(end,to)>1.25||!connects(end,to))
+    const approach=!!e?.plot||!(arrive&&plane(end,arrive)<.01)&&(plane(end,to)>1.25||!connects(end,to))||
+      wall&&(!this.supported(to)||plane(end,to)>.06&&!this.walkProfile(end,to))
     // A raised entrance can cover the final street node. If the sole
     // already rests on that landing, do not guide the walker to a point
     // buried beneath the slab and then vertically up at the same XZ.
@@ -900,7 +1046,9 @@ export class Navigation{
       // road. End the driving leg at the approach if the destination
       // cannot fit a car. Keep the entire path for walking or manual use.
       const footway=wide&&endPath?.walkOnly&&!approach&&!road.parking(goal)
-      const risk=footway||(approach&&!this.fits(end,to,width))?
+      const risk=external.walkAt?
+        {code:'route.clearance',at:external.walkAt,run:length(external.points.slice(0,external.points.indexOf(external.walkAt)+1))}:
+        footway||(approach&&!this.fits(end,to,width))?
         {code:'route.clearance',at:end,run:external.distance}:e?.plot&&road.approachWarning(external.points)
       const before=risk&&driveEnd-external.distance+risk.run
       if(risk&&before!==undefined&&before<limit){

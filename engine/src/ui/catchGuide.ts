@@ -20,18 +20,25 @@ export class CatchGuide{
   constructor(private w:World,private v:View,private input:Controls,private pin:HTMLElement){}
   frame(){
     const {w,v,input,pin}=this,a=w.actor,t=a.tether,tick=w.state.tick
-    if(!input.active||!w.state.appearance?.reel||(!t&&!a.flight)||!!t?.other||a.held||a.water?.swimming||v.orbit){
+    const first=!t&&!a.flight
+    if(!input.active||!w.tetherReady||!!t?.other||a.held||a.water?.swimming||v.orbit||
+      first&&(!a.grounded||a.pitch<=.115||a.device||a.riding||a.seated||a.transition||a.righting||
+        w.passengerSeat||w.binRide?.seat||w.state.football||w.state.badminton)){
       if(!pin.hidden)pin.hidden=true
       input.lineAim=undefined;this.hit=undefined;this.last=-1
       return
     }
-    const stamp=t?.next?.cause??t?.cause??0
+    // Only preview a first cast when looking up. The ground picker reads
+    // loaded surfaces without paging in collision tiles or steering a shot.
+    const stamp=first?-2:t?.next?.cause??t?.cause??0
     // The old 5-tick sample can be a metre behind a fast-moving wrist.
     // Refresh hit points during a bank. Misses keep the cheaper cadence.
     const age=tick-this.last
     const turn=Math.abs(wave(a.yaw-this.yaw))+Math.abs(a.pitch-this.pitch)
-    if(this.last<0||age<0||age>=5||stamp!==this.cast||turn>.055||
-       this.hit&&(turn>.012||age*Math.hypot(...a.v)>.36*HZ)){
+    const moving=age*Math.hypot(...a.v)>.36*HZ
+    const due=first?age>=HZ/3||age>=4&&(turn>.018||moving):
+      age>=5||turn>.055||this.hit&&(turn>.012||moving)
+    if(this.last<0||age<0||stamp!==this.cast||due){
       this.hit=w.lineTarget()
       this.cast=stamp;this.last=tick;this.yaw=a.yaw;this.pitch=a.pitch
     }
@@ -39,7 +46,11 @@ export class CatchGuide{
     if(hit){
       const p=this.point.fromArray(hit.point).project(v.camera)
       if(Math.abs(p.x)<.978&&Math.abs(p.y)<.956&&p.z>=-1&&p.z<=1){
-        input.lineAim=hit.point
+        input.lineAim=first?undefined:hit.point
+        const range=first?Math.round(hit.distance)+' m':''
+        if(pin.dataset.range!==range)pin.dataset.range=range
+        const edge=!first?'':(p.x>.6?'left ':'')+(p.y>.9?'top':p.y<-.9?'bottom':'')
+        if(pin.dataset.edge!==edge)pin.dataset.edge=edge
         pin.hidden=false
         pin.style.left=(50+50*p.x).toFixed(2)+'%'
         pin.style.top=(50-50*p.y).toFixed(2)+'%'

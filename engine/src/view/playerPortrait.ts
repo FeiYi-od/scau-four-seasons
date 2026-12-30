@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
-import {Bone,BufferAttribute,BufferGeometry,Matrix4,Quaternion,Skeleton,SkinnedMesh,Vector3,Mesh,type Group} from 'three'
+import {Bone,BufferAttribute,BufferGeometry,Matrix4,Quaternion,Skeleton,SkinnedMesh,Vector3,Mesh,Group} from 'three'
 import type {Portrait} from '../content/portrait'
 import type {BodyRig} from './avatar/identity'
+import {trouserMorphCount} from './avatar/trouserVolume'
 import {crownLiner} from './avatar/headwear'
 import {eyeCut} from './avatar/retarget'
 import {bindHead} from './atelier/model'
@@ -25,12 +26,32 @@ export function studentPattern({rig}:{rig:BodyRig}){
 
 /** Empty attributes select the same shader as a fitted body without
  * allocating another student, skeleton, skin or face. */
-export function studentShirtLayout(){
+export function studentShirtLayout(kind:'mannequin'|'fitted'|'uniform'='mannequin'){
   const empty=new BufferAttribute(new Float32Array(0),3)
   const shirt=new BufferGeometry().setAttribute('position',empty).setAttribute('normal',empty)
-  shirt.morphAttributes.position=Array(studentMorphCount).fill(empty)
-  shirt.morphAttributes.normal=Array(studentMorphCount).fill(empty)
+  // A moving student gains the hip and knee folds on the first pose.
+  // A stock uniform has no torso channels or morph normals.
+  const tailored=kind!=='uniform'
+  const count=(tailored?studentMorphCount:0)+(kind==='mannequin'?0:trouserMorphCount)
+  shirt.morphAttributes.position=Array(count).fill(empty)
+  if(tailored)shirt.morphAttributes.normal=Array(count).fill(empty)
   return shirt
+}
+
+// The original passenger and the on-foot rig have different lighting.
+// Borrow the actual materials without moving any live objects, fitting a
+// second face or asking a hidden avatar to perform its first pose.
+export function passengerPrograms({rig,root}:{rig:BodyRig;root:Group}){
+  const skin=rig.hip.parent
+  if(!(skin instanceof SkinnedMesh))return
+  const layer=new Group()
+  const layout=studentShirtLayout(skin.geometry.morphAttributes.normal?.length?'fitted':'uniform')
+  layer.add(new SkinnedMesh(layout,skin.material))
+  for(const node of [root.getObjectByName('atelier-face'),root.getObjectByName('atelier-hair'),...rig.helmet.children]){
+    if(node instanceof SkinnedMesh)layer.add(new SkinnedMesh(node.geometry,node.material))
+    else if(node instanceof Mesh)layer.add(new Mesh(node.geometry,node.material))
+  }
+  return layer
 }
 
 /** A first-time visitor may skip admission and use the original uniform.

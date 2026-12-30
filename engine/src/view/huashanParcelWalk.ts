@@ -5,6 +5,7 @@
 import type {Lot} from './xiyuanWest'
 import {onRoad} from '../content/huashanAvenue'
 import {eastX} from '../content/huashanEastSetback'
+import {wallHeight} from '../content/hs2Rise45'
 import {parcelTurf,parcelParking,deliveryTrikes,forecourtWells,forecourtLamp,crossingStems,crossingLamp,tenStems,tenLamp,sortingLamp,cabinMove,plazaLip,shopStems,galleryWest,galleryStair,galleryLevels} from '../content/huashanParcelGrade'
 import type {Point as P,WestGrade} from '../content/xiyuanWest'
 
@@ -20,13 +21,14 @@ function contact(g:WestGrade,x:number,z:number){
 // Service covers on the transverse concrete repairs seen from the west.
 function cover(m:Lot,x:number,y:number,z:number,r:number){
   const d=(a:number,h:number):P=>[x+r*Math.cos(a),y+h,z+r*Math.sin(a)]
-  m.pipe([x,y-.017,z],[x,y+.003,z],r,0x747168,22,true)
-  m.pipe([x,y+.002,z],[x,y+.009,z],r-.032,0x454541,22,true)
+  // Seat the ring in the tile with the ribs just above the lid.
+  m.pipe([x,y-.017,z],[x,y+.002,z],r,0x747168,22,true)
+  m.pipe([x,y+.001,z],[x,y+.004,z],r-.032,0x454541,22,true)
   for(let j=-3;j<=3;j++){
     const a=Math.acos(j*.207)
-    const p=d(a,.011),q=d(-a,.011)
+    const p=d(a,.006),q=d(-a,.006)
     p[2]-=.049;q[2]+=.049
-    m.beam(p,q,.013,.005,0x777771)
+    m.beam(p,q,.013,.003,0x777771)
   }
 }
 
@@ -51,8 +53,8 @@ function square(m:Lot){
     for(let i=1;i<=n;i++){
       const c=pt(u,zb+(zd-zb)*i/n),d=pt(x,za+(zc-za)*i/n)
       const infill=tile&&x>=-1032&&x<-1024&&i>=9&&i<=10&&Math.abs(x+1029.4+(i-9)*.75)<1.56
-      const ink=tile&&!infill?(Math.floor((x+1040)/2.5)%2===0?0xe5ddd3:0xe5d7ce):0xb2ada3
-      m.quad(a,d,c,b,ink,tile&&!infill?80:107)
+      const ink=tile&&!infill?(Math.floor((x+1040)/2.5)%2===0?0xe3dfd9:0xe1dcd4):0x999b99
+      m.quad(a,d,c,b,ink,tile&&!infill?110:107)
       a=d;b=c
     }
   }
@@ -67,7 +69,7 @@ function square(m:Lot){
   // The west entrance is plain tile. The covers start at the first
   // transverse concrete repair (152), then alternate with the tiles.
   for(const [x,z,r] of [[-1025.88,-291.97,.309],[-1019.964,-292.731,.314],[-1014.009,-293.153,.301],[-1013.142,-290.664,.268],[-1009.743,-293.403,.259]]){
-    cover(m,x,contact(g,x,z)+.017,z,r)
+    cover(m,x,contact(g,x,z)+.014,z,r)
   }
 }
 
@@ -444,22 +446,28 @@ function deliveries(m:Lot,write?:Write){
 
 function courierShop(m:Lot,write?:Write){
   m.finishKind=105
-  const p=(x:number,y:number,d=0):P=>[x,y,-284.442-d]
+  // The gallery nose is at -284.875. Its outer fascia carries the
+  // station sign at 11:52.5, with the shutters and approach behind it.
+  const p=(x:number,y:number,d=0):P=>[x,y,-284.944-d]
   // North wall, viewed looking south: the text advances to the west.
   const board=(a:number,b:number,y:number,h:number,c:number,d=0)=>m.quad(p(a,y,d),p(b,y,d),p(b,y+h,d),p(a,y+h,d),c)
-  const white=0xe8e6df,ink=0x38455a,orange=0xe49c53
+  const white=0xedece7,ink=0x313943,red=0xb8665c
   const left=-999.23,right=-985.86
   m.beam(p(left,3.758,-.155),p(right,3.758,-.155),.31,.938,0x646661)
   board(left,right,3.312,.904,white,.006)
-  board(left,-996.012,3.312,.904,orange,.013)
-  board(-988.563,right,3.312,.904,orange,.013)
+  board(left,-996.012,3.312,.904,red,.013)
+  board(-988.563,right,3.312,.904,red,.013)
   for(const h of [3.31,4.218])m.beam(p(left,h,.036),p(right,h,.036),.063,.042,white)
-  write?.(m,'校圆通',(a,b)=>p(-991.308-a*.553,4.032-b*.563,.031),ink)
-  write?.(m,'华山快递站',(a,b)=>p(-997.014-a*.24,3.863-b*.25,.034),0xf7f1dc)
-  const ring=(i:number)=>p(-990.588+.339*Math.cos(i*Math.PI/9),3.757+.351*Math.sin(i*Math.PI/9),.042)
-  for(let i=0;i<18;i++)m.pipe(ring(i),ring(i+1),.021,i<9?0x697fa5:orange,6)
-  m.beam(p(-990.749,3.898,.051),p(-990.421,3.898,.051),.021,.047,ink)
-  m.box(p(-990.59,3.758,.051),.04,.281,.029,ink)
+  write?.(m,'校圆通',(a,b)=>p(-992.035-a*.578,4.061-b*.613,.031),ink)
+  write?.(m,'华山区快递服务中心',(a,b)=>p(-996.498-a*.246,3.902-b*.289,.034),0xfff5e6)
+  for(let j=0;j<3;j++){
+    const x=-998.772-j*.092
+    m.quad(p(x,3.613,.032),p(x-.046,3.613,.032),p(x-.121,3.92,.032),p(x-.075,3.92,.032),white)
+  }
+  const ring=(i:number)=>p(-991.296+.303*Math.cos(i*Math.PI/9),3.757+.322*Math.sin(i*Math.PI/9),.042)
+  for(let i=0;i<18;i++)m.pipe(ring(i),ring(i+1),.021,i<9?0x617398:red,6)
+  m.beam(p(-991.457,3.898,.051),p(-991.129,3.898,.051),.021,.047,ink)
+  m.box(p(-991.296,3.758,.051),.04,.281,.029,ink)
   for(let i=0;i<6;i++){
     const x=-998.72+i*2.38
     m.beam(p(x,3.341,-.527),p(x,3.341,-.029),.073,.065,0x545452)
@@ -569,7 +577,7 @@ function squareDetails(m:Lot){
   parcelParking(s,paving,paving)
   m.finishKind=104
   plazaLip(s,(a,b,c,d)=>{
-    m.quad(a,b,c,d,0xe4dbd1,80)
+    m.quad(a,b,c,d,0xe3dfd9,110)
   },(a,b,c,d)=>m.quad(a,b,c,d,0x9a978d,104))
   for(const [x,z,r]of forecourtWells){
     const y=contact(m.grade,x,z)
@@ -609,10 +617,10 @@ export function parcelTrees(g:WestGrade,trees:Tree[]){
   }
 }
 
-type Rubble=(m:Lot,a:number,b:number,at:(s:number,h:number,d:number)=>P,high:(s:number)=>number)=>void
+type Rubble=(m:Lot,a:number,b:number,at:(s:number,h:number,d:number)=>P,high:(s:number)=>number,tone?:number)=>void
 
 // The white lines at 167 are across the mouth of the uphill spur.
-// Sampling the original lower-paving contact keeps them on its crest.
+// Cross the junction on its live running surface, just above the overlay.
 function spurCrossing(m:Lot){
   const way=onRoad(m.grade.surface,'613986269.0')
   const [lx,lz]=crossingLamp,ly=m.grade.surface.height(lx,lz)
@@ -627,13 +635,18 @@ function spurCrossing(m:Lot){
   m.beam(lamp(5.615,-.718),lamp(5.651,-1.108),.179,.077,0xbec1bd)
   const p=(u:number,d:number):P=>{
     const [x,,z]=way.at(69.127+u,d)
-    return [x,contact(m.grade,x,z)+.029,z]
+    return [x,m.grade.surface.roadHeight(x,z)+.018,z]
   }
   for(let i=-4;i<=4;i++){
     const u=i*.887
-    for(let j=0;j<9;j++){
-      const d=-9.525+j*.256
-      m.quad(p(u-.232,d),p(u-.232,d+.256),p(u+.232,d+.256),p(u+.232,d),i%3?0xf1ede0:0xe5e4d7,107)
+    // Follow the oblique joint at the change of road contacts.
+    const n=Math.abs(i)<=2?4:2
+    for(let j=0;j<9*n;j++){
+      const d=-9.525+j*.256/n,t=d+.256/n
+      for(let k=0;k<n;k++){
+        const a=u-.232+.464*k/n,b=a+.464/n
+        m.quad(p(a,d),p(a,t),p(b,t),p(b,d),i%3?0xf1ede0:0xe5e4d7,107)
+      }
     }
   }
 }
@@ -654,17 +667,19 @@ export function parcelBend(m:Lot,rubble:Rubble){
     while(j<stations.length-1&&stations[j]<s)j++
     const L=stations[j]-stations[j-1]
     const [x,z]=chain[j-1],u=(chain[j][0]-x)/L,v=(chain[j][1]-z)/L
-    const t=s-stations[j-1],f=.051+d+.101*(1-h/1.239)
+    const t=s-stations[j-1],f=.051+d+.101*(1-h/wallHeight)
     return [x+u*t+v*f,6.492+h,z+v*t-u*f]
   }
   m.finishKind=104
   const end=stations[stations.length-1]
   for(let j=0;j<chain.length-1;j++){
     const a=stations[j],b=stations[j+1]
-    m.quad(at(a,-.089,0),at(a,1.252,0),at(b,1.252,0),at(b,-.089,0),0x7f827a)
-    m.quad(at(a,1.252,0),at(a,1.252,-.183),at(b,1.252,-.183),at(b,1.252,0),0xb2b0a5)
-    m.beam(at(a,1.282,-.077),at(b,1.282,-.077),.272,.085,0xb7b3a7)
+    m.quad(at(a,-.089,0),at(a,wallHeight,0),at(b,wallHeight,0),at(b,-.089,0),0x7f827a)
+    m.quad(at(a,wallHeight,0),at(a,wallHeight,-.183),at(b,wallHeight,-.183),at(b,wallHeight,0),0xb2b0a5)
+    m.beam(at(a,wallHeight+.03,-.077),at(b,wallHeight+.03,-.077),.272,.085,0xb7b3a7)
   }
-  for(const s of [0,end])m.quad(at(s,-.061,0),at(s,1.252,0),at(s,1.252,-.184),at(s,-.061,-.198),0x8c8e87)
-  rubble(m,0,end,at,()=>1.251)
+  for(const s of [0,end])m.quad(at(s,-.061,0),at(s,wallHeight,0),at(s,wallHeight,-.184),at(s,-.061,-.198),0x8c8e87)
+  // Small, weathered stones behind the white railing at 12:20–12:23.
+  const k=.55
+  rubble(m,0,end/k,(s,h,d)=>at(s*k,h*k,d*.55),()=>(wallHeight-.001)/k,.76)
 }

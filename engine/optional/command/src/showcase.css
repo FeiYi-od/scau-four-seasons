@@ -1,0 +1,12 @@
+﻿#hud #showcase{position:absolute;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:20px;left:50%;bottom:153px;transform:translateX(-50%);width:min(484px,80vw);padding:11px 13px 12px 17px;overflow:hidden;background:linear-gradient(118deg,#102533fa,#081722f5);border:1px solid #9ad7ee52;border-radius:6px;box-shadow:0 6px 18px #05142244}
+#showcase b{display:block;color:var(--cyan);font-size:13px;letter-spacing:1px;margin-bottom:4px}
+#showcase span{color:#d4e1eb;font-size:12px}
+#showcase button{min-width:76px;padding:7px 11px;background:#a3e8f8;color:#092534;font-weight:bold}
+#showcase i{position:absolute;bottom:0;left:0;height:2px;width:100%;background:#8fe4f8;transform-origin:left;transform:scaleX(0)}
+#hud:has(#tac.big) #showcase{left:calc(50% + 125px);bottom:165px}
+@media(max-width:1180px){#hud:has(#tac.big) #showcase{width:min(470px,55vw);left:calc(50% + 99px)}}
+@media(max-width:740px){
+ #hud #showcase,#hud:has(#tac.big) #showcase{top:114px;left:50%;bottom:auto;width:calc(100% - 16px);gap:9px;padding:9px}
+ #hud:has(#showcase:not([hidden])) #tac.big{top:195px}
+ #showcase b{font-size:11px}#showcase span{font-size:11px}
+}

@@ -26,6 +26,9 @@ type Model=Awaited<ReturnType<typeof vehicleView>>
 type Unit={id:string,motor:Motor,doors:Doors,entity?:Entity,dz:number}
 type Candidate={unit:Unit,driver:boolean,rear:boolean,score:number}
 export function stockName(e:Entity){
+ // The campus asset key predates the 2026 mesh. Use its matching cockpit
+ // and steering rig when handing the parked car to the driver.
+ if(e.id==='fleet.arrow'&&e.view?.asset==='f76Arrow')return 'f76Arrow26'
  return e.id==='fleet.cart'?'cart':e.id==='clean.mint'?'clean.mint':e.view?.asset
 }
 // Original art is -Z forward and the movement scene is +Z forward.
@@ -56,7 +59,8 @@ export class Parking{
  private previous?:Model
  private skin?:ReturnType<World['physics']['attachSkin']>
  private lastPose?:{x:number,y:number,z:number,yaw:number,pitch:number,roll:number}
- constructor(private w:World,private g:Ground,catalog:Mount[],private game:Game,private home:Model,private show:(m:Model)=>void){
+ constructor(private w:World,private g:Ground,catalog:Mount[],private game:Game,private home:Model,private show:(m:Model)=>void,
+   private warm?:(root:Model['root'])=>Promise<unknown>){
    const s=this.game
    this.byName=new Map(catalog.map(m=>[m.id,m]))
    this.active={id:own,motor:s.car,doors:s.doors,dz:0}
@@ -233,6 +237,7 @@ export class Parking{
    this.restoring=job
    try{
      const model=await vehicleView(this.byName.get(stockName(e)!))
+     if(this.restoring===job)await this.warm?.(model.root)
      if(this.restoring===job)job.model=model
      else disposeVehicle(model.root)
    }catch{
@@ -278,6 +283,9 @@ export class Parking{
    let model:Model|undefined
    try{
      model=unit.id===own?this.home:await vehicleView(unit.motor.mount)
+     // The detailed frame has a different material from the parked LOD.
+     // Finish linking before swapping models, then recheck the boarding job.
+     if(model!==this.home&&this.pending===job)await this.warm?.(model.root)
      if(this.pending!==job||this.w.guestFleet?.ids.has(unit.id)||this.w.passengerSeat||this.w.actor.held||this.campusHost()||s.onBoard||s.shutting||!s.p.grounded||s.p.climb||s.p.seat)return
      const old=this.active
      // Swap colliders before the clearance query. Only the approached

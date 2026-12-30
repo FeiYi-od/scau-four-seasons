@@ -7,14 +7,14 @@ import {launch} from '../chrome.mjs'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
-export async function measureFlicker(views,[html,folder,...args]){
+export async function measureFlicker(views,[html,folder,...args],inspect){
   if(!folder)throw Error('flicker.mjs <views.json> <offline HTML or local play.html URL> <report folder> [--touch] [--sources] [camera ...]')
   const touch=args.includes('--touch'),sources=args.includes('--sources')
   const names=args.filter(a=>!['--touch','--sources'].includes(a))
   const offline=!/^https?:/.test(html)
   const u=offline?pathToFileURL(resolve(html)):new URL(html)
   if(!offline&&!['127.0.0.1','[::1]','localhost'].includes(u.hostname))throw Error('Use a local build')
-  const shots=JSON.parse(readFileSync(views,'utf8')).filter(x=>!names.length||names.includes(x[0]))
+  const shots=(Array.isArray(views)?views:JSON.parse(readFileSync(views,'utf8'))).filter(x=>!names.length||names.includes(x[0]))
   if(!shots.length||names.length&&shots.length!==names.length)throw Error('invalid view selection')
   mkdirSync(folder,{recursive:true})
   const browser=await launch()
@@ -43,7 +43,7 @@ export async function measureFlicker(views,[html,folder,...args]){
    let last=shots[0][1]
    const out={}
    for(const pose of shots){
-     const {id,tag,...rest}=await page.evaluate(async({pose:[tag,id,eye,target,fov=56,hour=15.5],travel,sources})=>{
+     const {id,tag,...rest}=await page.evaluate(async({pose:[tag,id,eye,target,fov=56,hour=15.5],travel,sources,extra})=>{
       const w=window.wushan
       w.frameFrom(null)
       if(travel)w.command({type:'travel',id})
@@ -83,7 +83,7 @@ export async function measureFlicker(views,[html,folder,...args]){
         if(changes>=3){
           const region=Math.floor(j%width/64)+'-'+Math.floor((height-1-Math.floor(j/width))/64)
           cells[region]=(cells[region]||0)+1
-          if(sources&&(!peaks[region]||peaks[region].changes<changes))peaks[region]={j,changes}
+          if((sources||extra)&&(!peaks[region]||peaks[region].changes<changes))peaks[region]={j,changes}
         }
         for(let i=0;i<ratings.length;i++)if(changes>=i+1)ratings[i]++
       }
@@ -99,10 +99,22 @@ export async function measureFlicker(views,[html,folder,...args]){
           hits.push({x,y,count,changes,values:frames.map(f=>f[j]),layers})
         }
       }
-      return {id,tag,width,height,mean:mean/first.length,stillChanged:changed,tick,invalid:false,ratings,cells,
+      const focus=[]
+      if(extra){
+        // Keep the horizon and the lower half ranked independently of
+        // distant facades. The optional survey resolves these via pick().
+        for(const [region,count] of Object.entries(cells).sort((a,b)=>b[1]-a[1])){
+          const {j,changes}=peaks[region],x=j%width,y=height-1-Math.floor(j/width)
+          if(y<.37*height)continue
+          focus.push({x,y,count,changes,values:frames.map(f=>f[j])})
+          if(focus.length>=8)break
+        }
+      }
+      return {id,tag,width,height,...(extra?{focus}:{}),mean:mean/first.length,stillChanged:changed,tick,invalid:false,ratings,cells,
         draws:metrics.draws,triangles:metrics.triangles,...(sources?{hits}:{})}
-     },{pose,travel:last!==pose[1],sources})
+     },{pose,travel:last!==pose[1],sources,extra:!!inspect})
      if(rest.mean<5||rest.stillChanged!==0)throw Error('bad capture '+tag)
+     if(inspect)await inspect(page,pose,rest)
      out[tag]=rest
      console.log(tag,rest.ratings.join(' '),rest.stillChanged)
      last=id

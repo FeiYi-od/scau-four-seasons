@@ -2,7 +2,7 @@
 import type {Group,Mesh,BufferGeometry} from 'three'
 import {nineToe} from '../content/huashanEastGround'
 import type {WestGrade} from '../content/xiyuanWest'
-import {cyclePose,eastX,wingX,endSeven} from '../content/huashanEastSetback'
+import {cyclePose,eastX,wingX,endSeven,sevenLevel} from '../content/huashanEastSetback'
 
 const groups=new WeakSet<Group>()
 const geometry=new WeakSet<BufferGeometry>()
@@ -13,17 +13,52 @@ const update=(g:BufferGeometry)=>{
 }
 function shift(o:Mesh,grade:WestGrade){
   const k=o.name,g=o.geometry
-  // The lower court replaces the former verge fan. Bring its dry
-  // groundcover up to the walkable bed without moving the stair or kerb.
-  if(k==='hsapron-hs1113-west-groundcover'&&grade.court&&!geometry.has(g)){
+  // The two turf faces at the west gallery and the adjoining road cut
+  // use the same edge from hs1113/west.py::_trim_bank. Their old support
+  // is below the court bed. Lift just those faces, retaining both heels.
+  const corner=k==='hsapron-hs1113-west-0',gallerySoil=k==='hsreturns-hs1113-gallery-0'
+  if(grade.court&&(corner||gallerySoil)&&g.index?.count===21000*3&&!geometry.has(g)){
+    const p=g.getAttribute('position')
+    if(p.count!==(corner?46479:40103))return
+    const faces=corner?[26,27,28,35,36,74,77,78,81,108]:[12552,12553,12554,12555,12556,12557]
+    const s=grade.surface
+    const a=s.height(-1089.109,-366.781),b=s.height(-1087.573,-366.785)+.034
+    for(const face of faces)for(let j=0;j<3;j++){
+      const i=g.index.getX(3*face+j),x=p.getX(i),z=p.getZ(i),y=p.getY(i)
+      if(z< -375.16||x< -1089.14||(gallerySoil&&y< -3))continue
+      // The remnant extends beneath the street and the parking slab.
+      // Roll down under the kerb and up towards the first slab there.
+      let bed=s.height(x,z)
+      if(z> -366.7&&corner)bed=x< -1088?bed-.077:s.height(-1088,z)+.080
+      if(z< -366.77&&z> -366.79)bed=a+(b-a)*(x+1089.109)/1.536
+      p.setY(i,Math.max(y,bed))
+      // The free tip of #74 lies under the cycle slab. Carry it to the
+      // first bayEdge joint (z=-365) to close the wedge behind the kerb.
+      if(corner&&face===74&&i===22740&&x> -1087.27&&Math.abs(z+365.328125)<.001)
+        p.setZ(i,-365)
+    }
+    update(g)
+    geometry.add(g)
+    return
+  }
+  const cover=k==='hsapron-hs1113-west-groundcover',pavers=k==='hsapron-hs1113-west-pavers'
+  if((cover||pavers)&&grade.court&&!geometry.has(g)){
     const p=g.getAttribute('position')
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i)
-      if(x<=-1096.1||x>=-1087.1||z<=-377.4||z>=-365.34)continue
-      // Feather into the original approach and landing along the two
-      // shared edges. The far end of this patch is a free mesh edge.
-      const u=Math.min(1,(x+1096.1)/1.12,(z+377.4)/2.1),y=p.getY(i)
-      p.setY(i,y+u*u*(3-2*u)*Math.max(0,grade.surface.height(x,z)-y))
+      if(x<=-1100.86||x>=-1087.1||z<=-379.23||z>=-365.34)continue
+      // The three brick courses and six strips of turf meet at the same
+      // surveyed vertices. Preserve the crest below the tiled kerb.
+      const u=Math.min(1,(x+1100.86)/.425,(z+379.23)/.42),y=p.getY(i)
+      const s=grade.surface
+      let bed=s.height(x,z)
+      // The eastern edge meets one long gallery triangle. Use the
+      // same linear interval on this side of the shared boundary.
+      if(x> -1089.13&&z> -375.15&&z< -366.78){
+        const a=s.height(-1089.109,-366.781),b=s.height(-1089.134,-375.151)
+        bed=a+(b-a)*(z+366.781)/-8.37
+      }
+      p.setY(i,y+u*u*(3-2*u)*Math.max(0,bed-y))
     }
     g.computeVertexNormals()
     update(g)
@@ -90,7 +125,7 @@ function shift(o:Mesh,grade:WestGrade){
 
     if(seven){
       const weight=endSeven(x,z)
-      if(weight){p.setXYZ(i,x-1.53*weight,y,z+2.14*weight);changed=true}
+      if(weight){p.setXYZ(i,x-1.53*weight,sevenLevel(x,z,y),z+2.14*weight);changed=true}
       continue
     }
     // The lower planter and gallery share a model with a long flat path

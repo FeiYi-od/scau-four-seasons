@@ -18,6 +18,14 @@
     {"slot":4,"id":"cover.primrose","name":"奶白小花","palette":["273d1c","618338","a6b34f"],"scaleRange":[0.24,0.49]},
     {"slot":5,"id":"cover.fern","name":"林下羽叶蕨","palette":["263918","6d8b38","a5b746"],"scaleRange":[0.32,0.73]}
   ],
+  "streets": {
+    "asphalt": {
+      "id":"path.asphalt","name":"校道沥青","kind":5,"deck":7,
+      "survey":"797b77","aliases":["747775","727575","777773"],
+      "tone":"5f6361","authorLinear":["202426"]
+    },
+    "walk":{"kind":0,"concrete":"b5ad99","pavers":"aeaa99","trail":"aa947a","light":"cfbfac"}
+  },
   "finishes": [
     {"id":"floor.plaza","name":"小方砖","map":"plaza","pitch":[0.128,0.128],"repeat":[24,24],"channel":"r","sha256":"682fd87de7beacf562d72f669a86635cdc04bf654a9d55457a208f0f1c182a2b","codes":[80,81,82]},
     {"id":"floor.porcelain","name":"室内浅釉砖","map":"floor","pitch":[0.6,0.6],"repeat":[4,4],"channel":"g","sha256":"21ac47e679335faa69a4534540af36d1068ce56ab35db2a135985505a5f13134","codes":[83,85,86]},

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import type {RoomFrame, RoomActor, RoomVehicle, VehiclePose,BinSample} from './types'
+import type {RoomFrame, RoomActor, RoomVehicle, VehiclePose, BinSample} from './types'
 import {validCue} from './cue'
 
 /** Ordered WebSocket stream. Indexes address the roster from the last keyframe.
@@ -182,6 +182,12 @@ export function expandDelta(base:RoomFrame|undefined, msg:unknown):RoomFrame|und
       if (!Array.isArray(v) || !Number.isInteger(v[0]) || v[0] < 0 || v[0] > base.events.length ||
           base.events.length - v[0] + v.length - 1 > 12) return
       frame.events = base.events.slice(v[0]).concat(v.slice(1))
+    } else if(k==='lobby'&&Array.isArray(v)){
+      const cup=base.lobby?.cup
+      if(!packed||!cup?.runs||cup.phase!=='live'||v.length!==2||v[0]!==cup.key||
+        !Array.isArray(v[1])||v[1].length!==cup.players.length||
+        !Array.from(v[1]).every(r=>Array.isArray(r)&&r.length===9&&Array.from(r).every(Number.isSafeInteger)))return
+      frame.lobby={...base.lobby!,cup:{...cup,runs:v[1]}}
     } else if (k === 'game' && Array.isArray(v)) {
       if (!base.game||!Number.isFinite(v[0]))return
       const state=packed&&v.length===2

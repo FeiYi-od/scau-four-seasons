@@ -2,6 +2,7 @@
 """只读列出五山共建改动的范围和复测提示。支持暂存区或两个 Git 提交。"""
 import argparse
 from collections import Counter
+from fnmatch import fnmatchcase
 import json
 import os
 import subprocess
@@ -23,6 +24,44 @@ def changes(base, head):
               "--no-textconv", *revisions, "--")
     fields = iter(raw.rstrip(b"\0").split(b"\0"))
     return base, head, [(kind.decode(), os.fsdecode(path)) for kind, path in zip(fields, fields)]
+
+
+def discovered_case(path):
+    """Automatic terrain suites. Explicitly named files are checked by terrain.py itself."""
+    folder, _, name = path.rpartition("/")
+    if folder == "engine/tests":
+        if any(fnmatchcase(name, pattern) for pattern in (
+            "map-*.test.ts", "historic-*.test.ts", "ground-*.test.ts", "entry-*.test.ts", "*-steps.test.ts",
+            "*-bank.test.ts", "*-bed.test.ts", "*-contour.test.ts", "*-grade.test.ts", "*-plaza.test.ts", "*-driveway.test.ts", "*-porch.test.ts",
+            "*-root.test.ts", "*-road.test.ts", "*-parapets.test.ts", "*-rim.test.ts", "*-junction.test.ts", "*-walls.test.ts", "*-deck.test.ts", "road-*.test.ts", "library-screen.test.ts", "library-stairs.test.ts",
+            "authored-finishes.test.ts", "mounted-finishes.test.ts", "detail-packets.test.ts",
+            "hs2-*.test.ts", "huashan-*.test.ts", "sand.test.ts", "sand-*.test.ts",
+            "site-upgrade.test.ts", "art24.test.ts", "southwest-walk.test.ts",
+            "qilin-*.test.ts", "poyang-*.test.ts", "observatory-*.test.ts", "history-hall.test.ts", "admin-hall.test.ts", "witness-head.test.ts",
+        )):
+            return "node"
+        if name.startswith(("test_map_", "test_terrain_", "test_flight_")) and name.endswith(".py"):
+            return "python"
+    if folder in ("tools/terrain_survey", "engine/scripts/inspection/sitefit") and fnmatchcase(name, "test_*.py"):
+        return "python"
+
+
+def lost_cases(base, head, entries):
+    # Inspect the base diff, even when the PR also deletes the authoring
+    # recipe. A glob in the candidate tree can never see a disappeared test.
+    removed = {p for status, p in entries if status == "D" and discovered_case(p)}
+    if not removed:
+        return []
+    revisions = [base, head] if head else ["--cached", base]
+    raw = git("diff", "--name-status", "-z", "--no-ext-diff", "--no-textconv",
+              "--find-renames", "--diff-filter=R", *revisions, "--",
+              "engine/tests/", "tools/terrain_survey/", "engine/scripts/inspection/sitefit/")
+    fields = iter(raw.rstrip(b"\0").split(b"\0"))
+    for _, src, dest in zip(fields, fields, fields):
+        old, new = os.fsdecode(src), os.fsdecode(dest)
+        if discovered_case(old) == discovered_case(new):
+            removed.discard(old)
+    return sorted(removed)
 
 
 ART_SUFFIXES = (".blend", ".glb", ".gltf", ".obj", ".fbx", ".wsp", ".bin", ".gz", ".ktx2",
@@ -71,7 +110,7 @@ TIPS = {
     "玩法与创作": "用最小玩法包试装，检查来源、触发对象、撤销及与已有包的冲突。",
     "网页交互": "列出起点及操作，试键盘、触屏、旧链接和退出或复位。",
     "场馆内景与步行": "从广场步行入馆，检查内景、座椅、持球和离馆后的连续性。",
-    "站点几何与步行": "检查地面接缝、门洞和步行路线，核对渲染与碰撞是否来自同一版地形。",
+    "站点几何与步行": "对照旧址、新址和相邻入口的最终可见面与支撑。双向实走，核对叠面、门槛和应保留的阻挡。",
     "资源加载": "对比正常、断网、慢网恢复时的请求与字节，检查重试、离线和隐私。",
     "复建与发布": "从干净目录复建，核对版本、所需输入、校验值和许可。",
     "说明与资料": "核对链接、来源和进度，确认没有把试装写成已上线。",
@@ -99,16 +138,40 @@ def terrain_scope(path):
     if path.lower().endswith((".md", ".rst")):
         return False, False, False
     inputs = (path.startswith(("src/campus/terrain", "src/campus/reference/", "src/districts/",
+                               "src/campus/landmarks/", "src/campus/bridge.", "src/campus/entrance.",
+                               "src/campus/settle.", "src/campus/verge.", "tools/preview_landmark.",
                                "tools/site_patch/", "models/", "tools/gamekit/export_huashan.", "tools/gamekit/road_mesh.",
                                "tools/gamekit/huashan", "game/roads/"))
               and not path.lower().endswith((".jpg", ".png", ".jpeg", ".webp", ".gif", ".mp4")))
+    # A porch, window or pavement in a Blender authoring script is upstream
+    # of the installed scene. Do not certify its game geometry until exported.
+    inputs |= (path.startswith(("src/campus/", "src/scau-campus/src/", "src/seasons/")) and
+               not is_arena(path) and path.lower().endswith((".py", ".blend", ".blend.gz")))
     installed = path.startswith(("engine/public/campus/", "engine/public/models/",
                                  "engine/content/authoring/", "engine/content/campus/",
-                                 "engine/content/venues/grounds.", "engine/content/packs/campus."))
+                                 "engine/content/venues/grounds.", "engine/content/venues/garage.",
+                                 "engine/content/packs/campus.", "engine/content/packs/eastlab.",
+                                 "engine/content/packs/ts13.", "engine/content/packs/huize."))
     runtime = path.startswith((
+        "engine/src/content/hs2", "engine/src/view/hs2", "engine/src/systems/sand",
+        "engine/src/app/southwestGraphics.", "engine/next/src/project.", "models/southwest-walk/",
+        "engine/src/content/huashan", "engine/src/content/xiyuan", "engine/src/view/huashan", "engine/src/view/xiyuan",
         "engine/src/content/landscape", "engine/src/content/compileAtlas", "engine/src/content/contact", "engine/src/content/site",
         "engine/src/content/surface", "engine/src/content/road", "engine/src/content/elevation",
-        "engine/src/content/relief", "engine/src/content/streetFixtures", "engine/src/kernel/streetUpgrade",
+        "engine/src/content/relief", "engine/src/content/streetFixtures",
+        "engine/src/content/places.", "engine/src/content/openings.",
+        "engine/src/content/entrance", "engine/src/content/entry", "engine/src/content/ground",
+        "engine/src/content/compiler.", "engine/src/content/load.", "engine/src/content/modelRefs.", "engine/src/kernel/upgrade.",
+        "engine/src/content/retiredSides.", "engine/src/kernel/retiredFoot.",
+        "engine/src/content/schema.", "engine/src/kernel/world.", "engine/src/systems/fleet.",
+        "engine/src/view/detailPackets.", "engine/src/view/libraryScreen.", "engine/src/view/scene.", "engine/tests/shuttle-service.",
+        "engine/tests/library-screen.", "engine/scripts/build.mjs", "engine/src/app/assets.ts",
+        "engine/src/content/speedHumps.", "engine/src/kernel/stairs.", "engine/src/kernel/stream.",
+        "engine/src/adapters/siteSprays.", "engine/src/adapters/gate.", "engine/src/adapters/apertures.",
+        "engine/src/adapters/commonsDecks.", "engine/src/adapters/regionEnvelopes.",
+        "engine/src/adapters/streetDecks.", "engine/src/view/streetDecks.", "engine/src/view/authoredFinishes.", "engine/src/view/modelSource.",
+        "engine/src/view/libraryStairs.",
+        "engine/src/adapters/arenaGarage.", "engine/scripts/inspection/library/terrain-owners.",
         "engine/src/adapters/treeIdentity", "engine/scripts/inspection/library/tree-roots.",
         "engine/scripts/inspection/library/tree-stands.", "engine/tests/tree-stands.",
         "engine/src/content/cover", "engine/src/content/water", "engine/src/content/modelRegions",
@@ -117,32 +180,70 @@ def terrain_scope(path):
         "engine/src/view/campus", "engine/src/view/ground", "engine/src/view/joints",
         "engine/src/view/road", "engine/src/view/botany/", "engine/src/view/aprons",
         "engine/src/view/water", "engine/src/view/site", "engine/src/view/surface",
-        "engine/src/view/gateApron", "engine/src/view/crossings", "engine/src/view/landing",
-        "engine/scripts/inspection/districts/walk.", "engine/scripts/inspection/sitefit/", "engine/scripts/inspection/roadbed/",
+        "engine/src/view/gate", "engine/src/view/crossings", "engine/src/view/landing",
+        "engine/src/view/forest.", "engine/src/view/pageGeometry.", "engine/src/view/structure.",
+        "engine/src/view/historyHall/", "engine/src/view/adminHall/", "engine/src/view/runhuaEaves.", "engine/src/view/projection.", "engine/scripts/inspection/flicker.",
+        "engine/src/view/residenceParapets.", "engine/src/view/detailSpans.", "engine/src/view/fixtureDistance.",
+        "engine/src/view/glazing.", "engine/src/view/pick.", "engine/src/view/sourceRanges.",
+        "engine/src/view/stockMask.", "engine/src/view/shellPlan.", "engine/src/view/lintel.",
+        "engine/scripts/campus/", "engine/scripts/inspection/districts/", "engine/scripts/inspection/sitefit/",
+        "engine/scripts/inspection/roadbed/",
         "engine/scripts/art/inventory.", "engine/scripts/inspection/library/catalog.",
         "engine/tests/art-inventory.", "engine/tests/transit.", "engine/src/view/flight",
         "engine/scripts/inspection/huashan/", "engine/scripts/inspection/hs40/", "engine/scripts/inspection/garden/",
         "engine/scripts/qa/path-driver.", "engine/tests/garage-overhead.", "engine/tests/footpath-assembly.",
-        "engine/tests/botany.", "engine/tests/test_terrain_trial.", "engine/tests/test_flight_reuse.",
-        "engine/tests/test_terrain_paths.", "engine/tests/test_flight_cache.", "engine/tests/tree-finishes.",
+        "engine/tests/botany.", "engine/tests/grass-stream.", "engine/tests/test_terrain_", "engine/tests/test_flight_",
+        "engine/tests/test_architecture.", "engine/tests/tree-finishes.",
         "engine/tests/survey-road-support.", "engine/tests/shore-assembly.", "engine/tests/west-street.",
-        "engine/tests/relief-restore.",
+        "engine/tests/relief-restore.", "engine/tests/street.", "engine/tests/seat-restore.",
+        "engine/src/content/slats.",
+        "engine/tests/test_map_", "engine/tests/test_huashan_rebase.", "engine/tests/retired-steps.",
+        "engine/tests/roots.", "engine/tests/bank-roots.", "engine/tests/foundations.", "engine/tests/southwest-gate.",
+        "engine/tests/district-paths.", "engine/tests/qilin-", "engine/tests/poyang-", "engine/tests/eastapproach.",
+        "engine/tests/exteriors.", "engine/tests/liuyi-stands.", "engine/tests/liuyi-track.", "engine/tests/parking-support.",
+        "engine/tests/history-hall.", "engine/tests/admin-hall.", "engine/tests/ground-", "engine/tests/entry-", "engine/tests/witness-head.",
+        "engine/tests/paving.", "engine/tests/pick.", "engine/tests/exterior.", "engine/tests/fixture-distance.",
+        "engine/tests/lathe-finish.", "engine/tests/support-audit.", "engine/tests/road_support_test.",
+        "engine/tests/r79_blender_test.", "engine/scripts/inspection/r79_", "engine/scripts/qa/support-pages.",
+        "engine/scripts/qa/support-audit.",
         "engine/scripts/inspection/entries/", "engine/scripts/inspection/ground",
         "engine/scripts/inspection/map-", "engine/scripts/inspection/joins.",
         "engine/scripts/qa/landing.", "engine/scripts/qa/terrain.", "engine/scripts/qa/routes.",
-        "engine/src/systems/route.", "engine/src/systems/roadPlanner.",
+        "engine/src/systems/route.", "engine/src/systems/roadPlanner.", "engine/src/systems/transfer.",
+        "engine/src/systems/streetWalls.", "engine/src/systems/bareGround.", "engine/src/content/fanTape.",
         "engine/tests/zijing.", "engine/tests/taishan-express.", "engine/tests/pathing.", "engine/tests/fleet.",
-        "engine/scripts/qa/bridges.", "engine/tests/map-", "engine/tests/site-",
+        "engine/scripts/qa/bridges.", "engine/tests/map-", "engine/tests/historic-", "engine/tests/site-",
         "engine/tests/road-", "engine/tests/garden-", "engine/tests/grounds.", "engine/tests/gate-",
-        "engine/tests/water.", "engine/tests/surface-", "engine/tests/contact-",
+        "engine/tests/water.", "engine/tests/water-programs.", "engine/tests/surface-", "engine/tests/contact-",
     ))
-    # A trial slope, shore or fixture edit can change the cooked world without
-    # changing the raw Blender project. A picker-only edit is independent.
-    if path.startswith("tools/terrain_survey/") and path.endswith((".py", ".json")):
-        recipe = path.rsplit("/", 1)[-1].removeprefix("test_")
-        runtime |= recipe.startswith(("street", "west_course.", "shore", "relief.", "game_relief.",
-                                      "rebuild_world.", "grade_", "verges.", "soil_", "refine_soil.",
-                                      "planting", "root_contacts.", "review_relief.", "claims."))
+    # Site-specific fitters and their signed data live side by side. Keep
+    # newly named decks, courses and approach panels in the same review.
+    folder, _, name = path.rpartition("/")
+    stem, _, ext = name.rpartition(".")
+    if folder == "engine/src/content" and ext in ("ts", "json"):
+        runtime |= stem.endswith(("Bed", "Beds", "Course", "Courses", "Court", "Deck",
+                                  "Bank", "Driveway", "Plaza", "Porch",
+                                  "Grade", "Paving", "Portal", "Rail", "Steps", "Walls", "Sills", "Glass", "Road", "Louvers", "Footings",
+                                  "Stone", "Kerb", "Roof", "Rims", "Openings", "Lips"))
+    if folder == "engine/src/kernel":
+        runtime |= name in {"courtFoot.ts", "gradedFoot.ts", "gradedCabin.ts", "retainedSole.ts", "copingFoot.ts"}
+    if folder == "engine/src/kernel" and name.endswith("Upgrade.ts"):
+        runtime |= name.removesuffix("Upgrade.ts") in {"bridge", "street", "entry", "lecture", "seating", "arch", "yuquan", "zhiyuan", "poyang", "landing"}
+    if path.startswith("engine/scripts/inspection/"):
+        # Authoring a replacement can change the cooked geometry before a new
+        # atlas is checked in. Keep unrelated asset viewers out of this list.
+        runtime |= path.split("/")[3] in {
+            "adminHall", "ascent", "continuity", "eastlab", "exteriors", "gates", "historyHall", "hs17", "hs48", "hsdepot", "huize",
+            "liuyi", "northEast", "northfield", "perimeter", "relief", "terraces", "tianhe",
+            "ts13", "tsexpress", "walks", "walls", "zhanguan", "zijing", "zijingeast",
+        }
+    runtime |= bool(discovered_case(path))
+    # New survey recipes and inputs can change the cooked world even when
+    # submitted on their own. Only exclude known read-only desk utilities.
+    survey = "tools/terrain_survey/"
+    if path.startswith(survey) and path.endswith((".py", ".json", ".mjs", ".json.gz")):
+        runtime |= path.removeprefix(survey) not in {"capacity.py", "desk.py", "tree_map.py"}
+    runtime |= path == "src/campus/terrain74/requirements.txt"
     return inputs, installed, runtime
 
 
@@ -150,7 +251,7 @@ def plan(entries, full=False):
     groups = Counter()
     web = districts = rules = arena = site = full
     all_districts = full
-    terrain = inputs = art = full
+    terrain = pair = inputs = art = full
     source_change = asset_change = False
     for _, path in entries:
         lower = path.lower()
@@ -159,10 +260,36 @@ def plan(entries, full=False):
         src, asset, logic = terrain_scope(path)
         source_change |= src
         asset_change |= asset
-        self_test = path in ("tools/ci/terrain.py", "tools/ci/test_terrain.py", "tools/ci/review.py",
+        self_test = path in ("tools/ci/terrain.py", "tools/ci/terrain-installed.mjs", "tools/ci/test_terrain.py", "tools/ci/review.py",
                              ".github/workflows/engine-qa.yml", ".github/workflows/contributions.yml")
-        inputs |= src or self_test
+        inputs |= src or self_test or path.startswith(("engine/src/view/grounds/gradeJoins.",
+            "engine/src/view/grounds/roadCourses.", "engine/src/view/botany/pathRoots.",
+            "engine/src/view/botany/westRoots.", "engine/src/view/botany/bankRoots.",
+            "engine/src/view/grounds/huijingJoints.", "engine/src/view/grounds/inlays.",
+            "engine/src/adapters/streetDecks.", "engine/src/view/roadSurfaces.",
+            "engine/content/campus/atlas.json", "engine/public/campus/sitefit.",
+            "engine/public/campus/relief."))
         terrain |= asset or logic or self_test
+        # Compare the projected surface when its *installed* inputs, renderer
+        # or inspection change. A new .blend with no game export has no such
+        # evidence yet. A recipe test alone must not start two campus bakes.
+        pair |= asset or self_test or (logic and path.startswith((
+            "engine/src/content/", "engine/src/adapters/", "engine/src/view/",
+            "engine/scripts/build.mjs", "engine/scripts/campus/roadCells.", "engine/src/app/assets.ts",
+            "engine/scripts/inspection/sitefit/capture.", "engine/scripts/inspection/sitefit/survey.",
+            "engine/scripts/inspection/sitefit/ground_voids.", "engine/scripts/inspection/sitefit/review_pair.",
+            "engine/scripts/inspection/sitefit/courseMasks.", "engine/scripts/inspection/sitefit/retreat.",
+            "engine/scripts/inspection/sitefit/bake_courses.", "engine/scripts/inspection/sitefit/void_", "engine/scripts/inspection/sitefit/grade_models.",
+            "engine/scripts/inspection/sitefit/huijing_pits.", "engine/scripts/inspection/sitefit/flightSource.",
+            "engine/scripts/inspection/sitefit/gradeOffsets.", "engine/scripts/inspection/sitefit/overlap_ground.",
+            "engine/scripts/inspection/sitefit/overlap_cells.", "engine/scripts/inspection/sitefit/overlap_faces.",
+            "engine/scripts/inspection/sitefit/overlap.", "engine/scripts/inspection/sitefit/overlap_lawn.",
+            "engine/scripts/inspection/sitefit/overlap_delta.",
+            "engine/scripts/inspection/sitefit/fixed.", "engine/scripts/inspection/sitefit/section.",
+            "engine/scripts/inspection/sitefit/overflight.", "engine/scripts/inspection/sitefit/parcel_grades.",
+            "engine/scripts/inspection/sitefit/flight_inputs.",
+            "engine/scripts/inspection/sitefit/east_verges.", "engine/scripts/inspection/sitefit/path_roots.",
+        )))
         # Art previews read the compiled model, art cards and material recipes.
         # A shelf-only change should not re-run physics for every road.
         art |= asset or self_test or (not doc and path.startswith((
@@ -179,6 +306,8 @@ def plan(entries, full=False):
             "engine/scripts/inspection/library/preview-cache.",
             "engine/src/adapters/mapArt", "engine/src/adapters/artSources", "engine/src/adapters/surfaceDecks",
             "engine/src/content/landscape", "engine/src/view/botany/", "engine/src/view/aprons",
+            "engine/src/adapters/streetDecks.", "engine/src/adapters/commonsDecks.", "engine/src/view/streetDecks.", "engine/src/view/authoredFinishes.",
+            "engine/scripts/inspection/sitefit/street_decks.", "engine/scripts/inspection/sitefit/commons.",
             "engine/src/view/roadSurfaces.", "engine/src/view/sitePaint.", "engine/src/view/flightPlate.",
             "engine/tests/map-art.", "engine/tests/art-inventory.",
         )))
@@ -229,7 +358,7 @@ def plan(entries, full=False):
                     ".github/workflows/contributions.yml"):
             all_districts = True
     return dict(web=web or arena or site or terrain or art, art=art, arena=arena, site=site,
-                terrain=terrain, ground_inputs=inputs, source_change=source_change, asset_change=asset_change,
+                terrain=terrain, pair=pair, ground_inputs=inputs, source_change=source_change, asset_change=asset_change,
                 districts=districts or all_districts, all_districts=all_districts,
                 rules=rules or inputs, counts=dict(groups), files=len(entries),
                 removed=sum(kind == "D" for kind, _ in entries))
@@ -273,19 +402,24 @@ def main():
     ap.add_argument("--actions", action="store_true", help="向当前 Actions 步骤输出检查范围")
     args = ap.parse_args()
     base, head, entries = changes(args.base, args.head)
+    missing = lost_cases(base, head, entries)
+    if missing:
+        ap.error("地形回归移出检查范围。请保留原测试，或将其改名到同类自动收集路径 " +
+                 ", ".join(ascii(p) for p in missing[:8]))
     data = plan(entries, args.all)
     if any(path.lower().endswith(ART_SUFFIXES) for _, path in entries):
         data["footprint"] = art_impact(base, head)
     note = brief(data, base, head)
     checks = ["源码"] + [name for key, name in (
         ("rules", "检查器自测"), ("districts", "分区"), ("web", "引擎构建与入口"),
-        ("ground_inputs", "地形输入与回装工具"), ("terrain", "已装配地形与通行"), ("art", "美术来源与离线图册"),
+        ("ground_inputs", "地形输入与回装工具"), ("terrain", "已装配地形与通行"),
+        ("pair", "全校地面新增开口"), ("art", "美术来源与离线图册"),
         ("arena", "场馆内景与步行（arena）")
     ) if data[key]]
     print("## 五山共建 · 复核计划\n\n" + note + "\n\n计划检查 " + "、".join(checks) + "。尚未执行。")
     if args.actions:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-            for key in ("web", "arena", "districts", "all_districts", "rules", "terrain", "ground_inputs", "art"):
+            for key in ("web", "arena", "districts", "all_districts", "rules", "terrain", "pair", "ground_inputs", "art"):
                 print(f"{key}={json.dumps(data[key])}", file=out)
             print(f"base={base}", file=out)
             print(f"note<<END_NOTE\n{note}\nEND_NOTE", file=out)

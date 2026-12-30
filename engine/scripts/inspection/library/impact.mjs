@@ -5,7 +5,9 @@ import {execFileSync} from 'node:child_process'
 import {existsSync,mkdirSync,readFileSync,realpathSync,writeFileSync} from 'node:fs'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {join,resolve} from 'node:path'
-import {assembly} from './assembly-impact.mjs'
+import {assembly,projectionPath,revisionFiles} from './assembly-impact.mjs'
+import {drawingInputs} from './impact.sources.mjs'
+import {roadImpact} from './impact.roads.mjs'
 import {districtSources} from './upstream.mjs'
 
 const read=p=>JSON.parse(readFileSync(p,'utf8'))
@@ -31,6 +33,8 @@ function references(row,links){
   const refs=new Map()
   const add=(path,how)=>{if(path&&!refs.has(path))refs.set(path,how)}
   for(const file of row.files)add('engine/'+file.path,file.path.startsWith('public/models/')?'binary':'assembly')
+  if(row.detail.recipe)add('engine/'+row.detail.recipe,'recipe')
+  if(row.detail.definition)add('engine/'+row.detail.definition,'definition')
   if(row.detail.origin?.file)add('engine/'+row.detail.origin.file,'pack')
   for(const p of row.detail.sourcePages??[]){
     const q=p.projectExport
@@ -41,12 +45,18 @@ function references(row,links){
       for(const item of q.parts??[])add(item.path,'part')
     }
   }
-  for(const m of links)if(m.id===row.id)add(m.path,m.via)
+  for(const m of links)if(m.id===row.id){
+    add(m.path,m.via)
+    if(m.basis==='ordered'){
+      add(m.manifest,'definition')
+      for(const path of m.inputs)add(path,m.via)
+    }
+  }
   return refs
 }
 
-const comparable=p=>/^(src\/(campus|districts)\/|models\/|tools\/gamekit\/|game\/roads\/|engine\/(public\/(campus|models)|content\/(campus|authoring)|src\/view\/roadSurfaces))/.test(p)
-const sourceKinds=new Set(['entry','module','exporter','part','sha256','revision'])
+const comparable=p=>/^(src\/(campus|districts)\/|models\/|tools\/(gamekit|terrain_survey)\/|game\/roads\/|engine\/(public\/(campus|models)|content\/(campus|authoring)|src\/(view\/(roadSurfaces|gateApron|grounds\/huijingJoints)|content\/landscape-kit)|scripts\/inspection\/sitefit\/))/.test(p)
+const sourceKinds=new Set(['entry','module','exporter','part','sha256','revision','recipe','definition'])
 const bundled=new Set(['binary','assembly','pack','layer'])
 
 // Blender-local bounds cannot be fed to game-space --box. Only the
@@ -74,7 +84,7 @@ export function reuseImpact(reuse,recipes){
      objectChanges:revise.changes.length,components:affected}
 }
 
-export function plan({paths,models,projects,recipes,oldModels=[],oldProjects=[],flight=[],reuse,delta}){
+export function plan({paths,models,projects,recipes,drawings=[],roads,oldModels=[],oldProjects=[],flight=[],reuse,delta}){
   const changed=sorted(paths)
   const all=new Set(changed),unresolved=new Set(changed.filter(v=>comparable(v)&&!/\.(md|rst|jpg|webp|png)$/i.test(v)))
   const entries=new Map(),review=new Map()
@@ -98,22 +108,46 @@ export function plan({paths,models,projects,recipes,oldModels=[],oldProjects=[],
       review.set(item.asset,item)
     }
   }
+  for(const {id,path,via,...proof} of drawings){
+    const asset=id.slice(6),item=entries.get(asset)
+    if(!item?.live)continue
+    unresolved.delete(path)
+    const evidence=item.matches.get(path)??{path,how:via}
+    evidence.drawings??=[]
+    evidence.drawings.push(proof)
+    item.matches.set(path,evidence)
+    if(via==='revision'){
+      const prior=review.get(asset)
+      review.set(asset,{asset,entry:prior?.entry??path,changed:sorted([...(prior?.changed??[]),path])})
+    }
+  }
+  const gaps=[...(roads?.gaps??[])]
   for(const m of delta?.models??[]){
+    if(!entries.has(m.asset)&&key(m.asset)&&box(m.previous)&&!m.current){
+      // The old layer can still supply the exact removed footprint even
+      // without --previous. Do not invent its payload, author or name.
+      entries.set(m.asset,{id:m.asset,matches:new Map(),
+        past:{name:m.asset,files:[],detail:{bounds:m.previous}}})
+    }
     const item=entries.get(m.asset)
-    if(item)item.matches.set(m.path,{path:m.path,how:'layer',fields:m.fields})
+    if(!item)gaps.push({path:m.path,asset:m.asset,reason:'unknown-model'})
+    if(item){
+      item.matches.set(m.path,{path:m.path,how:'layer',fields:m.fields})
+      if(box(m.previous))item.before=m.previous
+    }
   }
   const trials=[]
   for(const [id,row] of entries){
     const evidence=[...row.matches.values()]
     if(!evidence.length)continue
-    const before=row.past?.detail.bounds,now=row.live?.detail.bounds
+    const before=row.past?.detail.bounds??row.before,now=row.live?.detail.bounds
     const extent=enclose([before,now].filter(box),14)
     const source=evidence.some(v=>sourceKinds.has(v.how)),installed=evidence.some(v=>bundled.has(v.how))
     const payload=record=>record?.files.find(v=>v.path.startsWith('public/models/'))?.sha256
     const hasPair=!!row.past&&!!row.live&&!!payload(row.past)&&!!payload(row.live)
     const status=!row.live?'retired':source&&!installed?'source-only':!source&&!installed?'site-only':
         source?'check-export':'assembled'
-    const neighbours=extent?models.filter(m=>m.kind==='model'&&m.id!=='model.'+id&&
+    const neighbours=extent?[...oldModels,...models].filter(m=>m.kind==='model'&&m.id!=='model.'+id&&
         box(m.detail.bounds)&&overlaps(extent,m.detail.bounds)).map(m=>m.id.slice(6)):[]
     const sectors=extent?flight.filter(s=>box(s.box)&&overlaps(extent,s.box)).map(s=>s.file):[]
     const components=recipes.components.filter(c=>c.asset===id).map(c=>c.key)
@@ -124,14 +158,17 @@ export function plan({paths,models,projects,recipes,oldModels=[],oldProjects=[],
        binaryChanged:hasPair?payload(row.past)!==payload(row.live):null,
        previous:box(before)?before:null,current:box(now)?now:null,extent,trialArgs,
        neighbours:sorted(neighbours),sectors:sorted(sectors),components:sorted(components),
+       roads:models.filter(m=>m.kind==='road'&&m.assets?.includes(id)).map(m=>({id:m.id,way:m.detail.way})),
+       finishes:row.live?.detail.surfaceFaces,
        changedInputs:review.get(id)?.changed??[]})
   }
   trials.sort((a,b)=>a.asset<b.asset?-1:a.asset>b.asset?1:0)
+  for(const path of roads?.handled??[])unresolved.delete(path)
   // Runtime indexes and generated tiles travel with the affected source.
   // Do not present each derived file as a new unowned building.
   const derivatives=sorted([...unresolved].filter(p=>/^engine\/(public\/campus\/(flight\/sector--?\d+--?\d+|overflight)\.bin\.gz|content\/authoring\/(overflight|flight-regions)\.json)$/.test(p)))
   const shared=sorted([...unresolved].filter(p=>p==='engine/content/campus/atlas.json'||p==='engine/content/campus/checkpoints.json'||
-      /^engine\/content\/authoring\/[\w/-]+\/index\.json$/.test(p)||delta?.models.some(m=>m.path===p)||delta?.surfaces.some(s=>s.path===p)))
+      /^engine\/content\/authoring\/[\w/-]+\/index\.json$/.test(p)||delta?.models.some(m=>m.path===p&&entries.has(m.asset))||delta?.surfaces.some(s=>s.path===p)))
   for(const path of [...derivatives,...shared])unresolved.delete(path)
   const projectsToInspect=[]
   for(const p of projects){
@@ -141,35 +178,55 @@ export function plan({paths,models,projects,recipes,oldModels=[],oldProjects=[],
   const referencesToReview=Object.entries(recipes.sources).filter(([,r])=>all.has(r.reference))
       .map(([source,r])=>({source,path:r.reference,
           components:recipes.components.filter(c=>c.source===source).map(c=>c.key)}))
-  const surfaces=(delta?.surfaces??[]).map(r=>({...r,
+  const surfaces=[...(delta?.surfaces??[]),...(roads?.surfaces??[])].map(r=>({...roads?.details?.get(r.way),...r,
     trialArgs:r.box?['--box',...r.box.map(String),'--border','0']:null,
-    neighbours:r.box?sorted(models.filter(m=>m.kind==='model'&&box(m.detail.bounds)&&overlaps(r.box,m.detail.bounds)).map(m=>m.id.slice(6))):[],
+    neighbours:r.box?sorted([...oldModels,...models].filter(m=>m.kind==='model'&&box(m.detail.bounds)&&overlaps(r.box,m.detail.bounds)).map(m=>m.id.slice(6))):[],
     sectors:r.box?sorted(flight.filter(s=>box(s.box)&&overlaps(r.box,s.box)).map(s=>s.file)):[]
   }))
   return {schema:1,paths:changed,trials,derivatives,shared,surfaces,rebound:delta?.rebound??[],geometryMatched:delta?.geometryMatched,unresolved:sorted(unresolved),projectsToInspect,
-    referencesToReview,sourceDrift:[...review.values()],
+    gaps,referencesToReview,sourceDrift:[...review.values()],
     ...(reuse?{blender:reuseImpact(reuse,recipes)}:{})}
 }
 
+const reasons={
+  'check-export':'新输入与已登记的导出指纹不一致，先核对来源与换版',
+  'shared-map':'另查建筑、岸线和地皮。校外同号路不复用校内导航',
+  'grid-and-portals':'另查成本格与分区连接，轴线相同仍可能改变通行',
+  'shared-palette':'共享材质影响范围还需查 WSP、地被与未登记铺装',
+  'missing-extent':'缺少有效范围，请提供控制点',
+  'unknown-model':'旧层未能对应现有模型，请复查旧址和退役接触',
+  'outside-frame':'超出试烘焙范围，请按已测边界分段核对',
+  'no-navigation':'没有同号的现役校内导航段'
+}
 const labels={'retired':'只在上次目录找到','source-only':'仅上游输入变化','site-only':'仅地点关联',
               'check-export':'核对导出和装配版本','assembled':'装配文件变化'}
 export function report(result){
   const lines=['# 五山 · 试装影响',
     '',result.omitted?'本地没有比较基线，仅列出当前版本的来源差异。':
-    '纳入 '+result.paths.length+' 个变动路径。直接关联 '+result.trials.length+' 个模型，另有 '+result.unresolved.length+' 条路径需人工定位。',
+    '纳入 '+result.paths.length+' 个变动路径。关联 '+result.trials.length+' 个模型、'+result.surfaces.length+' 处道路与接缝，另有 '+result.unresolved.length+' 条路径需人工定位。',
     '','以下命令在 engine/ 执行，只试烘焙运行版。上游修改先导出并完成装配。空间相邻只表示检查范围。']
   const text=s=>String(s).replace(/[^\p{L}\p{N}./_ +\-\u3000-\u303f]/gu,'·').slice(0,200)
   if(result.geometryMatched===false)lines.push('','原始地形几何已更换，旧面号暂不转换为新版坐标。')
   if(result.surfaces.length){
     lines.push('','## 接缝与通行面')
+    lines.push('','轴线只用于定位。检查物理格、桥上桥下与相邻区，按原通行权限往返。报告中的道路级别沿用来源标记。')
     for(const item of result.surfaces.slice(0,20)){
-      lines.push('','- '+text(item.id)+'　'+item.chunks.length+' 处来源片段，涉及 '+item.sectors.length+' 个航拍分区')
-      if(item.trialArgs&&key(item.id))lines.push('','      python3 scripts/inspection/sitefit/trial.py local/seam-'+item.id+' '+item.trialArgs.join(' '))
+      const meta=[item.inputs?labels[item.status]:item.chunks.length+' 处来源片段',
+        item.highway,item.layer&&'layer '+item.layer,item.bridge&&'bridge '+item.bridge,
+        item.tunnel&&'tunnel '+item.tunnel,item.foot&&'foot '+item.foot,item.surface,
+        ...(item.projections??[]).map(p=>p.id),reasons[item.reason]].filter(Boolean).map(text).join(' · ')
+      lines.push('','- '+text(item.id)+'　'+meta+'，涉及 '+item.sectors.length+' 个航拍分区')
+      if(item.trialArgs&&/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$/.test(item.id))lines.push('','      python3 scripts/inspection/sitefit/trial.py local/seam-'+item.id+' '+item.trialArgs.join(' '))
     }
   }
+  if(result.surfaces.length>20)lines.push('','全部 '+result.surfaces.length+' 处见 impact.json。')
+  for(const gap of result.gaps??[])lines.push('','- '+text(gap.path)+' '+text(gap.asset??'')+'　'+reasons[gap.reason]+'。')
   if(result.rebound.length)lines.push('','仅支撑层指纹更新，路面投影未改动的地块有 '+result.rebound.map(text).join('、')+'。')
   for(const item of result.trials.slice(0,18)){
     lines.push('','## '+text(item.name)+' · '+item.asset,'',labels[item.status]+'。')
+    for(const e of item.evidence)if(e.drawings?.length)lines.push('来源 '+text(e.path)+'　'+
+      (e.drawings.some(d=>d.actual!==d.sourceHash)?'上游指纹已变化，复核导出':'与登记指纹相符')+'。')
+    if(item.roads?.length)lines.push('相接路面 '+item.roads.map(r=>text(r.id)+' '+text(r.way??'')).join('、')+'。')
     if(item.binaryChanged===false)lines.push('两个目录中的模型包字节相同。')
     if(item.neighbours.length)lines.push('邻接 '+item.neighbours.map(text).join('、')+'。')
     if(item.components.length)lines.push('关联构件 '+item.components.map(text).join('、')+'。')
@@ -236,8 +293,10 @@ export async function main(argv){
   }
   const earlier=get('previous')?snapshot(resolve(get('previous'))):null
   const sheet=read('content/authoring/flight-regions.json')
+  const root=resolve('..'),files=revisionFiles(root,revision)
+  const drawings=drawingInputs(root,paths,data.models)
   let delta
-  if(revision){
+  if(revision||paths.some(projectionPath)||(!atlas&&paths.length)){
     if(!atlas){
       const {compile}=await import('../../../src/content/compiler.ts')
       const {loadSources}=await import('../../../src/content/load.ts')
@@ -251,9 +310,10 @@ export async function main(argv){
       const pages=new SpatialPages(atlas,'.')
       lookup=(page,chunk)=>pages.blocks(pages.locate({page,chunk,sourceFace:0}))[chunk]
     }
-    delta=assembly(resolve('..'),revision,paths,lookup)
+    delta=assembly(root,revision,paths,lookup,files)
   }
-  const result=plan({...data,paths,delta,oldModels:earlier?.models,oldProjects:earlier?.projects,
+  const roads=roadImpact(files,paths,data.models,sheet.source.box,delta?.surfaces)
+  const result=plan({...data,paths,delta,drawings,roads,oldModels:earlier?.models,oldProjects:earlier?.projects,
       recipes:read(join(here,'components.json')),flight:sheet.tiles,reuse:get('reuse')?read(get('reuse')):undefined})
   Object.assign(result,{omitted,version:data.version,previousVersion:earlier?.version,revision})
   mkdirSync(dest)

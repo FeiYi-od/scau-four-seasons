@@ -11,7 +11,8 @@ import { bindCar } from '../src/carview'
 import test, { after } from 'node:test'
 import { fixture } from './fixture'
 import { Motor, spec, step } from '../src/drive'
-import { tune } from '../src/tyres'
+import R from '@dimforge/rapier3d-compat'
+import { Patch, tune } from '../src/tyres'
 import { Ground, type Box } from '../src/ground'
 import { additions, h, site } from '../src/court'
 
@@ -254,6 +255,39 @@ test('车辆从 38 cm 平台边缘驶出，前后轴依次落到下一层',()=>{
     assert(c.z>12 && c.grounded===4 && c.speed>2 && Math.abs(c.y)<.02)
     assert(r.peakPitch>.05 && r.peakPitch<.22 && r.peakImpact<.05)
   })
+})
+
+test('The lecture rail stays solid and the two-way bay clears the real steps',()=>{
+  campus.focus([{x:707.15,z:558.311}])
+  const ray=new R.Ray({x:707.15,y:h+.22,z:558.311},{x:0,y:-1,z:0})
+  const hit=campus.world.castRay(ray,.7,false)
+  assert(hit&&hit.timeOfImpact<.20)
+  assert.match(campus.names.get(hit.collider.handle)??'',/^surface\.relief-steps-205495146\./)
+  const [x,z]=site.depot
+  const bay=new R.Cuboid(5.15,1.7,2.5)
+  assert.equal(campus.world.intersectionWithShape({x,y:h+1.71,z},{x:0,y:0,z:0,w:1},bay,
+    undefined,undefined,undefined,undefined,c=>campus.names.get(c.handle)?.startsWith('surface.relief-steps-')??false),null)
+})
+
+test('Coplanar seams do not lift a wheel and a raised edge on the same mesh still does',()=>{
+  const wheel=new Patch(0,0)
+  const car=new Motor(711,h,556.629,Math.PI/2)
+  campus.focus([car])
+  for(let i=0;i<80;i++){
+    car.x=711+i*.043
+    wheel.cast(campus,car)
+    assert(Math.abs(wheel.bottom-h)<.00025,'floor at '+car.x+' is '+wheel.bottom)
+  }
+  const quad=(x:number,end:number,y:number)=>[
+    [x,y,-2, x,y,2, end,y,-2], [end,y,-2, x,y,2, end,y,2]]
+  const ground=new Ground(campus.data,[],[...quad(-2,0,h),...quad(0,2,h+.082)],false)
+  try{
+    ground.world.step()
+    car.x=-.11;car.z=0
+    wheel.cast(ground,car)
+    const expected=h+.082+Math.sqrt(wheel.radius**2-car.x**2)-wheel.radius
+    assert(Math.abs(wheel.bottom-expected)<.004,'missed the leading edge '+wheel.bottom)
+  }finally{ground.world.free()}
 })
 
 // Independent geometry readback. Use the same vehicle pose order as main.ts,

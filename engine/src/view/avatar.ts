@@ -13,7 +13,7 @@ import { StridePose } from './avatar/stridePose'
 import { PalmClearance } from './avatar/clearance'
 import {socialGestures} from './avatar/socialGestures'
 import { RiderBalance } from './avatar/rider'
-import { BinBalance } from './vehicle/binBalance'
+import type { BinBalance } from './vehicle/binBalance'
 import { binFloorDepth,binHandle } from '../systems/binGeometry'
 import { forearmTrim,frameWeight } from './atelier/figure'
 import {BasketMotion,type BasketSeat} from './avatar/cartSeat'
@@ -62,6 +62,8 @@ export interface AvatarFrame {
   badminton?:BadmintonPose
   /** Grip a light prop during locomotion without enabling its swing pose. */
   propGrip?:{left?:number;right?:number;clearance?:number}
+  /** Shoulder-relative wrist goals for a lightweight hand-off without a world body. */
+  reach?:Partial<Record<'L'|'R',{x:number;y:number;z:number;weight:number;curl:number}>>
   line?:LineTarget
   flight?:AirMotion
   /** The simulation tick is held by an overlay, including a full-screen map. */
@@ -91,7 +93,7 @@ export interface AvatarFrame {
   side?:number
   /** Contact for a shared seat. Other riders and regular chairs keep their own grips. */
   passengerHands?:'waist'|'lap'
-  inBin?:{id:string;center:Point;yaw:number;pitch:number;roll:number}
+  inBin?:{id:string;center:Point;yaw:number;pitch:number;roll:number;Balance:typeof BinBalance}
   still?:number
   /** Absolute support points transformed into the current actor frame. */
   transfer?:{via:Point;dock:Point;stage:number;gear?:number;rolling?:number;equipped?:boolean;tip?:true}
@@ -393,7 +395,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     }
     return [1-handset.free,touching] as const
   }
-  function update(f:AvatarFrame){
+  function update(f:AvatarFrame,poseLayer?:()=>void){
     // The phone UI can open on a frozen physics tick. Keep the same
     // wrist contacts while it is up, even if the view keeps redrawing.
     // Do not reach for a pocket while closing it during a descent.
@@ -414,7 +416,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     const dt=clamp(f.dt,0,.08),ride=f.action==='ride'?f.ride:null
     const bin=f.inBin
     if(!bin)binBalance=undefined
-    const binSway=bin?(binBalance??=new BinBalance()).sample(bin.id,bin.center,bin.yaw,f.suspended?0:f.dt):undefined
+    const binSway=bin?(binBalance??=new bin.Balance()).sample(bin.id,bin.center,bin.yaw,f.suspended?0:f.dt):undefined
     const seat=f.sitting,weight=f.contact??1,transfer=f.transfer,stage=transfer?.stage??1
     const basket=f.basketSeat?basketPose:undefined
     const door=ride?.cabin?.door
@@ -639,9 +641,12 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     const melee=f.melee&&!ride&&!seat&&!grasp&&!tool&&swim<.2?f.melee:null
     const strike=melee?combat.sample(melee,rig,f.time):undefined
     const mEnv=strike?.env??0,mDip=strike?.low??0
-    const freeGuard=onFoot&&!ride&&!seat&&!grasp&&!tool&&!f.handset&&!recover
+    // Reaching for the phone replaces the wrist downstream, not the
+    // recorded stance. Keep the same hip and free arm through pocketing.
+    const freeStridePose=onFoot&&!ride&&!seat&&!grasp&&!tool&&!recover
+    const freeGuard=freeStridePose&&!f.handset
     const readyGuard=freeGuard?clamp(f.guard??0)*(1-mEnv):0
-    const clips=f.locomotion&&freeGuard&&!f.strike&&!f.kickoff&&!f.callForPass&&
+    const clips=f.locomotion&&freeStridePose&&!f.strike&&!f.kickoff&&!f.callForPass&&
       action==='free'&&!f.held&&!f.suspended?(movement??=new Locomotion(sizes)):undefined
     clips?.update(f,phase,dt,low,(1-mEnv)*(1-brace)*(1-air),walk,room,gait.stepping)
     clips?.crouch(pelvis)
@@ -867,7 +872,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       pitches[s<0?0:1]=pitch
       bearings[s<0?0:1]=heading
     }
-    const walking=freeGuard&&action==='free'&&!melee&&!slip&&!gait.steps.active&&!f.strike&&!f.kickoff
+    const walking=freeStridePose&&action==='free'&&!melee&&!slip&&!gait.steps.active&&!f.strike&&!f.kickoff
     plant.solve(walking?ground?.motion:undefined,dt,sizes.ankle,ankles,pitches,bearings,readyGuard,!!clips&&low<.46,low,
       clips?.recording.feet[0].weight)
     if(clips){
@@ -1798,6 +1803,14 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       }
       // When pointing down, bring the elbow up behind the wrist.
       if(split&&s===primary)pole.y+=split*1.12*clamp(-aim.y)
+      const targetArm=action==='free'&&!melee&&!f.handset&&!cast&&!grasp&&!tool&&!swim&&!release&&!f.badminton?f.reach?.[k]:undefined
+      if(targetArm){
+        const {x,y,z,weight}=targetArm
+        const delta=v(x,y,z).clampLength(0,(sizes.arm+sizes.sleeve)*.97)
+        wrist.lerp(delta.add(shoulder),weight)
+        pole.lerp(v(s*.71,-.89,.16),weight)
+        handPose.slerp(pointAt(v(-s*.32,-.08,-.94),v(.94,0,-s*.32)),weight)
+      }
       const guide=bend[handIndex]
       if(melee)combat.carryArm(k,shoulder,wrist,pole,handPose)
       if(!(grasp||release||opening||rolling||exit.balance||cast||f.flight||water.arms>.01||car||lifting))guide.set(0,0,0)
@@ -1863,6 +1876,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         grasp?gripCurl*handling.reach-.152*Math.sin(Math.PI*handling.reach):restingCurl
       if(tool)curl=socketFit?.shape==='support'?.24:socketFit?.84*handling.reach:f.badminton?.serving?.17:restingCurl
       if(seat&&(f.passengerHands==='lap'||bin))curl=-.04
+      if(targetArm)curl+=(targetArm.curl-curl)*targetArm.weight
       if(heldLight)curl+=(.89-curl)*heldLight
       if(handoff)curl=passing.fingers(restingCurl,curl)
       if(refill)curl+=(supply.curl-curl)*refill
@@ -1914,7 +1928,10 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       shapeGrip[0](0,false,0,rig.handL.position,rig.handL.quaternion)
       shapeGrip[1](0,false,0,rig.handR.position,rig.handR.quaternion)
     }else if(hail){hail();hail=undefined}
-    strain.sample(hips,chest,rig.armL.quaternion,rig.armR.quaternion,breath,ride?.cabin?.rim)
+    // Animation layers run before cloth strain, fitted limbs and the portrait.
+    // A caller without a layer retains the gameplay pose and its exact timing.
+    poseLayer?.()
+    strain.sample(poseLayer?rig.hip.quaternion:hips,poseLayer?rig.thorax.quaternion:chest,rig.armL.quaternion,rig.armR.quaternion,breath,ride?.cabin?.rim)
     posePortrait(t,leftLoad,rightLoad,gear)
     leavingCabin=!!boarding&&stage<.21
     last=action

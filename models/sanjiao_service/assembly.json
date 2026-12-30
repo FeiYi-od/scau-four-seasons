@@ -1,0 +1,110 @@
+{
+  "name": "三角市便民服务站",
+  "status": "R74.4 terrain trial",
+  "installed": false,
+  "units": "m",
+  "source": "Wushan-R74.4.blend",
+  "sourceSha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+  "reference": {
+    "origin": [
+      -286,
+      -95,
+      6.7
+    ],
+    "yawDeg": -88.404,
+    "accuracy": "visual estimate",
+    "description": "三角市综合楼南翼东端，古茗东南侧。原点在正立面中点正下方，-Y 指向西略偏南。保留 SS-087，不绑定现有楼号。",
+    "transform": "world = origin + Rz(yawDeg) * local"
+  },
+  "cameraLocal": [
+    -4.455,
+    -13.541,
+    1.623
+  ],
+  "views": [
+    "Match",
+    "Side",
+    "Awning"
+  ],
+  "replace": [],
+  "protected": {
+    "SS-087": [
+      {
+        "name": "待核建筑 ｜ 2c4c82a0-9",
+        "id": "wsp.9c61778e48908779dc3d0be0",
+        "world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -299.5763245
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -91.8117523
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            6.6038895
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "boundsM": [
+          [
+            -307.478331,
+            -94.228688,
+            3.80389
+          ],
+          [
+            -291.674318,
+            -89.394817,
+            11.263889
+          ]
+        ]
+      }
+    ]
+  },
+  "alignment": {
+    "landmark": "SS-001",
+    "landmarkCornerXY": [
+      -287.978,
+      -86.126
+    ],
+    "roadWay": 852603764,
+    "width": 9.84,
+    "depth": 3.04
+  },
+  "fit": {
+    "script": "fit_service.py",
+    "append": "01  便民服务站  |  主体",
+    "offsetLocalM": [
+      -0.76,
+      0.0,
+      0.13371
+    ],
+    "origin": [
+      -286.02118,
+      -94.2403,
+      6.83371
+    ],
+    "yawDeg": -88.404,
+    "preserve": [
+      "SS-001",
+      "SS-087",
+      "terrain",
+      "cloud instances",
+      "roads"
+    ],
+    "method": "原始基准位置不变，试装仅向北偏西移 0.76 米，在新位置以原地形最高点减 0.104 米确定条基标高。",
+    "workingCopyOnly": true
+  }
+}

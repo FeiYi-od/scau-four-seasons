@@ -2,6 +2,8 @@
 import type {BufferGeometry,Matrix4} from 'three'
 import type {SurfaceData} from '../../content/surface'
 import {families,family} from '../../content/landscape'
+import baked from './westRoots.json'
+import {zhiyuanRoot} from './zhiyuanRoot'
 
 // Reuse the exact two wood meshes already resident in the renderer. The
 // buried loops are open. A crown radius can vastly overestimate their span.
@@ -11,6 +13,32 @@ function bottom(g:BufferGeometry){
   return loop
 }
 const unknown=255
+// Compiled by tools/terrain_survey/west_roots.py from the assembled soil.
+// A changed profile or ownership falls back to the ordinary bank predicate.
+type Seat={row:number;host:string;owner:string;before:number[];now:number[];bed:number;profiles:number[][]}
+function westRoots(s:SurfaceData,depth:Uint8Array,loops:number[][],open:(x:number,z:number)=>boolean){
+  const west=s.west,layers=s.layers
+  if(!west?.court||!layers?.relief||!layers.fit||baked.version!==1||
+    layers.relief.spec.source!==baked.source||layers.relief.file.sha256!==baked.relief||
+    layers.fit.file.sha256!==baked.fit)return
+  const seats:readonly Seat[]=baked.roots
+  for(const {row,host,owner,before,now,bed,profiles} of seats){
+    const i=row*6
+    if(!Number.isInteger(row)||row<0||row>=s.shape.trees||before.length!==6||now.length!==6||
+       before.some((a,j)=>west.survey.trees[i+j]!==a)||now.some((a,j)=>s.trees[i+j]!==a))continue
+    const site=layers.cuts?.sites.find(q=>q.trees?.some(t=>t[0]===row))
+    if((site?.sha256??'')!==owner||(site?.asset??'campus')!==host||(!owner&&depth[row]!==unknown)||
+       layers.relief.spec.reservedRows?.includes(row)||
+       layers.fit.frontages.some(q=>q.spec.transplants?.some(t=>t[0]===row)))continue
+    const [x,,z]=now
+    if(open(x,z)||Math.abs(s.height(x,z)-bed)>.000001)continue
+    let stamp=0
+    for(const a of loops[family(now[5])])stamp=Math.imul(stamp,16777619)^Math.round(a*1e6)
+    const code=profiles.find(([key])=>stamp===key)?.[1]
+    if(code!==undefined&&Number.isInteger(code)&&code>0&&code<unknown)depth[row]=code
+  }
+}
+
 export function bankRoots(s:SurfaceData,wood:readonly BufferGeometry[]){
   const loops=families.map((_,k)=>bottom(wood[k]).concat(bottom(wood[k+families.length])))
   const depth=new Uint8Array(s.trees.length/6).fill(unknown)
@@ -23,6 +51,7 @@ export function bankRoots(s:SurfaceData,wood:readonly BufferGeometry[]){
   const {shape:{x:x0,z:z0,step},cols}=s
   const open=(u:number,v:number)=>!s.inBounds(u,v)||s.isWet(u,v)||
     s.omitted(Math.floor((v-z0)/step)*(cols-1)+Math.floor((u-x0)/step))
+  westRoots(s,depth,loops,open)
   const sample=(i:number,matrix:Matrix4)=>{
     const e=matrix.elements,x=e[12],y=e[13],z=e[14]
     if(open(x,z)||Math.abs(y-s.height(x,z))>.12)return 0
@@ -31,7 +60,7 @@ export function bankRoots(s:SurfaceData,wood:readonly BufferGeometry[]){
     for(let j=0;j<loop.length;j+=3){
       const a=loop[j],b=loop[j+1],c=loop[j+2]
       const u=x+e[0]*a+e[8]*c,v=z+e[2]*a+e[10]*c
-      if(open(u,v))return 0
+      if(open(u,v))return zhiyuanRoot(s,i,matrix,loop,open)
       gap=Math.max(gap,y+e[5]*b-s.height(u,v))
     }
     // Four centimetres of overlap on exposed ends. Quantise in the same

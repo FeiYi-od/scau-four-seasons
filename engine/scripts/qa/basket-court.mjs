@@ -63,11 +63,11 @@ const step=async n=>{
   return row
 }
 const act=async(key,operation)=>{
-  await wakeControls(p,mobile)
+  if(mobile)await wakeControls(p,true)
   if(mobile)await click(operation,'#touch-buttons');else await p.keyboard.press(key)
 }
 const phone=async()=>{
-  await wakeControls(p,mobile)
+  if(mobile)await wakeControls(p,true)
   if(mobile)await click('phone','#quick');else await p.keyboard.press('p')
   await p.waitForFunction(()=>document.querySelector('#modal').style.getPropertyValue('--lift')==='1.0000')
 }
@@ -76,11 +76,13 @@ const look=(a,b)=>Math.atan2(a[0]-b[0],a[2]-b[2])
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const clip=(v,d)=>Math.max(-d,Math.min(d,v))
 async function turn(yaw,pitch){
-  for(let i=0;i<(film?42:12);i++){
+  // One renderSteps call samples one mouse frame. Stay within the 0.18 rad
+  // per-frame pan limit so a half-turn never builds a stale input queue.
+  for(let i=0;i<(film?42:mobile?12:28);i++){
     const a=wrap(yaw-row.yaw),b=pitch-row.pitch
     if(Math.abs(a)<.009&&Math.abs(b)<.009)return
     const cx=Math.round(viewport.width/2),cy=Math.round(viewport.height*.48)
-    const dx=-clip(a,film&&frame?.105:mobile?.82:1.18)/(mobile?.0063:.00345),dy=-clip(b,film&&frame?.061:.55)/(mobile?.0038:.0026)
+    const dx=-clip(a,film&&frame?.105:mobile?.82:.16)/(mobile?.0063:.00345),dy=-clip(b,film&&frame?.061:mobile?.55:.065)/(mobile?.0038:.0026)
     if(mobile){
       await touch('touchStart',{x:cx,y:cy});await touch('touchMove',{x:cx+dx,y:cy+dy});await touch('touchEnd')
     }else{
@@ -140,6 +142,9 @@ try{
   assert.equal(row.held,'sport.ball')
   await turn(-Math.PI/2,-.17);await read(72)
   await phone();await click('garage','#modal')
+  // The closest vehicle to the court can now be a car in the garage below.
+  const bikes=p.locator('#modal [role=tab][aria-label="两轮"]')
+  if(await bikes.getAttribute('aria-selected')!=='true')await (mobile?bikes.tap():bikes.click())
   await click('unit:'+id,'#modal')
   await p.waitForTimeout(430);await shot('01-call')
   await click('summon:'+id,'#modal')

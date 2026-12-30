@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import base64
+import gzip
 import hashlib
+import zlib
 import json
 import os
 from pathlib import Path
@@ -124,7 +126,7 @@ def acquire(lock, cache):
     return ready
 
 
-def atlas_files(root):
+def atlas_index(root):
     """The atlas is data, never evaluate page scripts to discover artwork."""
     markup = regular(root, "explore.html").read_text(encoding="utf-8")
     found = re.findall(r'<script type="application/json" id="data">([^<]+)</script>', markup)
@@ -133,10 +135,23 @@ def atlas_files(root):
     data = json.loads(found[0])
     if data["game"] != "play.html" or data["web"] is not True:
         raise ValueError("起点页必须指向本站游戏")
+    # Older pinned releases inline their CSS. New releases also pin the local
+    # stylesheet so sparse checkouts and LAN hosts get exactly the same layout.
+    styles = re.findall(r'<link rel="stylesheet" href="([^"]*)">', markup)
+    if "style" in data or styles:
+        style = data.get("style")
+        if (not isinstance(style, str) or not re.fullmatch(r"\./explore/[0-9a-f]{24}\.css", style)
+                or styles != [style]):
+            raise ValueError("出发点样式与本站索引不一致")
     points = [p["id"] for place in data["menu"] for p in place["points"]]
     if not points or len(set(points)) != len(points) or set(points) != data["photos"].keys():
         raise ValueError("起点或照片索引不一致")
-    paths = set()
+    return data
+
+
+def atlas_files(root):
+    data = atlas_index(root)
+    paths = {data["style"][2:]} if "style" in data else set()
     for pair in data["photos"].values():
         if not isinstance(pair, list) or len(pair) != 2:
             raise ValueError("每个起点都需要大图和缩略图")
@@ -145,6 +160,38 @@ def atlas_files(root):
                 raise ValueError("起点预览路径错误")
             paths.add(path[2:])
     return paths
+
+
+WORLD_LIMIT = 32 * 1024 * 1024
+
+
+def read_world(name, content, version):
+    """Accept both a historical uncompressed lock and a signed web map."""
+    if name.endswith(".json.gz"):
+        if name != f"maps/campus.{version[:12]}.{sha(content)[:12]}.json.gz":
+            raise ValueError("压缩地图路径与版本或内容指纹不一致")
+        stream = zlib.decompressobj(wbits=31)
+        try:
+            content = stream.decompress(content, WORLD_LIMIT + 1)
+        except zlib.error as err:
+            raise ValueError("地图压缩数据损坏") from err
+        if len(content) > WORLD_LIMIT or not stream.eof or stream.unused_data or stream.unconsumed_tail:
+            raise ValueError("压缩地图不完整、拼接或超过解压预算")
+    return json.loads(content)
+
+
+def world_payload(world, compressed):
+    content = json.dumps(world, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    if not re.fullmatch(r"[a-f0-9]{64}", world["version"]):
+        raise ValueError("无效地图版本")
+    if compressed:
+        if len(content) > WORLD_LIMIT:
+            raise ValueError("地图超过解压预算")
+        payload = bytearray(gzip.compress(content, compresslevel=9, mtime=0))
+        payload[9] = 19  # Match the engine's OS-independent siteGzip convention.
+        content = bytes(payload)
+    path = f'maps/campus.{world["version"][:12]}.{sha(content)[:12]}.json'
+    return path + (".gz" if compressed else ""), content
 
 
 class GameIndex:
@@ -161,12 +208,12 @@ class GameIndex:
             raise ValueError("当前运行版不兼容这份工具")
         m = self.manifest["maps"]["campus"]
         self.path = asset_path(m["path"])
-        if not self.path.startswith("maps/") or not self.path.endswith(".json"):
+        if not self.path.startswith("maps/") or not self.path.endswith((".json", ".json.gz")):
             raise ValueError("无效的站点地图路径")
         content = read_map(self.path)
         if self.manifest["files"][self.path] != {"bytes": len(content), "sha256": sha(content)}:
             raise ValueError("地图文件完整性校验失败")
-        self.world = json.loads(content)
+        self.world = read_world(self.path, content, m["version"])
         if self.world["version"] != m["version"] or self.world["id"] != "campus":
             raise ValueError("地图与运行版版本不同")
         engines = re.findall(r'<script src="\./(engine\.[a-f0-9]{12}\.js)" integrity="sha256-([^"]+)"', self.html)
@@ -194,6 +241,8 @@ class GameIndex:
         # from a URL in a downloaded page, even if it appears to be relative.
         if '<link rel="sitemap" href="./sitemap.xml" type="application/xml">' in self.html:
             files.update({"sitemap.xml", "about.html", "wushan.jpg"})
+        if '<meta name="wushan-fallback" content="404.html">' in self.html:
+            files.add("404.html")
         files.update("home/"+name for name in home if re.fullmatch(r"[a-zA-Z0-9_-]+\.(?:webp|mp4)", name))
         if len({name.lower() for name in files}) != len(files):
             raise ValueError("运行文件存在大小写冲突")
@@ -241,11 +290,8 @@ class Release(GameIndex):
             return self.path, regular(self.root, self.path).read_bytes(), self.html.encode()
         manifest = json.loads(DIRECTORY.search(self.html)[2])
         m = manifest["maps"]["campus"]
-        content = json.dumps(world, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+        path, content = world_payload(world, self.path.endswith(".json.gz"))
         ref = sha(content)
-        if not re.fullmatch(r"[a-f0-9]{64}", world["version"]):
-            raise ValueError("无效地图版本")
-        path = "maps/campus."+world["version"][:12]+"."+ref[:12]+".json"
         del manifest["files"][self.path]
         manifest["files"][path] = {"bytes": len(content), "sha256": ref}
         m.update(path=path, version=world["version"])

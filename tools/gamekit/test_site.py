@@ -37,6 +37,21 @@ class Website(unittest.TestCase):
                 self.write()
                 atlas_files(self.base)
 
+    def test_atlas_stylesheet_matches_one_local_file_in_the_index(self):
+        style = "./explore/" + "d" * 24 + ".css"
+        self.data["style"] = style
+        self.write()
+        body = self.index.read_text(encoding="utf-8")
+        link = f'<link rel="stylesheet" href="{style}">'
+        self.index.write_text(link + body, encoding="utf-8")
+        self.assertEqual(atlas_files(self.base), {p[2:] for p in [style, *self.images]})
+        for html in (body, link * 2 + body, body.replace(style, "../x.css"),
+                     link.replace(style, self.images[0]) + body,
+                     (link + body).replace(style, "https://example.org/a.css")):
+            with self.subTest(html=html), self.assertRaises(ValueError):
+                self.index.write_text(html, encoding="utf-8")
+                atlas_files(self.base)
+
     def test_ambiguous_atlas_cannot_publish(self):
         for count in (0, 2):
             with self.assertRaises(ValueError):

@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: MIT
 // A measured correction, never an absolute replacement of the game bed.
 // Contact, roots and streamed soil all sample the same triangle diagonal.
+import {signedPaving} from './pavingBed'
+import {Entrances,stairKind,type EntryPlan} from './entrance'
+import {GroundEdges,edgeBytes,type EdgeTable} from './groundEdges'
+import {checkXiyuanGrade} from './xiyuanGrade'
 import type {StreetPost} from './streetFixtures'
 import {checkCourtBeds,type CourtBeds} from './courtBeds'
+import {checkSills} from './huashanSills'
 import type {Vec} from './schema'
-import type {RoadRefinement,StreetRevision} from './roadRefinement'
+import type {RoadRefinement,StreetRevision,Refinement} from './roadRefinement'
+import {westTerrace} from './ruyuanRoad'
 import type {FileRef,SurfaceData,ContactRow,Page} from './surface'
 
 export type ReliefSpan={page:string;chunk:number;fragment:number;faces:number[]
@@ -22,14 +28,17 @@ export type GradedPart={asset:string;part:string;sha256:string;vertices:number;a
   rows:[index:number,x:number,y:number,z:number,newY:number][]}
 export type StreetTree={tree:number;asset:string;sha256:string;before:Vec;target:[number,number]}
 export type ReliefSpec={
+  entries?:EntryPlan
   graded?:GradedPart[]
   street?:StreetRevision
   terraces?:CourtBeds
+  ruyuanEdge?:Refinement[]
   posts?:StreetPost[]
   transplants?:StreetTree[]
   reservedRows?:number[]
   restoreBank?:number[]
   fans?:FanBlock[]
+  groundEdges?:EdgeTable
   span?:ReliefSpan
   verges?:[page:string,chunk:number,kind:string,count:number][]
   schema:1; frame:[number,number,number,number,number]
@@ -49,13 +58,17 @@ export const vergeId=(id:string)=>id.startsWith('surface.relief-apron.')||id.sta
 
 type Run={start:number;n:number;at:number}
 export class Relief{
+  entries?:Entrances
+  groundEdges?:GroundEdges
   private readonly fans=new Map<string,Map<number,FanBlock>>()
   private readonly totals=new Map<string,number>()
   private runs:Run[]=[]
   private delta?:Int16Array
+  private edgeData?:Uint8Array
   private raw:DataView
   private prior=new Map<number,number>()
   private street?:RoadRefinement
+  private entryFine?:RoadRefinement
   private courts?:{coarse:Map<number,number>;fine:RoadRefinement}
   private stride=0
   private patches=new Set<number>()
@@ -65,7 +78,7 @@ export class Relief{
        !spec.frame.every(Number.isSafeInteger)||typeof spec.source!=='string'||!/^[0-9a-f]{64}$/.test(spec.source)||
        !navigation||spec.navigation!==navigation||!Number.isSafeInteger(spec.nodes)||!Number.isSafeInteger(spec.runs)||
        spec.runs<1||spec.nodes<spec.runs||spec.runs>100000||spec.nodes>2000000||
-       spec.bytes!==data.length||data.length!==spec.runs*6+spec.nodes*4)
+       spec.bytes!==data.length||data.length!==spec.runs*6+spec.nodes*4+edgeBytes(spec.groundEdges))
       throw Error('Bad relief manifest')
     // The WSP and contact digests can survive a district replacement.
     // Bind the actual ordered layer stack as well, including bridge decks.
@@ -79,7 +92,7 @@ export class Relief{
       if(!part||typeof part.asset!=='string'||!part.asset||typeof part.part!=='string'||!part.part||
         typeof part.sha256!=='string'||!/^[0-9a-f]{64}$/.test(part.sha256)||names.has(part.asset+'\\n'+part.part)||
         !Number.isSafeInteger(part.vertices)||part.vertices<1||!Array.isArray(part.rows)||
-        (!part.rows.length&&part.retired===undefined&&part.lamp===undefined)||
+        (!part.rows.length&&part.retired===undefined&&part.lamp===undefined&&part.weld===undefined)||
         part.rows.length>Math.min(part.vertices,8192))throw Error('Invalid graded part')
       if(part.lamp!==undefined){
         if(!Array.isArray(part.lamp)||part.lamp.length!==7||!part.lamp.every(Number.isSafeInteger)||
@@ -113,8 +126,8 @@ export class Relief{
         prev=row[0]
       }
       if(part.weld!==undefined){
-        if(!part.bank||!Array.isArray(part.weld)||!part.weld.length||part.weld.length>512)
-          throw Error('Invalid bank seam')
+        if(!Array.isArray(part.weld)||!part.weld.length||part.weld.length>512)
+          throw Error('Invalid graded seam')
         const occupied=new Set(part.rows.map(r=>r[0]))
         prev=-1
         for(const r of part.weld){
@@ -126,25 +139,28 @@ export class Relief{
         }
       }
     }
+    checkSills(graded)
     const [x,z,cols,rows,step]=spec.frame
     if(step!==2||cols<2||rows<2||cols*rows>12000000||Math.max(Math.abs(x),Math.abs(z))>1e6)
       throw Error('Bad relief frame')
-    const raw=this.raw=new DataView(data.buffer,data.byteOffset,data.byteLength)
+    const end=spec.runs*6+spec.nodes*4
+    if(end<data.length)this.edgeData=data.subarray(end)
+    const raw=this.raw=new DataView(data.buffer,data.byteOffset,end)
     let next=0,at=0
     for(let i=0;i<spec.runs;i++){
       if(at+6>raw.byteLength)throw Error('Truncated relief')
       const start=raw.getUint32(at,true),n=raw.getUint16(at+4,true)
       at+=6
-      if(!n||start<next||start+n>cols*rows||start%cols+n>cols||at+4*n>data.length)
+      if(!n||start<next||start+n>cols*rows||start%cols+n>cols||at+4*n>end)
         throw Error('Overlapping or out of range relief')
       this.runs.push({start,n,at})
       next=start+n
       at+=4*n
     }
-    if(at!==data.length)throw Error('Incomplete relief')
+    if(at!==end)throw Error('Incomplete relief')
   }
 
-  reserve(page:string){return this.totals.get(page)??0}
+  reserve(page:string){return (this.totals.get(page)??0)+(this.entries?.reserve(page)??0)+(this.groundEdges?.reserve(page)??0)}
   fan(page:string,chunk:number){return this.fans.get(page)?.get(chunk)}
   checkSpan(pages:Page[]|undefined,rows:ContactRow[]){
     const fans=this.spec.fans
@@ -161,9 +177,11 @@ export class Relief{
            fragment<0||n<1||fragment+n>count||before<n||before>count*4||extra<0||extra>before*8+128||
            !Array.isArray(faces)||!Array.isArray(seams)||faces.length+seams.length<1||faces.length+seams.length>before||(total+=extra)>300000)
           throw Error('Invalid relief fan range')
-        // Tiny trim islands can be in the second WSP size band. Only
-        // retire covered faces there. No fan, material swap or new geometry.
-        const trim=fineBand.has(key)
+        // The narrow sidewalk ribbons are interleaved with coarse road
+        // triangles. Other fine-band pages still only retire covered faces.
+        const ribbon=fineBand.has(key)?signedPaving(record):undefined
+        if(ribbon&&(ribbon.size!==seams.length||faces.length||before!==n))throw Error('Invalid paving ribbon')
+        const trim=fineBand.has(key)&&!ribbon
         if(trim&&(faces.length||extra||before!==n))throw Error('Invalid band trim')
         let previous=-1,added=0
         for(const v of faces){
@@ -189,9 +207,16 @@ export class Relief{
         const blocks=this.fans.get(key)!
         if(blocks.has(index))throw Error('Duplicate relief fan block')
         blocks.set(index,record)
-        this.totals.set(key,this.reserve(key)+added)
+        this.totals.set(key,(this.totals.get(key)??0)+added)
       }
     }
+    if(this.spec.entries!==undefined){
+      if(!pages)throw Error('Missing entrance geometry')
+      this.entries=new Entrances(this.spec.entries,pages,rows.filter(r=>stairKind(r[2])))
+      rows=rows.filter(r=>!stairKind(r[2]))
+    }
+    if(this.spec.groundEdges!==undefined)this.groundEdges=new GroundEdges(this.spec.groundEdges,pages,this.edgeData)
+    checkXiyuanGrade(this)
     const banks=rows.filter(r=>vergeKind(r[2])),sources=this.spec.verges??[]
     if(!Array.isArray(sources)||sources.length!==banks.length||sources.length>128)throw Error('Invalid verge contacts')
     for(const [i,r] of banks.entries()){
@@ -316,6 +341,14 @@ export class Relief{
           throw Error('Unbound bank crest')
       }
     }
+    this.entries?.mount(s,d,prior)
+    const edge=this.spec.ruyuanEdge
+    if(edge!==undefined||this.entries?.spec.recipes?.includes(westTerrace)){
+      if(!this.entries||!revision||!Array.isArray(edge)||edge.length!==36||
+        edge.some(v=>!Array.isArray(v)||v.length!==2))throw Error('Incomplete Ruyuan approach')
+      revision=revision.grade.revised(s,edge.map(([p,dy])=>[p,0,dy]),this.entries.heights)
+      this.entryFine=revision.change
+    }
     this.prior=prior
     this.stride=cols
     this.delta=d
@@ -324,15 +357,15 @@ export class Relief{
        protectedRows.some((k,i)=>!Number.isInteger(k)||k<0||k>=t.length/6||
          (i>0&&k<=protectedRows[i-1])||this.at(t[k*6],t[k*6+2])!==0))
       throw Error('Invalid or displaced relief reservation')
-    const trees=this.spec.transplants??[],moved=new Set<number>()
+    const trees=[...this.spec.transplants??[],...this.spec.entries?.trees??[]],moved=new Set<number>()
     if(!Array.isArray(trees)||trees.length>256)throw Error('Invalid street planting')
     for(const m of trees){
-      if(!m||!this.spec.graded?.some(p=>p.asset===m.asset&&p.sha256===m.sha256)||
+      if(!m||!('kind' in m?this.entries?.sites.has(m.kind):this.spec.graded?.some(p=>p.asset===m.asset&&p.sha256===m.sha256))||
          !Array.isArray(m.before)||m.before.length!==3||!Array.isArray(m.target)||m.target.length!==2||
          ![m.tree,...m.before,...m.target].every(Number.isSafeInteger)||m.tree<0||m.tree>=t.length/6||m.tree>=s.shape.trees||
          moved.has(m.tree)||protectedRows.includes(m.tree)||
          m.before.some((cm,j)=>Math.abs(t[6*m.tree+j]*100-cm)>.011)||
-         Math.hypot(m.before[0]-m.target[0],m.before[2]-m.target[1])>250)
+         Math.hypot(m.before[0]-m.target[0],m.before[2]-m.target[1])>('kind' in m?500:250))
         throw Error('Stale street planting')
       const [a,b]=m.target.map(v=>v*.01),k=Math.floor((a-x)/step)+Math.floor((b-z)/step)*(cols-1)
       if(!s.inBounds(a,b,step)||s.omitted(k)||s.isWet(a,b)||
@@ -351,14 +384,17 @@ export class Relief{
     for(const [k,dy] of prior)grid[k]+=dy
     if(revision)road!.grade=revision.grade
     for(let k=0;k<roots.length;k+=2)t[roots[k]]+=roots[k+1]
-    for(const {tree,target} of trees){
-      const i=tree*6
+    for(const move of trees){
+      const {tree,target}=move,i=tree*6
       t[i]=target[0]*.01;t[i+2]=target[1]*.01
-      t[i+1]=s.height(t[i],t[i+2])
+      const ground=s.height(t[i],t[i+2]),bed='kind' in move?move.planter:undefined
+      const top=bed?bed.y*.001:ground
+      if(top<ground||top-ground>1.2)throw Error('Planter detached from terrain')
+      t[i+1]=top
     }
   }
 
-  at(x:number,z:number,mode:'all'|'banks'|'survey'|'terraces'='all'){
+  at(x:number,z:number,mode:'all'|'banks'|'survey'|'terraces'|'entries'='all'){
     const d=this.delta,c=this.stride
     if(!d)return 0
     const [ox,oz,,rows,step]=this.spec.frame
@@ -366,12 +402,18 @@ export class Relief{
     if(px<0||pz<0||px>=c-1||pz>=rows-1)return 0
     const i=px|0,j=pz|0,u=px-i,v=pz-j,k=j*c+i
     const t=Math.max(0,u+v-1)
+    if(mode==='entries'){
+      const at=this.entries?.heights
+      if(!at)return 0
+      const a=at.get(k)??0,b=at.get(k+1)??0,e=at.get(k+c)??0,f=at.get(k+c+1)??0
+      return (a+(b-a)*u+(e-a)*v+t*(a-b-e+f)+(this.entryFine?.offset(k,u,v)??0))*.01
+    }
     const turn=mode==='banks'||mode==='terraces'?0:d[k]+(d[k+1]-d[k])*u+(d[k+c]-d[k])*v+t*(d[k]-d[k+1]-d[k+c]+d[k+c+1])
     if(mode==='survey'||!this.prior.size)return turn*.01
     const prior=mode==='terraces'?this.courts?.coarse:this.prior
     if(!prior)return 0
     const a=prior.get(k)??0,b=prior.get(k+1)??0,e=prior.get(k+c)??0,f=prior.get(k+c+1)??0
-    const road=mode==='terraces'?0:this.street?.offset(k,u,v)??0
+    const road=mode==='terraces'?0:(this.street?.offset(k,u,v)??0)+(this.entryFine?.offset(k,u,v)??0)
     return (turn+a+(b-a)*u+(e-a)*v+t*(a-b-e+f)+road+(this.courts?.fine.offset(k,u,v)??0))*.01
   }
 
@@ -393,7 +435,7 @@ export class Relief{
         if(!dy)continue
         // Honour the final grade even for an open fan or a material seam.
         // Historical terrain is not a licence to snap an elevated planter.
-        const ground=s.height(u,v)-.005
+        const ground=s.height(u,v,s.grid,this.entries?.heights)-.005
         const old=y+q*p[i+1]+dy
         const next=Math.round(((Math.abs(ground-old)<.62?ground:old)-y)/q)
         if(next< -32768||next>32767)throw Error('Relief outside page frame')

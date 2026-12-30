@@ -1,0 +1,110 @@
+﻿/* Nine short objective controls use the same positions on every camera. */
+#hud.campusField>header .scores{left:48%;gap:11px}
+#hud.campusField #chips{display:flex;gap:4px;padding:0}
+#hud.campusField #chips button{
+ position:relative;transform:none;width:22px;height:23px;border-radius:3px;
+ border-color:currentColor;background:#0c1a22;isolation:isolate
+}
+#hud.campusField #chips button:before{
+ content:"";position:absolute;inset:0 auto 0 0;width:var(--claim,0);border-radius:2px;
+ background:currentColor;opacity:.2;z-index:-1
+}
+#hud.campusField #chips button.focus{background:#5b4829;outline:1px solid #ffffffa8;outline-offset:2px}
+#hud.campusField #chips button.contested{background:repeating-linear-gradient(125deg,#362a1e 0 3px,#6e5435 3px 6px)}
+#hud.campusField #chips button:hover{background:#355265;opacity:1}
+#hud.campusField #chips b{transform:none;font:700 13px Consolas,monospace}
+#hud.campusField #objective{overflow:hidden;text-overflow:ellipsis}
+#hud.campusField #tac.big .head small{font:12px Consolas,"Microsoft YaHei";color:#cce2e9}
+#hud.campusField #tac.big{background:#07151df5}
+@media(min-width:1550px){
+ #hud.campusField>header .scores{left:50%}
+}
+@media(max-width:1280px){
+ #hud.campusField>header .scores{left:45%}
+ #hud.campusField>header .score small{display:none}
+ #hud.campusField #chips button{width:20px;height:21px}
+ #hud.campusField #mission{max-width:290px}
+}
+@media(max-width:1150px){
+ #hud.campusField>header .scores{left:44%;gap:8px}
+ #hud.campusField #mission{max-width:248px}
+}
+@media(max-width:1060px){
+ #hud.campusField>header .scores{left:43%}
+ #hud.campusField>header #identity .muted{display:none}
+ #hud.campusField #chips button{width:18px}
+ #hud.campusField #chips{gap:3px}
+}
+@media(max-width:1000px){
+ #hud.campusField>header .scores{left:36%}
+ #hud.campusField>header #identity .brand{display:none}
+ #hud.campusField #mission{max-width:230px}
+}
+@media(max-width:875px){
+ #hud.campusField>header .scores{left:29%}
+ #hud.campusField #mission{max-width:211px}
+ #hud.campusField #chips button{width:17px;height:19px}
+}
+@media(max-width:795px){
+ #hud.campusField>header .scores{left:25%;gap:6px}
+ #hud.campusField #chips{gap:2px}
+ #hud.campusField #chips button{width:15px;height:18px}
+ #hud.campusField #chips b{font-size:11px}
+ #hud.campusField #mission{max-width:200px}
+}
+@media(max-width:680px){
+ #hud.campusField #mission{max-width:170px;padding:3px 5px;gap:4px}
+ #hud.campusField #mission:has(#rotation:not([hidden])) #goal{display:none}
+}
+@media(max-width:640px),(max-height:480px){
+ #hud.campusField>header .scores{position:static;transform:none}
+ #hud.campusField #chips button{width:14px}
+}
+@media(max-width:570px){
+ #hud.campusField>header .scores{left:var(--edge);top:83px;position:absolute;display:flex;gap:5px;height:31px;padding:4px 6px}
+ #hud.campusField #mission{max-width:calc(100vw - 241px)}
+ #hud.campusField #chips button{height:19px}
+}
+@media(max-width:432px){
+ #hud.campusField>header .scores{padding:3px 5px;gap:4px}
+ #hud.campusField #mission{max-width:calc(100vw - 216px)}
+ #hud.campusField #chips button{width:13px}
+ #hud.campusField #mission #goal{padding-left:4px}
+}
+@media(max-width:384px){
+ #hud.campusField #chips button{width:12px}
+ #hud.campusField #chips{gap:1px}
+ #hud.campusField #mission{max-width:calc(100vw - 193px)}
+}
+@media(max-width:344px){
+ #hud.campusField>header .scores .score{font-size:10px}
+ #hud.campusField #mission #goal{display:none}
+}
+
+#hud.airCommand :is(#inspect,#dock,#hint){display:none!important}
+#hud.airCommand #tac.big{left:var(--edge);bottom:calc(var(--edge) + 100px)}
+#flightDeck{bottom:var(--edge);left:50%;transform:translateX(-50%);padding:6px 9px 8px;max-width:calc(100vw - 20px);white-space:nowrap}
+.airReadout,.airButtons{display:flex;align-items:center;gap:4px;justify-content:space-between}
+.airReadout{padding:2px 5px 7px;gap:10px}
+#airTitle{color:#a8e9fa;font-size:13px}
+#airStats{color:#d1e1e9;font:12px Consolas,"Microsoft YaHei",sans-serif}
+.airButtons button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:6px 9px}
+.airButtons button.active{color:#061b21;background:#9ce2ec}
+.airButtons button.active kbd{color:inherit}
+#airRoute:not(.active){color:#f7d78a;border-color:#eabe794a}
+@media(max-width:1430px){#hud.campusField .tabs kbd{display:none}}
+@media(max-width:1200px){#hud.campusField .tabs #airToggle span{display:none}}
+@media(max-width:1040px){#hud.airCommand #tac:not(.big){display:none}}
+@media(max-width:745px){#flightDeck kbd{display:none}#hud.campusField .tabs #lab span{display:none}.airButtons button{padding:5px 6px}#hud.airCommand #tac.big{bottom:calc(var(--edge) + 84px)}}
+@media(max-width:490px){#flightDeck{padding:6px;width:calc(100vw - 18px)}.airButtons{gap:1px}.airButtons button{font-size:11px;padding:5px 3px;min-width:0}.airReadout{padding:0 1px 6px}#airTitle,#airStats{font-size:11px}}
+@media(max-width:363px){#airStats{font-size:10px}.airButtons button{padding:5px 1px}#hud.campusField .tabs #lab{display:none}}
+
+#airDrop{background:#69402a;border-color:#da9663;color:#ffe599}
+#airDrop[disabled]{opacity:.74}
+#raidNotice{position:absolute;left:50%;top:calc(var(--top) + 48px);transform:translateX(-50%);white-space:nowrap;pointer-events:none;border:1px solid #e2c58988;background:#18242df5;border-radius:6px;color:#ffe6ad;font-size:13px;font-weight:700;padding:8px 14px}
+#raidNotice.danger{background:#69291ff5;color:#fff1ce}
+#hud.campusField #chips button.raided{border-color:#ff9464;background:#893524;color:#ffdcc1!important}
+#hud.campusField.aimDrop #chips button{outline:1px solid #edbd6a}
+#hud.aimDrop #radar{cursor:crosshair}
+@media(max-width:540px){#hud.airCommand #airFollow{display:none}#raidNotice{top:126px;font-size:11px}}
+@media(max-width:385px){#airDrop{font-size:10px}.airButtons button{padding:5px 1px}}

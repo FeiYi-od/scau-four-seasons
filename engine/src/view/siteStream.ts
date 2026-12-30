@@ -7,6 +7,7 @@ import type {PlacedModel} from '../content/modelRegions'
 import type {Entity} from '../content/schema'
 import type {SiteCut} from '../content/siteCuts'
 import {siteFinish} from './sitePigments'
+import {bayDistance} from '../content/hs2Bays'
 import {distantSite,type DistantSites} from './siteSilhouettes'
 
 export type RegionalSource={entries:PlacedModel[];load:(key:string,signal:AbortSignal)=>Promise<T.Group>}
@@ -181,7 +182,8 @@ export class SiteStream{
   focus(x:number,z:number){
     for(const slot of this.slots){
       const [l,t,r,b]=slot.record.bounds
-      slot.distance=Math.hypot(Math.max(0,l-x,x-r),Math.max(0,t-z,z-b))
+      const distance=Math.hypot(Math.max(0,l-x,x-r),Math.max(0,t-z,z-b))
+      slot.distance=bayDistance(slot.record.asset,x,z,distance)
       if(slot.shell&&!slot.visible){
         const before=slot.shell.visible
         slot.shell.update(slot.distance,false)

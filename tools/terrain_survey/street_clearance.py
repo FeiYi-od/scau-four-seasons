@@ -22,10 +22,15 @@ def graded(part, changes):
         return p
     if changes:
         rows = np.asarray(changes["rows"])
+        if not len(rows):
+            if (not changes.get("weld") or changes["asset"] != "hsporch"
+                or changes["part"] not in ("hsporch-road_mesh-0", "hsporch-entries-mesh")):
+                raise ValueError("unbound empty paving grade")
+            rows = np.empty((0, 5), dtype=np.int64)
         if (
             part.node["name"] != changes["part"]
             or len(xyz) != changes["vertices"]
-            or np.max(abs(xyz[rows[:, 0]] * 1000 - rows[:, 1:4])) > 0.501
+            or np.max(abs(xyz[rows[:, 0]] * 1000 - rows[:, 1:4]), initial=0) > 0.501
         ):
             raise ValueError("different street primitive")
         xyz[rows[:, 0], 1] = rows[:, 4] * 0.001

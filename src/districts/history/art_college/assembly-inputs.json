@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "entry": "campus.py",
+  "ordered": [
+    "geometry.py",
+    "params.py",
+    "interior_geometry.py",
+    "interior_params.py",
+    "campus.py",
+    "inscriptions.json.gz"
+  ]
+}

@@ -4,10 +4,16 @@ The host keeps the long classroom wings (205495146 & 205381523), using this modu
 instead of the three smaller mapped halls. See landmarks/CLOCK.md for references.
 """
 from math import sin,cos,radians,pi,tau,atan2,hypot
-import bpy,sys
+import sys
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parent/'landmarks'))
-import landmarks as lm
+# The entry compiler reads the same flight axes without starting Blender.
+try:
+    import bpy
+except ModuleNotFoundError as exc:
+    if exc.name!='bpy':raise
+else:
+    sys.path.insert(0,str(Path(__file__).resolve().parent/'landmarks'))
+    import landmarks as lm
 GRADE=10.24
 CLOCK=(674.88,-551.95)
 EAB='d080bc9d-e15d-4c0c-8853-130e87b24a51'
@@ -15,6 +21,24 @@ HALLS={205495149:(698.47,-574.47,14.91,14.83,10.38),
        205495154:(732.4,-579.2,15.93,17.81,11.17),
        205495143:(771.81,-587.21,20.44,22.82,12.58)}
 REPLACE_IDS=set(HALLS)|{EAB}
+
+# Both north stairs used to start 1.185 m inside the solid oval. The
+# narrower corner of the centre hall still needs 30 mm of bearing.
+# Blender XY is game X,-Z. Quantise on the common 4 mm / 1 cm lattice.
+STAIR_CM=(50,-2,-82)
+BASE=(2.061,2.746,3.616)
+def stair_axis(src,*,legacy=False):
+    _,_,r,s,_=HALLS[src]
+    angle=1.026
+    x,y=(r-1.185)*cos(angle),(s-1.185)*sin(angle)
+    if legacy or src==205495143:return x,y,pi*.5+angle,0.
+    dx,dz,dy=STAIR_CM
+    return x+dx*.01,y-dy*.01,pi*.5+angle,dz*.01
+
+def stair_posts(base,length):
+    for j in range(5):
+        u=j/4
+        yield u*length,base*(1-u)+.124,.911,.032
 
 def stone():
     m=lm.shader('钟体石材');nodes=m.node_tree.nodes;ln=m.node_tree.links.new
@@ -87,7 +111,7 @@ def room(c,index,src):
     def pt(t,delta,z):return ((r+delta)*cos(t),(s+delta)*sin(t),z)
     def oval(p,profile,m):
         p.sweep([[pt(j*step,d,z) for j in range(n)] for z,d in profile],m)
-    base=(2.061,2.746,3.616)[index]
+    base=BASE[index]
     oval(deck,[(-.24,-.008),(base-.19,-.008),(base-.138,.042),(base,.042)],'水泥')
     oval(deck,[(base,-.039),(base+.033,-.039)],'石英')
     oval(wall,[(base,-3.25),(h-.636,-3.25)],'窗蓝')
@@ -121,14 +145,12 @@ def room(c,index,src):
         m.slab(0,0,3.644,.418,base+.017,base+.309,'白檐')
         m.slab(0,0,3.598,.371,base+.309,base+.579,'灌丛')
     # Stair to the higher service band, descending towards the pedestrian axis.
-    angle=1.026
-    p=deck.local((r-1.185)*cos(angle),(s-1.185)*sin(angle),pi*.5+angle)
+    p=deck.local(*stair_axis(src))
     nstep=round(base/.161);length=nstep*.282
     lm.steps(p,3.834,base+.032,length,nstep,(),'水泥')
     for dx in (-1.91,1.91):
-        for j in range(5):
-            z=base*(1-j/4)+.124
-            p.wire((dx,-j*length/4,z),(dx,-j*length/4,z+.911),.032,'合金')
+        for d,z,hpost,rpost in stair_posts(base,length):
+            p.wire((dx,-d,z),(dx,-d,z+hpost),rpost,'合金')
         p.wire((dx,0,base+1.054),(dx,-length,1.054),.036,'合金')
     for t in (0,pi):
         q=wall.local((r-3.03)*cos(t),0,t+pi*.5)

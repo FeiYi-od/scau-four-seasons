@@ -60,7 +60,7 @@ test('Liuyi • all four aisles connect the track to the upper deck on foot',()=
   }finally{w.dispose()}
 })
 
-const interiors=new Set(['eastlab','huize','ts13','campus.tianhe'])
+const interiors=new Set(['eastlab','huize','ts13','campus.tianhe','campus.songshan'])
 test('7,570 GLB seats stay instanced, only open front row and reachable chairs are registered',()=>{
   const w=new World(campus)
   try{
@@ -138,9 +138,9 @@ test('7,570 GLB seats stay instanced, only open front row and reachable chairs a
     assert.equal(w.seats.near([151.2,.12,517.94]).length,2)
   }finally{w.dispose()}
 })
-test('all 128 interior seats have two-way landings and real support',()=>{
+test('all 197 interior seats have two-way landings and real support',()=>{
   const w=new World(campus),p=w.physics
-  const visited={eastlab:0,huize:0,ts13:0,'campus.tianhe':0},usable={...visited}
+  const visited={eastlab:0,huize:0,ts13:0,'campus.tianhe':0,'campus.songshan':0},usable={...visited}
   try{
     w.advance(16)
     for(const id of w.seats.byKey.keys()){
@@ -176,11 +176,12 @@ test('all 128 interior seats have two-way landings and real support',()=>{
       }
       usable[pack]++
     }
-    assert.deepEqual(visited,{eastlab:47,huize:6,ts13:43,'campus.tianhe':32})
+    assert.deepEqual(visited,{eastlab:47,huize:6,ts13:43,'campus.tianhe':32,'campus.songshan':69})
     assert.equal(usable.eastlab,47)
     assert.equal(usable.huize,6)
     assert.equal(usable.ts13,43)
     assert.equal(usable['campus.tianhe'],32)
+    assert.equal(usable['campus.songshan'],69)
   }finally{w.dispose()}
 })
 test('sit, look in both directions, preserve body heading, stand on safe feet',()=>{

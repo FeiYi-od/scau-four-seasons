@@ -7,6 +7,7 @@ import {traffic} from './encounters'
 import {activities} from './activities'
 import {bodyCue} from './partner'
 import {activityLens} from './activityLens'
+import {exchangePitch} from '../../src/systems/walkFrame'
 import {seatAngle} from './seatAngle'
 import {actorHeight} from '../../src/systems/stance'
 import type {AvatarFrame} from '../../src/view/avatar'
@@ -34,6 +35,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    if(b?.mode==='fixed'&&b.shape==='box')boxes.push([e.id,...e.p,...b.size,b.rotation??e.yaw??0])
  }
  const runtime=await createMovement({w,view,scene:view.scene,renderer:view.renderer,data:surfaceFor(w.def)!,boxes,student})
+ if(w.sand)runtime.game().g.useSand(w.sand.bed)
  view.movementPlayer=runtime.avatar
  view.movementDefault=runtime.portrait
  view.movementMesh=runtime.vehicleMesh
@@ -51,7 +53,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    const a=w.actor,s=runtime.game(),p=s.p
    const q:Vec=[p.x,p.y,p.z]
    const delta:Vec=[p.x-a.p[0],p.y-a.p[1],p.z-a.p[2]]
-   a.p=q;a.yaw=wave(input.yaw+Math.PI);a.pitch=-input.pitch
+   a.p=q;a.yaw=wave(input.yaw+Math.PI);a.pitch=exchangePitch(input.pitch,input.first)
    if(initial||!a.facing)a.facing=face(p.yaw+Math.PI)
    else {a.facing.yaw=wave(p.yaw+Math.PI);a.facing.rate=p.turn}
    a.grounded=p.grounded
@@ -69,11 +71,12 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
  }
  function arrive(keepCamera=false){
    const a=w.actor,s=runtime.game(),p=s.p
+   s.g.sand?.release()
    p.place({x:a.p[0],y:a.p[1],z:a.p[2]});p.last=p.point()
    p.yaw=wave((a.facing?.yaw??a.yaw)+Math.PI)
    input.yaw=wave(a.yaw+Math.PI)
    if(!keepCamera)view.first=false
-   input.first=view.first;input.pitch=-a.pitch
+   input.first=view.first;input.pitch=exchangePitch(a.pitch,view.first)
    p.vx=a.v[0];p.vy=a.v[1];p.vz=a.v[2];p.grounded=a.grounded;p.helmet=a.helmet
    p.low=!!a.stance?.low;p.crouchPhase=a.stance?.phase??0
    s.refresh()
@@ -82,17 +85,14 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
  // anchor or share card. Adopt that pose before writing the first frame.
  if(!courtyard){
    arrive()
-   // Match the campus opening boom. The chase lens looks directly down
-   // that boom, while the campus camera adds its own orbit offset.
    input.distance=view.zoom
-   input.pitch=Math.min(1.14,input.pitch+.205)
  }
  write(true)
  const blend=activityLens(w,view)
  view.movementBlend=blend
  const seatView=seatAngle(w)
  function campusPose(f:AvatarFrame,origin:Vec){
-   view.movementLens=activity.waterLens
+   view.movementLens=activity.followLens
    view.movementSeatView=seatView(view.first||view.reducedMotion)
    runtime.campusFrame(f,origin)
    view.landscape?.focus(w.actor.p,0)
@@ -107,9 +107,9 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    const p=runtime.game().p
    p.stride.reset();p.last=p.point()
  }
- function nativeSeat(){return !!(w.passengerSeat||view.sharedRoom?.playing||w.state.ragdoll)}
+ function nativeSeat(){return !w.movement||!!(w.passengerSeat||view.sharedRoom?.playing||w.state.ragdoll)}
  function combatIntent(){return !!ui?.controls.meleeIntent}
- function campusControl(){return !!(w.passengerSeat||activity.active||combatIntent())}
+ function campusControl(){return !w.movement||!!(w.passengerSeat||activity.active||combatIntent())}
  w.movement={
    transfer:()=>{
      const s=runtime.game(),id=s.vehicleId
@@ -121,9 +121,15 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
        ...(s.mount?.pedals?{crank:-c.crank}:{})}:undefined
    },
    ridingLocal:()=>runtime.game().onBoard,
+   handOverDriver:id=>{
+     const s=runtime.game()
+     if(!s.ride||s.trip||s.rear||s.vehicleId!==id)return false
+     s.ride=false;s.p.sit=0;s.shutting=undefined
+     return runtime.yieldVehicle(id)
+   },
    exitRide:()=>{const s=runtime.game();if(s.trip?s.trip.enter:s.ride)s.interact()},
    yieldVehicle:runtime.yieldVehicle,spillRide:runtime.spillRide,passengerChanged:alignSeat,restored:reset,
-   look(yaw,pitch){input.yaw=wave(yaw+Math.PI);input.pitch=-pitch;input.lastLook=runtime.game().time},
+   look(yaw,pitch){input.yaw=wave(yaw+Math.PI);input.pitch=exchangePitch(pitch,input.first);input.lastLook=runtime.game().time},
    handsBusy:()=>{
    const s=runtime.game()
    return !!(s.onBoard||s.shutting||s.p.climb||s.p.seat)
@@ -155,7 +161,6 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    view.camera.copy(runtime.camera)
    view.camera.updateProjectionMatrix()
    view.camera.updateMatrixWorld()
-   view.landscape?.focus(w.actor.p,0)
  }
  view.movement=render
  let roomBody=false
@@ -174,12 +179,34 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    view.player.root.visible=next
    input.clear();runtime.settle()
  }
+ // Standalone activities using the kernel controller must also own the
+ // camera, rig and keyboard. Reattach before restoring the campus save.
+ const fitted=w.movement
+ view.activityController=borrow=>{
+   w.movement=borrow?undefined:fitted
+   runtime.vehicleVisible(!borrow)
+   present()
+ }
  return {
    attach(hud:HUD,native:Controls){
      ui=hud
      input.bind(native,hud,view,runtime.game,blocked,activity.prompt,campusControl)
    },
    campusInput(){return campusControl()&&!blocked()},
+   // Late-mounted campus fixtures need the same narrow-phase shape in the
+   // fitted motor's static query world. Only publish after a full pose batch.
+   contacts:{
+     add(id:string,shape:Parameters<typeof w.physics.attachSkin>[1]){
+       const g=runtime.game().g,c=g.world.createCollider(shape)
+       g.names.set(c.handle,id)
+       return c
+     },
+     publish(){
+       const g=runtime.game().g
+       g.world.step()
+       g.generation++
+     }
+   },
    overlays(){present();if(blocked())input.clear()}
  }
 }

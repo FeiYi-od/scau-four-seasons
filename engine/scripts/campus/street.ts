@@ -85,6 +85,12 @@ function recycle(source:string,place:Place){
 
 export function buildStreet(){
   const {surface,meta}=compileAtlas('content/campus/atlas.json')
+  // The seat frame belongs to the WSP revision. The walking mesh can
+  // subsequently move under it. Reconstruct its source datum using the
+  // signed pre-entry grid, then check BOTH feet on today's actual levels
+  // (including the high kerbs) in street.test.ts. Never rewrite a saved
+  // slot height because a stone under a shoe was re-surveyed.
+  const prior=surface.layers?.relief?.entries?.heights
   const hall=JSON.parse(readFileSync('content/venues/arena.json','utf8'))
   const {center:[ax,ay,az],size:[dx,dy,dz]}=hall.boxes.find((b:{id:string})=>b.id==='floor')
   const timber=surveyFaces(()=>()=>true,(r,g,b,k)=>k===0&&
@@ -98,7 +104,8 @@ export function buildStreet(){
     const pieces=[...new Set(faces.map(q=>q.source))].sort()
     const render={source:meta.source+':'+where,node:style,pieces}
     const floor=(u:number,v:number,seat:number)=>{
-      const support=surface.levels(u,v).map(q=>q.y)
+      const support=surface.levels(u,v).map(q=>prior&&q.id.startsWith('surface.ground.')
+        ?surface.height(u,v,surface.grid,prior):q.y)
       if(Math.abs(u-ax)<dx/2&&Math.abs(v-az)<dz/2)support.push(ay+dy/2)
       // A support under the seat, never another storey above it.
       return Math.max(...support.filter(h=>h<seat))

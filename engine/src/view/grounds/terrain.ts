@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
 import {garage,holes} from '../../adapters/arenaGarage'
+import {streetTone} from '../../content/landscape'
 import {rainUniforms,type Precipitation} from '../precipitation'
 import {random,type GroundsBox} from './shape'
 import {parkwayShader,trailDistance,shoulder} from './parkway'
@@ -246,7 +247,9 @@ vec3 plaza(vec2 p,out vec3 relief){
   // and the rougher lane paint are filtered by the same footprint.
   float road=max(strip(street,7.25,px),max(hillroad,strip(crossroad,3.26,px)));
   float kerb=max(strip(abs(street)-7.35,.103,px),strip(abs(crossroad)-3.39,.13,px));
-  vec3 asphalt=vec3(.115,.128,.136)*(1.+.31*speck.b+.156*grains.z+.084*patina.b+.12*cloud.w);
+  // This forecourt uses a linear PBR material. Share the dry road tone,
+  // keeping its original lane markings, aggregate and drainage pattern.
+  vec3 asphalt=sRGBTransferEOTF(vec4(${streetTone.map(v=>v.toFixed(7)).join(',')},1.)).rgb*(1.+.31*speck.b+.156*grains.z+.084*patina.b+.12*cloud.w);
   asphalt*=1.-.081*strip(abs(abs(street)-2.56)-.79,.42,.38);
   float side=strip(abs(street)-6.23,1.,px);
   float xroad=1.-smoothstep(4.,5.,abs(crossroad));

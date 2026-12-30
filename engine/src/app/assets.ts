@@ -1,10 +1,12 @@
 import {campusController} from './controller'
+import {stepLibrary,type StepLibrary} from '../systems/clips/locomotion'
 import {readCage} from '../view/atelier/cage'
 import type {LightPage} from '../view/lighting/field'
 import {registerPractical} from '../view/lighting/practicals'
 import {registerArt} from '../view/modelArt'
 import {registerModel} from '../view/modelSource'
-import {ContactLayers,layerFiles,maxLayers} from '../content/contactLayers'
+import {fitWestGate} from '../view/hs2WestGate'
+import {ContactLayers,ContactReader,layerFiles,maxLayers} from '../content/contactLayers'
 import {Finishes} from '../content/finishes'
 import {Cover} from '../content/cover'
 import {SurfaceData,registerSurface,type FileRef} from '../content/surface'
@@ -17,9 +19,9 @@ import {createResources,type Fingerprint} from './resources'
 import {canInflateSite,siteInflate} from './siteInflate'
 import {decodeTransfer,type ContactTransfer} from './contactTransport'
 import {campusMotionFiles,onSite} from '../../next/src/web'
-type Installation={title:string;roomProtocol?:number;mods?:import('../online/packs').Rules;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
+type Installation={architectural?:import('../view/detailPackets').DetailDirectory;courses?:import('../view/grounds/roadCourses').CourseDirectory;title:string;roomProtocol?:number;mods?:import('../online/packs').Rules;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
   practicals?:Record<string,string>;presentation?:Record<string,string>;vehicleDetails?:string[];regions?:ModelRegion[];lighting?:LightPage[];surface?:{contact:string;navigation?:string;cover?:string;finishes?:string;layers?:string[]}}
-type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>;movement?:Record<string,string>}
+type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;atelierSteps?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>;movement?:Record<string,string>}
 declare const __SPATIAL__:boolean,__GLB__:boolean,__MOVEMENT__:boolean
 declare global{interface Window{__wushanContacts?:Promise<boolean>;__packed?:Record<string,string|WorldDef>}}
 
@@ -80,9 +82,10 @@ async function terrain(files:Installation['surface'],world:Promise<WorldDef>){
   if(!files)return
   const extra=files.layers??[]
   if(!Array.isArray(extra)||extra.length>maxLayers||new Set(extra).size!==extra.length)throw Error('附加接触层重复或超限')
-  const [contact,nav,cover,finishes,...raw]=await Promise.all([inflate(files.contact),
+  const reader=new ContactReader()
+  const [contact,nav,cover,finishes,packets]=await Promise.all([inflate(files.contact),
     files.navigation&&inflate(files.navigation),files.cover&&inflate(files.cover),files.finishes&&inflate(files.finishes),
-    ...extra.map(file=>inflate(file))])
+    Promise.all(extra.map(async file=>reader.read(new Uint8Array(await inflate(file)))))])
   const {atlas}=await world
   // Only spatial builds can have this decoder. esbuild inlines the import
   // into the same offline script. An unconditional import retains the
@@ -91,7 +94,7 @@ async function terrain(files:Installation['surface'],world:Promise<WorldDef>){
   return new SurfaceData(new Uint8Array(contact),roads,
     cover?new Cover(new Uint8Array(cover)):undefined,
     finishes&&atlas?new Finishes(new Uint8Array(finishes),{geometry:atlas.geometry.sha256,contact:atlas.contact.sha256}):undefined,
-    raw.length&&atlas?new ContactLayers(atlas,raw.map(data=>new Uint8Array(data))):undefined)
+    packets.length&&atlas?new ContactLayers(atlas,packets):undefined)
 }
 async function readModel(loader:GLTFLoader,key:string,path:string,presentation?:string,signal?:AbortSignal){
   const light=manifest.maps[mapId].practicals?.[key]
@@ -106,6 +109,7 @@ async function readModel(loader:GLTFLoader,key:string,path:string,presentation?:
   signal?.throwIfAborted()
   const glb=await loader.parseAsync(bytes,'')
   registerModel(key,glb,/^models\/ws_[0-9a-f]{24}\.glb\./.test(path))
+  if(key==='westgate')fitWestGate(glb.scene)
   if(display)registerArt(glb.scene,display)
   if(field)try{registerPractical(glb.scene,manifest.files[path].sha256,field)}
   catch(error){console.warn('Model lighting ignored',key,error)}
@@ -153,6 +157,11 @@ export async function assets(){
   const readBody=map.guestBodies?
     (id:string)=>Object.hasOwn(map.guestBodies!,id)?resources.read(map.guestBodies![id]):undefined
     :undefined
-  return {def,body,atelier,models,details,regional,art,readVehicle,...readBody&&{readBody}}
+  const path=gallery&&manifest.atelierSteps
+  let library:Promise<StepLibrary>|undefined
+  const readSteps=path?()=>library??=inflate(path)
+    .then(bytes=>stepLibrary(JSON.parse(new TextDecoder().decode(bytes))))
+    .catch(e=>{library=undefined;throw e}):undefined
+  return {def,body,atelier,models,details,regional,art,readVehicle,...readBody&&{readBody},...readSteps&&{readSteps}}
 }
 export type Assets=Awaited<ReturnType<typeof assets>>

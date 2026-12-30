@@ -3,6 +3,7 @@
 import numpy as np
 from seams import bank,fall
 from landscape import Planting
+from ruyuan_grade import grade_terrace
 
 def planted(item,part,n,ids):
     # Original trees keep their indices. Match each one to the nearest
@@ -26,17 +27,6 @@ def planted(item,part,n,ids):
 def grade_pavilion(x,z,y):
     r=np.hypot(x+357.848,z-453.686)
     return y+np.minimum(0,-11.37-y)*fall((10.4-r)/4.2)
-
-def grade_terrace(x,z,y):
-    # North entrance at Poyang Road, six stepped landings and a long,
-    # lower timber boardwalk. Only cut protrusions, leave the lake bed.
-    dx=x+389-.22*(342-z)
-    level=np.interp(z,[307.5,310,315,320,325,330,335,343,346],
-                    [-6.45,-6.8,-7.14,-7.61,-7.95,-8.38,-8.69,-9.15,-9.4])
-    f=fall((z-303)/5)*fall((349-z)/6)*fall((19-np.abs(dx))/5)
-    y=y+np.minimum(0,level-y)*f
-    f=fall((z-372)/7)*fall((435-z)/6)*fall((x+404)/5)*fall((-373-x)/4)
-    return y+np.minimum(0,-11.46-y)*f
 
 def original(descriptor):
     if isinstance(descriptor,str):return descriptor=='wall-ground'

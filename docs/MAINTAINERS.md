@@ -55,6 +55,16 @@
 
 [五山共建](../.github/workflows/contributions.yml)支持手动复测。按第一父提交比较文件差异，全量检查已登记分区、共建规则和引擎入口。草稿 PR 会跳过高成本检查，转为待审后再看结果。自动流程不渲染整校 Blender 工程。复测未完成、合并冲突和等待授权要单列。
 
+#### 按地点试装已审分支
+
+全量检查之外，可在 **Actions → [五山单点试装](../.github/workflows/site-intake.yml) → Run workflow** 选同仓已审阅的分支。先核对引擎代码、工作流和依赖。任务固定到点击运行时的提交，不能传入 PR、Fork 地址、文件路径或命令。核对运行页的 SHA 与已审版本，遇到更新重新审阅。普通 PR 和合并队列不会触发这个任务。
+
+1. 资产选 `asset` 并填已装配的资产 ID，如 `eastapproach`。旅行点选 `at` 并填落点 ID，如 `campus.liuyi`。每次只查一处。要指定坐标框、原始 GLB 或实走路线，用本地 [intake.py](../engine/scripts/inspection/sitefit/intake.py)。
+2. 下载保留 3 天的 `site-intake-…` 工件，解压后在目录内运行 `sha256sum -c SHA256SUMS`（macOS 用 `shasum -a 256 -c SHA256SUMS`）。`COMMIT` 和 `TARGET` 对应本次提交与选点。读 `README.md`，用浏览器打开 `trial/index.html` 查局部高度和相邻航拍图。沿 `roads.json` 复核接点的来源、层级和失败原因。
+3. 在另一已审版的 `engine/` 执行 `python3 -IB scripts/inspection/sitefit/intake.py /新输出目录 --asset eastapproach --against /已解压的工件目录`。保留原目录结构和 `trial/world.field`。这份工件可比较接点、地块、落点和两次实际覆盖交集的画面与高度。若范围发生移动，另查交集外的旧址与新址。
+
+试装只反映该提交已装配的地图。只有建模脚本变化时仍会看到旧件。接点判定是静态线索，合入前仍要双向实走并复核画面。此任务不部署站点，也不替代常规地形和新旧版检查。
+
 #### 分区结果怎么看
 
 - 教三 `history/jiaosan`、华山 12、13 栋 `huashan/dorm_12_13`、泰山 13 栋精装 `taishan/shop_super62` 已在 [分区检查脚本](../tools/ci/check_districts.py) 的 `NESTED_MANUAL` 中登记。CI 没有 Blender，摘要会把这些模块列为「需人工」。例如，`shop_test.py` 没有读取泰山 13 栋的精装模型，仍需用 Blender 运行 `shop_verify.py` 或 `facade78/assemble.py`。
@@ -121,7 +131,18 @@ python3 -I tools/ci/terrain.py world
 
 ## 官网容量与旧资源
 
-**投稿时先区分两种增长。** `python3 -I tools/ci/review.py --staged` 或共建摘要按 Git 中的模型和媒体文件统计净变化，同一内容改名不算新增副本。复制件先查[美术库](../engine/docs/campus-art.md)，核实来源、许可、依赖和实例变换后再共用。手工母件与新增离线包优先放在[固定版本的 Release](../tools/release/USAGE.md)，留下校验值和导入说明。官网保留仍在使用的下载地址。
+**投稿时先区分两种增长。** `python3 -I tools/ci/review.py --staged` 或共建摘要按 Git 中的模型和媒体文件统计净变化，同一内容改名不算新增副本。复制件先查[美术库](../engine/docs/campus-art.md)，核实来源、许可、依赖和实例变换后再共用。手工母件与新增离线包优先放在[固定版本的 Release](../tools/release/USAGE.md)，留下校验值和导入说明。官网保留运行文件、署名和下载入口。历史下载和独立母件放 Releases。
+
+**官网只引导到当前游戏。** 发布链接用 `play.html#地点` 或 `play.html#apps/应用标识`，不把构建号拼进网址。模型、脚本和应用仍按内容寻址，保留上版与缓存宽限期，验收后按实际发布提交更新运行锁。手机端从应用空间验证目录、安装和退出，目录中的共享依赖不用单独提供安装入口。
+
+**下载包先验后迁。** 只把已获准公开的文件传到对应项目 Release，明确版本、下载方式、来源和 SHA-256。历史版本关闭 Latest。发布后从公开链接重新下载并核对字节、包内可读性、恢复路径和在用引用，再从官网副本按清单移除。保留旧浏览器入口，脚本和文档改用 Release 附件直链。不要给 ZIP 路径写一个假压缩包。官网容量检查和引擎 CI 会拦住新增的独立下载包、历史站点和 Blender 母件，游戏使用的带指纹动作来源包及历史小入口除外。旧版网页保留在 Git 历史中，不改写分支。
+
+复核[五山来信下载档案](https://github.com/KevinYoung-Kw/scau-wushan/releases/tag/wushan-letters-downloads)时，使用带历史提交的 Pages 仓库。校验器只读指定提交，以原始路径逐份核对下载包和网页资料。需要重做时用 `--pack 新目录` 代替 `--verify`，不改线上附件。
+
+~~~sh
+gh release download wushan-letters-downloads -R KevinYoung-Kw/scau-wushan -D ../letters
+python3 -IB tools/release/letters.py --pages ../scau-pages --verify ../letters
+~~~
 
 **试装后看整站。** 引擎检查只取官网文件表，把候选目录和本次生成的美术库按网址覆盖，未覆盖的旧文件继续占空间。改了内容指纹，新旧地址会同时计入。只更新了源模型、未装入引擎时，网站增量可能为零。文件表取不到或被截断时只显示候选大小。站点发布体积、Git 历史、玩家首屏流量分别核算。
 
@@ -136,11 +157,17 @@ python3 -I tools/gamekit/capacity.py --site ../scau-pages --check
 
 要给作者一份可离线试算的模型清单，在干净的官网副本上运行 `python3 -I tools/release/model_budget.py --pages ../scau-pages --out ../模型入库试算.html`。把生成的单文件发给共建者即可，包含本次容量和静态件指纹。选入本地 `.glb` 或 `.glb.gz` 后，页面按原始 GLB 核对重复，分别显示全部另存和共用相同文件的开销。模型不会上传。统计只覆盖美术库的静态模型，完全相同才能按整件复用。真实接入还要考虑材质、权限、衍生数据和场景身份。网页快照随发布刷新，生成物不放进仓库或官网。
 
+**地图和联机包。** `--contact-wire` 正式网页只发布一份 `maps/campus.<世界版本前缀>.<压缩内容指纹>.json.gz`。读取器先核对文件长度、摘要，再解压同一份地图定义。旧 `.json` 站点和离线 HTML 沿用原格式。不要把两种传输格式当成两个世界。用 `python3 -IB tools/gamekit/test_capacity.py` 检查两种入口、离线缓存和扩展包重装。按完整站点试算，给下一次更新留出余量。
+
 **旧资源单独复核。** 从最新、干净且历史完整的 `gh-pages` 副本开始。工具按游戏、出发点和两种图册入口分别保留当前与上一组不同资源、被替换未满 24 小时的版本及 `game/runtime.lock.json` 固定版。如需保留更早的回退点，两次命令都加 `--keep 完整提交号`。仅列出曾被清单声明、指纹仍匹配且未发现其他在用引用的受管文件。固定下载、历史存档、来源不明的文件另行人工复核。
 
 ~~~sh
 python3 -I tools/gamekit/retire.py --pages ../scau-pages --plan ../expiry.json
 ~~~
+
+仅更新游戏时，生成清单和暂存两步都可加 `--play-only`。它只复核 `play.html` 历史清单里的受管文件，保留出发点和美术库的全部历史预览。回退点、24 小时保护期、指纹及其他入口的引用检查仍然生效。两步选择的范围必须一致。
+
+如需官网只保留一份引擎脚本，在新版和房间服务通过公网实测、更新运行版锁并等旧入口的 HTTP 缓存到期后，再单独用 `--latest-engine` 生成和复核清单。此选项只针对已发布过的 `engine.<指纹>.js`，不等脚本的常规 24 小时保留期。每一项先从对应的 Pages 历史提交回读并验证完整 SHA-256。当前入口、固定版本、额外指定的 `--keep` 及其他页面仍引用的脚本均保留。地图、模型、存档和下载不在这份清单中。回退时从清单里的 `lastSeen` 一起恢复同版入口、脚本与资源，避免只回退 HTML。
 
 只核准过期引擎脚本时，生成清单和暂存两步都加 `--engines-only`。此时只检查有历史清单和完整指纹的旧 `engine.*.js`。保留版本的脚本、引用仍在的文件、地图、图册、模型和下载包均留在原处。
 
@@ -169,6 +196,8 @@ npm --prefix engine run check:campus
 ~~~
 
 发布后把 `BASE` 设为已发布的 `play.html` 网址再跑一次。可设 `EXPECT_SCRIPT=engine.<指纹>.js` 核对实际下载的脚本。测试使用默认网址和键盘、触屏输入，覆盖抓沿、悬挂、上顶、驾车、离车及 `?movement=0` 回退。房间另用两名玩家验证同乘、下车、双打和足球。
+
+发布前用 `python3 -IB tools/gamekit/campus_release.py _site --previous ../scau-pages` 核对实际入口。换路或移动传送点也可能改变存档校验值。新版须保留上一版及其已支持的所有来源，再用旧站真实导出的存档检查人物、物品和位置。
 
 ### 提交步骤
 

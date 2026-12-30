@@ -9,6 +9,7 @@ import type {Foley} from './foley'
 import {onSite} from './web'
 import {clamp} from './ground'
 import {followInput} from './lens'
+import {exchangePitch} from '../../src/systems/walkFrame'
 import {site} from './court'
 import {motionHz} from './presentation'
 
@@ -20,12 +21,16 @@ export class Controls{
  private native?:CampusInput
  private brake=false
  private muted=false
+ private freeLook=()=>false
+ private canAim=()=>false
  private read?:()=>Game
  constructor(private audio:Foley){}
  clear(){this.action=[];this.brake=false}
  bind(native:CampusInput,hud:HUD,view:View,game:()=>Game,blocked:()=>boolean,activity=(_pickup=false)=>false,campus=()=>false){
    this.native=native;this.read=game;view.zoom=this.distance
+   this.canAim=()=>view.w?.tetherReady
    if(onSite)this.audio.library=hud.sound.library
+   this.freeLook=()=>!!(view.phoneLens||view.phone||view.suspended||view.transit?.active)
    const unlock=()=>this.audio.unlock()
    window.addEventListener('keydown',unlock,{capture:true})
    window.addEventListener('pointerdown',unlock,{capture:true})
@@ -33,6 +38,13 @@ export class Controls{
    const shared=()=>!!hud.roomRide?.()
    const roomUse=()=>!!native.onRoomRide?.()
    const roomDriver=()=>!!view.w?.guestFleet
+   // Mouse motion belongs to the displayed frame. Waiting for a 60 Hz
+   // motor tick stacks two or more turns on high refresh displays.
+   native.onMovementLook=(dx,dy)=>{
+     if(blocked()||campus()||this.freeLook())return false
+     this.turn(game(),dx,dy)
+     return true
+   }
    native.onMovementKey=code=>{
      if(blocked())return false
      const s=game()
@@ -40,7 +52,9 @@ export class Controls{
      // be assigned by the server, before any local passenger shortcut.
      if((code==='KeyF'||code==='KeyE'&&shared())&&roomUse())return true
      if(campus()||(['KeyE','KeyF','KeyG','KeyR','KeyB','KeyY','KeyX'].includes(code)&&activity(code==='KeyG')))return false
-     const common:Record<string,string>={KeyE:'use',KeyF:roomDriver()?'use':'rear',KeyB:'horn',KeyN:'low',
+     const rear=code==='KeyF'&&!roomDriver()&&!s.onBoard&&
+       (native.usingPad||native.keys.has('ShiftLeft')||native.keys.has('ShiftRight'))&&s.prompt().passenger
+     const common:Record<string,string>={KeyE:'use',KeyF:rear?'rear':'use',KeyB:'horn',KeyN:'low',
        KeyX:s.nearDoor!==undefined?'close':'cancel',Space:'jump',KeyY:'seat',KeyG:'lights'}
      const action=common[code]
      if(action==='horn'&&(!s.ride||s.rear))return false
@@ -59,11 +73,26 @@ export class Controls{
      }
      original(id)
    }
-   hud.movement=()=>blocked()||shared()||activity()?undefined:this.describe(game(),roomDriver())
+   hud.movement=()=>{
+     if(blocked()||shared()||activity())return
+     const s=game(),frame=this.describe(s,roomDriver())
+     if(view.w?.convoy&&s.vehicleId&&s.ride&&!s.rear&&!s.trip){
+       const act=frame.act
+       frame.actions.push({id:'toggleTow',key:'T',icon:'cart',label:'接桶'})
+       frame.act=(id,down)=>{
+         if(id==='toggleTow'){if(down)original(id)}
+         else act(id,down)
+       }
+     }
+     return frame
+   }
    this.sync=()=>{
      this.behind=view.lookBehind
      if(this.first!==view.first){
-       this.first=view.first;this.pitch=this.first?.06:.205;this.lastLook=-10
+       // C changes the eye, not the aim. Preserve even a custom up/down
+       // look when returning from the other view or a film shot.
+       this.pitch=exchangePitch(exchangePitch(this.pitch,this.first),view.first)
+       this.first=view.first
      }
      if(this.muted===hud.sound.enabled)this.audio.mute(this.muted=!hud.sound.enabled)
    }
@@ -101,14 +130,14 @@ export class Controls{
    const {label:hint,boarding,passenger,cycle}=s.prompt()
    const kind=s.parked?.kind??s.mount?.kind
    const icon=kind==='bus'?'bus':kind==='bike'||kind==='board'?'bike':kind==='cart'||kind==='trike'?'cart':'car'
-   if(hint)actions.push({id:'use',key:'E',icon:car?'leave':boarding?icon:'ride',label:hint,context:hint!=='取消'&&(!s.ride||Math.abs(s.car.speed)<.2)})
+   if(hint)actions.push({id:'use',key:car||boarding?'F':'E',icon:car?'leave':boarding?icon:'ride',label:hint,context:hint!=='取消'&&(!s.ride||Math.abs(s.car.speed)<.2)})
    if(s.ride&&!s.trip){
      if(!s.rear){
        actions.push({id:'brake',key:'空格',icon:'brake',label:'刹车',hold:true},
          {id:'horn',key:'B',icon:'bell',label:'鸣笛'},{id:'lights',key:'G',icon:'day',label:'车灯'})
      }
    }else if(!car){
-     if(passenger&&!sharedDriver)actions.push({id:'rear',key:'F',icon:'bench',label:passenger})
+     if(passenger&&!sharedDriver)actions.push({id:'rear',key:'Shift+F',icon:'bench',label:passenger})
      if(cycle&&(!sharedDriver||!passenger))actions.push({id:'seat',key:'Y',icon:'switch',label:'换座'})
      if(s.nearDoor!==undefined)actions.push({id:'close',key:'X',icon:'door',label:'关门'})
      if(!s.shutting){
@@ -118,13 +147,19 @@ export class Controls{
    }
    return {actions,boarding,speed:s.ride?s.car.speed:undefined,vehicle:s.ride?s.mount?.name??'So7':undefined,act:this.act}
  }
+ private turn(game:Game,dx:number,dy:number){
+   this.yaw-=dx
+   // Both lenses use the same world aim, including rooftop tethers.
+   const gaze=exchangePitch(this.pitch,this.first)-dy
+   const upper=this.canAim()&&!game.onBoard?1.12:.74
+   this.pitch=exchangePitch(clamp(gaze,-1.25,upper),this.first)
+   this.lastLook=game.time
+ }
  input(game:Game):Input{
    this.clock=game.time
    const n=this.native
    const sample=n?.motionSample(game.ride&&!game.rear,1/motionHz)
-   if(sample&&(sample.dx||sample.dy)){
-     this.yaw-=sample.dx;this.pitch=clamp(this.pitch+sample.dy,-.6,1.14);this.lastLook=game.time
-   }
+   if(sample&&(sample.dx||sample.dy))this.turn(game,sample.dx,sample.dy)
    if(sample)this.distance=sample.zoom
    const key=(...v:string[])=>Number(v.some(k=>n?.keys.has(k)))
    const x=sample?.x??0,y=sample?.y??0
@@ -136,5 +171,5 @@ export class Controls{
    return {...(guide??{left:clamp(left,-1,1),move:clamp(move,-1,1),brake}),
      run:!!sample?.run||Math.hypot(x,y)>.79||!!key('ShiftLeft','ShiftRight'),yaw:this.yaw,actions}
  }
- ui(game:Game,dt:number){this.sync();followInput(this,game,dt)}
+ ui(game:Game,dt:number){this.sync();if(!this.freeLook())followInput(this,game,dt)}
 }

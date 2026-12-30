@@ -3,6 +3,7 @@
 // cell. Only the contact stream and offline height lookup need this detail.
 // An edge owner is shared by adjacent cells, including across tile seams.
 import type {SurfaceData} from './surface'
+import {ruyuanCorners} from './ruyuanRoad'
 import type {StreetAccess} from './reliefAccess'
 export const divisions=4
 export type Refinement=[sample:number,delta:number]
@@ -16,9 +17,11 @@ export class RoadRefinement{
   private readonly cols:number
   private readonly step:number
   private readonly tile:number
-  constructor(data:SurfaceData,rows:Refinement[]){
+  private preEntry?:{omit:ReadonlyMap<number,number>;cells:ReadonlySet<number>}
+  constructor(data:SurfaceData,rows:Refinement[],omit?:ReadonlyMap<number,number>){
     const {cols,shape}=data,span=shape.tile/shape.step
     this.cols=cols;this.tile=shape.tile;this.step=shape.step
+    const reclaimed=omit&&ruyuanCorners(data,rows,omit)
     const claimed=new Set(data.layers?.cuts?.sites.flatMap(site=>site.grid.map(([k])=>k)))
     const replaced=new Set(data.layers?.cuts?.sites.flatMap(site=>site.survey?.grid?.map(([k])=>k)??[]))
     const width=(cols-1)*divisions+1,height=(data.rows-1)*divisions+1
@@ -46,7 +49,7 @@ export class RoadRefinement{
         let patch=this.cells.get(k)
         if(!patch){
           for(const q of [k,k+1,k+cols,k+cols+1])
-            if(claimed.has(q))throw Error('Conflicting road subdivision '+q)
+            if(claimed.has(q)&&!reclaimed?.has(q))throw Error('Conflicting road subdivision '+q)
           patch=new Int16Array(stride*stride)
           this.cells.set(k,patch)
           this.tiles.add(Math.floor(i/span)*span+Math.floor(j/span)*span*cols)
@@ -58,7 +61,7 @@ export class RoadRefinement{
   /** Share the exact subdivision rules with the main bed. Never write into
    * a parent patch while validating a relief layer. Verify both owners of
    * an edge, including those referenced by different streamed tiles. */
-  revised(data:SurfaceData,rows:AmendedSample[]){
+  revised(data:SurfaceData,rows:AmendedSample[],omit?:ReadonlyMap<number,number>){
     if(!Array.isArray(rows)||!rows.length||rows.length>8192)throw Error('Invalid street detail')
     const width=(data.cols-1)*divisions+1
     const differences:Refinement[]=[]
@@ -69,7 +72,7 @@ export class RoadRefinement{
       differences.push([row[0],row[2]-row[1]])
     }
     // Constructor also checks omissions, water, bounds, order and owners.
-    const change=new RoadRefinement(data,differences)
+    const change=new RoadRefinement(data,differences,omit)
     for(const [key,old,level] of rows){
       const x=key%width,z=Math.floor(key/width),u=x%divisions,v=z%divisions
       for(const m of u?[u]:[0,divisions])for(const n of v?[v]:[0,divisions]){
@@ -83,12 +86,17 @@ export class RoadRefinement{
     grade.tiles=new Set([...this.tiles,...change.tiles])
     for(const [k,d] of change.cells){
       const prior=this.cells.get(k)
+      if(omit&&prior)throw Error('Road detail already present under Ruyuan')
       grade.cells.set(k,prior?d.map((v,i)=>v+prior[i]):d.slice())
     }
+    // The district owned these four cells outright. Their original
+    // sub-grid was empty. Keep just the keys for pre-entry rendering.
+    if(omit)grade.preEntry={omit,cells:new Set(change.cells.keys())}
     return {grade,change}
   }
 
-  offset(k:number,u:number,v:number){
+  offset(k:number,u:number,v:number,without?:ReadonlyMap<number,number>):number{
+    if(without&&this.preEntry?.omit===without&&this.preEntry.cells.has(k))return 0
     const p=this.cells.get(k)
     if(!p)return 0
     const x=u*divisions,z=v*divisions,i=Math.min(x|0,divisions-1),j=Math.min(z|0,divisions-1)

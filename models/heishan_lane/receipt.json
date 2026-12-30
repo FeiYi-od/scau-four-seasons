@@ -1,0 +1,318 @@
+{
+  "name": "黑山 12 栋南侧背巷",
+  "blender": "5.2.2 LTS",
+  "installed": false,
+  "scope": "独立原型、R74.4 取件和 R74.4 整校试装副本分开检查，未导出到运行时。",
+  "originalAudit": {
+    "NQ-007": {
+      "schema": 1,
+      "site": "NQ-007",
+      "source": {
+        "file": "Wushan-R74.4.blend",
+        "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+        "bytes": 3756618205
+      },
+      "edited": {
+        "file": "site.blend",
+        "sha256": "0ff12398b85327ad80d0dbf02cd2154ad3fd9e765e8df8224d08f190bf6a81fe",
+        "bytes": 1471203
+      },
+      "manifestSha256": "cfac78726a9a3574de0c412d310b571aa93d2ecafc38e3c51cce737c5a70fba5",
+      "issues": [],
+      "changes": [],
+      "ok": true,
+      "summary": {
+        "editable": 3,
+        "references": 19,
+        "dependencies": 0,
+        "changed": 0,
+        "info": 0,
+        "warning": 0,
+        "error": 0
+      },
+      "margin_m": 26.0
+    },
+    "NQ-006": {
+      "schema": 1,
+      "site": "NQ-006",
+      "source": {
+        "file": "Wushan-R74.4.blend",
+        "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+        "bytes": 3756618205
+      },
+      "edited": {
+        "file": "site.blend",
+        "sha256": "ee2447123645c65730a6d51918940ca6f7c30ba72143acf3e2f6e4cdb87af5f1",
+        "bytes": 1680741
+      },
+      "manifestSha256": "4e7447e27e483a2b4741bd03f1791c731f9033cff628296bc0f25662145ed560",
+      "issues": [],
+      "changes": [],
+      "ok": true,
+      "summary": {
+        "editable": 3,
+        "references": 19,
+        "dependencies": 0,
+        "changed": 0,
+        "info": 0,
+        "warning": 0,
+        "error": 0
+      },
+      "margin_m": 26.0
+    }
+  },
+  "builds": [
+    {
+      "scene": "黑山 12 栋南侧背巷 · 临巷片段",
+      "frame": "local",
+      "objects": 10165,
+      "meshes": 232,
+      "cameras": [
+        "Entry",
+        "Match",
+        "Side",
+        "Turn"
+      ],
+      "materials": 55,
+      "bikes": 368,
+      "intrusions": [],
+      "cornerXY": [
+        3.971,
+        2.75
+      ]
+    },
+    {
+      "scene": "黑山 12 栋南侧背巷 · 临巷片段",
+      "frame": "R74.4 reference",
+      "objects": 10165,
+      "meshes": 232,
+      "cameras": [
+        "Entry",
+        "Match",
+        "Side",
+        "Turn"
+      ],
+      "materials": 55,
+      "bikes": 368,
+      "intrusions": [],
+      "cornerXY": [
+        -227.185,
+        -481.707
+      ]
+    }
+  ],
+  "previews": {
+    "engine": "Cycles OptiX",
+    "resolution": [
+      1600,
+      900
+    ],
+    "samples": 12,
+    "views": [
+      "Match",
+      "Side",
+      "Entry",
+      "Turn"
+    ]
+  },
+  "surface": {
+    "source": "R74.4 terrain74/checked/bed.npy",
+    "units": "m",
+    "eastBollard": 1.233,
+    "endTree": 1.528,
+    "southFooting": 1.5188
+  },
+  "passage": {
+    "localX": [
+      -1.14,
+      1.14
+    ],
+    "localY": [
+      1,
+      53
+    ],
+    "localZ": [
+      0.055,
+      2.1
+    ],
+    "scope": "检查指定车坪及绿化对象的顶点。未覆盖路口石球、门阶、路面、树下转弯或整校碰撞。"
+  },
+  "pending": [
+    "整校游戏烘焙、导航及实走",
+    "独立和实装开间数量均按画面及底本推定，待现场复核"
+  ],
+  "fit": {
+    "plantMoves": [
+      [
+        "全域 · 乔木 2",
+        1714,
+        -236.30836,
+        -491.49756,
+        1.06202
+      ],
+      [
+        "全域 · 乔木 3",
+        704,
+        -251.29408,
+        -492.69266,
+        1.24633
+      ],
+      [
+        "全域 · 林下 0",
+        4081,
+        -250.37833,
+        -492.15363,
+        1.34939
+      ],
+      [
+        "全域 · 林下 0",
+        4082,
+        -251.12637,
+        -494.19809,
+        1.30291
+      ],
+      [
+        "全域 · 林下 0",
+        4083,
+        -251.17638,
+        -491.91922,
+        1.36546
+      ],
+      [
+        "全域 · 林下 0",
+        7896,
+        -236.92418,
+        -491.59561,
+        1.17033
+      ],
+      [
+        "全域 · 林下 0",
+        7897,
+        -236.04202,
+        -490.36346,
+        1.20842
+      ],
+      [
+        "全域 · 林下 1",
+        4027,
+        -250.74585,
+        -494.20279,
+        1.2972
+      ],
+      [
+        "全域 · 林下 1",
+        4028,
+        -252.10916,
+        -491.3981,
+        1.39035
+      ],
+      [
+        "全域 · 林下 2",
+        4052,
+        -251.89334,
+        -492.16342,
+        1.36884
+      ],
+      [
+        "全域 · 林下 2",
+        4053,
+        -252.25787,
+        -492.983,
+        1.35231
+      ],
+      [
+        "全域 · 林下 2",
+        4054,
+        -250.55766,
+        -493.03146,
+        1.32751
+      ],
+      [
+        "全域 · 林下 3",
+        4100,
+        -250.48326,
+        -492.55777,
+        1.33989
+      ],
+      [
+        "全域 · 林下 3",
+        7886,
+        -236.33971,
+        -492.5864,
+        1.12013
+      ]
+    ],
+    "cloudPresent": false,
+    "retiredVertices": 9508,
+    "bays": 8,
+    "bikes": 212,
+    "wheelContacts": 424,
+    "beforeWheelRange": [
+      -0.40068089962005615,
+      0.6828659772872925
+    ],
+    "maxTireGap": 2.51084566116333e-05,
+    "apronLength": 0.171,
+    "apronEnd": 0.29180026054382324,
+    "pathElevations": [
+      0.09514927864074707,
+      0.4092710018157959
+    ],
+    "sampledClearance": 0.0650167465209961,
+    "surfaceSamples": 1590,
+    "parts": 2967
+  },
+  "verifyFit": {
+    "pavementCentres": 10440,
+    "thicknessRangeM": [
+      0.016010761260986328,
+      0.06963995099067688
+    ],
+    "testedReferences": [
+      "参照 校园车行道",
+      "参照 车道缘面",
+      "参照 路侧立缘",
+      "参照 路缘石及慢行带",
+      "参照 R74 · 路缘构造 · 路牙、边沟与排水箅",
+      "参照 R74 · 坡地台基 · 立面至地基",
+      "参照 R74 · 坡地台基 · 压顶与勒脚",
+      "参照 R74 · 建筑外墙 · 水平散水",
+      "参照 R74 · 门廊 · 承托与接地踏步"
+    ],
+    "nearBikePairs": 391,
+    "wheelSamples": 424,
+    "maxWheelErrorM": 0.00042065978050231934,
+    "stepSections": 6,
+    "maxStepM": 0.17100024223327637,
+    "aisleWidthM": 2.2,
+    "obstacles": []
+  },
+  "campusFit": {
+    "scene": "00 · R74.4 五山地形巡看",
+    "sameAsLocalExceptCloudPresent": true,
+    "cloudPresent": true,
+    "originScene": "Wushan-R74.4.blend",
+    "modelScript": "b9e0b4660112df7d5bd96b396be5a3835f83e93f2ca849243d0c079a7f47a96b",
+    "candidate": "510b9153586948cae44a299c32bb285ca5b023139aeb834082e21494faced78a",
+    "source": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11"
+  },
+  "campusReopen": {
+    "source": "Wushan-R74.4.blend",
+    "sourceSha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+    "scene": "00 · R74.4 五山地形巡看",
+    "sourceSceneObjects": 25192,
+    "trialSceneObjects": 29703,
+    "scope": "三处模型同装于整校工作副本。另存后重新读取三处集合与相关地形、建筑、道路、植被点层复验。对象总数仅用于识别本次联合检查。",
+    "measurementsMatch": "verifyFit",
+    "pointPositionsRechecked": 14,
+    "pointToleranceM": 0.0001,
+    "unchangedWorldAndMeshSha256": {
+      "五山地貌 · DSM 滤波与场坪修正": "ceed16705a3ed382615b843e72a1fd4a42bb93044835bcde08a375928ee53464",
+      "校园车行道": "7d4a9eb58686a73b73a9a829da191d74fabfd689fae10303f75ffcf7712a7419",
+      "路缘石及慢行带": "9b74ddeb8f2cbd7464189ba1de06231288f664d0995715197b042f511260985f",
+      "人行道与连通路径": "82bb517652b9980a1e2d45b35b0bca6322f4177975d2a3fee7902fc43e6625e9",
+      "车道缘面": "0e9a566110189e50e459aa5dd77db4a05f5eb8e2f655c0e95bd4db92858e250c",
+      "住宅 ｜ 693376766": "5e9cdde90a7a74e18fffac521403fc3652242c85f8ecee45c182dec3062502e0"
+    }
+  }
+}

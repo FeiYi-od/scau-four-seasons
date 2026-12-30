@@ -64,6 +64,52 @@ export function refineSurface(mesh:T.Mesh,detail:T.BufferGeometry,parents:Uint16
   mesh.geometry=detail
 }
 
+/** Partition the current static index into two disjoint draws. The positions
+ * and face order within each slice stay intact. Build both maps against the
+ * registered GLB before committing, including any prior signed regrading. */
+export function isolateFaces(mesh:T.Mesh,mask:Uint8Array,material:T.Material){
+  const g=mesh.geometry,idx=g.index,p=g.getAttribute('position'),prev=children.get(mesh)
+  if(mesh instanceof T.InstancedMesh||mesh instanceof T.SkinnedMesh||!idx||!p||g.groups.length||
+      idx.count!==mask.length*3||g.drawRange.start||g.drawRange.count<idx.count||
+      Object.keys(g.morphAttributes).length||prev&&(prev.detail!==g||prev.index!==idx||prev.position!==p))
+    throw Error('Invalid static face partition')
+  const orig=origins.get(mesh)
+  if(orig&&!prev&&(orig.index!==idx||orig.position!==p))throw Error('Untracked static source')
+  let n=0
+  for(const bit of mask)if(bit===1)n++;else if(bit!==0)throw Error('Ambiguous surface membership')
+  if(!n)return
+  if(n===mask.length){mesh.material=material;return mesh}
+  const child=new T.Mesh(new T.BufferGeometry(),material)
+  child.name=mesh.name+' · wearing course'
+  child.layers.mask=mesh.layers.mask
+  child.receiveShadow=mesh.receiveShadow;child.castShadow=mesh.castShadow
+  child.frustumCulled=mesh.frustumCulled;child.renderOrder=mesh.renderOrder
+  const parts=[mesh,child].map((part,i)=>{
+    const size=i?n:mask.length-n
+    const parents=new Uint32Array(size)
+    const indices=idx.array instanceof Uint32Array?new Uint32Array(size*3):new Uint16Array(size*3)
+    for(let j=0,t=0;j<mask.length;j++)if(mask[j]===i){
+      parents[t]=prev?prev.parents[j]:j
+      indices[t*3]=idx.getX(j*3)
+      indices[t*3+1]=idx.getX(j*3+1)
+      indices[t*3+2]=idx.getX(j*3+2)
+      t++
+    }
+    const detail=i?part.geometry:new T.BufferGeometry()
+    detail.name=g.name
+    // Vertex buffers stay shared until this streaming region is released.
+    for(const [k,v] of Object.entries(g.attributes))detail.setAttribute(k,v)
+    detail.setIndex(new T.BufferAttribute(indices,1))
+    return {detail,position:p,index:detail.index,parents}
+  })
+  mesh.geometry=parts[0].detail
+  children.set(mesh,parts[0])
+  children.set(child,parts[1])
+  if(orig)origins.set(child,orig)
+  mesh.add(child)
+  return child
+}
+
 const overlays=new WeakMap<T.Mesh,(face:number)=>T.Object3D|undefined>()
 
 /** Legacy sources can add a digest-checked lookup, without embedding
@@ -179,7 +225,7 @@ export function modelHit(def:WorldDef,mesh:T.Mesh,hit:{face:Face;faceIndex?:numb
   const {sha256,path}=asset
   const binding=original.binding??adapters.get(root)?.({...ref,ordinal,position,sha256})
   const changed=index!==mesh.geometry.index&&sourceFaces.get(hit.face)!==mesh
-  const custom=overlay||component||tier?.kind==='detail'||!tier&&original.position!==mesh.geometry.getAttribute('position')
+  const custom=overlay||component||tier?.kind==='detail'||!tier&&(children.has(mesh)||original.position!==mesh.geometry.getAttribute('position'))
   const child=custom&&!overlay&&!instanced&&children.get(mesh)
   let parent:number|undefined
   if(child&&child.position===mesh.geometry.getAttribute('position')&&child.index===child.detail.index){

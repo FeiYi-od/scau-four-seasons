@@ -2,7 +2,12 @@
 // Presentation policy for this export only. No scene-specific coordinates,
 // hidden surfaces or Blender names enter the generic player or simulator.
 import * as T from 'three'
+import {vehicleFoot} from '../systems/riding'
+import type {StockProjection} from '../content/surface'
 import {gradeParts} from '../view/grounds/gradedParts'
+import {joinRoadMarkings} from '../view/grounds/roadMarkings'
+import {fitHuijingPits} from '../view/grounds/huijingPits'
+import {SandView} from '../view/grounds/sand'
 import {humpMesh} from '../content/speedHumps'
 import {registerLayer,type Enclosure} from '../view/layers'
 import {modelOwner} from '../content/modelRegions'
@@ -16,11 +21,14 @@ import exhibits from './exhibits.json'
 import {dressExhibit} from '../view/surfaceExhibits'
 import {dressTrees} from '../view/botany/treeStyles'
 import {gardenFoliage} from '../view/botany/garden'
-import {dressWindows} from '../view/surfaceWindows'
+import {authoredGlass,dressWindows} from '../view/surfaceWindows'
 import windows from './apertures.json'
 import {dressDecks} from '../view/surfaceDecks'
 import stationDecks from './surfaceDecks.json'
 import commons from './commonsDecks.json'
+import streetDecks from './streetDecks.json'
+import {connectAuthoredFinishes} from '../view/authoredFinishes'
+import {connectStreets} from '../view/streetDecks'
 import {orderSurfaces} from '../view/surfaceOrder'
 import {Landscape} from '../view/campus'
 import gateInscription from '../view/gateInscription.json'
@@ -76,15 +84,41 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
   street.model(grounds.root)
   street.bind(grounds.root)
   if(!compact&&!software)indirectGeometry(grounds.root)
-  const stream=w.def.atlas&&w.physics.stream?
-    new Landscape(w.def.atlas,w.physics.stream.data,scene,grounds.grove,sky,compact,software,weather,grounds.noise,street,w.def.entities,
+  // Reproject the low-detail parked shell too. Crossing the detail boundary
+  // must not return a corrected bike to its pre-survey position.
+  const atlas=w.def.atlas
+  const stock=atlas?.stock
+  const projection:StockProjection|undefined=stock&&{...stock,units:stock.units.map(row=>{
+    const [id,,,yaw]=row,bay=w.physics.fleet.fittedBay(id),ride=w.defs.get(id)?.ride
+    if(!bay||!ride)return row
+    const unit:StockProjection['units'][number]=[...row]
+    unit[1]=vehicleFoot(bay.p,ride,yaw,bay.pitch)
+    unit[4]=bay.pitch
+    return unit
+  })}
+  const stream=atlas&&w.physics.stream?
+    new Landscape({...atlas,stock:projection},w.physics.stream.data,scene,grounds.grove,sky,compact,software,weather,grounds.noise,street,w.def.entities,
       {lettering:gateInscription,structures:gateStructure,layers:gateLayers,shells,screen:renderer.domElement}):undefined
   const horizon=stream&&new SiteHorizon(stream.horizon,sky.fog.color,compact,software)
+  const jump=horizon&&w.sand&&new SandView(w.sand.bed,compact||software,horizon.reach,root=>{
+    street.bind(root)
+    horizon.bind(root)
+  })
+  if(jump)scene.add(jump.root)
   const promenade=horizon&&siteVisibility(grounds.root,horizon.reach)
   horizon?.bind(grounds.root)
   partition(grounds.root)
   // Signed material layers use authored vertex indices. Bind lights after
   // these material clones and before any change of the mesh topology.
+  function authored(root:T.Object3D,asset:string){
+    if(!stream)return
+    const hash=w.def.models[asset].sha256
+    // A signed legacy mask already owns its asset. New, unlabelled models
+    // retain all author materials. Never run this on a vehicle or avatar.
+    if(decks[asset as keyof typeof decks]?.sha256===hash||
+       streetDecks[asset as keyof typeof streetDecks]?.sha256===hash)return
+    connectAuthoredFinishes(root,stream.streetMaterial)
+  }
   function building(root:T.Object3D,asset:string){
     const hash=w.def.models[asset].sha256
     if(asset==='eastapproach'){
@@ -101,12 +135,20 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
     if(finish&&!software)tileFinish(root,finish,grounds.noise)
     dressDecks(root,asset,hash,decks,stream?.finishes,grounds.noise)
     if(graded)gradeParts(root,asset,hash,graded)
+    joinRoadMarkings(root,asset,hash,w.def.models)
+    if(asset==='huijinggate')fitHuijingPits(root,hash)
     orderSurfaces(root,asset,hash)
     if(stream)dressTrees(root,asset,hash,stream.grove)
     if(!software){
-      if(stream)dressWindows(root,asset,hash,windows,stream.windowLight,compact,grounds.noise)
-      gardenFoliage(root,weather,compact)
+      if(stream){
+        if(Object.hasOwn(windows,asset))dressWindows(root,asset,hash,windows,stream.windowLight,compact,grounds.noise)
+        else authoredGlass(root,stream.windowLight,compact)
+      }
+      if(gardenFoliage(root,weather,compact))root.userData.gardenLeaves=true
     }
+    // Source-indexed adaptations must see the unsplit primitive first.
+    if(stream)connectStreets(root,asset,hash,commons,streetDecks,stream.streetMaterial)
+    authored(root,asset)
     prepareRegion?.(root,asset)
     if(!software)dressExhibit(root,exhibits[asset as keyof typeof exhibits],hash,compact)
   }
@@ -166,6 +208,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
           !entity.ride&&modelOwner(w.def,entity.view.asset)?.id===entity.id){
         // Only a standalone fixed GLB. A scene with movable children
         // cannot be culled using its bounds at load time.
+        authored(mesh,entity.view.asset)
         const box=new T.Box3().setFromObject(mesh)
         if(!box.isEmpty())fixedModels.set(mesh,box.expandByScalar(1))
       }
@@ -209,6 +252,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
     },
     draw(camera,seconds){
       const eye=camera.position
+      jump?.update(eye)
       for(const room of rooms)room(eye)
       street.update(eye,sky.day)
       exterior?.(camera)

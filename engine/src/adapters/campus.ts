@@ -3,6 +3,7 @@ import {garage as garageSite,garageEntities,garageFleet,flight} from './arenaGar
 import {installLockers,lockerParts} from './arenaLockers'
 import {arenaSeats,arenaParts,arenaInstances} from './arenaSeats'
 import {partReader} from '../content/parts'
+import {routeParcels} from '../content/hs2Route'
 import {gateObjects} from './gate'
 import {existsSync,readFileSync} from 'node:fs'
 import type {Pack,Entity,Vec} from '../content/schema'
@@ -288,6 +289,7 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
   }
   for(const [i,raw] of read(plots).entries()){
     const {id,name,p,label,hits,...row}=raw
+    if(row.area==='huashan')for(const align of routeParcels)align(p,row)
     const entries:string[]=row.inventory.flatMap((uid:string)=>{
       const binding=links.bindings[uid]
       if(!binding||(binding.plot??binding.entity)!==id||binding.outline!==row.key)throw Error('Invalid binding '+uid)
@@ -323,7 +325,12 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
   const gate=gateObjects()
   places.push(...gate.entities)
   Object.assign(records,gate.origins)
-  const atlas:Input={file:catalog,data:{schema:1,id:'campus.world',map:'campus',title:'华南农业大学 · 十区',requires:['arena','campus.fixtures','campus.street'],entities:places,paths},
+  // An independently authored district supplies its own entrances. Declare
+  // those dependencies before resolving plot references, with no second
+  // spawn list or duplicate entry entities in the original survey catalog.
+  const districts=new Set(Object.values(links.bindings as Record<string,{pack?:string}>)
+    .flatMap(b=>b.pack?[b.pack]:[]))
+  const atlas:Input={file:catalog,data:{schema:1,id:'campus.world',map:'campus',title:'华南农业大学 · 十区',requires:['arena','campus.fixtures','campus.street',...districts],entities:places,paths},
     generated:true,origins:records,atlas:'content/campus/atlas.json',fragments:gate.fragments}
   const upgrades='content/campus/checkpoints.json'
   if(existsSync(upgrades))atlas.upgrades=checkpointRules(upgrades,entities.filter(e=>e.tags?.includes('arena.slab')).map(e=>e.id))

@@ -15,8 +15,24 @@ import type {Sky} from './sky'
 import {addCrossings} from './crossings'
 import {alignJoints} from './joints'
 import {Meadow} from './botany/meadow'
-import {courseDetail,laneBatch} from './grounds/lanes'
-import {soilFans} from './grounds/soilFans'
+import {DetailStream} from './detailPackets'
+import {roadCourses,type CourseParts} from './grounds/roadCourses'
+import {hasReturns,returnIndex} from './grounds/returnCourses'
+import {groundCourses,laneBatch} from './grounds/lanes'
+import {poolWalkReserve,soilFans} from './grounds/soilFans'
+import {encloseRims} from './grounds/groundRims'
+import {historyHall} from './historyHall/fit'
+import {adminHall} from './adminHall/fit'
+import {runhuaEaves} from './runhuaEaves'
+import {detailSpans} from './detailSpans'
+import residenceParapets from './residenceParapets.json'
+import libraryScreen from './libraryScreen.json'
+import {libraryStairs} from './libraryStairs'
+import adminLayers from './adminHall/layers.json'
+import {seatInlays} from './grounds/inlays'
+import {seatTurf} from './grounds/xiyuanTurf'
+import {xiyuanCourt} from './grounds/xiyuanCourt'
+import {channelBanks,channelReserve} from './grounds/channel'
 import {eastLabPlinth,plinthReserve} from './grounds/eastLabPlinth'
 import {crossing,spanReserve} from './grounds/terrainSpan'
 import {fitPitch} from './grounds/pitchFit'
@@ -33,9 +49,11 @@ import {type Sprays} from '../adapters/siteSprays'
 import {plantingFor,type SitePlantings} from '../adapters/sitePlantings'
 import type {Precipitation} from './precipitation'
 import {ApronStream} from './aprons'
-import {sportsWsp} from './huashanSportsView'
-import {avenueWsp} from '../content/huashanSetback'
-import {yardGlass} from '../content/xiyuanYard'
+import {lamp as roundaboutLamp} from '../content/hs2East'
+import {gradeFragment} from './grounds/gradeFragment'
+import {bedJiaosanTurf} from './grounds/hs2Turf'
+import {fitSongshan,songshanReserve} from './grounds/songshan'
+import {settleGrade,gradeReserve} from './grounds/gradeJoins'
 import {gradeFurnishings,stairSteel,westFrontages,westTrees} from './xiyuanWest'
 import {surfaceLibrary} from './sitePaint'
 import {vertex,fragment} from './campusMaterials'
@@ -47,13 +65,13 @@ import {FixtureShadows,fixtures} from './fixtureShadows'
 import type {RoadOverlay} from './roadOverlay'
 import {roadSurfaces} from './roads'
 import {GateFit} from './gateFit'
-import {FixtureDistance} from './fixtureDistance'
+import {FixtureDistance,type DistanceSource} from './fixtureDistance'
 import {inscriptions,InscriptionRange,type Inscription,type InscriptionPlan} from './lettering'
 import {Structures,type StructurePlan,type StructurePage} from './structure'
 import {SurfaceLayers,type SurfaceLayerPlan} from './surfaceLayers'
 import {RoadWear} from './roadWear'
 import {shellCorners,type ShellPlan} from './shellPlan'
-import {paneCorners} from './glazing'
+import {paneCorners,layeredCampus} from './glazing'
 import {SiteStream,type RegionalSource} from './siteStream'
 import {SiteBudget} from './siteBudget'
 import {Partitions} from './partitions'
@@ -61,7 +79,7 @@ import {Lintels} from './lintel'
 
 type Chunk={mesh:T.Mesh;course?:boolean;steel?:boolean;box:T.Box3;count:number;distance:number;level:number;shown?:boolean;
   material:number;bytes:number;uploaded?:boolean;foot?:T.BufferGeometry;span?:T.BufferGeometry;approach?:FixtureDistance;title?:InscriptionRange;fixtures?:ReturnType<typeof fixtures>}
-type Entry={row:Page;course?:number[];steel?:number[];approach?:boolean;labels?:Inscription[];structure?:StructurePage[];ordinal:number;reserved:number;actual?:number;box:T.Box3;distance:number;
+type Entry={row:Page;returns?:boolean;companion?:boolean;course?:number[];steel?:number[];approach?:boolean;labels?:Inscription[];structure?:StructurePage[];ordinal:number;reserved:number;actual?:number;box:T.Box3;distance:number;
   resident?:Chunk[];last:number;failures:number;retry:number}
 type Failure={url:string;message:string;blocked:boolean;attempts:number}
 type Label={pending?:Promise<void>;ready:boolean;retry:number;failures:number}
@@ -70,6 +88,7 @@ export class Landscape{
   private readonly stock:StockMask
   private landing?:LandingPages
   private models?:SiteStream
+  private details?:DetailStream
   private sites?:SiteBudget
   installModels(registry:RegionalSource,scene:T.Scene,compact:boolean,software:boolean,
     prepare:(entity:Entity,root:T.Group)=>(eye:T.Vector3,camera:T.PerspectiveCamera)=>void,prime?:(root:T.Group)=>Promise<unknown>){
@@ -92,7 +111,9 @@ export class Landscape{
       const local=new Partitions(software,compact)
       const tables=await local.prepare(root,signal)
       signal.throwIfAborted()
-      await budget.prepare(root,local.stage(root,tables),signal,stands&&!warm)
+      // The custom leaf shader can first enter view on a fast mouse
+      // turn, after the normal arrival pass has skipped hidden cells.
+      await budget.prepare(root,local.stage(root,tables),signal,stands&&!warm||!!root.userData.gardenLeaves)
       return camera=>{show(camera.position,camera);local.update(camera)}
     },compact||software,()=>this.groundRevision++,
       {stage:this.stage,material:this.paints[0],reach:Math.min(this.range[0],this.woods.reach)})
@@ -121,6 +142,13 @@ export class Landscape{
   private readonly shells?:ShellPlan
   private readonly layers?:SurfaceLayers
   private readonly structures?:Structures
+  private readonly hall?:ReturnType<typeof historyHall>
+  private readonly admin?:ReturnType<typeof adminHall>
+  private readonly eaves?:ReturnType<typeof runhuaEaves>
+  private readonly parapets?:ReturnType<typeof detailSpans>
+  private readonly screen?:ReturnType<typeof detailSpans>
+  private readonly courses?:ReturnType<typeof roadCourses>
+  private readonly court?:ReturnType<typeof xiyuanCourt>
   private readonly overlay?:RoadOverlay
   private readonly wear:RoadWear
   private readonly woods:Forest
@@ -134,6 +162,7 @@ export class Landscape{
     this.failure(f,url,error)
     return f.retry===Infinity
   },url=>this.faults.delete(url))
+  aerialOverview=false
   focus(p:[number,number,number],radius:number){
     this.woods.focus.set(p[0],p[1],p[2],radius)
   }
@@ -146,6 +175,7 @@ export class Landscape{
   private readonly colors={sunDir:{value:new T.Vector3()},lightColor:{value:new T.Color()},
     day:{value:1},veil:{value:new T.Vector4()},sunPower:{value:1},cloud:{value:0}}
   private readonly paints:T.ShaderMaterial[]=[]
+  get streetMaterial(){return this.paints[0]}
   private lanes?:T.ShaderMaterial
   private pitchWarm?:(root:T.Object3D)=>void
   private readonly textures=new Map<number,Label>()
@@ -187,8 +217,22 @@ export class Landscape{
     private detail?:{lettering?:InscriptionPlan;structures?:StructurePlan;layers?:SurfaceLayerPlan;shells?:ShellPlan;screen:Pick<HTMLCanvasElement,'height'>}){
     const writing=detail?.lettering&&params.get('inscriptions')!=='0'?inscriptions(atlas.geometry.sha256,detail.lettering):undefined
     if(detail?.shells?.geometry===atlas.geometry.sha256&&params.get('skylineBays')!=='0')this.shells=detail.shells
-    if(detail?.layers&&params.get('surfaceLayers')!=='0')this.layers=new SurfaceLayers(atlas.geometry.sha256,detail.layers)
-    this.overlay=roadSurfaces(atlas,params.get('gateApron')!=='0')
+    if(detail?.layers&&params.get('surfaceLayers')!=='0'){
+      const plan=detail.layers
+      const backings=[...plan.backings]
+      for(const extra of [adminLayers,libraryScreen,libraryStairs])
+        if(extra.geometry===plan.geometry)backings.push(...extra.backings)
+      this.layers=new SurfaceLayers(atlas.geometry.sha256,{...plan,backings})
+    }
+    this.hall=historyHall(atlas.geometry.sha256)
+    this.admin=adminHall(atlas.geometry.sha256)
+    this.eaves=runhuaEaves(atlas.geometry.sha256,contacts.layers)
+    this.parapets=detailSpans(atlas.geometry.sha256,residenceParapets,'宿舍屋面 · 女儿墙压顶')
+    this.screen=detailSpans(atlas.geometry.sha256,libraryScreen,'图书馆总馆 · 南面格栅与窄窗')
+    this.courses=roadCourses(atlas,contacts,manifest.maps[mapId]?.courses,
+      async(path,signal)=>this.landing?.shared(path)??inflate(path,signal))
+    this.court=xiyuanCourt(atlas,contacts)
+    this.overlay=roadSurfaces(atlas,params.get('gateApron')!=='0',contacts)
     if(params.get('gateFit')!=='0')this.gate=new GateFit(atlas.geometry.sha256,atlas,params.get('latheShading')==='0'?undefined:entities)
     if(params.get('fixtureDistance')!=='0')this.approach=this.gate?.distances(atlas,entities)
     this.stock=new StockMask(atlas.stock,atlas.geometry.sha256)
@@ -200,7 +244,6 @@ export class Landscape{
     this.reach=this.range[0]*.68
     this.budget=software?175000:compact?410000:980000
     this.limit=software?980000:compact?1480000:2700000
-    if(contacts.roads)addCrossings(contacts.roads,scene)
     this.wear=new RoadWear(contacts.roads?.meta.roads??[],compact||software)
     this.planting=params.get('sitePlanting')==='0'?undefined:plantingFor(atlas)
     this.boughs=this.planting&&mountedSprays(atlas,contacts)
@@ -209,17 +252,22 @@ export class Landscape{
     this.jobs=new WorkQueue(software?1.7:compact?2:3)
     this.uploadBudget=(software?1.5:compact?2:4)*1048576
     this.requests=new RegionQueue(software?2:4,(e,signal)=>this.ensure(e,signal),
-      (e,error)=>this.failure(e,this.url(e),error))
+      (e,error)=>this.failure(e,error instanceof ResourceError?error.path:this.url(e),error))
     const elevation=contacts.layers?.elevation
     const relief=contacts.layers?.relief
+    const course=groundCourses(relief?.spec.entries,relief)
+    const measured=(page:string,box:T.Box3)=>this.courses?.enclose(page,box)??box
     this.index=new RegionIndex(atlas.pages.map((row,ordinal)=>({
-      ordinal,course:courseDetail(row[11]),steel:contacts.west?stairSteel(row[11]):undefined,approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
-      row,reserved:row[3]+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+plinthReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
-        (row[0]===0?allowance(row[3]):0),
-      box:this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]),
+      ordinal,steel:contacts.west?stairSteel(row[11]):undefined,course:course(row[11],row[0]),returns:(!this.courses||this.courses.retained(ordinal))&&hasReturns(relief?.groundEdges,row[11],row[0]),
+      approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
+      row,reserved:row[3]+songshanReserve(contacts,row[11])+gradeReserve(atlas,contacts,row[11])+poolWalkReserve(contacts,row[11])+(this.courses?.reserve(row[11])??0)+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+plinthReserve(row[11])+channelReserve(atlas,row[11])+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
+        (this.hall?.reserve(row[11])??0)+(this.admin?.reserve(row[11])??0)+(this.parapets?.reserve(row[11])??0)+
+        (this.screen?.reserve(row[11])??0)+(this.court?.reserve(row[11])??0)+(this.eaves?.reserve(row[11])??0)+(row[0]===0?allowance(row[3]):0),
+      box:measured(row[11],encloseRims(this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]),
         new T.Vector3(row[7],elevation?.height(row[11])?.[1]??row[8],row[9])).expandByVector(
           new T.Vector3(elevation?.margin(row[11])??0,
             row[0]===0&&relief?.touches(row[4],row[6],row[7],row[9])?3:0,elevation?.margin(row[11])??0))),
+        relief?.groundEdges?.rimBounds?.get(row[11]))),
       distance:1e8,last:0,failures:0,retry:0})))
     this.stage.name='五山 · 地形与分区'
     scene.add(this.stage)
@@ -242,18 +290,27 @@ export class Landscape{
       if(i===0&&this.finishes)mat.addEventListener('dispose',()=>this.finishes!.siteFinish.value.dispose())
       this.paints.push(mat)
     }
+    const parts=manifest.maps[mapId]?.architectural
+    if(parts&&params.get('parts')!=='0')this.details=new DetailStream(parts,atlas,this.stage,this.paints,inflate,()=>this.groundRevision++)
+    if(contacts.roads)addCrossings(contacts.roads,scene,atlas,this.paints[0])
     const records=contacts.west?[...(contacts.layers?.fit?.frontages??[]),...westFrontages(contacts.west)]:contacts.layers?.fit?.frontages
     if(records?.length)this.aprons=new ApronStream(records,this.stage,this.paints[0],compact||software)
   }
   private url(e:Entry){return 'campus/pages/'+e.row[11]+'.gz'}
+  private ready(e:Entry,now:number){
+    return e.retry<=now&&!this.courses?.held(e.row[11],now)||this.landing?.has(this.url(e))
+  }
   private failure(e:Pick<Entry,'failures'|'retry'>,url:string,error:unknown){
-    const blocked=error instanceof ResourceError&&error.permanent
-    e.failures++
+    const now=performance.now()
+    const round=error instanceof ResourceError&&error.permanent&&error.status===404&&this.courses?.missed(url,now)
+    const blocked=round?round===2:error instanceof ResourceError&&error.permanent
     // A missing immutable resource has already passed through one mandatory
     // fresh fetch. A second tile sharing its texture must not start a retry
     // loop while the user is standing still or playing from a local file.
-    e.retry=blocked?Infinity:performance.now()+Math.min(60000,450*2**Math.min(e.failures-1,8))
-    const problem={url,message:String(error).slice(0,400),attempts:e.failures,blocked}
+    // Only shared course misses are gated by the packet, never by one WSP.
+    const attempts=round||++e.failures
+    e.retry=round?0:blocked?Infinity:now+Math.min(60000,450*2**Math.min(attempts-1,8))
+    const problem={url,message:String(error).slice(0,400),attempts,blocked}
     if(!this.faults.has(url))console.warn('可选资源未加载',url,problem.message)
     this.faults.set(url,problem)
   }
@@ -275,10 +332,30 @@ export class Landscape{
       this.loadingLabels--
     })
   }
-  private *assemble(e:Entry,header:Fragment[],data:Uint8Array){
+  private *assemble(e:Entry,header:Fragment[],data:Uint8Array,parts?:CourseParts){
+    const band=this.atlas.geometry.sha256===layeredCampus?e.row[0]:undefined
     const survey=this.contacts.west?.survey??this.contacts
     let at=0,n=0,added=0,bytes=0,plantRoom=allowance(e.row[3])
     const chunks:Chunk[]=[]
+    const admit=(item:Chunk)=>{
+      const vertices=item.mesh.geometry.getAttribute('position')
+      if(!(vertices instanceof T.BufferAttribute))throw Error('Unexpected interleaved campus position')
+      vertices.onUpload(()=>{
+        if(item.uploaded)return
+        item.uploaded=true
+        this.uploads++
+        this.uploaded+=item.bytes
+        this.peakUploaded=Math.max(this.peakUploaded,this.uploaded)
+      })
+      chunks.push(item)
+      bytes+=item.bytes
+    }
+    const turfIndices=new Map<number,NonNullable<ReturnType<typeof seatTurf>>>()
+    const projected=new Map<number,DistanceSource>(this.approach?.get(e.row[11]))
+    const parapets=this.parapets?.has(e.row[11])?this.parapets:undefined
+    const screen=this.screen?.has(e.row[11])?this.screen:undefined
+    const donor=this.courses?.donor(e.row[11],parts)
+    const court=this.court?.has(e.row[11])?this.court:undefined
     for(const part of header){
       const [count,x,y,z,step,material]=part
       const out=yield* decodeFragment(data,at,part)
@@ -289,10 +366,12 @@ export class Landscape{
       this.contacts.layers?.elevation?.adjust(e.row[11],n,position)
       this.contacts.layers?.cuts?.render(e.row[11],chunks.length,n,position,this.models?.retains(e.row[11],chunks.length))
       this.contacts.layers?.roadbed?.render(e.row[11],chunks.length,n,position)
-      const foot=this.gate?.fit(e.row[11],chunks.length,part,position,this.paints[material])??
+      let foot=this.gate?.fit(e.row[11],chunks.length,part,position,this.paints[material])??
         eastLabPlinth(this.contacts,e.row[11],chunks.length,part,this.paints[material])
-      if(e.row[0]===1&&material===0&&ink instanceof Uint8Array)
+      if(e.row[0]===1&&material===0&&ink instanceof Uint8Array){
+        if(this.contacts.west?.court)roundaboutLamp(position,ink,x,y,z,step,e.row[0])
         roadLamps(position,ink,x,y,z,step,'scene.wsp#1/'+e.row[1]+'/'+e.row[2]+'@'+e.row[11],n,this.street.add)
+      }
       if(material===0)alignJoints(this.contacts.shape.joins,position,x,y,z,step)
       if(material===0&&ink instanceof Uint8Array)this.contacts.layers?.fit?.render(e.row[11],chunks.length,n,position,ink)
       if(material===0&&ink instanceof Uint8Array)fitPitch(e.row[11],chunks.length,part,position,ink)
@@ -325,22 +404,63 @@ export class Landscape{
           extra+=fit.extra;added+=fit.extra
         }
       }
-      if(material===0&&ink instanceof Uint8Array&&e.row[0]<=1){
+      if(material===0&&ink instanceof Uint8Array&&(e.row[0]<=1||this.contacts.layers?.relief?.entries?.at(e.row[11],chunks.length))){
         const fine=soilFans(survey,e.row[11],chunks.length,n,part,position,ink,split)
         if(fine){
           position=fine.position;ink=fine.ink;split=fine.parents
           extra+=fine.extra;added+=fine.extra
         }
       }
+      if(this.hall&&material===0&&ink instanceof Uint8Array){
+        const hall=this.hall.fit(e.row[11],chunks.length,part,position,ink,split)
+        if(hall){
+          position=hall.position;ink=hall.ink;split=hall.parents
+          extra+=hall.extra;added+=hall.extra
+        }
+        foot??=this.hall.colonnade(e.row[11],chunks.length,part,position,ink,this.paints[material])
+      }
+      if(this.eaves&&material===0&&ink instanceof Uint8Array){
+        const cap=this.eaves.fit(e.row[11],chunks.length,n,part,position,ink,split)
+        if(cap){
+          position=cap.position;ink=cap.ink;split=cap.parents
+          extra+=cap.extra;added+=cap.extra
+        }
+      }
+      if(this.admin&&material===0&&ink instanceof Uint8Array)
+        foot??=this.admin.fit(e.row[11],chunks.length,part,position,ink,this.paints[material])
+      if(parapets&&material===0&&ink instanceof Uint8Array)
+        foot??=parapets.fit(e.row[11],chunks.length,part,position,ink,this.paints[material])
+      if(screen&&material===0&&ink instanceof Uint8Array)
+        foot??=screen.fit(e.row[11],chunks.length,part,position,ink,this.paints[material])
+      if(material===0&&ink instanceof Uint8Array)seatInlays(this.atlas,e.row[11],chunks.length,n,part,position,ink)
+      if(court&&material===0&&ink instanceof Uint8Array)
+        foot??=court.fit(e.row[11],chunks.length,part,position,ink,this.paints[material])
+      if(e.row[0]===0&&material===0&&ink instanceof Uint8Array){
+        const bank=channelBanks(this.atlas,e.row[11],chunks.length,n,part,position,ink,split)
+        if(bank){
+          position=bank.position;ink=bank.ink;split=bank.parents
+          extra+=bank.extra;added+=bank.extra
+        }
+      }
       // Consume signed seam coordinates before applying a local grade.
-      if(material===0&&ink instanceof Uint8Array)this.contacts.west?.drape(position,ink,x,y,z,step,e.row[0])
-      if(material===1&&this.contacts.west&&ink instanceof Uint8Array)yardGlass(position,ink,x,y,z,step)
-      if(this.contacts.west){
-        avenueWsp(position,ink,x,y,z,step,material)
-        sportsWsp(this.contacts.west,position,ink,x,y,z,step,material,e.row[0])
+      const turf=seatTurf(this.atlas,this.planting,e.row[11],chunks.length,part,position,ink)
+      if(turf)turfIndices.set(chunks.length,turf)
+      gradeFragment(this.contacts.west,part,e.row[0],position,ink)
+      const joined=settleGrade(this.atlas,this.contacts,e.row[11],chunks.length,n,part,position,ink,split)
+      if(joined){
+        position=joined.position;ink=joined.ink;split=joined.parents
+        extra+=joined.extra;added+=joined.extra
+      }
+      if(this.contacts.west?.court)bedJiaosanTurf(e.row[11],chunks.length,n,part,position,ink,e.row[0])
+      if(material===0&&ink instanceof Uint8Array){
+        const seated=fitSongshan(this.atlas,this.contacts,e.row[11],chunks.length,part,position,ink,split)
+        if(seated){
+          position=seated.position;ink=seated.ink;split=seated.parents
+          extra+=seated.extra;added+=seated.extra
+        }
       }
       const g=new T.BufferGeometry()
-      const panes=ink instanceof Uint8Array?paneCorners(position,ink,x,y,z,step):undefined
+      const panes=ink instanceof Uint8Array?paneCorners(position,ink,x,y,z,step,band):undefined
       let corners:Uint8Array|Uint16Array|Float32Array|undefined=ink instanceof Uint8Array?this.layers?.encode(e.row[11],chunks.length,count,ink,panes)??panes:undefined
       if(this.shells&&e.row[0]===0&&material===0&&ink instanceof Uint8Array)
         corners=shellCorners(this.shells,e.row[11],chunks.length,ink,corners)
@@ -348,6 +468,16 @@ export class Landscape{
       const parked=this.stock.align(e.row[11],chunks.length,position,x,y,z,step)
       const bounds=yield* regionBounds(parked)
       g.boundingBox=bounds.box;g.boundingSphere=bounds.sphere
+      let course=e.course?.includes(chunks.length)
+      if(e.returns&&!course&&!projected.has(chunks.length)&&!foot&&material===0&&ink instanceof Uint8Array&&parked instanceof Int16Array){
+        const block=this.contacts.layers?.relief?.groundEdges?.get(e.row[11],chunks.length)
+        const detail=returnIndex(this.contacts,block,part,parked,ink)
+        if(detail){
+          course=true
+          if(detail.length)projected.set(chunks.length,detail)
+        }
+      }
+      if(donor&&material===0&&ink instanceof Uint8Array)donor(chunks.length,n,part,parked,ink,split)
       const vertices=new T.BufferAttribute(parked,3)
       if(material===0&&ink instanceof Uint8Array&&this.contacts.layers?.fit?.palette)
         vergeNormals(this.contacts,parked,ink,x,y,z,step)
@@ -377,7 +507,7 @@ export class Landscape{
       mesh.userData.chunk=chunks.length
       if(split){mesh.userData.parents=split;mesh.userData.originalCount=count}
       const box=bounds.box.clone().applyMatrix4(mesh.matrix)
-      const item:Chunk={mesh,box,course:e.course?.includes(chunks.length),steel:e.steel?.includes(chunks.length),count:count+extra,distance:0,level:e.row[0],material,
+      const item:Chunk={mesh,box,course,steel:e.steel?.includes(chunks.length),count:count+extra,distance:0,level:e.row[0],material,
         bytes:parked.byteLength+ink.byteLength+(corners?.byteLength??0)}
       if(foot){
         mesh.add(foot.mesh)
@@ -394,22 +524,12 @@ export class Landscape{
       }
       if(this.shapes&&item.level===2&&material===0&&ink instanceof Uint8Array)
         item.fixtures=fixtures(position,ink,x,y,z,step)
-      vertices.onUpload(()=>{
-        if(item.uploaded)return
-        item.uploaded=true
-        this.uploads++
-        this.uploaded+=item.bytes
-        this.peakUploaded=Math.max(this.peakUploaded,this.uploaded)
-      })
-      chunks.push(item)
-      bytes+=item.bytes
+      admit(item)
       n+=count
       yield
     }
     if(this.gate?.finish)bytes+=yield* this.gate.finish.prepare(e.row[11],chunks)
-    const projected=this.approach?.get(e.row[11])
-    if(projected)for(const [i,spans] of projected){
-      const item=chunks[i]
+    const attach=(item:Chunk,spans:DistanceSource)=>{
       const view=item.approach=new FixtureDistance(item.mesh,spans,item.foot)
       bytes+=view.bytes
       view.index.onUpload(()=>{
@@ -418,6 +538,9 @@ export class Landscape{
         this.uploaded+=view.bytes
         this.peakUploaded=Math.max(this.peakUploaded,this.uploaded)
       })
+    }
+    for(const [i,spans] of projected){
+      attach(chunks[i],spans)
       yield
     }
     if(e.labels)for(const group of e.labels)for(const [i,total,first,n] of group.data.spans){
@@ -433,22 +556,33 @@ export class Landscape{
       const g=item.mesh.geometry
       const total=g.getAttribute('position').count/3
       const count=header[i][0]
-      const index=this.planting.indices(e.row[11],i,count,total-count)??this.boughs?.mask.indices(e.row[11],i,count,total-count)
-      if(!index)continue
+      const mask=this.planting.indices(e.row[11],i,count,total-count)??this.boughs?.mask.indices(e.row[11],i,count,total-count)
+      if(!mask)continue
       if(g.index||item.approach||item.title||item.foot||item.mesh.userData.parents)
         throw Error('Overlapping site detail and planting masks')
+      const turf=turfIndices.get(i)
+      const index=turf?.near??mask
       g.setIndex(new T.BufferAttribute(index,1))
       g.userData.sourceCorners=true
+      if(turf){item.course=true;attach(item,turf.far)}
       item.count-=total-index.length/3
       added-=total-index.length/3
       item.bytes+=index.byteLength
       bytes+=index.byteLength
     }
+    const road:Chunk|undefined=this.courses?.attach(e.row[11],this.paints[0],parts)
+    if(road){
+      admit(road)
+      added+=road.count
+    }
     return {chunks,triangles:n+added,bytes}
   }
   private async ensure(e:Entry,signal:AbortSignal){
+    // An earlier consumer can fail while this page is already queued.
+    if(!this.ready(e,performance.now()))return
     const url=this.url(e)
-    const bytes=this.landing?.take(url)??await inflate(url,signal)
+    const [bytes,parts]=await Promise.all([this.landing?.take(url)??inflate(url,signal),
+      this.courses?.load(e.row[11],signal)])
     signal.throwIfAborted()
     this.staged+=bytes.byteLength
     this.peakStaged=Math.max(this.peakStaged,this.staged)
@@ -458,7 +592,7 @@ export class Landscape{
       // Only label fragments need a decoded image. Walls and floors from
       // this page can be published while a texture is missing or slow.
       for(const mat of new Set(header.map(r=>r[5])))if(mat>=2)this.texture(mat)
-      const {chunks,triangles,bytes:amount}=await this.jobs.run(this.assemble(e,header,data),signal)
+      const {chunks,triangles,bytes:amount}=await this.jobs.run(this.assemble(e,header,data,parts),signal)
       signal.throwIfAborted()
       if(!this.wanted.has(e)||e.resident)return
       if(triangles>e.reserved)throw Error('Region exceeded its reserved geometry')
@@ -466,6 +600,7 @@ export class Landscape{
       try{
         this.models?.attach(e.row[11],chunks)
         this.structures?.attach(e.row[11],chunks)
+        this.details?.attach(e.row[11],chunks)
       }catch(error){
         this.models?.detach(e.row[11]);this.stock.detach(e.row[11]);throw error
       }
@@ -479,6 +614,7 @@ export class Landscape{
       this.loaded.add(e);e.resident=chunks;e.last=this.clock
       if(e.labels)this.reading.add(e)
       this.faults.delete(url)
+      if(this.faults.size)for(const path of this.courses?.paths(e.row[11])??[])this.faults.delete(path)
       e.failures=0;e.retry=0
     }finally{this.staged-=bytes.byteLength}
   }
@@ -494,15 +630,22 @@ export class Landscape{
     for(const e of candidates){
       const band=e.row[0],d=e.box.distanceToPoint(at)
       const next=Math.min(d,e.box.distanceToPoint(this.aim)+3)
+      let companion=false
       if(next>(e.approach?this.reach:this.range[e.steel?1:band])+(e.resident?9:5)){
         if(!frustum)continue
         const promoted=e.course&&next<this.range[0]+5&&frustum.intersectsBox(e.box)||e.structure?.some(p=>p.level===1&&p.root.visible(at,frustum,this.focal,true))
-        if(!promoted&&!e.labels?.some(t=>t.readable(t.pixels(at,frustum,this.focal),true)))continue
+        if(!promoted&&!e.labels?.some(t=>t.readable(t.pixels(at,frustum,this.focal),true))){
+          if(!e.returns||next>=this.range[0]+5||!frustum.intersectsBox(e.box))continue
+          companion=true
+        }
       }
       const rear=frustum&&!frustum.intersectsBox(e.box)
       const behind=rear?Math.min(46,Math.max(0,d-3)*2):0
       const cost=band===0?next*.75:band===1?next+15:next*1.52+31
-      e.distance=cost+behind-(e.resident?2:0)
+      // Admit extra strips behind the normal plan. A large mixed L1
+      // page must never displace a landing surface, sign or structure.
+      if(!e.resident||!companion)e.companion=companion
+      e.distance=cost+behind-(e.resident?2:0)+(companion?this.range[0]*3:0)
       options.push(e)
     }
     const selected=new Set<Entry>(),needs:Entry[]=[]
@@ -513,12 +656,15 @@ export class Landscape{
       reserved+=e.reserved
       selected.add(e)
       if(e.resident)e.last=this.clock
-      else if(e.retry<=now||this.landing?.has(this.url(e)))needs.push(e)
+      else if(this.ready(e,now))needs.push(e)
     }
     const planned=reserved
     for(const e of [...this.loaded].sort((a,b)=>b.last-a.last)){
       if(selected.has(e))continue
-      if(reserved+e.reserved>this.limit||this.clock-e.last>150)this.unload(e)
+      // A camera turn still gets the full cache grace. A distant travel
+      // destination drops auxiliary pages after one planning interval.
+      const left=e.companion&&this.clock-e.last>8&&e.box.distanceToPoint(at)>this.range[0]+9
+      if(left||reserved+e.reserved>this.limit||this.clock-e.last>150)this.unload(e)
       else reserved+=e.reserved
     }
     this.wanted=selected
@@ -547,7 +693,10 @@ export class Landscape{
     const rows=this.index.near(p,p,23).filter(e=>!e.resident&&this.critical(e,p))
     if(!rows.length)return
     rows.sort((a,b)=>a.row[0]-b.row[0]||a.box.distanceToPoint(p)-b.box.distanceToPoint(p)||a.ordinal-b.ordinal)
-    return this.landing=new LandingPages(rows.slice(0,16).map(e=>this.url(e)),inflate)
+    // Preserve the native sixteen-page cap. Include all distinct road
+    // packets needed by those pages in the same four-reader transaction.
+    const paths=rows.slice(0,16).flatMap(e=>[this.url(e),...(this.courses?.paths(e.row[11])??[])])
+    return this.landing=new LandingPages(paths,inflate)
   }
   private neighbourhood(cover:AbortSignal){
     // plan() has reserved a bounded set already. Do not include subsequent
@@ -563,6 +712,7 @@ export class Landscape{
     }:undefined
     this.aim.fromArray(at)
     this.models?.focus(at[0],at[2])
+    this.details?.focus(this.aim)
     this.lighting.update(this.aim)
     this.plan(this.aim)
     const pending=this.neighbourhood(cover)
@@ -591,13 +741,14 @@ export class Landscape{
   async prime(at:Vec){
     this.aim.fromArray(at)
     this.models?.focus(at[0],at[2])
+    this.details?.focus(this.aim)
     this.lighting.update(this.aim)
     this.plan(this.aim)
     const first=[...this.wanted].filter(e=>e.distance<45).slice(0,8)
     await Promise.all([this.requests.drain(new Set(first)),this.models&&this.sites!.drain(this.models.settle())])
   }
   async settle(){
-    await Promise.all([this.requests.drain(),this.lighting.settle(),this.models&&this.sites!.drain(this.models.settle())])
+    await Promise.all([this.requests.drain(),this.lighting.settle(),this.details?.settle(),this.models&&this.sites!.drain(this.models.settle())])
     await Promise.all(Array.from(this.textures.values(),label=>label.pending))
     this.fullFrame=true
     this.deferred=0
@@ -610,6 +761,7 @@ export class Landscape{
     }
     this.models?.detach(e.row[11])
     this.structures?.detach(e.row[11])
+    this.details?.detach(e.row[11])
     this.stock.detach(e.row[11])
     for(const c of e.resident){
       this.stage.remove(c.mesh)
@@ -630,6 +782,7 @@ export class Landscape{
   update(eye:T.PerspectiveCamera,velocity:Vec,time:number,indoors:boolean){
     this.clock++
     this.models?.update(eye)
+    this.details?.focus(eye.position)
     this.aprons?.update(eye.position)
     this.lighting.update(eye.position)
     const c=this.colors
@@ -640,19 +793,21 @@ export class Landscape{
     c.cloud.value=this.sky.overcast
     setRangeFog(c.veil.value,this.sky.outdoorFog,this.range[0],this.woods.reach)
     const wasVisible=this.stage.visible
-    this.stage.visible=!indoors
+    // Keep the approach streaming under the overflight mesh. The local
+    // sky-coloured horizon must not cover the atlas on a downward view.
+    this.stage.visible=!indoors&&!this.aerialOverview
     if(indoors&&wasVisible){
       this.requests.replace([])
       this.deferred=0
     }
     if(!indoors)this.frustum.setFromProjectionMatrix(this.clip.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
-    this.woods.update(eye,this.frustum,indoors,time,this.sky)
+    this.woods.update(eye,this.frustum,indoors||this.aerialOverview,time,this.sky)
     this.lintels.reset()
     if(indoors){this.sites?.frame(eye,0);return}
     if(this.detail)this.focal=.5*this.detail.screen.height*eye.projectionMatrix.elements[5]
     this.wear.update(eye.position)
     this.aim.fromArray(velocity).multiplyScalar(1.7).add(eye.position)
-    if(!wasVisible||this.clock%8===1||this.near.distanceToSquared(eye.position)>6||this.lastView.angleTo(eye.quaternion)>.29){
+    if((!wasVisible&&!this.aerialOverview)||this.clock%8===1||this.near.distanceToSquared(eye.position)>6||this.lastView.angleTo(eye.quaternion)>.29){
       this.lastView.copy(eye.quaternion)
       this.plan(eye.position,this.frustum)
     }
@@ -670,7 +825,7 @@ export class Landscape{
       item.mesh.castShadow=cast
       item.mesh.visible=cast
       item.approach?.select(d,this.range[item.level],!!item.shown)
-      item.distance=drawPriority(d,item.level,item.approach?this.reach:this.range[item.course?0:item.steel?1:item.level],!!item.shown)
+      item.distance=drawPriority(d,item.course?0:item.level,item.course?this.range[0]:item.approach?this.reach:this.range[item.steel?1:item.level],!!item.shown)
       item.shown=false
       if(item.distance===Infinity||!this.frustum.intersectsBox(item.box))continue
       show.push(item)
@@ -705,12 +860,15 @@ export class Landscape{
       const view=item.approach
       const count=view?.active?view.count:item.count-(item.title?.count??0)
       if(!count)continue
-      if(item.level>0&&faces+count>this.budget&&item.distance>18)continue
+      // A signed course is part of the ground. Losing only its fine
+      // half would expose the backdrop as the frame budget fluctuates.
+      const optional=item.level>0&&!item.course&&item.distance>18
+      if(optional&&faces+count>this.budget)continue
       const charge=(item.uploaded||item.title?.active?0:item.bytes)+(view?.active&&!view.uploaded?view.bytes:0)
       if(charge){
         // Preserve all coarse surfaces, close contacts and already drawn
         // detail. Spread only first uploads of optional distant fragments.
-        if(!this.fullFrame&&item.level>0&&item.distance>18&&bytes&&bytes+charge>this.uploadBudget){
+        if(!this.fullFrame&&optional&&bytes&&bytes+charge>this.uploadBudget){
           this.deferred++
           continue
         }
@@ -737,11 +895,11 @@ export class Landscape{
   get metrics(){
     return {loaded:this.loaded.size,requests:this.requests.requests,waiting:this.requests.waiting+this.loadingLabels+this.deferred+(this.models?.waiting??0),triangles:this.vertices,capacity:this.limit,planned:this.planned,
       visible:this.stage.visible?this.lastVisible:0,peak:this.peak,trees:this.woods.visible,tufts:this.stage.visible?this.meadow?.count??0:0,errors:[...this.faults.keys()],
-      stream:{sites:this.models?.metrics,siteBudget:this.sites?.metrics,structures:this.stage.visible?this.structures?.metrics:undefined,fixtureShadows:this.shapes?.uniforms.fixtureCount.value,lighting:this.lighting.metrics,skyline:this.skyline?.metrics,street:this.street.metrics,queue:this.requests.metrics,decode:this.jobs.metrics,
+      stream:{details:this.details?.metrics,sites:this.models?.metrics,siteBudget:this.sites?.metrics,structures:this.stage.visible?this.structures?.metrics:undefined,fixtureShadows:this.shapes?.uniforms.fixtureCount.value,lighting:this.lighting.metrics,skyline:this.skyline?.metrics,street:this.street.metrics,queue:this.requests.metrics,decode:this.jobs.metrics,
         plans:this.plans,planMs:this.plansMs,maxPlanMs:this.longestPlan,candidates:this.candidates,
         selected:this.wanted.size,overBudget:this.discarded,evictions:this.evictions,
         residentBytes:this.bytes,peakResidentBytes:this.peakBytes,stagedBytes:this.staged,peakStagedBytes:this.peakStaged,
-        uploadedBytes:this.uploaded,peakUploadedBytes:this.peakUploaded,uploads:this.uploads,
+        courseCache:this.courses?.cacheBytes??0,uploadedBytes:this.uploaded,peakUploadedBytes:this.peakUploaded,uploads:this.uploads,
         uploadBudget:this.uploadBudget,deferred:this.deferred,failures:Array.from(this.faults.values(),e=>({...e}))}}
   }
 }

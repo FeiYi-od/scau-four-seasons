@@ -158,3 +158,22 @@ test('regions / transposed signed deltas, material, UVs and bounding volumes sur
   assert.deepEqual(box,g.boundingBox)
   assert.deepEqual(sphere,g.boundingSphere)
 })
+
+test('regions / a failed transfer cancels the slow sibling fetch even after the queue drains',async()=>{
+  let aborted=0,failed=0
+  const queue=new RegionQueue<string>(2,async(key,signal)=>{
+    await Promise.all([new Promise<void>((_,reject)=>{
+      signal.addEventListener('abort',()=>{aborted++;reject(signal.reason)},{once:true})
+    }),Promise.reject(new ResourceError('unavailable',key,true,404))])
+  },(key,err)=>{
+    assert(err instanceof ResourceError&&err.path===key)
+    failed++
+  })
+  queue.replace(['edge'])
+  await queue.drain()
+  queue.replace([])
+  assert.equal(failed,1)
+  assert.equal(aborted,1)
+  assert.equal(queue.metrics.failed,1)
+  assert.equal(queue.metrics.cancelled,0)
+})

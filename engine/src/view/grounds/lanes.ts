@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: MIT
+import type {EntryPlan} from '../../content/entrance'
+import type {Relief} from '../../content/relief'
+import {bedPanels,pavingAdditions} from '../../content/pavingBed'
+import {stairPaving} from '../../content/stairPaving'
+import {yanshanSite} from '../../content/yanshanPorch'
+import courses from '../../content/adminCourses.json'
 import {matches} from '../exterior'
 
 // Only the signed Liuyi field and track batches need the filtered line program.
@@ -25,6 +31,121 @@ const surface:Record<string,number[]>={
   '18dd041ec1a590b6':[0,1,2,3,5,6,7,8,9,10,11,12,13,14,15],
   '4f8002511eaf5180':[0,1,6,7,11,12,17,18],'9b45cc8fa3bc7fd2':[0,2,3,4,9,10],
   ad174920a6479a09:[0,1,2,3,4,6,8,10],'63daae4a53747a5d':[0]
+}
+// The WSP bands contain complementary triangles rather than three
+// complete copies. Keep authored road caps and the two arc returns with
+// their wearing course. The remaining details retain their normal ranges.
+const roads=new Map(Object.entries(courses).map(([page,rows])=>
+  [page,{level:rows[0][1],chunks:[...new Set([...(surface[page]??[]),...rows.map(r=>r[0])])]}]))
+// The surveyed ribbon at Yanshan 9 is L0 but its north rim is L1. Only
+// promote the three original stone blocks when the signed replacement and
+// all corresponding fine-edge returns are present in the mounted map.
+const ribbon=[
+  ['d2d8490dca668d91',44,1782,18,4006424471],
+  ['3e6549362686ab13',0,0,20,611388923],
+  ['3e6549362686ab13',15,1206,23,3537864464],
+] as const
+type CourseSource=Pick<Relief,'fan'|'groundEdges'>
+function stoneRim(relief?:CourseSource){
+  const fan=relief?.fan('cf5a2af8654481d1',1)
+  if(!fan?.[7].some(([face])=>face===80))return
+  if(fan[4]!==457||fan[5]!==18||fan[6].length||fan[7].length!==1||!stairPaving(fan)?.has(80))
+    throw Error('Stale Yanshan ribbon')
+  const retained=new Map<string,number[]>()
+  for(const [page,chunk,first,size,stamp]of ribbon){
+    const row=relief?.groundEdges?.get(page,chunk)
+    if(!row||row[0]!==page||row[1]!==chunk||row[2]!==first||row[3]!==size||row[4]!==size||row[5]!==stamp)
+      throw Error('Stale Yanshan rim '+page+'/'+chunk)
+    if(!retained.has(page))retained.set(page,[])
+    retained.get(page)!.push(chunk)
+  }
+  return retained
+}
+export function groundCourses(plan?:EntryPlan,relief?:CourseSource){
+  const walk=relief?.fan('a22df352e049ba7b',5)
+  const rim=stoneRim(relief)??new Map<string,number[]>()
+  // Both fine pieces of the economics walk terminate fitted chords.
+  // Keep only this short cross-page run at the same distance.
+  if(walk&&bedPanels(walk)?.has(447)){
+    const page='a6f6e1b0fc7b568a'
+    for(const [chunk,first,n,stamp]of [[48,2440,46,4201316245],[50,2498,26,2528128938]]){
+      const edge=relief?.groundEdges?.get(page,chunk)
+      if(!edge||edge[2]!==first||edge[3]!==n||edge[4]!==n||edge[5]!==stamp)
+        throw Error('Stale economics stone rim')
+    }
+    rim.set(page,[48,50])
+  }
+  // The west curb of Runhua A is a seven-face L1 fragment. Its exact
+  // elbow closes the court whether or not the other fine details load.
+  const teaching=relief?.fan('b605f66b80d689f3',8)
+  if(teaching&&bedPanels(teaching)?.has(251)){
+    const page='ea33fa1ba04080a2',edge=relief?.groundEdges?.get(page,39)
+    if(!edge||edge[2]!==16806||edge[3]!==7||edge[4]!==7)
+      throw Error('Missing Runhua sidewalk')
+    rim.set(page,[...rim.get(page)??[],39])
+  }
+  // L0 only has the seven horizontal treads. Their original sides and
+  // nosings are split across two L1 fragments. Keep them with the risers.
+  const west=relief?.fan('daccc8bd46f7171f',12)
+  if(west&&bedPanels(west)?.has(1736)){
+    const page='68acf030a13f9290'
+    for(const [chunk,first,n,stamp] of [[37,2306,46,2319451379],[42,2579,52,2882743852]]){
+      const edge=relief?.groundEdges?.get(page,chunk)
+      if(!edge||edge[2]!==first||edge[3]!==n||edge[4]!==n||edge[5]!==stamp)
+        throw Error('Stale Taishan west stair side')
+    }
+    rim.set(page,[37,42])
+  }
+  // These four small bands close the signed risers, supports and eaves.
+  // Preserve their distant silhouettes at the same range as the treads.
+  if(plan?.sites.some(yanshanSite)){
+    rim.set('63daae4a53747a5d',[25,26])
+    rim.set('adcf20a865d16cf5',[41,42])
+  }
+  // Keep each original paver strip with the signed asphalt. Two
+  // fragments also carry Maker 18, which can still be mounted alone.
+  const drive=relief?.fan('52fdcd7997f935ef',12)
+  if(drive&&pavingAdditions(drive)?.has(395)){
+    const page='58f860ed6e6602ea',curbs=[26,30,34,39,43]
+    for(const [p,chunk] of [[drive[0],10] as const,...curbs.map(i=>[page,i] as const)]){
+      const panel=relief?.fan(p,chunk)
+      if(!panel||!pavingAdditions(panel))throw Error('Incomplete Taishan drive')
+    }
+    // At 153 m the adjoining L1 stone also drops out. The two
+    // west pieces share edges with 30/0 and 34/9. The north turn
+    // returns along 10/303 and 10/343. 91 original triangles in all.
+    rim.set(page,[...rim.get(page)??[],16,20,...curbs,35].sort((a,b)=>a-b))
+  }
+  // The arena forecourt crosses three fine strips and terminates on
+  // four other L1 kerbs. These pages have no duplicate L0 triangles.
+  const westPlaza='2f8d169b3efd43a5',eastPlaza='a934f986fa240438',finePlaza='2d26728a06e834c8'
+  const plaza=relief?.fan(westPlaza,8)
+  if(plaza&&pavingAdditions(plaza)?.has(61)){
+    for(const [p,chunks] of [[westPlaza,[10,14,16,17]],[eastPlaza,[3,4]],[finePlaza,[0,9,10]]] as const){
+      for(const chunk of chunks){
+        const fan=relief?.fan(p,chunk)
+        if(!fan||!pavingAdditions(fan))throw Error('Incomplete arena forecourt')
+      }
+    }
+    rim.set(finePlaza,[...rim.get(finePlaza)??[],0,9,10])
+    for(const [p,chunk,first,n] of [['55c2f347a3af042d',19,8528,22],['c64a4bd15cb23dc8',14,1929,27],
+      ['e21960288486c5a8',18,3098,155],['ef8652b8a390df06',0,0,22]] as const){
+      const edge=relief?.groundEdges?.get(p,chunk)
+      if(!edge||edge[2]!==first||edge[3]!==n)throw Error('Missing arena kerb '+p+'/'+chunk)
+      rim.set(p,[...rim.get(p)??[],chunk])
+    }
+  }
+  const forecourt=plan?.recipes?.includes('src/seasons/places.py#landmarks')
+  const joins=relief?.groundEdges?.rims?.detail
+  if(!rim.size&&!forecourt&&!joins?.size)return courseDetail
+  return (page:string,level:number)=>{
+    const group=forecourt?roads.get(page):undefined
+    const base=group?.level===level?group.chunks:courseDetail(page)
+    if(level!==1||!rim?.has(page)&&!joins?.has(page))return base
+    // The two courses can straddle a page boundary or have different
+    // detail bands. Keep only the named fragments with the ground.
+    return [...new Set([...(base??[]),...(rim?.get(page)??[]),...(joins?.get(page)??[])])]
+  }
 }
 export const courseDetail=(key:string)=>surface[key]
 export const laneBatch=(key:string,chunk:number)=>batches[key]?.includes(chunk)??false

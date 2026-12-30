@@ -1,0 +1,118 @@
+/* SPDX-License-Identifier: MIT */
+#handset:is([data-page=mods],[data-page=modInfo]) .phone-body{padding:2px clamp(11px,4.7cqw,18px) 10px}
+#handset .mod-space{font-size:14px;text-align:left;--accent:#09604d}
+#handset .mod-space nav{display:flex;background:#e3eae6;padding:3px;border-radius:14px;margin:0 0 12px}
+#handset .mod-space nav button{flex:1;min-height:36px;font-size:13px;font-weight:560;color:#4b635b;border-radius:11px}
+#handset .mod-space nav [aria-pressed=true]{background:white;color:#173d32;box-shadow:0 1px 3px #26392a24}
+#handset .mod-list{background:#fff;border-radius:19px;padding-inline:12px 8px}
+#handset .mod-list article{display:flex;align-items:center;gap:4px}
+#handset .mod-list article+article{border-top:1px solid #e7ece9}
+#handset .mod-link,#handset .mod-info header{display:flex;gap:10px;align-items:center;justify-content:start;flex:1;min-width:0;text-align:left;padding:clamp(6px,calc(6cqh - 28px),13px) 0}
+#handset .mod-link span,#handset .mod-info header div{display:grid;gap:2px;min-width:0}
+#handset .mod-space b{font-size:15px;font-weight:630;line-height:1.38}
+#handset .mod-space small,#handset .mod-space footer{font-size:12px;line-height:1.45;color:#536762}
+#handset .mod-space .mod-note{font-size:11px;color:var(--accent);font-variant-numeric:tabular-nums}
+#handset .phone-head .mod-contribute{display:grid;place-items:center;color:#192028}
+#handset .mod-contribute svg{width:23px;height:23px;stroke:none;fill:currentColor}
+#handset .phone-head .mod-contribute:focus-visible{outline:2px solid #138267;outline-offset:-2px}
+#handset .mod-space footer{padding:13px 0;text-align:center}
+#handset .mod-mark{display:block;flex:none;width:clamp(38px,15.5cqw,52px);aspect-ratio:1}
+#handset .mod-mark .app-mark{display:block;width:100%;height:100%}
+#handset .mod-button{position:relative;isolation:isolate;min-height:44px;min-width:55px;padding:0 10px;color:var(--accent);font-size:13px;font-weight:630}
+#handset .mod-button:before{content:"";position:absolute;inset:7px 0;border-radius:22px;background:#e5f4ed;z-index:-1}
+#handset .mod-button:is(.active,.main){color:white}
+#handset .mod-button:is(.active,.main):before{background:var(--accent)}
+#handset .mod-space button:disabled{opacity:.6}
+#handset .mod-space button:not(:disabled):active{transform:scale(.97)}
+#handset .mod-space button:focus-visible{outline:2px solid #138267;outline-offset:1px;border-radius:12px}
+#handset .mod-feedback progress{width:100%;height:6px;accent-color:var(--accent)}
+#handset .mod-info header{gap:14px;padding:8px 0 18px}
+#handset .mod-info .mod-mark{width:62px}
+#handset .mod-info header b{font-size:20px}
+#handset .mod-info header small{font-size:13px}
+#handset .mod-info p{font-size:14px;line-height:1.72;color:#334c46;margin:7px 0 14px}
+#handset .mod-info h3{font-size:14px;font-weight:620;line-height:1.5;margin:12px 0 4px;color:var(--ink)}
+#handset .mod-info footer{border-top:1px solid var(--line);text-align:left;line-height:1.7}
+#handset .mod-actions,#handset .mod-confirm>div{display:flex;gap:9px;margin-bottom:16px}
+#handset .mod-info .mod-button{font-size:14px;flex:1}
+#handset .mod-info .mod-button:before{inset:0;border-radius:14px}
+#handset .mod-info .mod-button.main{flex:2}
+#handset .mod-info .mod-button:is(.remove,.danger){width:100%;color:#a13928}
+#handset .mod-info .mod-button:is(.remove,.danger):before{background:#fae9e6}
+#handset .mod-confirm{padding:13px 13px 1px;border-radius:16px;background:white;margin-bottom:14px}
+#handset .mod-info .mod-hint,#handset .mod-space .mod-feedback p{color:#8c4021;margin:8px 0;font-size:13px;line-height:1.45}
+#handset .mod-empty{display:grid;justify-items:center;gap:12px;padding-top:15cqh}
+#handset .mod-empty svg{width:40px;height:40px;color:var(--leaf)}
+@container case (max-height:440px){
+ #handset .mod-link{padding:7px 0}
+ #handset .mod-link .mod-summary{display:none}
+ #handset .mod-link b{font-size:14px}
+ #handset .mod-space .mod-note{font-size:12px}
+ #handset .mod-info header{padding-block:4px 12px}
+ #handset .mod-space nav{margin-bottom:6px}
+}
+
+/* The artwork is inset by 4.3%, like the original app atlas. The home
+   transfer is a link to details. Only the explicit stop button cancels. */
+#handset .installing .app-mark{filter:brightness(.53)}
+#handset .installing .mod-meter{
+  position:absolute;top:calc(.115 * var(--tile));width:calc(.77 * var(--tile));height:calc(.77 * var(--tile));
+  background:conic-gradient(white var(--loaded),#fcffff38 var(--loaded));border-radius:50%
+}
+#handset .installing .mod-meter:before{width:80%;height:80%;background:#16243beb}
+#handset .installing .mod-meter:after{
+  background:white;width:41%;height:46%;
+  clip-path:polygon(42% 0,58% 0,58% 53%,82% 31%,94% 44%,50% 87%,6% 44%,18% 31%,42% 53%)
+}
+#handset .mod-space .mod-feedback .mod-cancelled{color:var(--dim)}
+#handset .mod-space .mod-transfer{display:flex;align-items:center;justify-content:space-between;gap:3px 10px;flex-wrap:wrap}
+#handset .mod-space .mod-transfer span{white-space:nowrap;font-weight:550}
+#handset .mod-info .mod-actions .downloading{display:flex;justify-content:center;gap:9px;background:#e4efe9;border-radius:14px}
+#handset .mod-info header{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;gap:2.7cqw;
+  padding:clamp(14px,3.6cqh,24px) 3.4cqw;
+  color:var(--cover-ink,#123c36);background:var(--cover,#d7f1e8);border-radius:18px
+}
+#handset .mod-info header:after{
+  content:"";position:absolute;right:-2px;bottom:0;z-index:-1;width:44%;height:100%;
+  background:var(--print)
+}
+#handset .mod-info[data-art=drop]{
+  --cover:#d9edfd;--cover-ink:#143460;--accent:#17529b;
+  --print:radial-gradient(ellipse 110% 66% at 95% 128%,#2852bd 99%,transparent),
+    radial-gradient(ellipse 65% 85% at 110% 108%,#70bdea 99%,transparent),
+    radial-gradient(circle at 89% 38%,#ffbd48 22%,transparent 23%)
+}
+#handset .mod-info[data-art=convoy]{
+  --cover:#e3f3d2;--cover-ink:#173b28;--accent:#186547;
+  --print:radial-gradient(ellipse 89% 83% at 115% 126%,#1c8660 99%,transparent),
+    radial-gradient(ellipse 50% 69% at 105% 63%,#7bbb5a 99%,transparent),
+    radial-gradient(ellipse 33% 49% at 63% 99%,#b0d777 99%,transparent)
+}
+#handset .mod-info[data-art=line]{
+  --cover:#e2e7ff;--cover-ink:#202b58;--accent:#344899;
+  --print:radial-gradient(ellipse 80% 115% at 106% -18%,transparent 77%,#5064c6 78% 86%,#b3befc 87% 90%,transparent 91%),
+    radial-gradient(ellipse 60% 113% at 101% 6%,transparent 74%,#889afb 75% 92%,transparent 93%)
+}
+#handset .mod-info[data-art=bag]{
+  --cover:#ffead1;--cover-ink:#642c13;--accent:#934521;
+  --print:radial-gradient(circle at 99% 100%,#ce5338 0 25%,#e8793b 26% 42%,#ffbe62 43% 55%,transparent 56%)
+}
+#handset .mod-info header .mod-mark{width:clamp(46px,21cqw,65px)}
+#handset .mod-info header b{font-size:clamp(17px,6.7cqw,21px);line-height:1.3}
+#handset .mod-info header small{color:inherit;font-size:clamp(11px,4.2cqw,13px);font-weight:540}
+#handset .mod-credit{display:flex;justify-content:space-between;gap:9px;color:#536762;font-size:12px;padding:10px 2px 13px}
+#handset .mod-credit span{min-width:0;overflow-wrap:anywhere}
+#handset .mod-credit span:last-child{flex:none;font-variant-numeric:tabular-nums}
+#handset .mod-info .mod-actions{margin-bottom:12px}
+#handset .mod-info .mod-actions .mod-button:not(.main,.downloading):before{background:#e7ebed}
+#handset .mod-info h3{font-weight:660;margin-top:17px}
+#handset .mod-info .mod-button.remove:before{background:transparent;box-shadow:inset 0 0 0 1px #9f3a252e}
+#handset .mod-info .mod-button.remove:active:before{background:#fae9e6}
+@container case (max-height:430px){
+  #handset .mod-info header{padding:5px 10px;border-radius:14px}
+  #handset .mod-info header .mod-mark{width:46px}
+  #handset .mod-credit{padding-block:6px 8px}
+  #handset .mod-confirm{padding:8px 9px 1px}
+  #handset .mod-confirm>div{margin-bottom:8px}
+}

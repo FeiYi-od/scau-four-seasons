@@ -1940,18 +1940,6 @@ function firstLanding(m:Lot){
   const transition:Strip={w:3.06,q:(s,d,y)=>east.q(east.w-1.587+s,d,y)}
   window(m,transition,.11,2.797,1.341,-1.79,.775,5)
   block(m,transition,.025,2.944,.042,1.508,.698,.187,white)
-  for(const [a,b] of [[-1310.406,-273.376],[-1299.605,-280.884]]){
-    const [x,z]=relocate(1,a,b)
-    const left=a< -1300
-    const y=courtY([x,0,z])
-    const t:Strip={w:5.046,q:(s,d,h)=>[x+(left?-.721:.865)*s-.588*d,h,z+(left ? .693 : -.502)*s-.805*d]}
-    const Y=(u:number)=>y+(-1.84-y)*clamp(u/t.w,0,1)
-    lace(m,t,.127,t.w,.062,Y)
-    for(let j=0;j<3;j++){
-      const a=j*t.w/3,b=a+t.w/3
-      m.quad(t.q(a,.071,Y(a)-.278),t.q(b,.071,Y(b)-.278),t.q(b,.071,Y(b)+.023),t.q(a,.071,Y(a)+.023),white)
-    }
-  }
 }
 // The low pair, measured independently against the hydrant from B69/70.
 // Both white feet are inside the planted strip, clear of the footpath.
@@ -1996,45 +1984,83 @@ function bookFlights(m?:Lot){
   const steps:number[]=[],rails:number[]=[]
   const sheet=(buf:number[],a:P,b:P,c:P,d:P)=>buf.push(...a,...b,...c,...a,...c,...d)
   const n=19,lo=bookFloor,hi=firstHeight(-1.84),rise=(hi-lo)/n
-  for(const [heel,d0,head,d1] of [[-6.96,.382,-11.10,.055],[7.00,.284,11.58,-.468]]){
+  // 07:16.5–07:19.5, also visible from the other side at 07:29.
+  // A horizontal break in each stringer separates two short runs.
+  // Begin on the lower apron so the top step meets the existing slab.
+  for(const [heel,d0,head,d1] of [[-6.96,.382,-11.10,.055],[7,.284,11.58,-.468]]){
     const length=Math.hypot(head-heel,d1-d0),x=(head-heel)/length,z=(d1-d0)/length
     const at=(l:number,t:number,y:number)=>bookPoint(heel+x*l-z*t,d0+z*l+x*t,y)
-    const w=.835
-    // Use the nosing line as one continuous support. Splitting every
-    // short tread gives the walking capsule two competing floor heights.
-    sheet(steps,at(0,-w,lo),at(0,w,lo),at(length,w,hi),at(length,-w,hi))
-    for(let k=0;k<n;k++){
-      const a=k*length/n,b=(k+1)*length/n,h=lo+(k+1)*rise
-      const l=at(a,-w,h),r=at(a,w,h),u=at(b,w,h),v=at(b,-w,h)
-      if(!m)continue
-      m.quad(l,r,u,v,0xc2c0b9,105)
-      m.quad(l,r,lift(r,-rise),lift(l,-rise),0x918e85,105)
-      m.quad(lift(l,.003),lift(r,.003),at(a+.027,w,h+.003),at(a+.027,-w,h+.003),0xe3dfd3)
-    }
-    // Extend the walking surface over the old two cantilever slabs.
-    sheet(steps,at(length,-w,hi),at(length,w,hi),at(length+1.73,w,hi),at(length+1.73,-w,hi))
-    for(const side of [-1,1]){
-      const edge=(u:number,h:number,t=w)=>at(length*u,t*side,lo+u*(hi-lo)+h)
-      sheet(rails,edge(0,-.24),edge(1,-.24),edge(1,.975),edge(0,.975))
-      if(!m)continue
-      for(const t of [w-.09,w+.028])
-        m.quad(edge(0,-.245,t),edge(1,-.245,t),edge(1,.201,t),edge(0,.201,t),0xf0eee7)
-      for(const h of [-.245,.201])
-        m.quad(edge(0,h,w-.09),edge(1,h,w-.09),edge(1,h,w+.028),edge(0,h,w+.028),0xd4d3cb)
-      m.quad(edge(0,-.245,w-.09),edge(0,.201,w-.09),edge(0,.201,w+.028),edge(0,-.245,w+.028),0xe7e6dc)
-      for(const h of [.285,.896,1.023])
-        m.pipe(edge(0,h,w-.035),edge(1,h,w-.035),h>1?.039:.019,0x272a2b,6)
-      for(let i=0;i<=7;i++){
-        const a=i/7,b=(i+1)/7
-        const pt=(u:number,h:number)=>edge(u,h,w-.035)
-        m.pipe(pt(a,.192),pt(a,1.025),.028,0x252729,6)
-        if(i<7){
-          m.pipe(pt(a,.285),pt(b,.896),.015,0x303132,5)
-          m.pipe(pt(a,.896),pt(b,.285),.015,0x303132,5)
+    // Let the first tread end at the heel. A fixed 417 mm projection
+    // left only 45–46 cm to the outer columns, so the rounded sole
+    // still touched the incline on the lower landing. Keep all 19
+    // rises, the level middle landing and the original upper slab.
+    const w=.835,mid=lo+8*rise,end=length,landing=.932
+    const tread=(end-landing)/(n-1),start=-tread
+    const a=start+8*tread,b=a+landing
+    const runs=[
+      [start,a,lo,mid,8],[a,b,mid,mid,0],[b,end,mid,hi,n-8]
+    ]
+    for(const [l,r,h,k,count]of runs){
+      sheet(steps,at(l,-w,h),at(l,w,h),at(r,w,k),at(r,-w,k))
+      for(const side of [-1,1]){
+        const edge=(u:number,v:number,t=w)=>at(l+(r-l)*u,t*side,h+u*(k-h)+v)
+        sheet(rails,edge(0,-.24),edge(1,-.24),edge(1,1.023),edge(0,1.023))
+        if(!m)continue
+        for(const t of [w-.09,w+.028])
+          m.quad(edge(0,-.245,t),edge(1,-.245,t),edge(1,.201,t),edge(0,.201,t),white)
+        for(const v of [-.245,.201])
+          m.quad(edge(0,v,w-.09),edge(1,v,w-.09),edge(1,v,w+.028),edge(0,v,w+.028),0xd4d3cb)
+        if(l===start)m.quad(edge(0,-.245,w-.09),edge(0,.201,w-.09),edge(0,.201,w+.028),edge(0,-.245,w+.028),white)
+        const pt=(u:number,v:number)=>edge(u,v,w-.035)
+        for(const v of [.264,.856,1.023])
+          m.pipe(pt(0,v),pt(1,v),v>1?.037:.018,0x232629,6)
+        const bays=Math.round((r-l)/.493)
+        for(let j=0;j<bays;j++){
+          const u=j/bays,v=(j+1)/bays,t=(u+v)/2
+          m.pipe(pt(u,.192),pt(u,1.025),.024,0x252729,6)
+          // 07:17 and 07:29.5. A small crossed frame inside the
+          // large panel, and a separate ring under the handrail.
+          const l0=u+.223*(v-u),r0=v-.223*(v-u)
+          for(const e of [l0,r0])m.pipe(pt(e,.403),pt(e,.709),.013,0x2a2b2c,4)
+          for(const y of [.403,.709])m.pipe(pt(l0,y),pt(r0,y),.013,0x2a2b2c,4)
+          m.pipe(pt(u,.264),pt(v,.856),.012,0x2a2b2c,4)
+          m.pipe(pt(v,.264),pt(u,.856),.012,0x2a2b2c,4)
+          const ring=(i:number)=>{
+            const a=i*Math.PI/4,s=.061*Math.cos(a)/(r-l)
+            return pt(t+s,.93+.061*Math.sin(a)-s*(k-h))
+          }
+          for(let i=0;i<8;i++)m.pipe(ring(i),ring(i+1),.009,0x28292b,4)
         }
+        if(r===end)m.pipe(pt(1,.192),pt(1,1.025),.024,0x252729,6)
+      }
+      if(!m)continue
+      m.quad(at(l,-w,h-.214),at(l,w,h-.214),at(r,w,k-.214),at(r,-w,k-.214),0xaca99e)
+      if(!count)m.quad(at(l,-w,h),at(l,w,h),at(r,w,k),at(r,-w,k),0xc2c0b9,105)
+      for(let j=0;j<count;j++){
+        const u=l+j*(r-l)/count,v=l+(j+1)*(r-l)/count,y=h+(j+1)*rise
+        const p=at(u,-w,y),q=at(u,w,y)
+        m.quad(p,q,at(v,w,y),at(v,-w,y),0xc2c0b9,105)
+        m.quad(p,q,lift(q,-rise),lift(p,-rise),0x918e85,105)
+        m.quad(lift(p,.003),lift(q,.003),at(u+.027,w,y+.003),at(u+.027,-w,y+.003),0xe3dfd3)
       }
     }
-    m?.quad(at(0,-w,lo-.214),at(0,w,lo-.214),at(length,w,hi-.214),at(length,-w,hi-.214),0xaca99e)
+    sheet(steps,at(end,-w,hi),at(end,w,hi),at(length+1.73,w,hi),at(length+1.73,-w,hi))
+  }
+  // Returns around the retained hsporch landing slabs. These are
+  // guard edges only, leaving the door and the stair mouth open.
+  for(const [a,b,c,d]of [
+    [-1311.13,-265.78,-1312.46,-264.50],[-1312.46,-264.50,-1311.30,-263.38],
+    [-1292.60,-279.20,-1291.08,-280.11],[-1291.08,-280.11,-1290.26,-278.69]
+  ]){
+    const p=(t:number,h:number):P=>[a+(c-a)*t,hi+h,b+(d-b)*t]
+    sheet(rails,p(0,0),p(1,0),p(1,.91),p(0,.91))
+    if(!m)continue
+    for(let j=0;j<4;j++){
+      const u=j/4,v=(j+1)/4,t=(u+v)/2
+      m.pipe(p(u,.487),p(u,.874),.022,0x28292b,5)
+      for(const s of [u,v])for(const h of [.523,.835])
+        m.pipe(p(s,.679),p(t,h),.014,0x28292b,5)
+    }
   }
   return {steps,rails}
 }
@@ -2187,11 +2213,15 @@ function firstCourt(m?:Lot){
     if(i>=45&&i<=91&&j>=5&&j<=11)
       return bookPoint((68-i)*bookWidth/23,bookStart+(bookEnd-bookStart)*(j-5)/6,bookTop)
     const s=-20.64+78.81*i/rows
-    const cap=s<0?9.176+2.372*ease(-s/20):11.78+3.53*ease((s-39)/16)
+    // The turf and its pavement wrap the bend without a step at s=0.
+    // Blend out the change of bay depth before the sunken shop apron.
+    const cap=9.176+2.372*ease(-s/20)+2.604*ease((s+1.92)/3.84)+3.53*ease((s-39)/16)
     const edge=2.833-.532*ease((s-1.52)/6.44)*ease((58.17-s)/3.85)
-    const t=edge+(cap-edge)*j/n
+    const lawn=ease((i-21)/6)*ease((45-i)/4)
+    const t=edge+(cap-edge)*j/n+.386*lawn*ease((j-3)/3)*ease((12-j)/4)
     const p=curbAt(s,t)
     p[1]=courtY(p)-.017*ease((s-2.47)/7.65)*ease((58.17-s)/2.86)*ease((4.93-t)/1.476)
+    p[1]+=.145*lawn*ease((j-2)/2)*ease((7-j)/2)
     return p
   }
   for(let i=0;i<rows;i++)for(let j=0;j<n;j++){
@@ -2201,7 +2231,11 @@ function firstCourt(m?:Lot){
     if(!m)continue
     const s=-20.64+78.81*(i+.5)/rows
     const garden=j>1&&j<7&&(s<9.614||s>30.5)
-    if(garden)m.quad(a,b,c,d,0x8fa55e,4)
+    if(garden){
+      m.quad(a,b,c,d,i>=24&&i<45?0xa3b76e:0x8fa55e,4)
+      if(i>=11&&i<50&&j===2)m.beam(lift(a,.026),lift(b,.026),.114,.069,i%2?0x888983:0x7d7f7d)
+      if(i>=24&&i<44&&j===6)m.beam(lift(d,.022),lift(c,.022),.084,.056,0xb9b9aa)
+    }
     else{
       m.quad(a,b,c,d,0xd1cfbd)
       m.quad(lift(a,.005),lift(b,.005),lift(lerp(b,c,.018),.005),lift(lerp(a,d,.018),.005),0xa79e90)

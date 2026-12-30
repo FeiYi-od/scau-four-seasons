@@ -1,0 +1,300 @@
+{
+  "site": "LS-013",
+  "way": 383469181,
+  "building": "历史建筑区 · 十五号楼",
+  "status": "terrain-fit",
+  "installed": false,
+  "source": {
+    "file": "Wushan-R74.4.blend",
+    "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
+    "bytes": 3756618205
+  },
+  "sourceScene": "00 · R74.4 五山地形巡看",
+  "units": {
+    "system": "METRIC",
+    "metersPerUnit": 1.0,
+    "display": "METERS",
+    "axes": [
+      "+X",
+      "+Y",
+      "+Z up"
+    ]
+  },
+  "axes": [
+    "X east",
+    "Y north",
+    "Z up"
+  ],
+  "original": [
+    {
+      "id": "wsp.ace4e4c13cdcdcf18491aa6a",
+      "name": "屋面25 ｜ 教学科研楼 ｜ 383469181",
+      "sourceCollections": [
+        "五山 · 平屋面检修及排水 25"
+      ],
+      "world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -714.9483643
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -88.9832458
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          18.4967957
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "parent": "教学科研楼 ｜ 383469181",
+      "boundsM": [
+        [
+          -715.880529,
+          -94.501227,
+          18.401296
+        ],
+        [
+          -714.016198,
+          -83.465265,
+          18.592296
+        ]
+      ],
+      "geometry": "7454af8a98d66e4ed7fb8285bd0de89c8904a0719a87e931018b121de3b8d4a5"
+    },
+    {
+      "id": "wsp.68896c3160cb296e3ad9c928",
+      "name": "教学科研楼 ｜ 383469181",
+      "sourceCollections": [
+        "配套 · 历史建筑区"
+      ],
+      "world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -730.4959717
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -88.7939987
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          3.7342958
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "parent": null,
+      "boundsM": [
+        [
+          -749.216061,
+          -97.760284,
+          0.934296
+        ],
+        [
+          -711.775883,
+          -79.827713,
+          21.704295
+        ]
+      ],
+      "geometry": "31a470b748e0a0945792617b07b69626cffd86c3df0f8f3ec586c8b318b3d965"
+    },
+    {
+      "id": "wsp.1920219c1319c11bf10025a7",
+      "name": "检修层 ｜ 383469181",
+      "sourceCollections": [
+        "屋面 · 教学楼及附属建筑"
+      ],
+      "world": [
+        [
+          -0.9999287,
+          -0.0119468,
+          0.0,
+          -728.7642822
+        ],
+        [
+          0.0119468,
+          -0.9999287,
+          0.0,
+          -90.2187195
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          19.5042953
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "parent": "教学科研楼 ｜ 383469181",
+      "boundsM": [
+        [
+          -736.162412,
+          -92.550563,
+          18.404295
+        ],
+        [
+          -721.366152,
+          -87.886876,
+          20.604295
+        ]
+      ],
+      "geometry": "c0df0e0045a545528529f59decf6371270548a9094bfdf4e978d4f5d75ab19a6"
+    }
+  ],
+  "replace": "仅在 R74.4 工作副本使用 fit.py 撤换老楼三件，改造旧散水、台基及门阶附属物，地形、车道、路缘、慢行带保持原状。不得直接叠放独立候选。",
+  "candidate": {
+    "file": "candidate.blend",
+    "collection": "LS-013 · 十五号楼",
+    "root": "LS-013 · 中心",
+    "world": [
+      [
+        0.9999286532402039,
+        0.011946632526814938,
+        0.0,
+        -730.4959716796875
+      ],
+      [
+        -0.011946632526814938,
+        0.9999286532402039,
+        0.0,
+        -88.79399871826172
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        4.214295864105225
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "origin": "沿用 383469181 的 XY，Z 在原场坪上加估计门槛高 0.48 米。矩阵按行，已写入根对象。",
+    "z_world_m": {
+      "original_pad": 3.734296,
+      "foundation_bottom": 1.274296,
+      "west_threshold": 2.474296,
+      "east_threshold": 4.214296,
+      "roof_deck": 18.534296,
+      "highest": 19.324796
+    },
+    "west_entry_local_m": [
+      -18.08,
+      -0.96,
+      -1.74
+    ],
+    "east_entry_local_m": [
+      18.08,
+      -1.27,
+      0
+    ],
+    "mesh_before_modifiers": {
+      "objects": 199,
+      "vertices": 78792,
+      "triangles": 125708,
+      "bounds": [
+        [
+          -19.685,
+          -7.1195,
+          -3.01
+        ],
+        [
+          20.0245,
+          7.2895,
+          15.1105
+        ]
+      ],
+      "degenerate": 0,
+      "examples": []
+    },
+    "excluded_collections": [
+      "SITE · 独立展示环境",
+      "CAM · 日照与机位"
+    ]
+  },
+  "before": {
+    "file": "before.blend",
+    "camera": "Overview",
+    "matched_after": "Overview",
+    "west_entry_view": "Detail",
+    "east_entry_view": "Side"
+  },
+  "data_credit": "© OpenStreetMap contributors · ODbL 1.0 · https://www.openstreetmap.org/copyright",
+  "terrainFit": {
+    "script": "fit.py",
+    "scope": "R74.4 工作副本，未更改游戏或底本。",
+    "preview": "preview_fit.py",
+    "oldSharedParts": [
+      {
+        "name": "R74 · 地形收口 · 山坡墙脚与临水驳岸",
+        "id": "wsp.0ad6fc6f49cd79245e172743",
+        "retiredTriangles": 12
+      },
+      {
+        "name": "R74 · 地形收口 · 转折石压顶",
+        "id": "wsp.bc4f831b9f02e319d0cedc7d",
+        "retiredTriangles": 12
+      },
+      {
+        "name": "R74 · 坡地台基 · 压顶与勒脚",
+        "id": "wsp.756dff8be04ed774c217114a",
+        "retiredTriangles": 1836
+      },
+      {
+        "name": "R74 · 坡地台基 · 立面至地基",
+        "id": "wsp.7ca24d719ca87ff85bcb03b7",
+        "retiredTriangles": 1308
+      },
+      {
+        "name": "R74 · 建筑外墙 · 水平散水",
+        "id": "wsp.7a1a8a5548f7d66d2d374bae",
+        "retiredTriangles": 8
+      },
+      {
+        "name": "R74 · 门廊 · 承托与接地踏步",
+        "id": "wsp.92b2abdb11b6ba815ecf1180",
+        "retiredTriangles": 156
+      },
+      {
+        "name": "R74 · 门廊 · 防滑刻边",
+        "id": "wsp.3a75460455c248ea1ce258ff",
+        "retiredTriangles": 60
+      },
+      {
+        "name": "R74.2 · 坡地楼梯 · 圆管扶手与踏步底座",
+        "id": "wsp.6e6b9550552f565fabaf30db",
+        "retiredTriangles": 880
+      }
+    ]
+  }
+}

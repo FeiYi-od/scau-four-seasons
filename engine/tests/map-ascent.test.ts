@@ -1,27 +1,42 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import test from 'node:test'
+import {gunzipSync,gzipSync} from 'node:zlib'
 import {compileAtlas} from '../src/content/compileAtlas'
 import {assertLayerPayload} from './map-source'
 import {GeometryPlacements} from '../src/adapters/mapGeometryPlacement'
 import {Openings} from '../src/content/openings'
-import {buildAscent} from '../scripts/inspection/ascent/build'
+import {ascentStack,buildAscent} from '../scripts/inspection/ascent/build'
 import {courses} from '../scripts/inspection/ascent/walk'
 import {openings} from '../scripts/inspection/ascent/portals'
 
 test('HS17 supersedes the four interim openings without changing the bridge or training stairs',()=>{
   const {meta,surface}=compileAtlas('content/campus/atlas.json')
-  const {proof,data,atlas,faces,bytes}=buildAscent()
+  const {proof,data,atlas,faces,bytes,mounted}=buildAscent()
+  assert.deepEqual(atlas.layers,meta.layers)
+  assert.deepEqual(data.layers?.relief?.file,surface.layers?.relief?.file)
+  if(surface.layers?.relief)assert.notEqual(data.layers?.relief,surface.layers.relief)
   assert.ok(data.roads&&surface.roads)
   assert.notEqual(data.roads,surface.roads)
+  assert.notEqual(data.roads.cost.buffer,surface.roads.cost.buffer)
   assert.deepEqual(data.roads.meta.roads,surface.roads.meta.roads)
+  // Keep a failing TAP run from expanding both six-million-cell buffers.
+  const live=surface.roads.cost
+  if(Buffer.compare(data.roads.cost,live)){
+    const i=data.roads.cost.findIndex((v,i)=>v!==live[i])
+    assert.fail('Ascent road cost at cell '+i+': '+data.roads.cost[i]+' != '+live[i])
+  }
   assert.deepEqual(data.roads.cost,surface.roads.cost)
+  assert.deepEqual(data.roads.portals,surface.roads.portals)
+  assert.deepEqual(data.roads.walk,surface.roads.walk)
   const index=new GeometryPlacements(data,atlas)
   const dorm=data.layers!.cuts!.sites.find(s=>s.asset==='hs17')!
   assert.ok(dorm)
   assert.equal(data.layers?.openings,undefined)
   assert.deepEqual(openings.boxes.map(b=>b[3]),[196,198,211,213])
   const installed=meta.layers!.find(r=>r.path===proof.ref.path)!
+  assert.deepEqual(mounted,installed)
   assertLayerPayload(installed,proof.ref,bytes)
   assert.equal(faces.filter(f=>['bridge','training','glass','threshold'].includes(f.kind)).length,132)
   assert.equal(faces.filter(f=>f.kind==='threshold').length,0)
@@ -52,6 +67,31 @@ test('HS17 supersedes the four interim openings without changing the bridge or t
   assert.ok(data.levels(251.4,557.78).some(l=>l.id.startsWith('surface.ascent-training.')))
   assert.ok(data.levels(-8,563.11).some(l=>l.id.startsWith('surface.ascent-bridge.')))
   assert.ok(data.levels(-3,563.11).some(l=>l.id.startsWith('surface.architecture-roof-')))
+})
+
+test('Ascent keeps the signed stack only for an exact authored payload, independent of gzip encoding',()=>{
+  const path='campus/ascent.bin.gz',body=Buffer.from('bridge training glass '.repeat(100))
+  const file=(path:string,b:Buffer)=>({path,bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')})
+  const installed=gzipSync(body,{level:0}),old=file(path,installed),fresh=file(path,gzipSync(body,{level:9}))
+  const base=file('campus/architecture.bin.gz',body),fit=file('campus/sitefit.bin.gz',body)
+  const relief=file('campus/relief.bin.gz',body),stack=[base,old,fit,relief]
+  const load=(r:typeof old)=>r===old?gunzipSync(installed):Buffer.from(r.path)
+  const same=ascentStack(stack,relief.path,fresh,body,load)
+  assert.notEqual(old.sha256,fresh.sha256)
+  assert.deepEqual(same.refs,stack)
+  assert.equal(same.mounted,old)
+  assert.equal(same.packets[1],body)
+
+  const changed=Buffer.from(body)
+  changed[changed.length-1]^=1
+  const next=file(path,gzipSync(changed))
+  const replacement=ascentStack(stack,relief.path,next,changed,load)
+  assert.deepEqual(replacement.refs,[base,next,fit])
+  assert.equal(replacement.mounted,next)
+  assert.equal(replacement.packets[1],changed)
+  const initial=ascentStack([base,fit,relief],relief.path,fresh,body,load)
+  assert.deepEqual(initial.refs,[base,fit,fresh])
+  assert.deepEqual(stack,[base,old,fit,relief])
 })
 
 test('opening metadata rejects stale spans, overlapping boxes and non-building pages',()=>{
