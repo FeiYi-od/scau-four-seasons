@@ -154,12 +154,12 @@ async function boot(){
   function power(){
     if(motion.speed>.001){notice('请先刹车停稳');return}
     if(phase!==to)return
-    if(to===3){to=2;view('orbit');buttons.clear()}
+    if(to===3){to=2;view('orbit');clearInput()}
     else if(to===2){to=3;trip=true;view('follow')}
     else notice(to===1?'请先佩戴头盔':'请先从前篮取出头盔并佩戴')
   }
   function reset(){
-    $('magnify').hidden=true;phase=to=0;trip=false;motion.reset();still=1;buttons.clear();view('orbit')
+    $('magnify').hidden=true;phase=to=0;trip=false;motion.reset();still=1;clearInput();view('orbit')
     $('notice').classList.remove('show')
   }
   $('store').onclick=store;$('equip').onclick=equip;$('power').onclick=power
@@ -171,17 +171,35 @@ async function boot(){
     if(e.code==='Escape')$('magnify').hidden=true
     if(e.code in actions){if(!e.repeat)actions[e.code]();return}
     if(drive.includes(e.code)){
-      e.preventDefault();buttons.add(e.code)
+      e.preventDefault();if(!e.repeat)buttons.add(e.code)
       if(!e.repeat&&!powered()&&e.code==='KeyW')notice('戴盔并按 E 启动后可骑行')
     }
   })
   window.addEventListener('keyup',e=>buttons.delete(e.code))
-  window.addEventListener('blur',()=>buttons.clear())
-  for(const b of document.querySelectorAll('[data-key]')){
-    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);buttons.add(b.dataset.key);b.classList.add('down')}
-    b.onlostpointercapture=()=>{buttons.delete(b.dataset.key);b.classList.remove('down')}
-  }
+  // Multiple fingers can hold the same control, independently of a keyboard.
+  const touches=new Map()
   let drag
+  function release(e){
+    const b=touches.get(e.pointerId)
+    if(!b)return
+    touches.delete(e.pointerId)
+    for(const other of touches.values())if(b===other)return
+    b.classList.remove('down')
+  }
+  function clearInput(){
+    buttons.clear()
+    for(const b of touches.values())b.classList.remove('down')
+    touches.clear();drag=null
+  }
+  window.addEventListener('blur',clearInput)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput()})
+  for(const b of document.querySelectorAll('[data-key]')){
+    b.onpointerdown=e=>{
+      if(e.button!==0)return
+      b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b);b.classList.add('down')
+    }
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=release
+  }
   const ray=new T.Raycaster()
   function hit(e){
     ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
@@ -191,17 +209,25 @@ async function boot(){
       if(o===bell)return ()=>sound(false)
     }
   }
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,d:0}}
+  canvas.onpointerdown=e=>{
+    if(drag||e.button!==0)return
+    canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,d:0}
+  }
   canvas.onpointermove=e=>{
     if(drag){
+      if(drag.id!==e.pointerId)return
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.d+=Math.abs(dx)+Math.abs(dy)
       drag.x=e.clientX;drag.y=e.clientY
       theta-=dx*.007;pitch=clamp(pitch+dy*.006,mode==='first'?-.82:.03,1.47)
       if(mode==='first')theta=clamp(theta,-1.8,1.8)
     }else canvas.style.cursor=hit(e)?'pointer':'grab'
   }
-  canvas.onpointerup=e=>{if(drag?.d<6)hit(e)?.();drag=null}
-  canvas.onpointercancel=()=>drag=null
+  canvas.onpointerup=e=>{
+    if(drag?.id!==e.pointerId)return
+    if(drag.d<6)hit(e)?.()
+    drag=null
+  }
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
   canvas.onwheel=e=>{e.preventDefault();mag=clamp(mag*Math.exp(.001*e.deltaY),.36,2.45) }
   function localNode(ob,parent){
     return parent.worldToLocal(ob.getWorldPosition(V()))
@@ -308,13 +334,17 @@ async function boot(){
       phase+=clamp(to-phase,-dt*rate,dt*rate)
     }
     const on=powered()
-    const key=(...k)=>Number(k.some(n=>buttons.has(n)))
+    const key=(...k)=>{
+      if(k.some(n=>buttons.has(n)))return 1
+      for(const b of touches.values())if(k.includes(b.dataset.key))return 1
+      return 0
+    }
     const advance=key('KeyW','ArrowUp'),turn=key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')
     braking=on&&!!key('KeyS','Space','ArrowDown')
     motion.step(dt,{power:on,throttle:advance,brake:+braking,steer:turn})
     if(Math.abs(motion.x)>34.8||Math.abs(motion.z)>79.8){
       motion.x=clamp(motion.x,-34.5,34.5);motion.z=clamp(motion.z,-79.5,79.5)
-      motion.yaw+=Math.PI;motion.speed=motion.steer=motion.lean=0;buttons.clear()
+      motion.yaw+=Math.PI;motion.speed=motion.steer=motion.lean=0;clearInput()
       force=true;notice('已到试骑区边界，自动调头')
     }
     base.position.set(motion.x,0,motion.z);base.rotation.y=-motion.yaw;rig.rotation.z=-motion.lean

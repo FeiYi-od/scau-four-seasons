@@ -54,7 +54,7 @@ npm --prefix 制作 test
 npm --prefix 制作 run test:browser
 ```
 
-第一条生成 `蓝鲸号试骑.html`。第二条运行平地骑行测试，第三条使用 Playwright 在本机 Chrome 检查取盔、戴盔、启停、灯光、响铃、视角、码面放大和窄屏布局，并检查页面是否发起外部 HTTP 请求。截图保存在 `制作/`。已安装 Edge 时也可设置环境变量 `CHROME_CHANNEL=msedge`。浏览器模拟不能替代真机触屏测试。
+第一条生成 `蓝鲸号试骑.html`。第二条运行平地骑行测试，第三条使用 Playwright 在本机 Chrome 检查取盔、戴盔、启停、灯光、响铃、视角、码面放大和窄屏布局，并检查页面是否发起外部 HTTP 请求。触屏用例同时按住加速和转向，分别检查触摸取消、键盘与触屏共用油门、窗口失焦、刹停和还盔。截图保存在 `制作/`。已安装 Edge 时也可设置环境变量 `CHROME_CHANNEL=msedge`。浏览器模拟不能替代真机触屏测试。
 
 [平地模拟](制作/motion.test.mjs)限速 25 km/h。下表按 90 Hz 比较，主仓小蓝基准来自上述版本，数据只用于游戏调校。
 
@@ -97,6 +97,19 @@ blender --factory-startup -b 蓝鲸号.blend --python-exit-code 1 -P 制作/stud
 python -m pip install Pillow zxing-cpp
 python 制作/verify.py
 ```
+
+## 在主线校园内复测
+
+[校内试装脚本](制作/check-campus.mjs)在独立的无头浏览器中运行。准备好本目录的 `blue-whale.glb`，另备已安装引擎依赖的[主线 534d3bb1](https://github.com/KevinYoung-Kw/scau-wushan/tree/534d3bb162eb88e51a3697ea36151c19401374cf)完整副本。从该副本的 `engine/` 目录执行以下命令。可用 `CHROME_PATH` 指定 Chrome 可执行文件。
+
+```sh
+node scripts/build.mjs --map=campus --dev
+node /path/to/models/blue-whale/制作/check-campus.mjs . local/blue-whale
+```
+
+脚本仅在测试页面里装配通过手机召来的这一辆小蓝。车轮、车把、侧撑和车身使用蓝鲸号，按模型自带的握点、踏板和座位适配骑姿。沿用引擎的可穿戴头盔并把取还位置移到前篮。地形、碰撞、动力和人物动作均由主线处理。脚本依赖未压缩开发版的视图接口，遇到不匹配的构建会停止。不会更改主仓源文件、车队登记或玩家存档。
+
+本次在西北广场通过手机召车、取盔上车、加速、右转、制动、下车和还盔。前后轮心与主线物理轴心的偏差均小于 1 毫米。右转采样速度为 21.84 km/h，制动后速度归零，骑手下车后双脚落地。输出目录包含各阶段截图和 `ride.json`。本次验证范围是广场短途试骑，独立页的触屏和前篮取盔动画另由 `check.cjs` 检查。
 
 ## 来源与许可
 
